@@ -677,7 +677,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dbg">
     <p>Now the computer does it all for the whole {genome_name}: chop every read into k-mers, join the k-mers that
        overlap, weight the joins by the reads, and follow the arrows to rebuild the text.</p>
-    <p>Press Assemble to watch the four steps an assembler goes through: sequence, chop, build, walk. Move the
+    <p>Press the buttons in turn to watch the steps an assembler goes through: sequence, count k-mers, build, walk.
+       Counting k-mers is the name of the second step, and assemblers such as SPAdes and Velvet do it first. Move the
        sliders to change k or the coverage: it starts again.</p>
   </div>
   <div data-key="dbg-reads-label">The reads: the {genome_name} cut into {dbg_n_reads} pieces of about {dbg_read_min}–{dbg_read_max} letters
@@ -689,15 +690,15 @@ body:not(.editing) .edit-only { display: none !important; }
 
   <div data-key="dbg-link-title">{from} → {to}: side by side in {weight} reads</div>
 
-  <div data-key="dbg-assemble">Assemble ▶</div>
+  <div data-key="dbg-assemble">3. Assemble ▶</div>
   <div data-key="dbg-again">Assemble again ↻</div>
-  <div data-key="dbg-step-seq">1. Sequence</div>
-  <div data-key="dbg-step-chop">2. Chop</div>
-  <div data-key="dbg-step-build">3. Build</div>
-  <div data-key="dbg-step-walk">4. Walk</div>
+  <div data-key="dbg-step-seq">1. Sequence ▶</div>
+  <div data-key="dbg-step-chop">2. Count k-mers ▶</div>
+  <div data-key="dbg-step-build">3. Build the graph ▶</div>
+  <div data-key="dbg-step-walk">4. Walk the graph ▶</div>
   <div data-key="dbg-seq-done">The {genome_name} copied {copies} times and cut into <b>{n}</b> reads ({n_errors} with a wrong letter,
     underlined).</div>
-  <div data-key="dbg-chop-done"><b>{kmers}</b> different k-mers from {n} reads; a count shows a k-mer seen more than once.</div>
+  <div data-key="dbg-chop-done"><b>{kmers}</b> different k-mers counted in {n} reads; a count shows a k-mer seen more than once.</div>
   <div data-key="dbg-build-seed">The graph has no start marked on it, so the assembler picks a k-mer at random, "<b>{seed}</b>", and
     grows the graph from it both ways.</div>
   <div data-key="dbg-build-no">"<b>{b}</b>" doesn't overlap "<b>{a}</b>" (red letters don't match): back to the pool.</div>
@@ -4122,9 +4123,15 @@ function show_debruijn(area) {
       </div>
     </div>
     <div class="label">${words("label-sequence")}</div><div class="sentence passage-text"></div>
+    <div class="buttons"><button class="btn fill seq-button">${words("dbg-step-seq")}</button></div>
     <div class="label reads-label"></div><div class="reads-box dbg-reads"></div>
+    <div class="buttons"><button class="btn fill chop-button">${words("dbg-step-chop")}</button></div>
     ${pool_part()}
-    <div class="buttons"><button class="btn fill assemble">${words("dbg-assemble")}</button></div>
+    <div class="buttons">
+      <button class="btn fill assemble">${words("dbg-assemble")}</button>
+      <button class="btn fill build-button" hidden>${words("dbg-step-build")}</button>
+      <button class="btn fill walk-button" hidden>${words("dbg-step-walk")}</button>
+      <button class="btn fill again-button" hidden>${words("dbg-again")}</button></div>
     <div class="arrow-legend" hidden>${words("build-legend-label")}
       ${[1, 2, 3].map(w => `<span>${legend_line(arrow_width(w))}${words("build-legend-n", { n: w })}</span>`).join("")}
       <span>${legend_line(1, true)}${words("build-legend-0")}</span></div>
@@ -4139,7 +4146,12 @@ function show_debruijn(area) {
   const k_box = area.querySelector(".k-box");
   const cov_slider = area.querySelector(".cov-slider");
   const reads_box = area.querySelector(".reads-box");
+  const seq_button = area.querySelector(".seq-button");
+  const chop_button = area.querySelector(".chop-button");
   const assemble_button = area.querySelector(".assemble");
+  const build_button = area.querySelector(".build-button");
+  const walk_button = area.querySelector(".walk-button");
+  const again_button = area.querySelector(".again-button");
   let k = dbg_k;
   let reads = dbg_reads;
   let counts = new Map();
@@ -4149,8 +4161,13 @@ function show_debruijn(area) {
   let fg = null;
   let nodes = new Map();
   let seed_km = null;
-  //bumped on every new run or slider change; a running Assemble stops when it sees a different number
+  //bumped on every new run or slider change; a running step stops when it sees a different number
   let run = 0;
+  //how many steps have run (0-4), whether Assemble has finished once (its button is then split in two), and how many
+  //times Assemble again has been pressed (it moves the random numbers on, so the reads and the seed are new)
+  let done = 0;
+  let split = false;
+  let again_count = 0;
   //true once a step's run is over (a new run, or the stage rebuilt)
   const stale = my_run => my_run !== run || !graph.isConnected;
   draw_marks(passage, null);
@@ -4255,30 +4272,70 @@ function show_debruijn(area) {
     });
   }
 
-  //a new run or a slider change: everything back to empty
-  function clear_all() {
+  //the random numbers of this run: the first run is always the same, Assemble again moves them on
+  const source = () => seed + dbg_seed_offset + 10 * again_count;
+  const new_reads = () => {
+    reads = make_dbg_reads(make_rand_int(make_random(source())), +cov_slider.value);
+  };
+
+  //which buttons can be pressed: each step once the one before has run, none while a step runs
+  function set_buttons(busy) {
+    seq_button.disabled = busy;
+    chop_button.disabled = busy || done < 1;
+    assemble_button.disabled = busy || done < 2;
+    build_button.disabled = busy || done < 2;
+    walk_button.disabled = busy || done < 3;
+    again_button.disabled = busy;
+    assemble_button.hidden = split;
+    [build_button, walk_button, again_button].forEach(b => { b.hidden = !split; });
+  }
+
+  //empty what step number first (0 = sequence, 1 = count k-mers, 2 = build, 3 = walk) and every later step made;
+  //the steps before it stay as they are
+  function clear_from(first) {
     run++;
+    done = Math.min(done, first);
     const sec = area.closest("section");
     if (sec && sec.dataset.km) pick_kmer(sec, sec.dataset.km);
-    reads_box.innerHTML = "";
-    area.querySelector(".reads-label").innerHTML = "";
-    pile.innerHTML = "";
     msg.innerHTML = "";
+    if (first <= 0) {
+      reads_box.innerHTML = "";
+      area.querySelector(".reads-label").innerHTML = "";
+    }
+    if (first <= 1) pile.innerHTML = "";
+    //the k-mers go back to the pool
+    pile.querySelectorAll(".placed, .flash").forEach(t => t.classList.remove("placed", "flash"));
+    if (first <= 2) {
+      make_force_graph(graph, graph_height);
+      fg = null;
+      area.querySelector(".arrow-legend").hidden = true;
+      area.querySelector(".note-slot").innerHTML = "";
+    }
+    //the walk's marks come off the boxes and arrows, which are then drawn again
+    if (first === 3 && fg) {
+      fg.nodes.forEach(n => { set_class(n, "once", false); set_class(n, "side", false); set_class(n, "here", false); });
+      fg.links.forEach(l => { l.cls = ""; });
+      fg.frame = null;
+      fg.update();
+    }
+    contig_kmers = new Map();
+    area.querySelector(".dbg-contigs").innerHTML = "";
     area.querySelector(".contigs-part").hidden = true;
-    area.querySelector(".arrow-legend").hidden = true;
-    area.querySelector(".note-slot").innerHTML = "";
-    area.querySelector(".cov-value").textContent = cov_slider.value + "×";
-    make_force_graph(graph, graph_height);
-    assemble_button.disabled = false;
+    draw_marks(passage, null);
   }
-  const new_reads = () => {
-    reads = make_dbg_reads(make_rand_int(make_random(seed + dbg_seed_offset)), +cov_slider.value);
-  };
+
+  //a slider change: everything back to empty, only Sequence can be pressed
+  function clear_all() {
+    clear_from(0);
+    split = false;
+    area.querySelector(".cov-value").textContent = cov_slider.value + "×";
+    set_buttons(false);
+  }
 
   //1. sequence: the copies appear whole, are cut into reads and shuffled, as in stage 8
   async function sequence_step(my_run) {
     const cut = copies_of(reads);
-    const rand_int = make_rand_int(make_random(seed + dbg_seed_offset + 1));
+    const rand_int = make_rand_int(make_random(source() + 1));
     const in_order = await cut_and_shuffle(reads_box, cut, k, rand_int, () => !stale(my_run), mark_errors);
     if (!in_order || stale(my_run)) return false;
     shuffled = in_order;
@@ -4363,7 +4420,7 @@ function show_debruijn(area) {
 
     //the seed: a random k-mer from the pool (one with an arrow, if any has one), from this step's own random numbers
     //so a replay picks the same one; it flies in to the middle
-    const rand_int = make_rand_int(make_random(seed + dbg_seed_offset + 2));
+    const rand_int = make_rand_int(make_random(source() + 2));
     const joined = kms.filter(km => outs.get(km).length || ins.get(km).length);
     const pick_from = joined.length ? joined : kms;
     seed_km = pick_from[rand_int(0, pick_from.length - 1)];
@@ -4557,16 +4614,19 @@ function show_debruijn(area) {
     return true;
   }
 
-  //Assemble: the steps one after another
-  async function assemble() {
-    clear_all();
+  //run the steps from first to last (numbered from 0) after clearing what they and later steps made; the buttons
+  //are off while they run
+  const steps = [sequence_step, chop_step, build_step, walk_step];
+  async function run_steps(first, last) {
+    clear_from(first);
     const my_run = run;
-    assemble_button.disabled = true;
-    if (!await sequence_step(my_run)) return;
-    if (!await chop_step(my_run)) return;
-    if (!await build_step(my_run)) return;
-    if (!await walk_step(my_run)) return;
-    assemble_button.disabled = false;
+    set_buttons(true);
+    for (let at = first; at <= last; at++) {
+      if (!await steps[at](my_run)) return;
+      done = at + 1;
+    }
+    if (last === 3) split = true;
+    set_buttons(false);
   }
 
   //the k slider and box move together
@@ -4579,8 +4639,19 @@ function show_debruijn(area) {
   k_slider.addEventListener("input", () => set_k(k_slider.value));
   k_box.addEventListener("change", () => set_k(k_box.value));
   cov_slider.addEventListener("input", () => { new_reads(); clear_all(); });
-  assemble_button.addEventListener("click", assemble);
+  seq_button.addEventListener("click", () => run_steps(0, 0));
+  chop_button.addEventListener("click", () => run_steps(1, 1));
+  assemble_button.addEventListener("click", () => run_steps(2, 3));
+  build_button.addEventListener("click", () => run_steps(2, 2));
+  walk_button.addEventListener("click", () => run_steps(3, 3));
+  again_button.addEventListener("click", () => {
+    again_count++;
+    new_reads();
+    run_steps(0, 3);
+  });
   clear_all();
+  //finished: all four steps
+  return () => run_steps(0, 3);
 }
 
 //the passage as plain text, with every place a piece of text occurs marked
