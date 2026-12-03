@@ -3191,8 +3191,8 @@ function show_fork_graph(area) {
     ${seq_part()}
     <div class="choice">k = ${[3, 4, 5, 6, 7].map(k => `<button class="btn" data-k="${k}">${k}</button>`).join("")}
       <span class="kinfo"></span></div>
-    ${pool_part()}<div class="msg ask"></div>
-    <div class="fg fork"></div>${spelled_part()}${note_part("note-fork-graph")}`;
+    ${pool_part()}
+    <div class="fg fork"></div><div class="msg ask"></div>${spelled_part()}${note_part("note-fork-graph")}`;
   make_letters(area.querySelector(".seq"), fork_line);
   const pile = area.querySelector(".kpile");
 
@@ -3272,19 +3272,17 @@ function show_build(area) {
   const k = build_k;
   const rand_int = make_rand_int(make_random(seed + build_seed_offset));
   area.innerHTML = `
-    <div class="buttons">
-      <button class="btn fill">${words("build-seq", { copies: build_copies })}</button>
-      <button class="btn fill" disabled>${words("build-chop")}</button>
-      <button class="btn fill" disabled>${words("build-grow")}</button>
-    </div>
     <div class="label">${words("label-sequence")}</div><div class="sentence"><div class="letters seq plain"></div></div>
+    <div class="buttons"><button class="btn fill">${words("build-seq", { copies: build_copies })}</button></div>
     <div class="reads-box"></div>
+    <div class="buttons"><button class="btn fill" disabled>${words("build-chop")}</button></div>
     ${pool_part()}
-    <div class="msg ask"></div>
+    <div class="buttons"><button class="btn fill" disabled>${words("build-grow")}</button></div>
     <div class="arrow-legend">${words("build-legend-label")}
       ${[1, 2, 3].map(w => `<span>${legend_line(arrow_width(w))}${words("build-legend-n", { n: w })}</span>`).join("")}
       <span>${legend_line(1, true)}${words("build-legend-0")}</span></div>
-    <div class="fg"></div>${spelled_part()}${note_part("note-build-graph")}`;
+    <div class="fg"></div>
+    <div class="msg ask"></div>${spelled_part()}${note_part("note-build-graph")}`;
   const [seq_button, chop_button, grow_button] = area.querySelectorAll(".buttons button");
   const reads_box = area.querySelector(".reads-box");
   const pool = area.querySelector(".kpile");
@@ -3838,12 +3836,12 @@ function show_repeats(area) {
     <div class="buttons">
       <button class="btn fill">${words("repeats-chop")}</button>
     </div>
-    ${pool_part()}<div class="msg ask"></div>
+    ${pool_part()}
     <div class="buttons">
       <button class="btn fill" disabled>${words("repeats-grow")}</button>
       <button class="btn fill" disabled>${words("repeats-walk")}</button>
     </div>
-    <div class="fg"></div>${spelled_part()}${note_part("note-repeats-graph")}`;
+    <div class="fg"></div><div class="msg ask"></div>${spelled_part()}${note_part("note-repeats-graph")}`;
   const input = area.querySelector(".sentence-input");
   const k_input = area.querySelector(".k-input");
   input.value = repeats_line;
@@ -4091,12 +4089,12 @@ function show_debruijn(area) {
     <div class="label">${words("label-sequence")}</div><div class="sentence passage-text"></div>
     <div class="label reads-label"></div><div class="reads-box dbg-reads"></div>
     ${pool_part()}
-    <div class="msg ask"></div>
     <div class="buttons"><button class="btn fill assemble">${words("dbg-assemble")}</button></div>
     <div class="arrow-legend" hidden>${words("build-legend-label")}
       ${[1, 2, 3].map(w => `<span>${legend_line(arrow_width(w))}${words("build-legend-n", { n: w })}</span>`).join("")}
       <span>${legend_line(1, true)}${words("build-legend-0")}</span></div>
     <div class="fg"></div><div class="note-slot"></div>
+    <div class="msg ask"></div>
     <div class="contigs-part" hidden><div class="label">${words("dbg-contigs-label")}</div><div class="dbg-contigs"></div></div>`;
   const pile = area.querySelector(".kpile");
   const msg = area.querySelector(".msg");
