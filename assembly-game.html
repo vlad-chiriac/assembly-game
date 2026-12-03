@@ -2648,10 +2648,17 @@ function make_force_graph(el, height, still) {
   el.style.minHeight = height + "px";
   const width = el.clientWidth;
   const svg = d3.select(el).append("svg").attr("width", width).attr("height", height);
-  const arrowhead = add_arrowhead(svg, 10, 10, "#8a8578", "userSpaceOnUse");
+  //arrowheads grow with the line, so a thick arrow's line does not bury its point; made once per size and colour.
+  //the line stops 0.7 of a head short of the box and the head's tip reaches the box (refX 3 of 10)
   //arrows on the walked path (class "done") get a head in the path colour
   const path_ink = getComputedStyle(document.body).getPropertyValue("--path-ink").trim();
-  const arrowhead_done = add_arrowhead(svg, 10, 10, path_ink, "userSpaceOnUse");
+  const heads = {};
+  const head_size = w => Math.max(10, Math.round(w * 2.4));
+  const arrowhead = (done, size) => {
+    const key = (done ? "done" : "plain") + size;
+    if (!heads[key]) heads[key] = add_arrowhead(svg, size, 3, done ? path_ink : "#8a8578", "userSpaceOnUse");
+    return heads[key];
+  };
   //the camera moves one group holding everything (cheaper for the browser than changing the svg's viewBox)
   const camera = svg.append("g");
   const link_layer = camera.append("g");
@@ -2759,7 +2766,12 @@ function make_force_graph(el, height, still) {
   //mark an arrow as part of the walked path, without a redraw
   g.walk_link = l => {
     l.cls = "done";
-    if (l.el) l.el.classed("done", true).attr("marker-end", arrowhead_done);
+    if (l.el) l.el.classed("done", true).attr("marker-end", arrowhead(true, l.head));
+  };
+  //set an arrow's thickness, with a head to match
+  g.set_width = (l, w) => {
+    l.head = head_size(w);
+    l.el.style("stroke-width", w).attr("marker-end", arrowhead(l.cls === "done", l.head));
   };
 
   //where the pointer (or finger) is on the screen, during a drag
@@ -2782,8 +2794,8 @@ function make_force_graph(el, height, still) {
     g.nodes.forEach(n => { if (!n.el) n.lw = 0; });
     g.links.filter(l => !l.el).forEach(l => {
       //dashed only for joins no read has seen; much thicker for each extra read
-      l.el = link_layer.append("line").attr("class", "link " + l.cls + (l.weight === 0 ? " zero" : ""))
-        .attr("marker-end", l.cls === "done" ? arrowhead_done : arrowhead).style("stroke-width", arrow_width(l.weight));
+      l.el = link_layer.append("line").attr("class", "link " + l.cls + (l.weight === 0 ? " zero" : ""));
+      g.set_width(l, arrow_width(l.weight));
       //count labels on top: always on candidates, otherwise on joins seen more than once
       if (l.cls === "ghost") l.label = label_layer.append("text").attr("class", "wlabel big")
         .text(l.weight ? words("build-legend-n", { n: l.weight }) : words("build-legend-0"));
@@ -2977,7 +2989,10 @@ function make_force_graph(el, height, still) {
     g.links.forEach(l => {
       if (!l.el) return;
       const a = edge_point(l.source, l.target), b = edge_point(l.target, l.source);
-      l.el.attr("x1", a.x).attr("y1", a.y).attr("x2", b.x).attr("y2", b.y);
+      //stop the line short so its head's tip touches the box
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1, stop = Math.min(0.7 * l.head, len);
+      l.el.attr("x1", a.x).attr("y1", a.y)
+        .attr("x2", b.x - (b.x - a.x) / len * stop).attr("y2", b.y - (b.y - a.y) / len * stop);
       const candidate = l.back ? l.source : l.target;
       if (l.label && l.cls === "ghost") l.label.attr("x", candidate.x).attr("y", candidate.y + 30);
       else if (l.label) l.label.attr("x", (a.x + b.x) / 2 + 3).attr("y", (a.y + b.y) / 2 - 4);
@@ -4264,7 +4279,7 @@ function show_debruijn(area) {
   //read counts here run much higher than in stages 6-8, so arrows thicken more gently; boxes and letters by count
   //(a ghost box has no count and keeps its plain size)
   function restyle() {
-    fg.links.forEach(l => { if (l.el) l.el.style("stroke-width", l.weight ? 1 + 1.6 * (Math.sqrt(l.weight) - 1) : 1); });
+    fg.links.forEach(l => { if (l.el) fg.set_width(l, l.weight ? 1 + 1.6 * (Math.sqrt(l.weight) - 1) : 1); });
     fg.nodes.forEach(n => {
       if (!n.el || !n.size) return;
       n.el.select("rect").attr("x", -n.w / 2).attr("y", -n.h / 2).attr("width", n.w).attr("height", n.h);
