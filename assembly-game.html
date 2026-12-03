@@ -265,6 +265,10 @@ footer li { margin-bottom: 4px; }
 .fg svg.dimmed .node.hot, .fg svg.dimmed .link.hot { opacity: 1; }
 .fg .node.hot rect { stroke: var(--accent); stroke-width: 2.5; }
 .kpile .km { cursor: pointer; }
+/* stage 9's build: chips already on the graph fade; a new seed's chip flashes once */
+.kpile .placed { opacity: .35; }
+.kpile .km.flash { animation: flash-chip .8s; }
+@keyframes flash-chip { 50% { background: var(--accent); color: #fff; } }
 .zoom-wrap { position: relative; }
 .zoom-ctl { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 4px; z-index: 5; }
 .zoom-ctl .btn { padding: 2px 9px; font-size: 12px; background: #fff; }
@@ -672,12 +676,6 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dbg-help">Move over a graph to zoom in where you point; click a k-mer to see where it is in the {genome_name}. With Zoom controls: scroll or +/− to zoom, drag the background to pan.
 </div>
 
-  <div data-key="dbg-step1-status"><b>{kmers}</b> different k-mers from {n} reads.</div>
-
-  <div data-key="dbg-status"><b>{kmers}</b> k-mers · <b>{pieces}</b> separate pieces · <b>{forks}</b> forks.</div>
-
-  <div data-key="dbg-step3-status"><b>{seen}</b> of {links} connections are seen in the reads; <b>{unseen}</b> never are.
-    The strongest is seen {max} times.</div>
   <div data-key="dbg-link-title">{from} → {to}: side by side in {weight} reads</div>
 
   <div data-key="dbg-assemble">Assemble ▶</div>
@@ -689,11 +687,17 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dbg-seq-done">The {genome_name} copied {copies} times and cut into <b>{n}</b> reads ({n_errors} with a wrong letter,
     underlined).</div>
   <div data-key="dbg-chop-done"><b>{kmers}</b> different k-mers from {n} reads; a count shows a k-mer seen more than once.</div>
+  <div data-key="dbg-build-seed">The graph has no start marked on it, so the assembler picks a k-mer at random, "<b>{seed}</b>", and
+    grows the graph from it both ways.</div>
+  <div data-key="dbg-build-no">"<b>{b}</b>" doesn't overlap "<b>{a}</b>" (red letters don't match): back to the pool.</div>
+  <div data-key="dbg-build-yes">"<b>{b}</b>" overlaps "<b>{a}</b>" (shared letters coloured): an arrow joins them.</div>
+  <div data-key="dbg-build-fast">Now every open end grows at once: each round, every k-mer in the pool that overlaps one on the
+    graph joins it.</div>
+  <div data-key="dbg-build-new-seed">Nothing on the graph overlaps the k-mers left in the pool: a new seed starts a separate piece.</div>
+  <div data-key="dbg-build-done"><b>{kmers}</b> k-mers · <b>{pieces}</b> separate pieces · <b>{forks}</b> forks (purple edges).</div>
   <div data-key="dbg-coverage-label">Coverage:</div>
   <div data-key="dbg-step4-status"><b>{contigs}</b> contigs; the longest is <b>{longest}</b> letters.
     ({hidden} rare k-mers thrown away.)</div>
-  <div data-key="note-dbg-step1"></div>
-  <div data-key="note-dbg-step2"></div>
   <div data-key="note-dbg-step3"></div>
   <div data-key="note-dbg-step4"></div>
   <div data-key="dbg-contigs-label">Contigs, longest first (hover or click to find one in the {genome_name} and in the graph)</div>
@@ -702,7 +706,6 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dbg-status-broken">The graph has broken apart: with k this long, some neighbouring k-mers never
     appear together in one read, so nothing links them.</div>
   <div data-key="dbg-status-clean">One piece, no forks: follow the arrows from start to end and you read the whole {genome_name}.</div>
-  <div data-key="dbg-status-empty">No read is long enough for k-mers this size.</div>
   <div data-key="dbg-contig-info">Contig of <b>{length}</b> letters, made of {n} k-mers (lit up). Click the background to clear.</div>
   <div data-key="dbg-click">Click a k-mer for its details.</div>
   <div data-key="dbg-kmer-info"><b>{kmer}</b>: seen {count} times in the reads, {places} times in the {genome_name}.</div>
@@ -2264,6 +2267,33 @@ async function fly(from_el, to_el) {
   copy.remove();
 }
 
+//a k-mer that does not overlap the end of a graph is tried there: it flies from its chip to a dashed box at (x, y),
+//its letters that do not match the end turn red, wait(ghost) runs, and it flies back; back = tried before the end
+//instead of after it. False if the stage moved on meanwhile (gone())
+async function try_wrong(fg, chip, wrong, end, back, x, y, wait, gone) {
+  const k = wrong.length;
+  const ghost = fg.add_node(wrong, x, y, "ghost unseen");
+  ghost.fx = x;
+  ghost.fy = y;
+  fg.update();
+  await fly(chip, ghost.el.node());
+  if (gone()) return false;
+  ghost.cls = "ghost";
+  ghost.el.classed("unseen", false);
+  for (let j = 0; j < k - 1; j++) {
+    const at = back ? j + 1 : j;
+    if (wrong[at] !== end[back ? j : j + 1]) ghost.spans[at].attr("class", "wrong");
+  }
+  await wait(ghost);
+  if (gone()) return false;
+  ghost.el.classed("unseen", true);
+  await fly(ghost.el.node(), chip);
+  if (gone()) return false;
+  fg.nodes.splice(fg.nodes.indexOf(ghost), 1);
+  fg.update();
+  return true;
+}
+
 //every k-mer chip and graph box behaves the same in every stage:
 //hovering a k-mer marks its overlaps with the k-mers next to it: a green line above the letters it shares with the
 //k-mer before, an orange line below the letters it shares with the k-mer after (in graphs: green and orange
@@ -2654,7 +2684,8 @@ function make_force_graph(el, height, still) {
         .text(l.weight ? words("build-legend-n", { n: l.weight }) : words("build-legend-0"));
       const candidate = l.back ? l.source : l.target;
       if (l.cls === "ghost") candidate.lw = Math.max(candidate.lw, l.label.node().getComputedTextLength());
-      else l.label = l.weight > 1 ? label_layer.append("text").attr("class", "wlabel").text("×" + l.weight) : null;
+      else l.label = l.weight > 1 ? label_layer.append("text").attr("class", "wlabel" + (l.cls.includes("unseen") ? " unseen" : ""))
+        .text("×" + l.weight) : null;
     });
     g.nodes.forEach(n => {
       n.el = node_layer.append("g").attr("class", "node " + n.cls).datum(n)
@@ -3006,23 +3037,10 @@ function show_chain_graph(area, pile) {
         //a k-mer from later in the read that does not overlap the first one: it flies in, fails, and flies back
         const wrong = kms.find((w, j) => j > 1 && w.slice(0, -1) !== kms[0].slice(1));
         if (wrong) {
-          const ghost = fg.add_node(wrong, nodes[1].x, nodes[1].y, "ghost unseen");
-          fg.update();
-          await fly(chip(wrong), ghost.el.node());
-          if (gone()) return;
-          ghost.cls = "ghost";
-          ghost.el.classed("unseen", false);
-          //the letters that do not match the end of the first k-mer
-          for (let j = 0; j < k - 1; j++) if (wrong[j] !== kms[0][j + 1]) ghost.spans[j].attr("class", "wrong");
-          await explain(box, words("kmers-walk-wrong", { a: esc(dots(kms[0])), b: esc(dots(wrong)),
-                                                         end: esc(dots(kms[0].slice(1))), start: esc(dots(wrong.slice(0, -1))) }),
-                        () => ghost.el && ghost.el.node());
-          if (gone()) return;
-          ghost.el.classed("unseen", true);
-          await fly(ghost.el.node(), chip(wrong));
-          if (gone()) return;
-          fg.nodes.splice(fg.nodes.indexOf(ghost), 1);
-          fg.update();
+          const wait = ghost => explain(box, words("kmers-walk-wrong", { a: esc(dots(kms[0])), b: esc(dots(wrong)),
+                                                                          end: esc(dots(kms[0].slice(1))), start: esc(dots(wrong.slice(0, -1))) }),
+                                        () => ghost.el && ghost.el.node());
+          if (!await try_wrong(fg, chip(wrong), wrong, kms[0], false, nodes[1].x, nodes[1].y, wait, gone)) return;
         }
       }
       await fly(chip(kms[i]), nodes[i].el.node());
@@ -3967,13 +3985,18 @@ function show_debruijn(area) {
   const assemble_button = area.querySelector(".assemble");
   let k = dbg_k;
   const hide_once = true;   //k-mers seen once are thrown away when the contigs are made
-  let step = 3;
   let reads = dbg_reads;
   let counts = new Map();
   let pair_counts = new Map();
   let shuffled = [];        //the reads (strings) in the shuffled order they are shown
+  //the graph Build makes (every k-mer's box, by k-mer, in nodes) and the k-mer it grew from
+  let fg = null;
+  let nodes = new Map();
+  let seed_km = null;
   //bumped on every new run or slider change; a running Assemble stops when it sees a different number
   let run = 0;
+  //true once a step's run is over (a new run, or the stage rebuilt)
+  const stale = my_run => my_run !== run || !graph.isConnected;
   draw_marks(passage, null);
 
   //the reads of each copy, in order, as {text} (the strings are what the counting uses)
@@ -3995,13 +4018,6 @@ function show_debruijn(area) {
       c.title = words("error-title", { fix: show(fix[j]) });
     });
   }
-
-  //where a k-mer starts: near its place in the passage (reading order), wrapped into rows
-  const spot = text => {
-    let at = genome.indexOf(text);
-    if (at < 0) at = Math.max(0, genome.indexOf(text.slice(0, -1)));
-    return { x: 40 + (at % 40) * 26, y: 40 + Math.floor(at / 40) * 70 };
-  };
 
   //contigs (step 4): drop k-mers seen once (if ticked), keep joins seen in the reads, merge unbranched runs
   function contigs_of() {
@@ -4067,76 +4083,15 @@ function show_debruijn(area) {
     if (graph.graph) graph.graph.select(shown ? n => n.km === shown : null);
   }
 
-  //draw the graph for the current step
-  function draw_graph() {
-    const fg = make_force_graph(graph, graph_height);
-    fg.error_of = km => fix_of(km, genome);
-    fg.hover_overlaps = true;
-    const nodes = new Map();
-    //one box per k-mer (or contig), sized by how often it was seen
-    const add = (text, count) => {
-      const s = spot(text);
-      const n = fg.add_node(text, s.x, s.y, step === 0 && count === 1 ? "once" : "");
-      n.pull = 0.06;
-      n.count = count;
-      n.size = Math.min(24, 10 + 2.5 * Math.sqrt(count));
-      n.w = text.length * n.size * 0.62 + 10;
-      n.h = n.size + 10;
-      nodes.set(text, n);
-      return n;
-    };
-    let status = "";
-    if (step < 3) {
-      counts.forEach((c, km) => add(km, c));
-      if (step > 0) nodes.forEach(a => nodes.forEach(b => {
-        if (a === b || a.km.slice(1) !== b.km.slice(0, -1)) return;
-        fg.add_link(a, b, step === 1 ? 1 : pair_counts.get(a.km + b.km.slice(-1)) || 0);
-      }));
-    } else {
-      const as = contigs_of();
-      as.contigs.forEach(c => { c.node = add(c.text, c.count); });
-      as.links.forEach(l => fg.add_link(l.a.node, l.b.node, l.w));
-      const sorted = as.contigs.slice().sort((a, b) => b.text.length - a.text.length);
-      show_contig_chips(sorted);
-      status = words("dbg-step4-status", { contigs: as.contigs.length, longest: sorted.length ? sorted[0].text.length : 0, hidden: as.hidden });
-    }
-    area.querySelector(".contigs-part").hidden = step < 3;
-    //forks: more than one arrow in or out (purple box edge)
-    const n_in = new Map(), n_out = new Map();
-    fg.links.forEach(l => { n_out.set(l.source, (n_out.get(l.source) || 0) + 1); n_in.set(l.target, (n_in.get(l.target) || 0) + 1); });
-    const forks = fg.nodes.filter(n => (n_in.get(n) || 0) > 1 || (n_out.get(n) || 0) > 1);
-    forks.forEach(n => { n.cls = "fork"; });
-    if (step === 0) status = words("dbg-step1-status", { kmers: nodes.size, n: reads.length });
-    if (step === 1) {
-      //separate pieces: groups of k-mers joined by arrows (either way)
-      const group = new Map();
-      fg.nodes.forEach(n => group.set(n, n));
-      const top = n => group.get(n) === n ? n : top(group.get(n));
-      fg.links.forEach(l => group.set(top(l.source), top(l.target)));
-      status = words("dbg-status", { kmers: nodes.size, pieces: new Set(fg.nodes.map(top)).size, forks: forks.length });
-    }
-    if (step === 2) {
-      const seen = fg.links.filter(l => l.weight > 0);
-      status = words("dbg-step3-status", { seen: seen.length, links: fg.links.length, unseen: fg.links.length - seen.length,
-                                           max: Math.max(0, ...fg.links.map(l => l.weight)) });
-    }
-    if (!counts.size) status = words("dbg-status-empty");
-    msg.innerHTML = status;
-    fg.update();
-    //read counts here run much higher than in stages 6-8, so arrows thicken more gently; boxes and letters by count
-    const restyle = () => {
-      fg.links.forEach(l => { if (l.el) l.el.style("stroke-width", l.weight ? 1 + 1.6 * (Math.sqrt(l.weight) - 1) : 1); });
-      fg.nodes.forEach(n => {
-        if (!n.el) return;
-        n.el.select("rect").attr("x", -n.w / 2).attr("y", -n.h / 2).attr("width", n.w).attr("height", n.h);
-        n.el.select("text").style("font-size", n.size + "px").attr("dy", n.size * 0.35);
-      });
-    };
-    const update = fg.update;
-    fg.update = () => { update(); restyle(); };
-    restyle();
-    area.querySelector(".note-slot").innerHTML = note_part("note-dbg-step" + (step + 1));
-    area.querySelector(".arrow-legend").hidden = step < 2;
+  //read counts here run much higher than in stages 6-8, so arrows thicken more gently; boxes and letters by count
+  //(a ghost box has no count and keeps its plain size)
+  function restyle() {
+    fg.links.forEach(l => { if (l.el) l.el.style("stroke-width", l.weight ? 1 + 1.6 * (Math.sqrt(l.weight) - 1) : 1); });
+    fg.nodes.forEach(n => {
+      if (!n.el || !n.size) return;
+      n.el.select("rect").attr("x", -n.w / 2).attr("y", -n.h / 2).attr("width", n.w).attr("height", n.h);
+      n.el.select("text").style("font-size", n.size + "px").attr("dy", n.size * 0.35);
+    });
   }
 
   //a new run or a slider change: everything back to empty
@@ -4149,6 +4104,8 @@ function show_debruijn(area) {
     pile.innerHTML = "";
     msg.innerHTML = "";
     area.querySelector(".contigs-part").hidden = true;
+    area.querySelector(".arrow-legend").hidden = true;
+    area.querySelector(".note-slot").innerHTML = "";
     area.querySelector(".cov-value").textContent = cov_slider.value + "×";
     make_force_graph(graph, graph_height);
     assemble_button.disabled = false;
@@ -4159,11 +4116,10 @@ function show_debruijn(area) {
 
   //1. sequence: the copies appear whole, are cut into reads and shuffled, as in stage 8
   async function sequence_step(my_run) {
-    const stale = () => my_run !== run || !graph.isConnected;
     const cut = copies_of(reads);
     const rand_int = make_rand_int(make_random(seed + dbg_seed_offset + 1));
-    const in_order = await cut_and_shuffle(reads_box, cut, k, rand_int, () => !stale(), mark_errors);
-    if (!in_order || stale()) return false;
+    const in_order = await cut_and_shuffle(reads_box, cut, k, rand_int, () => !stale(my_run), mark_errors);
+    if (!in_order || stale(my_run)) return false;
     shuffled = in_order;
     area.querySelector(".reads-label").innerHTML = words("dbg-reads-label", { dbg_copies: cut.length, dbg_n_reads: reads.length });
     const n_wrong = reads.filter(r => fix_of(r, genome)).length;
@@ -4173,7 +4129,6 @@ function show_debruijn(area) {
 
   //2. chop: every read's k-mers go into the pool (a repeated k-mer gets a count), a read at a time, quickly
   async function chop_step(my_run) {
-    const stale = () => my_run !== run || !graph.isConnected;
     counts = count_kmers(reads, k);
     pair_counts = count_kmers(reads, k + 1);
     const pause = Math.min(60, 1000 / shuffled.length);
@@ -4187,20 +4142,201 @@ function show_debruijn(area) {
         if (fix) { t.classList.add("err"); t.title = words("error-title", { fix: dots(fix) }); }
       }
       await sleep(pause);
-      if (stale()) return false;
+      if (stale(my_run)) return false;
       cells.forEach(c => c.classList.remove("sh"));
     }
     msg.innerHTML = words("dbg-chop-done", { kmers: pile.children.length, n: reads.length });
     return true;
   }
 
-  //Assemble: the steps one after another (Build and Walk come next)
+  //3. build: the graph grows from a random seed with stage 8's physics, each k-mer added only when it joins: a few
+  //joins zoomed in, then zoomed out with every open end growing at once
+  async function build_step(my_run) {
+    fg = make_force_graph(graph, graph_height);
+    fg.error_of = km => fix_of(km, genome);
+    fg.hover_overlaps = true;
+    fg.hover_zoom = false;
+    nodes = new Map();
+    const update = fg.update;
+    fg.update = () => { update(); restyle(); };
+    area.querySelector(".note-slot").innerHTML = note_part("note-dbg-step3");
+    const kms = [...counts.keys()];
+    if (!kms.length) return true;
+
+    //the arrows to come: wherever the end of one k-mer is the start of another, as thick as the reads holding both
+    const outs = new Map(kms.map(km => [km, []]));
+    const ins = new Map(kms.map(km => [km, []]));
+    kms.forEach(a => kms.forEach(b => {
+      if (a === b || a.slice(1) !== b.slice(0, -1)) return;
+      const w = pair_counts.get(a + b.slice(-1)) || 0;
+      outs.get(a).push({ km: b, w: w });
+      ins.get(b).push({ km: a, w: w });
+    }));
+    //forks: more than one arrow in or out (purple box edge)
+    const is_fork = km => outs.get(km).length > 1 || ins.get(km).length > 1;
+
+    //add a k-mer's box at (x, y), sized by how often it was seen, with its arrows to k-mers already on the graph,
+    //and dim its chip; hidden = drawn hidden (shown once its copy has flown in)
+    const chips = new Map([...pile.children].map(t => [t.km, t]));
+    const place = (km, x, y, hidden) => {
+      const n = fg.add_node(km, x, y, (is_fork(km) ? "fork" : "") + (hidden ? " unseen" : ""));
+      n.size = Math.min(24, 10 + 2.5 * Math.sqrt(counts.get(km)));
+      n.w = km.length * n.size * 0.62 + 10;
+      n.h = n.size + 10;
+      nodes.set(km, n);
+      outs.get(km).forEach(o => { if (nodes.has(o.km)) fg.add_link(n, nodes.get(o.km), o.w, hidden ? "unseen" : ""); });
+      ins.get(km).forEach(o => { if (nodes.has(o.km)) fg.add_link(nodes.get(o.km), n, o.w, hidden ? "unseen" : ""); });
+      chips.get(km).classList.add("placed");
+      return n;
+    };
+    //show a hidden box and its arrows; the classes are kept in step with the drawing
+    const show = n => {
+      n.cls = is_fork(n.km) ? "fork" : "";
+      n.el.classed("unseen", false);
+      fg.links.filter(l => l.cls === "unseen" && (l.source === n || l.target === n)).forEach(l => {
+        l.cls = "";
+        l.el.classed("unseen", false);
+        if (l.label) l.label.classed("unseen", false);
+      });
+    };
+
+    //the seed: a random k-mer from the pool (one with an arrow, if any has one), from this step's own random numbers
+    //so a replay picks the same one; it flies in to the middle
+    const rand_int = make_rand_int(make_random(seed + dbg_seed_offset + 2));
+    const joined = kms.filter(km => outs.get(km).length || ins.get(km).length);
+    const pick_from = joined.length ? joined : kms;
+    seed_km = pick_from[rand_int(0, pick_from.length - 1)];
+    const first = place(seed_km, 0, 0, true);
+    fg.frame = [first];
+    fg.update();
+    msg.innerHTML = words("dbg-build-seed", { seed: esc(dots(seed_km)) });
+    await fly(chips.get(seed_km), first.el.node());
+    if (stale(my_run)) return false;
+    show(first);
+    await sleep(600);
+    if (stale(my_run)) return false;
+
+    //the first joins, at a followable pace: forwards from the seed twice, then backwards once (the other way when
+    //one way has nothing). A k-mer that does not overlap is tried first, then the one joined by the most reads; a
+    //k-mer joining after another sits one step down and right of it, one joining before one step up and left
+    let fwd_end = first, back_end = first;
+    for (const plan of [false, false, true]) {
+      //the k-mer not yet on the graph after the front end (or before the back end), seen next to it in the most reads
+      const next_of = back => (back ? ins.get(back_end.km) : outs.get(fwd_end.km))
+        .filter(o => !nodes.has(o.km)).sort((a, b) => b.w - a.w)[0];
+      let back = plan;
+      let o = next_of(back);
+      if (!o) { back = !back; o = next_of(back); }
+      if (!o) break;
+      const end = back ? back_end : fwd_end;
+      const dir = back ? -1 : 1;
+      const x = end.x + dir * 34, y = end.y + dir * 34;
+      const misfits = kms.filter(km => !nodes.has(km) &&
+        (back ? km.slice(1) !== end.km.slice(0, -1) : km.slice(0, -1) !== end.km.slice(1)));
+      if (misfits.length) {
+        const wrong = misfits[rand_int(0, misfits.length - 1)];
+        const wait = async () => {
+          msg.innerHTML = words("dbg-build-no", { a: esc(dots(end.km)), b: esc(dots(wrong)) });
+          await sleep(350);
+        };
+        fg.frame = [end, ...fg.nodes.slice(-3)];
+        if (!await try_wrong(fg, chips.get(wrong), wrong, end.km, back, x, y, wait, () => stale(my_run))) return false;
+      }
+      const next = place(o.km, x, y, true);
+      fg.frame = back ? [next, end] : [end, next];
+      fg.update();
+      await fly(chips.get(o.km), next.el.node());
+      if (stale(my_run)) return false;
+      show(next);
+      //the letters the two share: green on the end of the one before, orange on the start of the one after
+      const [a, b] = back ? [next, end] : [end, next];
+      fg.paint(a, 1, k, before_ink);
+      fg.line(a, 1, k, before_ink, true);
+      fg.paint(b, 0, k - 1, after_ink);
+      fg.line(b, 0, k - 1, after_ink, false);
+      msg.innerHTML = words("dbg-build-yes", { a: esc(dots(end.km)), b: esc(dots(o.km)) });
+      await sleep(350);
+      if (stale(my_run)) return false;
+      //the redraw also clears the lines
+      fg.update();
+      if (back) back_end = next;
+      else fwd_end = next;
+    }
+
+    //the rounds, worked out first so they can be timed: each round, every k-mer not yet on the graph that overlaps
+    //one on it (either way); when there is none, a new seed from those left starts a separate piece
+    const will_place = new Set(nodes.keys());
+    const next_to = km => outs.get(km).concat(ins.get(km)).map(o => o.km);
+    const rounds = [];
+    let pieces = 1;
+    while (will_place.size < kms.length) {
+      let round = kms.filter(km => !will_place.has(km) && next_to(km).some(o => will_place.has(o)));
+      if (!round.length) {
+        const left = kms.filter(km => !will_place.has(km));
+        round = [left[rand_int(0, left.length - 1)]];
+        round.new_seed = true;
+        pieces++;
+      }
+      round.forEach(km => will_place.add(km));
+      rounds.push(round);
+    }
+    //zoom out to the whole graph and grow it, the rounds spread over about 12 s; a long round adds its k-mers a few
+    //at a time (one redraw every 150 ms or so), so the graph keeps growing smoothly. Each wait runs to a time set
+    //from the start, so slow drawing does not add up
+    const round_ms = Math.max(30, 12000 / rounds.length);
+    fg.frame = null;
+    msg.innerHTML = words("dbg-build-fast");
+    const start = performance.now();
+    let due = 0;
+    for (const round of rounds) {
+      const slices = Math.max(1, Math.min(round.length, Math.floor(round_ms / 150)));
+      for (let i = 0; i < slices; i++) {
+        due += round_ms / slices;
+        await sleep(Math.max(0, start + due - performance.now()));
+        if (stale(my_run)) return false;
+        pile.querySelectorAll(".flash").forEach(t => t.classList.remove("flash"));
+        //a new seed goes beside the graph; it flashes in the pool
+        if (round.new_seed) {
+          const b = fg.bounds();
+          place(round[0], b.x1 + 60, (b.y0 + b.y1) / 2, false);
+          chips.get(round[0]).classList.add("flash");
+          msg.innerHTML = words("dbg-build-new-seed");
+        }
+        //each k-mer one step on from one it overlaps (after it if it can), several on one k-mer side by side
+        const taken = new Map();
+        for (const km of round.filter((km, j) => !round.new_seed && j % slices === i)) {
+          const before = ins.get(km).find(o => nodes.has(o.km));
+          const anchor = nodes.get(before ? before.km : outs.get(km).find(o => nodes.has(o.km)).km);
+          const dir = before ? 1 : -1;
+          const side = taken.get(anchor.km + dir) || 0;
+          taken.set(anchor.km + dir, side + 1);
+          place(km, anchor.x + dir * (34 + side * (n_width(km) + 30)), anchor.y + dir * 34, false);
+        }
+        fg.update();
+      }
+    }
+    msg.dataset.build_ms = Math.round(performance.now() - start);
+
+    //finished: everything lets go and drifts gently together, as in stage 8; the camera shows it all, and now zooms in
+    //around the cursor
+    const b = fg.bounds();
+    fg.nodes.forEach(n => { n.tx = (b.x0 + b.x1) / 2; n.ty = (b.y0 + b.y1) / 2; n.pull = 0.02; });
+    fg.frame = null;
+    fg.hover_zoom = true;
+    fg.update();
+    area.querySelector(".arrow-legend").hidden = false;
+    msg.innerHTML = words("dbg-build-done", { kmers: fg.nodes.length, pieces: pieces, forks: fg.nodes.filter(n => is_fork(n.km)).length });
+    return true;
+  }
+
+  //Assemble: the steps one after another (Walk comes next)
   async function assemble() {
     clear_all();
     const my_run = run;
     assemble_button.disabled = true;
     if (!await sequence_step(my_run)) return;
     if (!await chop_step(my_run)) return;
+    if (!await build_step(my_run)) return;
     assemble_button.disabled = false;
   }
 
