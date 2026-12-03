@@ -2793,12 +2793,19 @@ function make_force_graph(el, height, still) {
   //mark an arrow as part of the walked path, without a redraw
   g.walk_link = l => {
     l.cls = "done";
-    if (l.el) l.el.classed("done", true).attr("marker-end", arrowhead(true, l.head));
+    if (l.el) l.el.classed("done", true).attr("marker-end", g.heads ? arrowhead(true, l.head) : null);
+  };
+  //arrows have no heads while a stage builds its graph (g.heads false); show_heads(true) gives them all their heads
+  g.heads = true;
+  g.show_heads = on => {
+    g.heads = on;
+    g.links.forEach(l => { if (l.el) l.el.attr("marker-end", on ? arrowhead(l.cls === "done", l.head) : null); });
+    tick(true);
   };
   //set an arrow's thickness, with a head to match
   g.set_width = (l, w) => {
     l.head = head_size(w);
-    l.el.style("stroke-width", w).attr("marker-end", arrowhead(l.cls === "done", l.head));
+    l.el.style("stroke-width", w).attr("marker-end", g.heads ? arrowhead(l.cls === "done", l.head) : null);
   };
 
   //where the pointer (or finger) is on the screen, during a drag
@@ -3025,7 +3032,7 @@ function make_force_graph(el, height, still) {
       if (!l.el) return;
       const a = edge_point(l.source, l.target), b = edge_point(l.target, l.source);
       //stop the line short so its head's tip touches the box
-      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1, stop = Math.min(0.7 * l.head, len);
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1, stop = g.heads ? Math.min(0.7 * l.head, len) : 0;
       l.el.attr("x1", a.x).attr("y1", a.y)
         .attr("x2", b.x - (b.x - a.x) / len * stop).attr("y2", b.y - (b.y - a.y) / len * stop);
       const candidate = l.back ? l.source : l.target;
@@ -3185,6 +3192,7 @@ function show_chain_graph(area, pile) {
     kms = kmers_of(reads[r], k);
     //the same physics as stage 8: k-mers are added as they join, and glide into place
     fg = make_force_graph(box, graph_height);
+    fg.heads = false;
     nodes = [];
     fg.hover_overlaps = true;
     fg.zoom_in = kmer_zoom_in;
@@ -3271,6 +3279,7 @@ function show_chain_graph(area, pile) {
     fg.frame = null;
     fg.hover_zoom = true;
     build_colours(fg, null);
+    fg.show_heads(true);
     box.sim.alpha(0.5).restart();
     //the first time: what a contig is
     if (tutorial) await contig_note(box, spelled_box);
@@ -3625,6 +3634,7 @@ function show_build(area) {
     grow_button.disabled = true;
     const counts = count_reads(cut.flat().map(p => p.text));
     const fg = make_force_graph(graph, graph_height);
+    fg.heads = false;
     fg.error_of = km => error_fix.get(km);
     //what the last pick did, in a frame in the graph's top-left corner (the same text as the message line)
     const note_frame = document.createElement("div");
@@ -3899,6 +3909,7 @@ function show_build(area) {
     fg.frame = null;
     fg.hover_zoom = true;
     fg.update();
+    fg.show_heads(true);
     fg.hover_overlaps = true;
     if (first_time("build-real")) await explain(graph, words("build-real-note"));
     if (gone()) return;
@@ -4015,6 +4026,7 @@ function show_repeats(area) {
     lock(true);
     msg.innerHTML = words("repeats-growing");
     fg = make_force_graph(graph, graph_height);
+    fg.heads = false;
     graph.sim.velocityDecay(0.55);
     fg.hover_zoom = false;
     const all = kmers_of(sentence, k);
@@ -4070,6 +4082,7 @@ function show_repeats(area) {
     fg.hover_zoom = true;
     fg.hover_overlaps = true;
     build_colours(fg, null);
+    fg.show_heads(true);
     msg.innerHTML = words("repeats-built");
     lock(false);
     chop_button.disabled = false;
@@ -4435,6 +4448,7 @@ function show_debruijn(area) {
   //joins zoomed in, then zoomed out with every open end growing at once
   async function build_step(my_run) {
     fg = make_force_graph(graph, graph_height);
+    fg.heads = false;
     fg.error_of = km => fix_of(km, genome);
     fg.hover_overlaps = true;
     fg.hover_zoom = false;
@@ -4606,6 +4620,7 @@ function show_debruijn(area) {
     fg.frame = null;
     fg.hover_zoom = true;
     fg.update();
+    fg.show_heads(true);
     area.querySelector(".arrow-legend").hidden = false;
     msg.innerHTML = words("dbg-build-done", { kmers: fg.nodes.length, pieces: pieces, forks: fg.nodes.filter(n => is_fork(n.km)).length });
     return true;
