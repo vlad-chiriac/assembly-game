@@ -510,7 +510,11 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="label-sequence">Sequence</div>
   <div data-key="label-pool">k-mer pool (×n = seen n times)</div>
   <div data-key="label-pool-plain">k-mer pool</div>
-  <div data-key="label-spelled">Spelled by the graph</div>
+  <div data-key="label-spelled">Assembled contig:</div>
+  <div data-key="contig-note">This box shows the <b>assembled contig</b>: the letters the graph spells as it is walked,
+    one new letter for each step. "Contig" is short for <i>contiguous</i>: one unbroken stretch of sequence, put back
+    together from reads that overlap. An assembler rarely gets a whole genome in one piece; it reports many contigs,
+    each ending where the graph forks or the reads run out.</div>
 
   <!-- stage: graphs -->
 
@@ -537,8 +541,9 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="build-title">Build a graph</div>
   <div data-key="build">
     <p>{build_copies} copies of a line are cut into reads at random spots, and {build_errors} reads get a sequencing error. Chop the
-       reads into k-mers (k = {build_k}), then build the graph one k-mer at a time. Where more than one k-mer could come
-       next, you choose.</p>
+       reads into k-mers (k = {build_k}), then build the graph one k-mer at a time. A graph has no start marked on it,
+       so it grows from a k-mer in the middle of the line: forwards to the end, then back to the beginning. Where more
+       than one k-mer could come next, you choose.</p>
   </div>
   <div data-key="build-seq">1. Sequence at {copies}x coverage ▶</div>
   <div data-key="build-again">1. Sequence at {copies}x coverage again ▶</div>
@@ -551,7 +556,16 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="build-chop-done">{n} different k-mers in the pool. Now build the graph.</div>
   <div data-key="build-auto-note">Only one k-mer in the pool, "<b>{next}</b>", starts with "<b>{suffix}</b>"
     (the last {k_minus_1} letters of "{cur}"). There's no choice to make, so it's picked for you.</div>
-  <div data-key="build-auto">Only one k-mer starts with "{suffix}": picked for you.</div>
+  <div data-key="build-auto">Only one k-mer starts with "{shared}": picked for you.</div>
+  <div data-key="build-auto-back">Only one k-mer ends with "{shared}": picked for you.</div>
+  <div data-key="build-seed-note">A De Bruijn graph has no start marked on it: any k-mer could be the beginning. So,
+    like an assembler, we start from one in the middle of the line, "<b>{seed}</b>", and grow the graph forwards from
+    it first.</div>
+  <div data-key="build-turn">Nothing more follows: back to "{seed}" to grow the other way.</div>
+  <div data-key="build-back-note">Nothing follows "<b>{end}</b>": that's the end of the line. But we started in the
+    middle, so the beginning is still missing. Back to "<b>{seed}</b>" to grow the graph the other way: now each step
+    looks for k-mers that <b>end</b> with the first letters of the current one ("<b>{prefix}</b>" for this one), and
+    adds the letter before.</div>
   <div data-key="build-fork-note">A fork: {n} k-mers start with "<b>{suffix}</b>". The number on each arrow is how
     many reads hold the two k-mers side by side. "<b>{pair}</b>" (highlighted in the line above and in the reads) is
     witnessed in {best} reads. A lower number usually means a sequencing error; "never witnessed" means no read has
@@ -578,10 +592,11 @@ body:not(.editing) .edit-only { display: none !important; }
     witness most.</div>
   <div data-key="build-find">✔ The graph spells the whole line. Click a k-mer in the pool, or drag across part of the
     line, to find it in the graph and the reads.</div>
-  <div data-key="build-pick"><b>{n} k-mers start with "{suffix}".</b> Click the one to follow.</div>
+  <div data-key="build-pick"><b>{n} k-mers start with "{shared}".</b> Click the one to follow.</div>
+  <div data-key="build-pick-back"><b>{n} k-mers end with "{shared}".</b> Click the one that comes before.</div>
   <div data-key="build-yes">Right: "{a}" then "{b}" is seen in {w} of the reads, more than any other way on.</div>
   <div data-key="build-no-zero">No read has "{a}" and "{b}" side by side, so that join isn't real.</div>
-  <div data-key="build-no-loop">"{b}" is already in the graph: going there would loop back round.</div>
+  <div data-key="build-no-loop">"{picked}" is already in the graph: going there would loop back round.</div>
   <div data-key="build-no-weak">Only {w} read supports that, against {best} for another: probably a sequencing error.</div>
   <div data-key="build-done">✔ The graph spells the whole line.</div>
   <div data-key="error-title">Sequencing error: should be "{fix}"</div>
@@ -2149,6 +2164,10 @@ const seq_part = () => `<div class="label">${words("label-sequence")}</div>
 const pool_part = (key = "label-pool") => `<div class="label">${words(key)}</div><div class="kpile"></div>`;
 const spelled_part = () => `<div class="label">${words("label-spelled")}</div>
   <div class="sentence grid"><div class="letters spelled"></div></div>`;
+//the first time a walk fills the contig box: a note over the graph, pointing at it, on what a contig is
+async function contig_note(graph, box) {
+  if (first_time("contig")) await explain(graph, words("contig-note"), () => box);
+}
 const note_part = key => `<p class="graph-note" data-note="${key}">${words(key)}</p>`;
 
 //what a graph spells, one cell per letter: the first `sure` letters in the path colour, the rest (guessed at forks,
@@ -2402,7 +2421,8 @@ function zoom_to_cursor(cx, cy, s0, s1, mx, my, w, h, gw, gh) {
 }
 
 //buttons in a graph box's bottom-right corner: switch between following the cursor and +/- zoom
-//set_follow(true/false) is called on each switch, zoom_by(factor) on each + or -
+//set_follow(true/false) is called on each switch, zoom_by(factor) on each + or -; returns a function that redraws
+//the buttons (for a switch made another way, e.g. the mouse wheel)
 function add_zoom_buttons(box, set_follow, zoom_by) {
   box.insertAdjacentHTML("beforeend", `<div class="zoom-ctl">
     <button class="btn zplus" hidden>+</button><button class="btn zminus" hidden>−</button>
@@ -2421,6 +2441,7 @@ function add_zoom_buttons(box, set_follow, zoom_by) {
   });
   ctl.querySelector(".zplus").addEventListener("click", () => zoom_by(1.25));
   ctl.querySelector(".zminus").addEventListener("click", () => zoom_by(0.8));
+  return show_mode;
 }
 
 //a jiggly graph (d3 physics): k-mer boxes joined by arrows labelled with their weight; drag a box to move it
@@ -2485,10 +2506,32 @@ function make_force_graph(el, height, still) {
   el.graph = g;
 
   //zoom controls: the + and - buttons zoom, and dragging the background pans
-  add_zoom_buttons(el, follow => {
+  const show_zoom_mode = add_zoom_buttons(el, follow => {
     if (follow) { manual = null; return; }
     manual = view ? { x: view.x, y: view.y, z: view.s } : { x: width / 2, y: height / 2, z: 1 };
   }, factor => { if (manual) manual.z = Math.max(0.1, Math.min(4, manual.z * factor)); });
+  //the mouse wheel zooms in and out: following the cursor, it changes how far the hover zoom goes in; otherwise it
+  //zooms around the cursor, switching to the +/- zoom (Follow cursor switches back)
+  svg.node().addEventListener("wheel", e => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+    if (!manual && g.hover_zoom) {
+      g.zoom_in = Math.max(0.2, Math.min(4, g.zoom_in * factor));
+      return;
+    }
+    if (!manual) {
+      manual = view ? { x: view.x, y: view.y, z: view.s } : { x: width / 2, y: height / 2, z: 1 };
+      el.manual = true;
+      show_zoom_mode();
+    }
+    const r = el.getBoundingClientRect();
+    const mx = e.clientX - r.left - width / 2, my = e.clientY - r.top - height / 2;
+    //the point under the cursor stays where it is
+    const wx = manual.x + mx / manual.z, wy = manual.y + my / manual.z;
+    manual.z = Math.max(0.1, Math.min(4, manual.z * factor));
+    manual.x = wx - mx / manual.z;
+    manual.y = wy - my / manual.z;
+  }, { passive: false });
   svg.on("mousedown.pan", () => {
     if (!manual || d3.event.target !== svg.node()) return;
     let last = [d3.event.clientX, d3.event.clientY];
@@ -2543,7 +2586,8 @@ function make_force_graph(el, height, still) {
       //count labels on top: always on candidates, otherwise on joins seen more than once
       if (l.cls === "ghost") l.label = label_layer.append("text").attr("class", "wlabel big")
         .text(l.weight ? words("build-legend-n", { n: l.weight }) : words("build-legend-0"));
-      if (l.cls === "ghost") l.target.lw = Math.max(l.target.lw, l.label.node().getComputedTextLength());
+      const candidate = l.back ? l.source : l.target;
+      if (l.cls === "ghost") candidate.lw = Math.max(candidate.lw, l.label.node().getComputedTextLength());
       else l.label = l.weight > 1 ? label_layer.append("text").attr("class", "wlabel").text("×" + l.weight) : null;
     });
     g.nodes.forEach(n => {
@@ -2705,7 +2749,8 @@ function make_force_graph(el, height, still) {
       if (!l.el) return;
       const a = edge_point(l.source, l.target), b = edge_point(l.target, l.source);
       l.el.attr("x1", a.x).attr("y1", a.y).attr("x2", b.x).attr("y2", b.y);
-      if (l.label && l.cls === "ghost") l.label.attr("x", l.target.x).attr("y", l.target.y + 30);
+      const candidate = l.back ? l.source : l.target;
+      if (l.label && l.cls === "ghost") l.label.attr("x", candidate.x).attr("y", candidate.y + 30);
       else if (l.label) l.label.attr("x", (a.x + b.x) / 2 + 3).attr("y", (a.y + b.y) / 2 - 4);
     });
     g.nodes.forEach(n => { if (n.el) n.el.attr("transform", `translate(${n.x},${n.y})`); });
@@ -2843,8 +2888,8 @@ function show_fork_graph(area) {
   area.innerHTML = `${words("graphs-fork")}
     <div class="choice">k = ${[3, 4, 5, 6, 7].map(k => `<button class="btn" data-k="${k}">${k}</button>`).join("")}
       <span class="kinfo"></span></div>
-    ${seq_part()}${pool_part()}<div class="msg ask"></div>${spelled_part()}
-    <div class="fg fork"></div>${note_part("note-fork-graph")}`;
+    ${seq_part()}${pool_part()}<div class="msg ask"></div>
+    <div class="fg fork"></div>${spelled_part()}${note_part("note-fork-graph")}`;
   make_letters(area.querySelector(".seq"), fork_line);
   const pile = area.querySelector(".kpile");
 
@@ -2931,11 +2976,10 @@ function show_build(area) {
     <div class="reads-box"></div>
     ${pool_part()}
     <div class="msg ask"></div>
-    ${spelled_part()}
     <div class="arrow-legend">${words("build-legend-label")}
       ${[1, 2, 3].map(w => `<span>${legend_line(arrow_width(w))}${words("build-legend-n", { n: w })}</span>`).join("")}
       <span>${legend_line(1, true)}${words("build-legend-0")}</span></div>
-    <div class="fg"></div>${note_part("note-build-graph")}`;
+    <div class="fg"></div>${spelled_part()}${note_part("note-build-graph")}`;
   const [seq_button, chop_button, grow_button] = area.querySelectorAll(".buttons button");
   const reads_box = area.querySelector(".reads-box");
   const pool = area.querySelector(".kpile");
@@ -2957,29 +3001,45 @@ function show_build(area) {
   //k-mers, and neighbouring pairs of k-mers (k+1 letters), counted over all reads
   const count_reads = reads => ({ kmers: count_kmers(reads, k), pairs: count_kmers(reads, k + 1) });
   //the k-mers that could follow km, each with how many reads hold the pair side by side
-  const options = (counts, km) => [...counts.kmers.keys()].filter(x => x.slice(0, k - 1) === km.slice(1))
-    .map(x => ({ km: x, weight: counts.pairs.get(km + x.slice(-1)) || 0 }));
+  //the k-mers that could come before km (back), each with how many reads hold the pair side by side
+  const options = (counts, km, back) => back ?
+    [...counts.kmers.keys()].filter(x => x.slice(1) === km.slice(0, k - 1))
+      .map(x => ({ km: x, weight: counts.pairs.get(x[0] + km) || 0 })) :
+    [...counts.kmers.keys()].filter(x => x.slice(0, k - 1) === km.slice(1))
+      .map(x => ({ km: x, weight: counts.pairs.get(km + x.slice(-1)) || 0 }));
 
-  //follow the best-supported arrow every time (what a student should do), to check a set of reads
+  //the seed the graph grows from: the k-mer nearest the middle of the line that occurs only once in it
+  const middle = Math.floor((sentence.length - k) / 2);
+  const unique_at = [...Array(sentence.length - k + 1).keys()]
+    .filter(i => find_all(sentence, sentence.slice(i, i + k)).length === 1);
+  const seed_at = unique_at.length ? unique_at.reduce((best, i) => Math.abs(i - middle) < Math.abs(best - middle) ? i : best) : 0;
+  const seed_km = sentence.slice(seed_at, seed_at + k);
+
+  //follow the best-supported arrow every time (what a student should do), from the seed forwards and then back, to
+  //check a set of reads
   function best_walk(reads) {
     const counts = count_reads(reads);
-    const used = [sentence.slice(0, k)];
-    let forks = 0, error_fork = false, tie = false;
-    while (true) {
-      const opts = options(counts, used[used.length - 1]);
-      const ok = opts.filter(o => o.weight > 0 && !used.includes(o.km)).sort((a, b) => b.weight - a.weight);
-      if (ok.length === 0) break;
-      if (opts.length > 1) forks++;
-      if (ok.length > 1 && ok[1].weight === ok[0].weight) tie = true;
-      if (ok.length > 1 && ok[1].weight < ok[0].weight) error_fork = true;
-      used.push(ok[0].km);
+    const used = [seed_km];
+    let forks = 0, forks_back = 0, error_fork = false, tie = false;
+    for (const back of [false, true]) {
+      while (true) {
+        const opts = options(counts, back ? used[0] : used[used.length - 1], back);
+        const ok = opts.filter(o => o.weight > 0 && !used.includes(o.km)).sort((a, b) => b.weight - a.weight);
+        if (ok.length === 0) break;
+        if (opts.length > 1) forks++;
+        if (opts.length > 1 && back) forks_back++;
+        if (ok.length > 1 && ok[1].weight === ok[0].weight) tie = true;
+        if (ok.length > 1 && ok[1].weight < ok[0].weight) error_fork = true;
+        if (back) used.unshift(ok[0].km);
+        else used.push(ok[0].km);
+      }
     }
-    return { spelled: spell(used), forks: forks, error_fork: error_fork, tie: tie };
+    return { spelled: spell(used), forks: forks, forks_back: forks_back, error_fork: error_fork, tie: tie };
   }
 
   //cut the copies into reads of about 6-10 letters and put a wrong letter in a few reads; re-roll until the lesson
-  //works: every neighbouring pair is in some read, each error is outvoted, there are at least 3 forks, one of them
-  //caused by an error, and the best-supported path spells the line; if no roll manages that (a line from your own
+  //works: every neighbouring pair is in some read, each error is outvoted, there are at least 3 forks (some on each
+  //side of the seed), one of them caused by an error, and the best-supported path spells the line; if no roll manages that (a line from your own
   //text may not allow it), settle for one where the best path spells the line, or else one with all its errors
   function sequence() {
     let cs = [];
@@ -2992,16 +3052,17 @@ function show_build(area) {
         cs.push(pieces.map(p => ({ start: p.start, text: sentence.slice(p.start, p.end) })));
       }
       const all = cs.flat();
-      //each error must be outvoted: at least 2 other clean reads hold the letters up to it; any bad pick re-rolls
+      //each error must be outvoted: at least 2 other clean reads hold the letters up to it; a bad spot is skipped
+      //and another tried (up to 30 tries), then the whole cut is re-rolled
       const errs = [];
-      for (let n = 0; n < build_errors; n++) {
+      for (let tries = 0; errs.length < build_errors && tries < 30; tries++) {
         const err = all[rand_int(0, all.length - 1)];
-        if (errs.includes(err) || err.text.length < 6) break;
+        if (errs.includes(err) || err.text.length < 6) continue;
         const pos = rand_int(2, err.text.length - 3);
-        if (!/[a-z]/.test(err.text[pos])) break;
+        if (!/[a-z]/.test(err.text[pos])) continue;
         const at = err.start + pos;
         const around = sentence.slice(Math.max(0, at - 4), at + 1);
-        if (all.filter(q => q !== err && !errs.includes(q) && q.text.includes(around)).length < 2) break;
+        if (all.filter(q => q !== err && !errs.includes(q) && q.text.includes(around)).length < 2) continue;
         err.text = put_error(err.text, pos, rand_int);
         errs.push(err);
       }
@@ -3009,7 +3070,8 @@ function show_build(area) {
       with_errors = cs;
       if (!kmers_of(sentence, k + 1).every(w => all.some(p => p.text.includes(w)))) continue;
       const walk = best_walk(all.map(p => p.text));
-      if (walk.spelled === sentence && walk.forks >= 3 && walk.error_fork && !walk.tie) return cs;
+      if (walk.spelled === sentence && walk.forks >= 3 && walk.forks_back >= 1 && walk.forks > walk.forks_back &&
+          walk.error_fork && !walk.tie) return cs;
       if (walk.spelled === sentence && !walk.tie && !fallback) fallback = cs;
       if (fallback && attempt >= 5000) break;
     }
@@ -3160,22 +3222,14 @@ function show_build(area) {
 
   //how hard an arrow pulls: arrows back to an old k-mer (a repeat) pull hard while they are candidates, so the
   //graph bends round; faded arrows hardly pull; the others use the graph's default
-  function set_strength(l) {
-    if (l.repeat && l.cls === "ghost") l.strength = l.weight > 0 ? 1 : 0.5;
-    else if (l.repeat) l.strength = 0.15;
-    else if (l.cls === "side") l.strength = 0.1;
-    else l.strength = undefined;
-  }
-
   //a k-mer's chip in the pool
   const chip = km => [...pool.children].find(t => t.km === km);
 
-  //a note about one candidate (n, after cur): it is pointed at, and highlighted in the pool and in the reads
-  async function note_on(fg, cur, n, weight, key, mark) {
+  //a note about one candidate n, of the pair a then b: it is pointed at, and highlighted in the pool and in the reads
+  async function note_on(a, b, n, weight, key, mark) {
     chip(n.km).classList.add("pick");
     mark_reads(mark);
-    await explain(graph, words(key, { a: esc(dots(cur.km)), b: esc(dots(n.km)), w: weight, suffix: esc(dots(cur.km.slice(1))) }),
-                  () => n.el && n.el.node());
+    await explain(graph, words(key, { a: esc(dots(a.km)), b: esc(dots(b.km)), w: weight }), () => n.el && n.el.node());
     chip(n.km).classList.remove("pick");
     mark_reads(null);
   }
@@ -3191,11 +3245,12 @@ function show_build(area) {
     nodes.forEach(a => nodes.forEach(b => {
       if (a === b || a.km.slice(1) !== b.km.slice(0, -1)) return;
       if (fg.links.some(l => l.source === a && l.target === b)) return;
-      set_strength(fg.add_link(a, b, counts.pairs.get(a.km + b.km.slice(-1)) || 0, "side"));
+      fg.add_link(a, b, counts.pairs.get(a.km + b.km.slice(-1)) || 0, "side");
     }));
   }
 
-  //3. build: start from the first k-mer; every k-mer that could come next appears as a dashed candidate
+  //3. build: start from a k-mer in the middle; every k-mer that could come next (or before, going back) appears as a
+  //dashed candidate
   async function grow_step() {
     if (gone()) return;
     grow_button.disabled = true;
@@ -3210,23 +3265,12 @@ function show_build(area) {
       note_frame.className = "graph-msg " + (kind || "");
       note_frame.innerHTML = (kind === "good" ? `<span class="tick">✔</span>` : "") + html;
     };
-    const step = i => ({ x: 30 + i * 34 + n_width(sentence.slice(0, k)) / 2, y: 30 + i * 34 });
-    let cur = fg.add_node(sentence.slice(0, k), step(0).x, step(0).y);
+    //a graph has no start marked on it: it grows from a k-mer near the middle (the seed), forwards to the end
+    //first, then back from the seed to the beginning
+    let back = false;
+    let cur = fg.add_node(seed_km, 0, 0);
     const path = [cur];
     const nodes = new Map([[cur.km, cur]]);
-    //k-mers on the path are held where they are now: the newest firmly, older ones more and more loosely; the
-    //arrows between old k-mers go limp too (the newest few stay stiff), so when a repeat links back to an old
-    //k-mer the old part of the graph curls round towards the new end like a rope;
-    //the camera frames the newest k-mers and new candidates (no hover zoom until it is finished)
-    const anchor_path = () => path.forEach((n, i) => {
-      const age = path.length - 1 - i;
-      n.tx = n.x;
-      n.ty = n.y;
-      n.pull = 0.3 * Math.pow(0.5, age);
-      if (n.in_link) n.in_link.strength = age < 4 ? 0.7 : Math.max(0.05, 0.7 * Math.pow(0.6, age - 3));
-    });
-    graph.sim.velocityDecay(0.4).alphaDecay(0.005);
-    anchor_path();
     fg.hover_zoom = false;
     fg.frame = [cur];
     let n_auto = 0;
@@ -3234,65 +3278,133 @@ function show_build(area) {
     const spelled = () => spell(path.map(n => n.km));
     const show_spelled = () => draw_spelled(spelled_box, spelled(), spelled().length);
     show_spelled();
+    //when a pick joins the path to a path k-mer far away (a repeat), the stretch of path between them is laid round a
+    //circle so the two sit side by side; the path beyond the old one moves with it, and faded k-mers move with the
+    //path k-mer they hang off. Only the spots change: the graph glides there
+    function bend_loop() {
+      const end_at = back ? 0 : path.length - 1;
+      const newest = path[end_at];
+      const gap = 48;
+      //path k-mers joined to the newest by any arrow, not its neighbour on the path, and more than 3 steps away
+      const far = fg.links.filter(l => l.source === newest || l.target === newest)
+        .map(l => l.source === newest ? l.target : l.source)
+        .filter(n => path.includes(n) && Math.abs(path.indexOf(n) - end_at) > 1 &&
+                     Math.hypot(n.tx - newest.tx, n.ty - newest.ty) > 3 * gap);
+      if (!far.length) return;
+      //the nearest along the path makes the smallest loop
+      const old = far.reduce((a, b) => Math.abs(path.indexOf(a) - end_at) <= Math.abs(path.indexOf(b) - end_at) ? a : b);
+      const lo = Math.min(path.indexOf(old), end_at), hi = Math.max(path.indexOf(old), end_at);
+      const loop = path.slice(lo, hi + 1);
+      //the rest of the path, beyond the old k-mer
+      const rest = back ? path.slice(hi + 1) : path.slice(0, lo);
+      //the circle: one gap between neighbours all the way round, on the far side of the newest from the rest
+      const radius = Math.max(gap, loop.length * gap / (2 * Math.PI));
+      const others = fg.nodes.filter(n => !loop.includes(n));
+      let ax = 1, ay = -1;
+      if (others.length) {
+        ax = newest.tx - others.reduce((t, n) => t + n.tx, 0) / others.length;
+        ay = newest.ty - others.reduce((t, n) => t + n.ty, 0) / others.length;
+      }
+      const len = Math.hypot(ax, ay) || 1;
+      const cx = newest.tx + ax / len * radius, cy = newest.ty + ay / len * radius;
+      const start = Math.atan2(newest.ty - cy, newest.tx - cx);
+      const step_angle = 2 * Math.PI / loop.length;
+      //how far each path k-mer moves, so faded k-mers can follow
+      const moved = new Map();
+      loop.forEach((n, j) => {
+        //counted from the newest, going round
+        const from_newest = back ? j : loop.length - 1 - j;
+        const x = cx + radius * Math.cos(start + from_newest * step_angle);
+        const y = cy + radius * Math.sin(start + from_newest * step_angle);
+        moved.set(n, [x - n.tx, y - n.ty]);
+      });
+      rest.forEach(n => moved.set(n, moved.get(old)));
+      fg.nodes.filter(n => !path.includes(n)).forEach(n => {
+        const l = fg.links.find(l => (l.source === n && moved.has(l.target)) || (l.target === n && moved.has(l.source)));
+        if (l) moved.set(n, moved.get(l.source === n ? l.target : l.source));
+      });
+      moved.forEach(([dx, dy], n) => { n.tx += dx; n.ty += dy; });
+      graph.sim.alpha(0.8).restart();
+    }
+    if (first_time("build-seed")) {
+      await explain(graph, words("build-seed-note", { seed: esc(dots(seed_km)) }), () => cur.el && cur.el.node());
+      if (gone()) return;
+    }
+    await contig_note(graph, spelled_box);
+    if (gone()) return;
     while (true) {
-      const opts = options(counts, cur.km);
+      const opts = options(counts, cur.km, back);
       const ok = opts.filter(o => o.weight > 0 && !path.some(n => n.km === o.km));
-      //stop when nothing real is left to follow (never auto-pick a ×0 or used k-mer)
-      if (ok.length === 0) break;
-      //new candidates appear one step down and right of the current k-mer; one box per k-mer, so a candidate
-      //already in the graph (from an earlier fork) stays where it is and the arrow reaches back to it
+      //nothing real left to follow (never auto-pick a ×0 or used k-mer): going forwards, turn round at the seed
+      if (ok.length === 0) {
+        if (back) break;
+        back = true;
+        cur = path[0];
+        fg.frame = [cur];
+        ask.innerHTML = words("build-turn", { seed: esc(dots(seed_km)) });
+        frame_note(ask.innerHTML);
+        if (first_time("build-back")) {
+          await explain(graph, words("build-back-note", { end: esc(dots(path[path.length - 1].km)), seed: esc(dots(seed_km)),
+                                                           prefix: esc(dots(seed_km.slice(0, -1))) }),
+                        () => cur.el && cur.el.node());
+        } else await sleep(1200);
+        if (gone()) return;
+        continue;
+      }
+      //new candidates appear one step on from the current k-mer (down and right going forwards, up and left going
+      //back); one box per k-mer, so a candidate already in the graph (from an earlier fork) stays where it is
+      const dir = back ? -1 : 1;
       const ghosts = opts.map((o, i) => {
         let n = nodes.get(o.km);
-        if (!n) {
-          n = fg.add_node(o.km, cur.x + 34 + i * (n_width(o.km) + 30), cur.y + 34, "ghost");
-          n.pull = 0;
-        }
+        if (!n) n = fg.add_node(o.km, cur.x + dir * (34 + i * (n_width(o.km) + 30)), cur.y + dir * 34, "ghost");
         else if (!path.includes(n)) n.cls = "ghost";
         nodes.set(o.km, n);
         return n;
       });
-      const ghost_links = ghosts.map((n, i) => fg.add_link(cur, n, opts[i].weight, "ghost"));
-      //an arrow back to a k-mer already in the graph (a repeat) pulls hard, bending the graph round
-      ghost_links.forEach(l => {
-        l.repeat = l.target.pull !== 0 || path.includes(l.target);
-        set_strength(l);
+      //arrows always point the way the text reads: from a candidate to the current k-mer when going back
+      const ghost_links = ghosts.map((n, i) => {
+        const l = back ? fg.add_link(n, cur, opts[i].weight, "ghost") : fg.add_link(cur, n, opts[i].weight, "ghost");
+        l.back = back;
+        return l;
       });
-      //the camera ignores old k-mers that are candidates again: they are pulled in instead
-      fg.frame = path.slice(-4).concat(ghosts.filter((n, i) => !ghost_links[i].repeat));
-      anchor_path();
-      fg.reheat = ghost_links.some(l => l.repeat);
-      //the overlapping letters in green (in the current k-mer and each candidate), each candidate's new letter in
-      //orange; kept on through redraws and hovers until a candidate is picked
+      fg.frame = (back ? path.slice(0, 4) : path.slice(-4)).concat(ghosts.filter(n => !path.includes(n)));
+      //the shared letters in green (in the current k-mer and each candidate), each candidate's new letter in orange
+      //(its last going forwards, its first going back); kept on through redraws and hovers until a pick
       const from = cur;
       fg.colours = () => {
-        fg.paint(from, 1, k, "var(--agree-ink)");
+        fg.paint(from, back ? 0 : 1, back ? k - 1 : k, "var(--agree-ink)");
         ghosts.forEach(n => {
-          fg.paint(n, 0, k - 1, "var(--agree-ink)");
-          fg.paint(n, k - 1, k, "var(--highlight-ink)");
+          fg.paint(n, back ? 1 : 0, back ? k : k - 1, "var(--agree-ink)");
+          fg.paint(n, back ? 0 : k - 1, back ? 1 : k, "var(--highlight-ink)");
         });
       };
       fg.update();
-      const suffix = esc(dots(cur.km.slice(1)));
+      //the letters a candidate shares with the current k-mer: its last k-1 going forwards, its first k-1 going back
+      const shared = esc(dots(back ? cur.km.slice(0, -1) : cur.km.slice(1)));
+      //a candidate and the current k-mer, in the order they read in the text
+      const in_order = n => back ? [n, cur] : [cur, n];
       //the first arrow witnessed more than once, and the first never witnessed, each get a note (once only)
       const multi = opts.findIndex(o => o.weight > 1);
       if (multi >= 0 && first_time("build-multi")) {
-        await note_on(fg, cur, ghosts[multi], opts[multi].weight, "build-multi-note", cur.km + opts[multi].km.slice(-1));
+        const [a, b] = in_order(ghosts[multi]);
+        await note_on(a, b, ghosts[multi], opts[multi].weight, "build-multi-note", a.km + b.km.slice(-1));
         if (gone()) return;
       }
       const never = opts.findIndex(o => o.weight === 0);
       if (never >= 0 && first_time("build-never")) {
-        await note_on(fg, cur, ghosts[never], 0, "build-never-note", opts[never].km);
+        const [a, b] = in_order(ghosts[never]);
+        await note_on(a, b, ghosts[never], 0, "build-never-note", opts[never].km);
         if (gone()) return;
       }
       let chosen;
       if (opts.length === 1) {
-        //one candidate: picked automatically; the first one ever is explained, then it speeds up
+        //one candidate: picked automatically; the first one ever is explained (going forwards), then it speeds up
         n_auto++;
-        if (first_time("build-auto")) {
-          await explain(graph, words("build-auto-note", { next: esc(dots(opts[0].km)), suffix: suffix, cur: esc(dots(cur.km)) }),
+        if (!back && first_time("build-auto")) {
+          await explain(graph, words("build-auto-note", { next: esc(dots(opts[0].km)), suffix: shared, cur: esc(dots(cur.km)) }),
                         () => ghosts[0].el && ghosts[0].el.node());
         } else {
-          ask.innerHTML = words("build-auto", { suffix: suffix });
+          ask.innerHTML = words(back ? "build-auto-back" : "build-auto", { shared: shared });
           frame_note(ask.innerHTML);
           await sleep(n_auto <= 5 ? 600 : 200);
         }
@@ -3302,7 +3414,8 @@ function show_build(area) {
         //a fork: the first one ever explains the counts, pointing back at the line and the reads
         const best = Math.max(...ok.map(o => o.weight));
         const best_opt = ok.find(o => o.weight === best);
-        if (first_time("build-fork")) {
+        //(only going forwards, which always comes first)
+        if (!back && first_time("build-fork")) {
           const pair = cur.km + best_opt.km.slice(-1);
           //first the line: every place a candidate occurs, with the lines used when hovering a k-mer (a green line
           //over the k-mer ending in the shared letters, an orange line under the candidate starting with them, so
@@ -3315,7 +3428,7 @@ function show_build(area) {
           }));
           mark_reads(pair);
           line.scrollIntoView({ block: "nearest", behavior: "smooth" });
-          await explain(graph, words("build-fork-note", { n: opts.length, suffix: suffix, pair: esc(dots(pair)), best: best }),
+          await explain(graph, words("build-fork-note", { n: opts.length, suffix: shared, pair: esc(dots(pair)), best: best }),
                         in_line.map(km => () => cells[sentence.indexOf(km) + k - 1]));
           if (gone()) return;
           cells.forEach(c => c.classList.remove("ov-b", "ov-a"));
@@ -3331,7 +3444,7 @@ function show_build(area) {
             }));
           });
           reads_box.scrollIntoView({ block: "nearest", behavior: "smooth" });
-          await explain(graph, words("build-fork-reads-note", { a: esc(dots(cur.km)), suffix: suffix, n: opts.length }),
+          await explain(graph, words("build-fork-reads-note", { a: esc(dots(cur.km)), suffix: shared, n: opts.length }),
                         read_targets);
           if (gone()) return;
           reads_box.querySelectorAll(".ov-b, .ov-a").forEach(c => c.classList.remove("ov-b", "ov-a"));
@@ -3342,12 +3455,12 @@ function show_build(area) {
           mark_chip(cur_chip, 1, k, "ov-b");
           option_chips.forEach(c => mark_chip(c, 0, k - 1, "ov-a"));
           cur_chip.scrollIntoView({ block: "nearest" });
-          await explain(graph, words("build-fork-pool-note", { a: esc(dots(cur.km)), suffix: suffix, n: opts.length }),
+          await explain(graph, words("build-fork-pool-note", { a: esc(dots(cur.km)), suffix: shared, n: opts.length }),
                         option_chips.map(c => () => c));
           if (gone()) return;
           clear_chip_overlaps(pool);
         }
-        ask.innerHTML = words("build-pick", { n: opts.length, suffix: suffix });
+        ask.innerHTML = words(back ? "build-pick-back" : "build-pick", { n: opts.length, shared: shared });
         frame_note(ask.innerHTML);
         //fastforward: take the best-supported candidate
         if (fastforward) chosen = ghosts[opts.indexOf(best_opt)];
@@ -3356,7 +3469,8 @@ function show_build(area) {
             const i = ghosts.indexOf(d);
             if (i < 0) return;
             const w = opts[i].weight;
-            const v = { a: esc(dots(cur.km)), b: esc(dots(d.km)), w: w, best: best };
+            const [a, b] = in_order(d);
+            const v = { a: esc(dots(a.km)), b: esc(dots(b.km)), picked: esc(dots(d.km)), w: w, best: best };
             //the reason shows on the message line and in the graph's note frame
             let key = "build-yes";
             if (w === 0) key = "build-no-zero";
@@ -3378,21 +3492,22 @@ function show_build(area) {
         if (path.includes(n)) ghost_links[i].cls = "side";
         else if (n === chosen) {
           ghost_links[i].cls = "";
-          n.in_link = ghost_links[i];
+          //the arrow into the later of the two k-mers, coloured as the path when the graph is finished
+          if (back) cur.in_link = ghost_links[i];
+          else n.in_link = ghost_links[i];
         }
-        else { n.cls = "side"; ghost_links[i].cls = "side"; n.pull = 0.02; }
-        set_strength(ghost_links[i]);
+        else { n.cls = "side"; ghost_links[i].cls = "side"; }
       });
       chosen.cls = "";
+      //the chosen k-mer sits one step on from the current one, even if it was an old k-mer from an earlier fork
+      chosen.tx = cur.x + dir * 34;
+      chosen.ty = cur.y + dir * 34;
       fg.update();
       cur = chosen;
-      path.push(cur);
-      anchor_path();
-      //the newest k-mer is held one step on from the last, even if it was an old k-mer from an earlier fork
-      const before = path[path.length - 2];
-      cur.tx = before.x + 34;
-      cur.ty = before.y + 34;
-      fg.frame = path.slice(-4);
+      if (back) path.unshift(cur);
+      else path.push(cur);
+      bend_loop();
+      fg.frame = back ? path.slice(0, 4) : path.slice(-4);
       show_spelled();
       await sleep(n_auto > 5 ? 100 : 250);
       if (gone()) return;
@@ -3446,8 +3561,8 @@ function show_repeats(area) {
       <button class="btn fill" disabled>${words("repeats-grow")}</button>
       <button class="btn fill" disabled>${words("repeats-walk")}</button>
     </div>
-    ${seq_part()}${pool_part()}<div class="msg ask"></div>${spelled_part()}
-    <div class="fg"></div>${note_part("note-repeats-graph")}`;
+    ${seq_part()}${pool_part()}<div class="msg ask"></div>
+    <div class="fg"></div>${spelled_part()}${note_part("note-repeats-graph")}`;
   const input = area.querySelector(".sentence-input");
   const k_input = area.querySelector(".k-input");
   input.value = repeats_line;
@@ -3611,6 +3726,7 @@ function show_repeats(area) {
       mark(cur, "done", true);
       mark(cur, "here", true);
       draw_spelled(spelled_box, spelled, loop_at ? sure : spelled.length);
+      if (used.length === 1) await contig_note(graph, spelled_box);
       await sleep(loop_at ? 150 : 350);
       if (gone()) return;
       mark(cur, "here", false);
