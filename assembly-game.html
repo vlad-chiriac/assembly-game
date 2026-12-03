@@ -1084,6 +1084,8 @@ const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 //show spaces as a dot so students can see them: one letter (show) or a whole string (dots)
 const show = ch => ch === " " ? "·" : ch;
 const dots = t => t.replace(/ /g, "·");
+//the same for long text: the line may break after each dot (an invisible break point, as there are no spaces left)
+const wrap_dots = t => t.replace(/ /g, "·\u200b");
 
 //tidy up a text to use as a genome: one form for accented letters, lower case, single spaces, and no emoji
 //(characters outside the basic plane, or emoji joiners, would upset the one-box-per-letter layout)
@@ -4731,13 +4733,13 @@ function draw_marks(box, text) {
   let at = 0;
   if (text) find_all(genome, text).forEach(i => {
     if (i < at) return;
-    box.append(dots(genome.slice(at, i)));
+    box.append(wrap_dots(genome.slice(at, i)));
     const m = document.createElement("mark");
-    m.textContent = dots(genome.slice(i, i + text.length));
+    m.textContent = wrap_dots(genome.slice(i, i + text.length));
     box.append(m);
     at = i + text.length;
   });
-  box.append(dots(genome.slice(at)));
+  box.append(wrap_dots(genome.slice(at)));
 }
 
 // =====================================================================
