@@ -311,6 +311,8 @@ footer li { margin-bottom: 4px; }
 .km .l { transition: color .15s; }
 /* hovering a k-mer chip outlines it (its neighbours' shared letters are coloured, with a matching background) */
 .km.ov-self { outline: 2px solid var(--ink); }
+/* the k-mer a tutorial card is about, in the pool: the same background as in the reads */
+.km.now { background: var(--highlight); }
 /* a note over a graph: scrolls if the graph box is short, so the continue button can always be reached */
 .overlay { position: absolute; inset: 0; background: transparent; display: flex; justify-content: center; align-items: flex-start; padding-top: 44px; z-index: 6; border-radius: 8px; overflow-y: auto; }
 @media (max-height: 500px) { .overlay { padding-top: 8px; } }
@@ -3819,6 +3821,7 @@ function show_build(area) {
           //candidate's first letters orange
           const cur_chip = chip(cur.km);
           const option_chips = opts.map(o => chip(o.km)).filter(c => c);
+          cur_chip.classList.add("now");
           mark_chip(cur_chip, 1, k, "ov-b");
           option_chips.forEach(c => mark_chip(c, 0, k - 1, "ov-a"));
           //the pool scrolls inside itself to the chip (the page scrolls, if needed, with the card)
@@ -3827,6 +3830,7 @@ function show_build(area) {
           await explain(graph, words("build-fork-pool-note", { a: esc(dots(cur.km)), suffix: shared, n: opts.length }),
                         option_chips.map(c => () => c));
           if (gone()) return;
+          cur_chip.classList.remove("now");
           clear_chip_overlaps(pool);
         }
         ask.innerHTML = words(back ? "build-pick-back" : "build-pick", { n: opts.length, shared: shared });
