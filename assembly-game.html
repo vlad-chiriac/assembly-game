@@ -4513,17 +4513,19 @@ function show_debruijn(area) {
     fg.frame = [first];
     fg.update();
     msg.innerHTML = words("dbg-build-seed", { seed: esc(dots(seed_km)) });
-    await sleep(300);
+    //how much slower than the rest the seed and the first joins go
+    const pace = 1.4;
+    await sleep(300 * pace);
     if (stale(my_run)) return false;
     show(first);
-    await sleep(600);
+    await sleep(600 * pace);
     if (stale(my_run)) return false;
 
-    //the first joins, at a followable pace: forwards from the seed twice, then backwards once (the other way when
-    //one way has nothing). A k-mer that does not overlap is tried first, then the one joined by the most reads; a
-    //k-mer joining after another sits one step down and right of it, one joining before one step up and left
+    //the first joins, at a followable pace: forwards from the seed twice, then backwards once, then forwards again (the
+    //other way when one way has nothing). A k-mer that does not overlap is tried first, then the one joined by the most
+    //reads; a k-mer joining after another sits one step down and right of it, one joining before one step up and left
     let fwd_end = first, back_end = first;
-    for (const plan of [false, false, true]) {
+    for (const plan of [false, false, true, false]) {
       //the k-mer not yet on the graph after the front end (or before the back end), seen next to it in the most reads
       const next_of = back => (back ? ins.get(back_end.km) : outs.get(fwd_end.km))
         .filter(o => !nodes.has(o.km)).sort((a, b) => b.w - a.w)[0];
@@ -4540,7 +4542,7 @@ function show_debruijn(area) {
         const wrong = misfits[rand_int(0, misfits.length - 1)];
         const wait = async () => {
           msg.innerHTML = words("dbg-build-no", { a: esc(dots(end.km)), b: esc(dots(wrong)) });
-          await sleep(350);
+          await sleep(350 * pace);
         };
         fg.frame = [end, ...fg.nodes.slice(-3)];
         if (!await try_wrong(fg, null, wrong, end.km, back, x, y, wait, () => stale(my_run))) return false;
@@ -4548,7 +4550,7 @@ function show_debruijn(area) {
       const next = place(o.km, x, y, true);
       fg.frame = back ? [next, end] : [end, next];
       fg.update();
-      await sleep(300);
+      await sleep(300 * pace);
       if (stale(my_run)) return false;
       show(next);
       //the letters the two share: green on the end of the one before, orange on the start of the one after
@@ -4558,7 +4560,7 @@ function show_debruijn(area) {
       fg.paint(b, 0, k - 1, after_ink);
       fg.line(b, 0, k - 1, after_ink, false);
       msg.innerHTML = words("dbg-build-yes", { a: esc(dots(end.km)), b: esc(dots(o.km)) });
-      await sleep(350);
+      await sleep(350 * pace);
       if (stale(my_run)) return false;
       //the redraw also clears the lines
       fg.update();
