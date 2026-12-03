@@ -27,6 +27,7 @@ jostles. Stage 9 lays its graph out off screen first (the existing physics, run 
 - The global `seed` must not be shadowed.
 
 **User decisions (already made):**
+- Stage 9 buttons (2026-12-03, later): "first have a sequence button that spawns the sentences, then a kmer button (what is this step actually called in assembly) that populates the kmer pool, then the assembly button works the graph".
 - Stage 6: "add a button above the graph to `walk the graph`… a kmer from the kmer pool duplicates and animates and is placed on the graph… first moving a wrong kmer, showing theres no overlap, then moving the correct one and drawing a path. do that only for 6."
 - Stage 9: "one button called `Assemble` which spawns the kmers like 8, from a random seed, and starts comparing other kmers like 6's initial tutorial, if it overlaps draw a path if not just leave it until another kmer does… then… walk it yourself like an actual assembler… show the assembled contigs under the graph… then… buttons for each individual step to replay, and the last button is `Assemble again` with a little circular arrow".
 - Pace: "zoom in on the first few which done done at a followable pace, then zoom out to show all the different branches being built at a fairly fast pace so that its done within like 10-15 seconds".
@@ -206,31 +207,40 @@ is in `genome` or has a fix; console clean; Save page identical.
 {"files": ["assembly-game.html"], "verifyCommand": "browser pane: go(8); Assemble; chips = contigs_of().contigs.length", "acceptanceCriteria": ["seen-once faded and dropped", "walk highlights here and done arrows", "contig chips grow then sort", "walk under 5 s"], "modelTier": "standard"}
 ```
 
-### Task 5: Stage 9 replay row and Assemble again
+### Task 5: Stage 9 three step buttons, replay and Assemble again
 
-**Goal:** when Assemble finishes, its button is replaced by `1. Sequence 2. Chop 3. Build 4. Walk  Assemble again ↻`.
+**Goal:** stage 9 has three buttons from the start, `1. Sequence`, `2. Count k-mers`, `3. Assemble` (Build + Walk),
+each enabled once the one before has run; when Assemble finishes it becomes `3. Build the graph` and
+`4. Walk the graph`, followed by `Assemble again ↻`.
 
 **Files:**
-- Modify: `assembly-game.html`: `show_debruijn` (buttons row, slider handlers, finished function)
+- Modify: `assembly-game.html`: TEXT block (stage 9 button keys), `show_debruijn` (buttons row, slider handlers,
+  finished function)
 
 **Acceptance Criteria:**
+- [ ] On opening (and after any slider change): `1. Sequence ▶` enabled, `2. Count k-mers ▶` and `3. Assemble ▶`
+      disabled; reads, pool, graph and contigs empty.
+- [ ] Sequence enables Count k-mers; Count k-mers enables Assemble; Assemble runs Build then Walk.
+- [ ] Rename the chop step's button text and messages to "Count k-mers" (`dbg-step-chop` → "2. Count k-mers ▶",
+      `dbg-chop-done` mentions counting); one plain sentence in the stage's text says this step is called k-mer
+      counting and that assemblers do it first.
+- [ ] After a full Assemble: row is `1. Sequence  2. Count k-mers  3. Build the graph  4. Walk the graph  Assemble again ↻`.
 - [ ] A step button clears what that step and later steps made, then runs that step only, from the state the
-      previous step left (same reads, same seed). My call recorded in the design's spirit: one step per button.
+      previous step left (same reads, same seed); later buttons are disabled until their step can run again.
 - [ ] "Assemble again ↻" makes new reads (random source offset by a run number, so the first run stays the same as
-      today) and a new seed, then runs all four steps.
+      before) and a new seed, then runs all steps.
 - [ ] All buttons disabled while a step runs.
-- [ ] Any slider change: stops the run, empties reads/pool/graph/contigs, shows the single Assemble button again.
-- [ ] The stage returns a finished function (for fastforward) that runs a whole Assemble.
+- [ ] The stage returns a finished function (for fastforward) that runs all steps.
 
-**Verify:** after a full Assemble, click "3. Build": graph rebuilds from the same seed (same first k-mer), contigs
-part hidden; click "4. Walk": same contig count as before; move the k slider: only Assemble shows; console clean;
-Save page identical.
+**Verify:** open stage 9: only Sequence enabled; run Sequence, Count k-mers, Assemble; the row shows the five
+buttons; click "3. Build the graph": same seed (same first k-mer), contigs part hidden; click "4. Walk the graph":
+same contig count as before; move the k slider: back to only Sequence enabled; console clean; Save page identical.
 
 **Steps:**
-- [ ] **Step 1:** Buttons row swap, handlers, run counter shared with Task 2.
+- [ ] **Step 1:** Text keys and buttons row, handlers, run counter shared with Task 2.
 - [ ] **Step 2:** Check (including fastforward from stage 1 to Stats) and commit
-  `Stage 9: replay each step, or Assemble again`.
+  `Stage 9: Sequence, Count k-mers and Assemble buttons; replay and Assemble again`.
 
 ```json:metadata
-{"files": ["assembly-game.html"], "verifyCommand": "browser pane: replay Build gives same seed; slider resets to Assemble; fastforward finishes", "acceptanceCriteria": ["row replaces Assemble", "step replay clears later steps", "Assemble again new reads + seed", "slider resets", "fastforward works"], "modelTier": "standard"}
+{"files": ["assembly-game.html"], "verifyCommand": "browser pane: replay Build gives same seed; slider resets to Assemble; fastforward finishes", "acceptanceCriteria": ["three buttons enabled in turn", "Count k-mers naming", "row after finish", "step replay clears later steps", "Assemble again new reads + seed", "slider resets", "fastforward works"], "modelTier": "standard"}
 ```

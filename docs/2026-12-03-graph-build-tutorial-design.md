@@ -50,13 +50,17 @@ on the diagonal (reusing the fly animation stage 6 already uses for chopping).
 
 ## Stage 9 design
 **Controls:** the k and coverage sliders stay (my call: they are what make the passage interesting to replay).
-The "hide k-mers seen once" box and the four step buttons go. A single "Assemble" button. Changing k or coverage
-empties everything and brings back the single Assemble button.
+The "hide k-mers seen once" box and the four old step buttons go.
 
-**Assemble runs four steps by itself:**
+**Buttons (changed 2026-12-03 at the user's request):** three buttons in a row, pressed in turn, each enabled once
+the one before it has run: `1. Sequence`, `2. Count k-mers` (k-mer counting is the real name of this step: assemblers
+such as SPAdes and Velvet do it first, and tools such as Jellyfish do only that), `3. Assemble` (Build then Walk,
+by itself). Changing k or coverage empties everything and goes back to only `1. Sequence` enabled.
+
+**The steps:**
 1. **Sequence:** reads cut from the copies and shuffled (as stage 8's Sequence, tumble animation).
-2. **Chop:** every read's k-mers drop into the pool (fast, no per-letter animation), counts shown.
-3. **Build:**
+2. **Count k-mers:** every read's k-mers drop into the pool (fast, no per-letter animation), counts shown.
+3. **Build (first half of Assemble):**
    - A random k-mer from the pool is the seed; its copy flies to the middle of the graph, camera zoomed in on it.
    - First few joins (about 3): at stage 6's pace, a candidate that does not overlap flies in and back, then one
      that does joins with its arrow (both directions from the seed, as in stage 8). No cards here, just a short line
@@ -67,7 +71,7 @@ empties everything and brings back the single Assemble button.
    - A k-mer that overlaps nothing on the graph yet waits in the pool until something it overlaps arrives. If some
      never join (a gap in coverage), the leftover pieces start from a new seed of their own, as an assembler would.
    - Forks get the purple edge, error k-mers the error style, arrow width by count, as now.
-4. **Walk:**
+4. **Walk (second half of Assemble):**
    - The assembler walks each unbranched run of the graph, highlighting the k-mer it is on (`.here`), spelling the
      letters into a contig chip under the graph; it stops at a fork or dead end and starts the next contig.
    - My call: k-mers seen only once are dropped before the walk (faded), as the ticked "hide" box does today, so
@@ -76,10 +80,11 @@ empties everything and brings back the single Assemble button.
    - The contig chips work as now (longest first, hover finds it in the passage and the graph, click keeps it lit),
      with a summary line (number of contigs, longest).
 
-**When it finishes:** the Assemble button is replaced by the row
-`1. Sequence  2. Chop  3. Build  4. Walk  Assemble again ↻`.
-A step button replays that step from where the previous one left it (same reads, same seed). "Assemble again ↻"
-re-runs everything with new reads and a new random seed.
+**When it finishes (my call, to keep each step replayable):** the `3. Assemble` button is replaced by
+`3. Build the graph` and `4. Walk the graph`, and `Assemble again ↻` is added at the end:
+`1. Sequence  2. Count k-mers  3. Build the graph  4. Walk the graph  Assemble again ↻`.
+A step button replays that step from where the previous one left it (same reads, same seed), clearing what later
+steps made. "Assemble again ↻" re-runs everything with new reads and a new random seed.
 
 ## Left to the builder
 Exact timings, how the first-few-joins candidates are chosen, text of the new message lines, how the build rounds are
