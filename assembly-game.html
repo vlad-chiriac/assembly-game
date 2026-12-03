@@ -507,6 +507,11 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="kmers-one-done">✔ A read of {length} letters gives {n} {kmer_k}-mers.</div>
   <div data-key="button-chop">Chop ▶</div>
   <div data-key="kmers-walk">Walk the graph ▶</div>
+  <div data-key="kmers-walk-intro"><p>A <b>k-mer graph</b> turns the pool into a map of which k-mer can follow which.</p>
+    <p>Each different k-mer becomes a box. An arrow goes from one box to another when they <b>overlap</b>: the last
+       k − 1 letters of the first are the first k − 1 letters of the second.</p>
+    <p>Follow the arrows from box to box and you spell the read back out. Let's build it: first, <b>{first}</b>
+       goes onto the graph, then we look for a k-mer that can follow it.</p></div>
   <div data-key="kmers-walk-wrong"><b>{b}</b> starts with "<b>{start}</b>", but <b>{a}</b> ends with
     "<b>{end}</b>": the marked letters don't match, so they don't overlap and there is no arrow.</div>
   <div data-key="kmers-walk-right"><b>{b}</b> starts with "<b>{shared}</b>", and <b>{a}</b> ends with the same
@@ -2978,8 +2983,14 @@ function show_chain_graph(area, pile) {
     //show a box, or the arrow into it (the classes are kept in step with the drawing)
     const show_node = i => { nodes[i].cls = ""; nodes[i].el.classed("unseen", false); };
     const show_link = i => { fg.links[i - 1].cls = ""; fg.links[i - 1].el.classed("unseen", false); };
+    //the first walk only: what a k-mer graph is, pointing at the first k-mer in the pool
+    const first_walk = tutorial && first_time("chain-walk");
+    if (first_walk) {
+      await explain(box, words("kmers-walk-intro", { first: esc(dots(kms[0])) }), () => chip(kms[0]));
+      if (gone()) return;
+    }
     for (let i = 0; i < kms.length; i++) {
-      const teach = i === 1 && tutorial && first_time("chain-walk");
+      const teach = i === 1 && first_walk;
       if (teach) {
         //a k-mer from later in the read that does not overlap the first one: it flies in, fails, and flies back
         const wrong = kms.find((w, j) => j > 1 && w.slice(0, -1) !== kms[0].slice(1));
