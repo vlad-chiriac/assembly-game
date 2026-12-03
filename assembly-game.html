@@ -709,7 +709,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dbg-build-done"><b>{kmers}</b> k-mers · <b>{pieces}</b> separate pieces · <b>{forks}</b> forks (purple edges).</div>
   <div data-key="dbg-walk-drop"><b>{n}</b> k-mers were seen only once: most likely read errors, so the assembler throws them away
     (faded).</div>
-  <div data-key="dbg-walk">Now it walks each unbranched run of k-mers: the box it is on lights up, and the contig is spelled
+  <div data-key="dbg-walk">Now it walks each unbranched run of k-mers: a green line follows the arrows it takes, and the contig is spelled
     out below the graph, one letter per step.</div>
   <div data-key="dbg-coverage-label">Coverage:</div>
   <div data-key="dbg-step4-status"><b>{contigs}</b> contigs; the longest is <b>{longest}</b> letters.
@@ -4588,35 +4588,26 @@ function show_debruijn(area) {
     if (stale(my_run)) return false;
     msg.innerHTML = words("dbg-walk");
 
-    //first contig about 250 ms a step (at most 1.5 s in all), the rest share 2 s
+    //the camera stays on the whole graph and the green line grows along each contig in turn, about 3 s in all
     const path_lengths = contigs.map(c => c.path.length);
-    const first_ms = contigs.length ? Math.min(250, 1500 / path_lengths[0]) : 0;
-    const rest_ms = Math.min(60, 2000 / Math.max(1, path_lengths.slice(1).reduce((s, n) => s + n, 0)));
+    const step_ms = Math.min(60, 3000 / Math.max(1, path_lengths.reduce((s, n) => s + n, 0)));
     const start = performance.now();
     let due = 0;
-    for (const [i, c] of contigs.entries()) {
+    for (const c of contigs) {
       const chip = document.createElement("span");
       chip_box.appendChild(chip);
       const boxes = c.path.map(km => nodes.get(km));
-      //one box at the start of the first contig; a whole contig at once for the fast ones
-      fg.frame = i === 0 ? [boxes[0]] : boxes;
-      let here = null;
       for (const [j, n] of boxes.entries()) {
-        if (here) set_class(here, "here", false);
-        here = n;
-        set_class(n, "here", true);
-        if (i === 0) fg.frame = [n];
         const l = j > 0 && fg.links.find(l => l.source === boxes[j - 1] && l.target === n);
         if (l) fg.walk_link(l);
         chip.textContent = dots(j === 0 ? c.path[0] : spell(c.path.slice(0, j + 1)));
-        due += i === 0 ? first_ms : rest_ms;
-        //the fast steps only wait (and so only redraw) when about a frame is due
+        due += step_ms;
+        //only wait (and so only redraw) when about a frame is due
         const wait = start + due - performance.now();
-        if (i > 0 && wait < 30) continue;
-        await sleep(Math.max(0, wait));
+        if (wait < 30) continue;
+        await sleep(wait);
         if (stale(my_run)) return false;
       }
-      set_class(here, "here", false);
     }
     if (stale(my_run)) return false;
 
