@@ -600,9 +600,10 @@ body:not(.editing) .edit-only { display: none !important; }
     many reads hold the two k-mers side by side. "<b>{pair}</b>" (highlighted in the line above and in the reads) is
     witnessed in {best} reads. A lower number usually means a sequencing error; "never witnessed" means no read has
     them side by side at all.</div>
-  <div data-key="build-fork-reads-note">The same k-mers in the reads: each arrow points at a read holding one of the
-    {n} k-mers that start with "<b>{suffix}</b>" (orange line), most of them right after "<b>{a}</b>" (green line).
-    The number on each arrow in the graph counts the reads that hold both side by side.</div>
+  <div data-key="build-fork-reads-note">The same k-mers in the reads: each arrow points at "<b>{suffix}</b>" in a read.
+    The orange line under it runs on to the end of one of the {n} k-mers that start with "<b>{suffix}</b>"; the green
+    line over it marks the k-mer that ends with it, most often "<b>{a}</b>". The number on each arrow in the graph
+    counts the reads that hold both side by side.</div>
   <div data-key="build-fork-pool-note">The same k-mers in the pool: "<b>{a}</b>" ends with "<b>{suffix}</b>" (green line),
     and {n} k-mers start with it (orange lines), so in the graph an arrow goes from "<b>{a}</b>" to each of them.</div>
   <div data-key="build-real-note">This is the whole graph: your path in green, and every other k-mer and overlap
@@ -3716,7 +3717,8 @@ function show_build(area) {
             opts.forEach(o => find_all(p.text, o.km).forEach(at => {
               read_cells.slice(Math.max(0, at - 1), at + k - 1).forEach(c => c.classList.add("ov-b"));
               read_cells.slice(at, at + k).forEach(c => c.classList.add("ov-a"));
-              read_targets.push(() => read_cells[at + k - 1]);
+              //the arrow points at the middle of the shared letters
+              read_targets.push(() => read_cells[at + Math.floor((k - 2) / 2)]);
             }));
           });
           reads_box.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -4183,10 +4185,13 @@ function show_debruijn(area) {
 
   //step 4: the contigs as chips under the graph, longest first; hovering one finds it in the passage and the graph,
   //clicking keeps it lit (click again to let go)
+  //each contig's k-mers, so hovering a contig can light its boxes in the graph
+  let contig_kmers = new Map();
   function show_contig_chips(sorted) {
     const box = area.querySelector(".dbg-contigs");
     const sec = area.closest("section");
     box.innerHTML = "";
+    contig_kmers = new Map(sorted.map(c => [c.text, new Set(c.path)]));
     sorted.forEach(c => {
       const s = document.createElement("span");
       const fix = fix_of(c.text, genome);
@@ -4194,7 +4199,7 @@ function show_debruijn(area) {
       s.dataset.text = c.text;
       s.addEventListener("mouseenter", () => preview(c.text));
       s.addEventListener("mouseleave", () => preview(null));
-      s.addEventListener("click", () => pick_kmer(sec, c.text));
+      s.addEventListener("click", () => { pick_kmer(sec, c.text); preview(c.text); });
       box.appendChild(s);
     });
   }
@@ -4202,7 +4207,8 @@ function show_debruijn(area) {
   function preview(text) {
     const shown = text || area.closest("section").dataset.km || null;
     draw_marks(passage, shown);
-    if (graph.graph) graph.graph.select(shown ? n => n.km === shown : null);
+    const kms = contig_kmers.get(shown);
+    if (graph.graph) graph.graph.select(kms ? n => kms.has(n.km) : shown ? n => n.km === shown : null);
   }
 
   //read counts here run much higher than in stages 6-8, so arrows thicken more gently; boxes and letters by count
