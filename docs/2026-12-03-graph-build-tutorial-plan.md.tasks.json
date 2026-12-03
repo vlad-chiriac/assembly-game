@@ -4,13 +4,13 @@
     {
       "id": 0,
       "subject": "Task 1: Stage 6 \"Walk the graph\" with the overlap tutorial",
-      "status": "pending",
+      "status": "completed",
       "description": "**Goal:** stage 6's graph starts empty; \"Walk the graph\" flies the read's k-mers from the pool onto the diagonal one\nby one, the first time showing a wrong k-mer failing and the right one joining.\n\n**Files:**\n- Modify: `assembly-game.html`: CSS block (near line 245), TEXT block (near `graphs-chain`, line 522), new global\n  `fly(from_el, to_el)` next to `add_to_pile` (line 2187), `show_kmers` (2783-2866), `show_chain_graph` (2871-2887)\n\n**Acceptance Criteria:**\n- [ ] After Chop, a \"Walk the graph ▶\" button sits between the `graphs-chain` text and the graph; before Chop and\n      while walking it is disabled; picking a read or k empties the graph and disables it again.\n- [ ] First press: tutorial (wrong k-mer, card, flies back; right k-mer, shared letters lined green/orange, card,\n      arrow appears), then the remaining k-mers fly in about 0.3 s apart; final graph equals today's chain.\n- [ ] Later presses (and other reads/k) run without the tutorial.\n- [ ] The pool chip stays in the pool (a copy flies).\n- [ ] Console clean; Save page identical.\n\n**Verify:** in the pane, `go(5)`, click Chop, wait, click Walk with `fastforward = true`: the `.graph-part .node`\ncount without class `unseen` equals the read's k-mer count and `.link` count is one less.\n\n```json:metadata\n{\"files\": [\"assembly-game.html\"], \"verifyCommand\": \"browser pane: go(5); chop; walk; count visible nodes/links\", \"acceptanceCriteria\": [\"Walk button above graph, enabled after Chop\", \"tutorial once: wrong then right\", \"copies fly, chips stay\", \"final graph = chain\", \"console clean, Save page identical\"], \"modelTier\": \"standard\"}\n```"
     },
     {
       "id": 1,
       "subject": "Task 2: Stage 9 controls, Assemble button, Sequence and Chop",
-      "status": "pending",
+      "status": "completed",
       "description": "**Goal:** stage 9 shows k and coverage sliders and one \"Assemble\" button; Assemble runs Sequence and Chop\n(Build and Walk come in Tasks 3-4).\n\n**Files:**\n- Modify: `assembly-game.html`: TEXT block (dbg keys, lines 640-700), `show_debruijn` (3799-4050)\n\n**Acceptance Criteria:**\n- [ ] The hide-once box, its info tip, the four step buttons and `.step-text` are gone; their unused text keys removed.\n- [ ] Before Assemble: sequence, empty reads box, empty pool, empty graph, contigs part hidden.\n- [ ] Sequence: the reads (6 copies at the default coverage) appear whole, are cut, then shuffled with `tumble`, as\n      stage 8 does; reads with errors keep their marks.\n- [ ] Chop: every read's k-mers go into the pool (one chip per different k-mer with its ×count, errors marked) quickly\n      (no per-letter window; under 1.5 s in all).\n- [ ] A run counter: any slider change or leaving the stage stops a running Assemble at its next pause.\n\n**Verify:** `go(8)`, click Assemble, after it reaches Build: pool chip count equals `count_kmers(reads, k).size`;\nconsole clean; Save page identical.\n\n```json:metadata\n{\"files\": [\"assembly-game.html\"], \"verifyCommand\": \"browser pane: go(8); Assemble; pool size = count_kmers(reads,k).size\", \"acceptanceCriteria\": [\"old controls removed\", \"Sequence like stage 8 with tumble\", \"Chop fills pool fast\", \"run counter stops on slider change\"], \"modelTier\": \"standard\"}\n```",
       "blockedBy": [
         0
@@ -44,5 +44,5 @@
       ]
     }
   ],
-  "lastUpdated": "2026-12-03T11:51:52"
+  "lastUpdated": "2026-12-03T12:05:00"
 }
