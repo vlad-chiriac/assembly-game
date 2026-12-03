@@ -4574,9 +4574,9 @@ function show_debruijn(area) {
     msg.innerHTML = words("dbg-walk");
 
     //first contig about 250 ms a step (at most 1.5 s in all), the rest share 2 s
-    const steps = contigs.map(c => c.path.length);
-    const first_ms = contigs.length ? Math.min(250, 1500 / steps[0]) : 0;
-    const rest_ms = Math.min(60, 2000 / Math.max(1, steps.slice(1).reduce((s, n) => s + n, 0)));
+    const path_lengths = contigs.map(c => c.path.length);
+    const first_ms = contigs.length ? Math.min(250, 1500 / path_lengths[0]) : 0;
+    const rest_ms = Math.min(60, 2000 / Math.max(1, path_lengths.slice(1).reduce((s, n) => s + n, 0)));
     const start = performance.now();
     let due = 0;
     for (const [i, c] of contigs.entries()) {
