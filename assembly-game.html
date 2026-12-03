@@ -230,6 +230,7 @@ footer li { margin-bottom: 4px; }
 .board-wrap .overlay { align-items: flex-end; padding: 0 0 70px; }
 .arrow-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; color: var(--muted); margin-top: 8px; }
 .arrow-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.choice .chop { margin-left: 14px; }
 .choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 6px; font-size: 14px; }
 /* hidden things stay hidden, whatever display a class gives them */
 [hidden] { display: none !important; }
@@ -2164,9 +2165,10 @@ const seq_part = () => `<div class="label">${words("label-sequence")}</div>
 const pool_part = (key = "label-pool") => `<div class="label">${words(key)}</div><div class="kpile"></div>`;
 const spelled_part = () => `<div class="label">${words("label-spelled")}</div>
   <div class="sentence grid"><div class="letters spelled"></div></div>`;
-//the first time a walk fills the contig box: a note over the graph, pointing at it, on what a contig is
+//the first time a walk fills the contig box: a note over the graph, pointing at the contig's letters (their middle
+//one), on what a contig is
 async function contig_note(graph, box) {
-  if (first_time("contig")) await explain(graph, words("contig-note"), () => box);
+  if (first_time("contig")) await explain(graph, words("contig-note"), () => box.children[Math.floor(box.children.length / 2)] || box);
 }
 const note_part = key => `<p class="graph-note" data-note="${key}">${words(key)}</p>`;
 
@@ -2781,10 +2783,11 @@ function walk_every_arrow(start, pairs, k) {
 function show_kmers(area) {
   const reads = kmer_reads;
   area.innerHTML = `${words("kmers-one")}
-    <div class="choice">${reads.map((r, i) => `<button class="btn" data-r="${i}"></button>`).join("")}
+    <div class="choice">${reads.map((r, i) => `<button class="btn" data-r="${i}"></button>`).join("")}</div>
+    ${seq_part()}
+    <div class="choice">k = ${[4, 5].map(k => `<button class="btn" data-k="${k}">${k}</button>`).join("")}
       <button class="btn fill chop">${words("button-chop")}</button></div>
-    <div class="choice">k = ${[4, 5].map(k => `<button class="btn" data-k="${k}">${k}</button>`).join("")}</div>
-    ${seq_part()}${pool_part("label-pool-plain")}<div class="msg"></div><div class="graph-part"></div>`;
+    ${pool_part("label-pool-plain")}<div class="msg"></div><div class="graph-part"></div>`;
   area.querySelectorAll("[data-r]").forEach(b => { b.textContent = reads[+b.dataset.r]; });
   //the sequence box, with a row under its letters where each new k-mer appears
   const r = area.querySelector(".sentence.grid");
@@ -2886,9 +2889,10 @@ function show_chain_graph(area) {
 //a line that repeats itself as a graph, with a k picker and the sentence the arrows spell (part of the repeats stage)
 function show_fork_graph(area) {
   area.innerHTML = `${words("graphs-fork")}
+    ${seq_part()}
     <div class="choice">k = ${[3, 4, 5, 6, 7].map(k => `<button class="btn" data-k="${k}">${k}</button>`).join("")}
       <span class="kinfo"></span></div>
-    ${seq_part()}${pool_part()}<div class="msg ask"></div>
+    ${pool_part()}<div class="msg ask"></div>
     <div class="fg fork"></div>${spelled_part()}${note_part("note-fork-graph")}`;
   make_letters(area.querySelector(".seq"), fork_line);
   const pile = area.querySelector(".kpile");
@@ -3554,6 +3558,7 @@ function show_build(area) {
 function show_repeats(area) {
   area.innerHTML = `
     <div class="more" hidden>${words("repeats")}</div>
+    ${seq_part()}
     <div class="more choice" hidden><input class="sentence-input" size="34" maxlength="80">
       k = <input class="k-input" type="number" min="2" max="10" value="4"></div>
     <div class="buttons">
@@ -3561,7 +3566,7 @@ function show_repeats(area) {
       <button class="btn fill" disabled>${words("repeats-grow")}</button>
       <button class="btn fill" disabled>${words("repeats-walk")}</button>
     </div>
-    ${seq_part()}${pool_part()}<div class="msg ask"></div>
+    ${pool_part()}<div class="msg ask"></div>
     <div class="fg"></div>${spelled_part()}${note_part("note-repeats-graph")}`;
   const input = area.querySelector(".sentence-input");
   const k_input = area.querySelector(".k-input");
