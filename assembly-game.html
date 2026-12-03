@@ -156,6 +156,10 @@ footer li { margin-bottom: 4px; }
 .tray, .kpile, .pile, .dbg-reads { border: 1px dashed var(--line); border-radius: 8px; padding: 6px; min-height: 36px;
   display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; }
 .tray, .kpile, .dbg-reads { max-height: 200px; overflow-y: auto; }
+/* a k-mer pool shows 4.5 rows of chips (border, padding, then rows of a 26px chip and a 6px gap), so the half row */
+/* says there is more below; its scroll bar in the accent colour on a grey track, so it is easy to see */
+.kpile { box-sizing: border-box; max-height: calc(1px + 6px + 4 * 32px + 13px);
+  scrollbar-width: auto; scrollbar-color: var(--accent) #e4e1da; }
 .scroll { overflow-x: auto; padding-bottom: 4px; }
 .board { position: relative; border: 1px solid var(--line); border-radius: 6px;
   background-image: linear-gradient(to bottom, #e4e0d6 1px, transparent 1px); background-size: 100% 36px; }
