@@ -535,9 +535,9 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- every k-mer puzzle: the labels over its boxes; the note-... texts are lines under each graph, empty (and not
        shown) until you write in them -->
   <div data-key="label-sequence">Sequence</div>
-  <div data-key="loops-note">Each arc runs from a stretch of the line that repeats back to where it first appeared
-    (both copies underlined): there the graph walks into the same boxes again, which makes a loop.</div>
-  <div data-key="loop-title">"{text}" again: the graph loops back to where it first appeared</div>
+  <div data-key="loops-note">Each arc runs from a stretch of the contig that repeats back to where it first appeared
+    (both copies underlined): there the walk came back into the same boxes of the graph, going round a loop.</div>
+  <div data-key="loop-title">"{text}" again: the walk loops back to where it first appeared</div>
   <div data-key="label-pool">k-mer pool (×n = seen n times)</div>
   <div data-key="label-pool-plain">k-mer pool</div>
   <div data-key="label-spelled">Assembled contig:</div>
@@ -2164,8 +2164,8 @@ function make_letters(box, read) {
   return (at, k) => [...box.children].forEach((s, i) => s.classList.toggle("win", i >= at && i < at + k));
 }
 
-//loops in a line: wherever a stretch of the line repeats, the graph's walk comes back into the same boxes. Over the
-//sequence box, an arc runs from each repeat back to where that stretch first appeared, and both copies are
+//loops in a contig: wherever a stretch of it repeats, the graph's walk came back into the same boxes. Over the
+//contig box, an arc runs from each repeat back to where that stretch first appeared, and both copies are
 //underlined; a note under the box says what the arcs mean. An empty line (or no repeats) clears them
 function draw_loops(box, line, k) {
   const cells = [...box.querySelector(".letters").children];
@@ -2187,11 +2187,20 @@ function draw_loops(box, line, k) {
   }
   //pairs that carry on from the pair one letter back are the same repeated stretch: keep the first of each,
   //with how many letters the stretch runs for
-  const repeats = [];
+  const runs = [];
   pairs.forEach(([i, j]) => {
-    const run = repeats.find(r => r.i + r.n - k + 1 === i && r.j + r.n - k + 1 === j);
+    const run = runs.find(r => r.i + r.n - k + 1 === i && r.j + r.n - k + 1 === j);
     if (run) run.n++;
-    else repeats.push({ i: i, j: j, n: k });
+    else runs.push({ i: i, j: j, n: k });
+  });
+  //a stretch longer than the gap to its copy goes round the loop more than once: one arc per time round
+  const repeats = [];
+  runs.forEach(r => {
+    const round = r.j - r.i;
+    for (let m = 0; m * round < r.n; m++) {
+      const n = Math.min(round, r.n - m * round);
+      if (n >= k) repeats.push({ i: r.i + m * round, j: r.j + m * round, n: n });
+    }
   });
   note.hidden = !repeats.length;
   if (!repeats.length || cells.length !== line.length) return;
@@ -3220,8 +3229,6 @@ function show_fork_graph(area) {
     pairs.forEach((w, pair) => outs.set(pair.slice(0, k), (outs.get(pair.slice(0, k)) || 0) + 1));
     const forks = [...outs.values()].filter(x => x > 1).length;
     area.querySelector(".kinfo").innerHTML = words("graphs-kinfo", { kmers: nodes.size, forks: forks });
-    //the repeats that make the loops, marked on the line
-    draw_loops(area.querySelector(".sentence.grid"), fork_line, k);
 
     //consensus: follow the arrows from the first k-mer, using each arrow as many times as its weight
     const left = new Map(pairs);
@@ -3245,6 +3252,8 @@ function show_fork_graph(area) {
         words(walked === fork_line ? "graphs-walk-same" : "graphs-walk-different");
       draw_spelled(spelled_box, walked, spelled.length);
     }
+    //the loops the walk went round, marked on the contig
+    draw_loops(spelled_box.parentElement, spelled_box.dataset.text, k);
     area.querySelectorAll("[data-k]").forEach(b => b.classList.toggle("on", +b.dataset.k === k));
   }
 
@@ -3865,7 +3874,7 @@ function show_repeats(area) {
     sentence = clean_text(input.value);
     k = Math.max(2, Math.min(10, +k_input.value || 4));
     make_letters(letters, sentence);
-    draw_loops(letters.parentElement, "", k);
+    draw_loops(spelled_box.parentElement, "", k);
     pile.innerHTML = "";
     msg.innerHTML = "";
     draw_spelled(spelled_box, "", 0);
@@ -4029,8 +4038,8 @@ function show_repeats(area) {
     msg.innerHTML = note + (spelled === sentence ? words("repeats-ok") :
       words("repeats-fail", { text: esc(dots(spelled)) + (loop_at ? "…" : ""), reason: reason }));
     fg.hover_zoom = true;
-    //the repeats that make the loops, marked on the line
-    draw_loops(letters.parentElement, sentence, k);
+    //the loops the walk went round, marked on the contig
+    draw_loops(spelled_box.parentElement, spelled, k);
     //after the first walk: explain the loop, then show the full explanation and the controls to try other k
     if (first_run) {
       first_run = false;
@@ -4430,7 +4439,6 @@ function show_debruijn(area) {
         fg.update();
       }
     }
-    msg.dataset.build_ms = Math.round(performance.now() - start);
 
     //finished: everything lets go and drifts gently together, as in stage 8; the camera shows it all, and now zooms in
     //around the cursor
@@ -4489,7 +4497,8 @@ function show_debruijn(area) {
         here = n;
         set_class(n, "here", true);
         if (i === 0) fg.frame = [n];
-        if (j > 0) fg.walk_link(fg.links.find(l => l.source === boxes[j - 1] && l.target === n));
+        const l = j > 0 && fg.links.find(l => l.source === boxes[j - 1] && l.target === n);
+        if (l) fg.walk_link(l);
         chip.textContent = dots(j === 0 ? c.path[0] : spell(c.path.slice(0, j + 1)));
         due += i === 0 ? first_ms : rest_ms;
         //the fast steps only wait (and so only redraw) when about a frame is due
@@ -4500,7 +4509,6 @@ function show_debruijn(area) {
       }
       set_class(here, "here", false);
     }
-    msg.dataset.walk_ms = Math.round(performance.now() - start);
     if (stale(my_run)) return false;
 
     //the chips sort longest first, with the summary; the graph goes back to hover-zoom
