@@ -696,6 +696,10 @@ body:not(.editing) .edit-only { display: none !important; }
     graph joins it.</div>
   <div data-key="dbg-build-new-seed">Nothing on the graph overlaps the k-mers left in the pool: a new seed starts a separate piece.</div>
   <div data-key="dbg-build-done"><b>{kmers}</b> k-mers · <b>{pieces}</b> separate pieces · <b>{forks}</b> forks (purple edges).</div>
+  <div data-key="dbg-walk-drop"><b>{n}</b> k-mers were seen only once: most likely read errors, so the assembler throws them away
+    (faded).</div>
+  <div data-key="dbg-walk">Now it walks each unbranched run of k-mers: the box it is on lights up, and the contig is spelled
+    out below the graph, one letter per step.</div>
   <div data-key="dbg-coverage-label">Coverage:</div>
   <div data-key="dbg-step4-status"><b>{contigs}</b> contigs; the longest is <b>{longest}</b> letters.
     ({hidden} rare k-mers thrown away.)</div>
@@ -4020,7 +4024,6 @@ function show_debruijn(area) {
   const reads_box = area.querySelector(".reads-box");
   const assemble_button = area.querySelector(".assemble");
   let k = dbg_k;
-  const hide_once = true;   //k-mers seen once are thrown away when the contigs are made
   let reads = dbg_reads;
   let counts = new Map();
   let pair_counts = new Map();
@@ -4055,9 +4058,10 @@ function show_debruijn(area) {
     });
   }
 
-  //contigs (step 4): drop k-mers seen once (if ticked), keep joins seen in the reads, merge unbranched runs
+  //contigs (step 4): drop k-mers seen once, keep joins seen in the reads, merge unbranched runs (each contig also
+  //has its path: its k-mers in order)
   function contigs_of() {
-    const kept = [...counts.keys()].filter(km => !hide_once || counts.get(km) > 1);
+    const kept = [...counts.keys()].filter(km => counts.get(km) > 1);
     const kmers = kept.map(km => ({ text: km, count: counts.get(km), outs: [], ins: [] }));
     const by_start = new Map();
     kmers.forEach(n => { const p = n.text.slice(0, -1); if (!by_start.has(p)) by_start.set(p, []); by_start.get(p).push(n); });
@@ -4085,7 +4089,7 @@ function show_debruijn(area) {
     //what is left is a closed loop: start anywhere on it
     kmers.filter(n => !used.has(n)).forEach(walk);
     const contigs = paths.map(path => {
-      const c = { text: spell(path.map(n => n.text)), first: path[0], last: path[path.length - 1],
+      const c = { text: spell(path.map(n => n.text)), path: path.map(n => n.text), first: path[0], last: path[path.length - 1],
                   count: Math.round(path.reduce((s, n) => s + n.count, 0) / path.length) };
       path.forEach(n => { n.contig = c; });
       return c;
@@ -4365,7 +4369,75 @@ function show_debruijn(area) {
     return true;
   }
 
-  //Assemble: the steps one after another (Walk comes next)
+  //add or take off a class on a box or an arrow, keeping its cls in step so a redraw does not undo it
+  const set_class = (item, name, on) => {
+    const list = item.cls.split(" ").filter(c => c && c !== name);
+    if (on) list.push(name);
+    item.cls = list.join(" ");
+    if (item.el) item.el.classed(name, on);
+  };
+
+  //4. walk: k-mers seen once fade and are dropped; each unbranched run is walked in passage order (the box it is on
+  //lit, the arrows it has crossed marked) and spelled into a chip; then the chips sort longest first
+  async function walk_step(my_run) {
+    const found = contigs_of();
+    const passage_at = c => [c.text, c.path[0]].map(t => genome.indexOf(t)).find(i => i >= 0) ?? genome.length;
+    const contigs = found.contigs.slice().sort((a, b) => passage_at(a) - passage_at(b));
+    area.querySelector(".contigs-part").hidden = false;
+    const chip_box = area.querySelector(".dbg-contigs");
+    chip_box.innerHTML = "";
+    fg.hover_zoom = false;
+    fg.frame = null;
+    //the k-mers seen once, and the arrows touching them, fade
+    fg.nodes.filter(n => counts.get(n.km) === 1).forEach(n => { set_class(n, "once", true); set_class(n, "side", true); });
+    fg.links.filter(l => counts.get(l.source.km) === 1 || counts.get(l.target.km) === 1).forEach(l => set_class(l, "side", true));
+    msg.innerHTML = words("dbg-walk-drop", { n: found.hidden });
+    await sleep(700);
+    if (stale(my_run)) return false;
+    msg.innerHTML = words("dbg-walk");
+
+    //first contig about 250 ms a step (at most 1.5 s in all), the rest share 2 s
+    const steps = contigs.map(c => c.path.length);
+    const first_ms = contigs.length ? Math.min(250, 1500 / steps[0]) : 0;
+    const rest_ms = Math.min(60, 2000 / Math.max(1, steps.slice(1).reduce((s, n) => s + n, 0)));
+    const start = performance.now();
+    let due = 0;
+    for (const [i, c] of contigs.entries()) {
+      const chip = document.createElement("span");
+      chip_box.appendChild(chip);
+      const boxes = c.path.map(km => nodes.get(km));
+      //one box at the start of the first contig; a whole contig at once for the fast ones
+      fg.frame = i === 0 ? [boxes[0]] : boxes;
+      let here = null;
+      for (const [j, n] of boxes.entries()) {
+        if (here) set_class(here, "here", false);
+        here = n;
+        set_class(n, "here", true);
+        if (i === 0) fg.frame = [n];
+        if (j > 0) fg.walk_link(fg.links.find(l => l.source === boxes[j - 1] && l.target === n));
+        chip.textContent = dots(j === 0 ? c.path[0] : spell(c.path.slice(0, j + 1)));
+        due += i === 0 ? first_ms : rest_ms;
+        //the fast steps only wait (and so only redraw) when about a frame is due
+        const wait = start + due - performance.now();
+        if (i > 0 && wait < 30) continue;
+        await sleep(Math.max(0, wait));
+        if (stale(my_run)) return false;
+      }
+      set_class(here, "here", false);
+    }
+    msg.dataset.walk_ms = Math.round(performance.now() - start);
+    if (stale(my_run)) return false;
+
+    //the chips sort longest first, with the summary; the graph goes back to hover-zoom
+    const sorted = contigs.slice().sort((a, b) => b.text.length - a.text.length);
+    show_contig_chips(sorted);
+    fg.frame = null;
+    fg.hover_zoom = true;
+    msg.innerHTML = words("dbg-step4-status", { contigs: sorted.length, longest: sorted.length ? sorted[0].text.length : 0, hidden: found.hidden });
+    return true;
+  }
+
+  //Assemble: the steps one after another
   async function assemble() {
     clear_all();
     const my_run = run;
@@ -4373,6 +4445,7 @@ function show_debruijn(area) {
     if (!await sequence_step(my_run)) return;
     if (!await chop_step(my_run)) return;
     if (!await build_step(my_run)) return;
+    if (!await walk_step(my_run)) return;
     assemble_button.disabled = false;
   }
 
