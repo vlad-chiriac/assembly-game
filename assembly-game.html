@@ -228,6 +228,8 @@ footer li { margin-bottom: 4px; }
 /* the OLC demo's notes float over the bottom of the board, above the consensus, so the top rows stay in view */
 .board-wrap { position: relative; }
 .board-wrap .overlay { align-items: flex-end; padding: 0 0 70px; }
+/*stage 6's k-mers grow from the top-left corner, so its notes sit at the bottom*/
+.fg.chain .overlay { align-items: flex-end; padding: 0 0 12px; }
 .arrow-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; color: var(--muted); margin-top: 8px; }
 .arrow-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .choice .chop { margin-left: 14px; }
@@ -2534,6 +2536,8 @@ function make_force_graph(el, height, still) {
     hover_zoom: true,        //the camera zooms in around the cursor
     zoom_in: 1,              //how far it zooms in (1 = full size)
     frame: null,             //nodes the camera frames (null: the whole graph)
+    max_zoom: 1,             //framing never comes closer than this (1 = full size)
+    frame_min: 0.8,          //framing some nodes never zooms out past this
     reheat: false,           //the next update is a big change: give the physics more energy
     error_of: null,          //a function giving what a k-mer with an error should be (or nothing)
     colours: null            //a function that colours letters the stage keeps coloured (re-run after redraws and hovers)
@@ -2795,9 +2799,9 @@ function make_force_graph(el, height, still) {
       //otherwise frame some nodes (while the build-a-graph stage grows) or the whole graph, never closer than full size
       else {
         const f = g.frame ? g.bounds(g.frame) : b;
-        target = { x: (f.x0 + f.x1) / 2, y: (f.y0 + f.y1) / 2, s: Math.min(1, width / (f.x1 - f.x0), height / (f.y1 - f.y0)) };
-        //framing some nodes: never zoom out past half size; the graph folds them closer instead
-        if (g.frame) target.s = Math.max(0.8, target.s);
+        target = { x: (f.x0 + f.x1) / 2, y: (f.y0 + f.y1) / 2, s: Math.min(g.max_zoom, width / (f.x1 - f.x0), height / (f.y1 - f.y0)) };
+        //framing some nodes: never zoom out past frame_min; the graph folds them closer instead
+        if (g.frame) target.s = Math.max(g.frame_min, target.s);
       }
       if (!view || manual) view = Object.assign({}, target);
       else {
@@ -2970,6 +2974,10 @@ function show_chain_graph(area, pile) {
     nodes.forEach((n, i) => { if (i) fg.add_link(nodes[i - 1], n, 1, "unseen"); });
     fg.hover_overlaps = true;
     fg.zoom_in = kmer_zoom_in;
+    //while walking, the camera frames the k-mers placed so far, half as close again as full size, and zooms out
+    //as they reach the edge of the panel
+    fg.max_zoom = 1.5;
+    fg.frame_min = 0;
     fg.update();
   }
 
@@ -2989,7 +2997,10 @@ function show_chain_graph(area, pile) {
       await explain(box, words("kmers-walk-intro", { first: esc(dots(kms[0])) }), () => chip(kms[0]));
       if (gone()) return;
     }
+    fg.frame = nodes.slice(0, 1);
     for (let i = 0; i < kms.length; i++) {
+      //frame the k-mers so far and the spot the next one lands on
+      fg.frame = nodes.slice(0, i + 1);
       const teach = i === 1 && first_walk;
       if (teach) {
         //a k-mer from later in the read that does not overlap the first one: it flies in, fails, and flies back
