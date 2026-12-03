@@ -3000,9 +3000,9 @@ function show_chain_graph(area, pile) {
     k = k_new;
     walk_button.disabled = true;
     kms = kmers_of(reads[r], k);
-    fg = make_force_graph(box, graph_height, true);
-    nodes = kms.map((km, i) => fg.add_node(km, 30 + i * 34 + n_width(km) / 2, 30 + i * 34, "unseen"));
-    nodes.forEach((n, i) => { if (i) fg.add_link(nodes[i - 1], n, 1, "unseen"); });
+    //the same physics as stage 8: k-mers are added as they join, and glide into place
+    fg = make_force_graph(box, graph_height);
+    nodes = [];
     fg.hover_overlaps = true;
     fg.zoom_in = kmer_zoom_in;
     //while walking, the camera frames the k-mers placed so far, half as close again as full size, and zooms out
@@ -3019,19 +3019,27 @@ function show_chain_graph(area, pile) {
     const gone = () => my_run !== run || !box.isConnected;
     //a k-mer's chip in the pool
     const chip = km => [...pile.children].find(t => t.km === km);
+    //the spot for k-mer i: one step down and right from the one before, as in stage 8
+    const spot = i => i ? { x: nodes[i - 1].x + 34, y: nodes[i - 1].y + 34 } : { x: 0, y: 0 };
+    //add k-mer i (and the arrow into it) hidden at its spot, ready for its copy to fly there
+    const add = i => {
+      const at = spot(i);
+      nodes.push(fg.add_node(kms[i], at.x, at.y, "unseen"));
+      if (i) fg.add_link(nodes[i - 1], nodes[i], 1, "unseen");
+      fg.update();
+    };
     //show a box, or the arrow into it (the classes are kept in step with the drawing)
     const show_node = i => { nodes[i].cls = ""; nodes[i].el.classed("unseen", false); };
     const show_link = i => { fg.links[i - 1].cls = ""; fg.links[i - 1].el.classed("unseen", false); };
+    //while walking the camera follows the new k-mers, not the cursor
+    fg.hover_zoom = false;
     //the first walk only: what a k-mer graph is, pointing at the first k-mer in the pool
     const first_walk = tutorial && first_time("chain-walk");
     if (first_walk) {
       await explain(box, words("kmers-walk-intro", { first: esc(dots(kms[0])) }), () => chip(kms[0]));
       if (gone()) return;
     }
-    fg.frame = nodes.slice(0, 1);
     for (let i = 0; i < kms.length; i++) {
-      //frame the k-mers so far and the spot the next one lands on
-      fg.frame = nodes.slice(0, i + 1);
       const teach = i === 1 && first_walk;
       if (teach) {
         //a k-mer from later in the read that does not overlap the first one: it flies in, fails, and flies back
@@ -3040,9 +3048,12 @@ function show_chain_graph(area, pile) {
           const wait = ghost => explain(box, words("kmers-walk-wrong", { a: esc(dots(kms[0])), b: esc(dots(wrong)),
                                                                           end: esc(dots(kms[0].slice(1))), start: esc(dots(wrong.slice(0, -1))) }),
                                         () => ghost.el && ghost.el.node());
-          if (!await try_wrong(fg, chip(wrong), wrong, kms[0], false, nodes[1].x, nodes[1].y, wait, gone)) return;
+          if (!await try_wrong(fg, chip(wrong), wrong, kms[0], false, spot(1).x, spot(1).y, wait, gone)) return;
         }
       }
+      add(i);
+      //frame the k-mers so far, with the new one
+      fg.frame = nodes.slice();
       await fly(chip(kms[i]), nodes[i].el.node());
       if (gone()) return;
       show_node(i);
@@ -3062,6 +3073,13 @@ function show_chain_graph(area, pile) {
       await sleep(300);
       if (gone()) return;
     }
+    //finished, as in stage 8: everything is pulled gently to the middle, so the chain folds together; the camera
+    //shows it all and zooms in around the cursor again
+    const b = fg.bounds();
+    fg.nodes.forEach(n => { n.tx = (b.x0 + b.x1) / 2; n.ty = (b.y0 + b.y1) / 2; n.pull = 0.02; });
+    fg.frame = null;
+    fg.hover_zoom = true;
+    box.sim.alpha(0.5).restart();
   }
   return { clear: clear, walk: walk };
 }
