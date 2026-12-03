@@ -249,6 +249,7 @@ footer li { margin-bottom: 4px; }
 .fg .link { stroke: #8a8578; }
 .fg .unseen { visibility: hidden; }
 .fg .node text .wrong { fill: var(--bad); font-weight: bold; }
+.fg .squiggle.wrong-line { stroke: var(--bad); stroke-width: 1.6; }
 .fg .link.ghost { stroke: var(--accent); }
 .fg .link.zero { stroke-dasharray: 5 4; }
 .fg .node.side, .fg .link.side { opacity: .4; }
@@ -2243,8 +2244,8 @@ function add_to_pile(pile, km, mark_shared) {
   return t;
 }
 
-//fly a copy of a k-mer from one element (a chip or a graph box) to another, then drop the copy
-async function fly(from_el, to_el) {
+//fly a copy of a k-mer from one element (a chip or a graph box) to another, then drop the copy; ms = how long
+async function fly(from_el, to_el, ms = 450) {
   if (fastforward || reduced_motion) return;
   const a = from_el.getBoundingClientRect();
   const b = to_el.getBoundingClientRect();
@@ -2262,7 +2263,7 @@ async function fly(from_el, to_el) {
   document.body.appendChild(copy);
   const move = copy.animate([{ transform: "none" },
     { transform: `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${b.width / a.width}, ${b.height / a.height})` }],
-    { duration: 450, easing: "ease-in-out", fill: "forwards" });
+    { duration: ms, easing: "ease-in-out", fill: "forwards" });
   await move.finished;
   copy.remove();
 }
@@ -2280,10 +2281,21 @@ async function try_wrong(fg, chip, wrong, end, back, x, y, wait, gone) {
   if (gone()) return false;
   ghost.cls = "ghost";
   ghost.el.classed("unseen", false);
-  for (let j = 0; j < k - 1; j++) {
-    const at = back ? j + 1 : j;
-    if (wrong[at] !== end[back ? j : j + 1]) ghost.spans[at].attr("class", "wrong");
+  //the letters that should be shared: green with a line above on the end k-mer, red with a squiggle under on the
+  //tried one (the redraw at the end clears both)
+  const end_node = fg.nodes.find(n => n.km === end && n !== ghost);
+  const from = back ? 0 : 1;
+  if (end_node) {
+    fg.paint(end_node, from, from + k - 1, before_ink);
+    fg.line(end_node, from, from + k - 1, before_ink, true);
   }
+  const at = back ? 1 : 0;
+  for (let j = at; j < at + k - 1; j++) ghost.spans[j].attr("class", "wrong");
+  const t = ghost.el.select("text").node();
+  const x0 = -t.getComputedTextLength() / 2 + (at ? t.getSubStringLength(0, at) : 0);
+  const w = t.getSubStringLength(at, k - 1);
+  ghost.el.append("path").attr("class", "squiggle wrong-line").attr("d", squiggle(w + 10, 9))
+    .attr("transform", `translate(${x0 + w / 2},0)`);
   await wait(ghost);
   if (gone()) return false;
   ghost.el.classed("unseen", true);
@@ -2568,6 +2580,7 @@ function make_force_graph(el, height, still) {
     frame: null,             //nodes the camera frames (null: the whole graph)
     max_zoom: 1,             //framing never comes closer than this (1 = full size)
     frame_min: 0.8,          //framing some nodes never zooms out past this
+    frame_below: 0,          //extra room left under the framed nodes (for a note card at the bottom)
     reheat: false,           //the next update is a big change: give the physics more energy
     error_of: null,          //a function giving what a k-mer with an error should be (or nothing)
     colours: null            //a function that colours letters the stage keeps coloured (re-run after redraws and hovers)
@@ -2830,6 +2843,7 @@ function make_force_graph(el, height, still) {
       //otherwise frame some nodes (while the build-a-graph stage grows) or the whole graph, never closer than full size
       else {
         const f = g.frame ? g.bounds(g.frame) : b;
+        if (g.frame) f.y1 += g.frame_below;
         target = { x: (f.x0 + f.x1) / 2, y: (f.y0 + f.y1) / 2, s: Math.min(g.max_zoom, width / (f.x1 - f.x0), height / (f.y1 - f.y0)) };
         //framing some nodes: never zoom out past frame_min; the graph folds them closer instead
         if (g.frame) target.s = Math.max(g.frame_min, target.s);
@@ -3009,6 +3023,8 @@ function show_chain_graph(area, pile) {
     //as they reach the edge of the panel
     fg.max_zoom = 1.5;
     fg.frame_min = 0;
+    //room under the k-mers for the tutorial's cards, which sit at the bottom of the panel
+    fg.frame_below = 130;
     fg.update();
   }
 
@@ -3047,30 +3063,32 @@ function show_chain_graph(area, pile) {
         if (wrong) {
           const wait = ghost => explain(box, words("kmers-walk-wrong", { a: esc(dots(kms[0])), b: esc(dots(wrong)),
                                                                           end: esc(dots(kms[0].slice(1))), start: esc(dots(wrong.slice(0, -1))) }),
-                                        () => ghost.el && ghost.el.node());
+                                        [() => ghost.el && ghost.el.node(), () => nodes[0].el && nodes[0].el.node()]);
           if (!await try_wrong(fg, chip(wrong), wrong, kms[0], false, spot(1).x, spot(1).y, wait, gone)) return;
         }
       }
       add(i);
       //frame the k-mers so far, with the new one
       fg.frame = nodes.slice();
-      await fly(chip(kms[i]), nodes[i].el.node());
+      //nothing new happens after the first few, so each k-mer flies in a little faster than the one before
+      const speed = Math.pow(0.85, Math.max(0, i - 2));
+      await fly(chip(kms[i]), nodes[i].el.node(), Math.max(120, 450 * speed));
       if (gone()) return;
       show_node(i);
       if (teach) {
-        //the letters the two k-mers share: green on the end of the first, orange on the start of the second
+        //the letters the two k-mers share, the same on both: green with a line above
         fg.paint(nodes[0], 1, k, before_ink);
         fg.line(nodes[0], 1, k, before_ink, true);
-        fg.paint(nodes[1], 0, k - 1, after_ink);
-        fg.line(nodes[1], 0, k - 1, after_ink, false);
+        fg.paint(nodes[1], 0, k - 1, before_ink);
+        fg.line(nodes[1], 0, k - 1, before_ink, true);
         await explain(box, words("kmers-walk-right", { a: esc(dots(kms[0])), b: esc(dots(kms[1])), shared: esc(dots(kms[1].slice(0, -1))) }),
-                      () => nodes[1].el && nodes[1].el.node());
+                      [() => nodes[1].el && nodes[1].el.node(), () => nodes[0].el && nodes[0].el.node()]);
         if (gone()) return;
       }
       if (i) show_link(i);
       //the redraw also clears the lines
       if (teach) fg.update();
-      await sleep(300);
+      await sleep(Math.max(40, 300 * speed));
       if (gone()) return;
     }
     //finished, as in stage 8: everything is pulled gently to the middle, so the chain folds together; the camera
