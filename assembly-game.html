@@ -110,7 +110,7 @@ a { color: var(--accent); }
 .stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
 .stage p { margin: 0 0 10px; }
 /* sub-sections: stage 4's puzzles, stage 7's second part, stage 9's step */
-.puzzle + .puzzle, .fork-part, .step-text { margin-top: 26px; padding-top: 4px; border-top: 1px solid var(--line); }
+.puzzle + .puzzle, .fork-part { margin-top: 26px; padding-top: 4px; border-top: 1px solid var(--line); }
 .keypoints { background: #f3eef7; border-radius: 8px; padding: 10px 14px; margin-top: 18px; }
 .keypoints h3 { font-size: 14px; margin: 0 0 4px; color: var(--accent); }
 .keypoints ul { margin: 0; padding-left: 20px; }
@@ -655,8 +655,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dbg">
     <p>Now the computer does it all for the whole {genome_name}: chop every read into k-mers, join the k-mers that
        overlap, weight the joins by the reads, and follow the arrows to rebuild the text.</p>
-    <p>Below are the four steps an assembler goes through. Press a step's button to draw it in the graph, and move
-       the sliders to change k or the coverage: the graph redraws.</p>
+    <p>Press Assemble to watch the four steps an assembler goes through: sequence, chop, build, walk. Move the
+       sliders to change k or the coverage: it starts again.</p>
   </div>
   <div data-key="dbg-reads-label">The reads: the {genome_name} cut into {dbg_n_reads} pieces of about {dbg_read_min}–{dbg_read_max} letters
     ({dbg_copies} copies).</div>
@@ -665,39 +665,23 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dbg-help">Move over a graph to zoom in where you point; click a k-mer to see where it is in the {genome_name}. With Zoom controls: scroll or +/− to zoom, drag the background to pan.
 </div>
 
-  <div data-key="dbg-step1-title">1. Chop the reads into k-mers</div>
-  <div data-key="dbg-step1-text">
-    <p>Every read is cut into overlapping k-mers. Each different k-mer appears once here: bigger means it was seen
-       in more reads, and <span class="legend-once">coloured</span> means it was seen only once.</p>
-  </div>
   <div data-key="dbg-step1-status"><b>{kmers}</b> different k-mers from {n} reads.</div>
 
-  <div data-key="dbg-step2-title">2. Connect overlapping k-mers</div>
-  <div data-key="dbg-step2-text">
-    <p>An arrow joins two k-mers when the last k−1 letters of one are the first k−1 letters of the other.
-       <span class="legend-fork">Boxed</span> k-mers are forks: more than one way in or out.</p>
-  </div>
   <div data-key="dbg-status"><b>{kmers}</b> k-mers · <b>{pieces}</b> separate pieces · <b>{forks}</b> forks.</div>
 
-  <div data-key="dbg-step3-title">3. Weight the connections</div>
-  <div data-key="dbg-step3-text">
-    <p>Thicker arrows join k-mers that sit side by side in more reads. Dashed arrows are overlaps that never occur
-       together in any read, so the reads don't support them. Hover over an arrow to see its count.</p>
-  </div>
   <div data-key="dbg-step3-status"><b>{seen}</b> of {links} connections are seen in the reads; <b>{unseen}</b> never are.
     The strongest is seen {max} times.</div>
   <div data-key="dbg-link-title">{from} → {to}: side by side in {weight} reads</div>
 
-  <div data-key="dbg-step4-title">4. Assemble into contigs</div>
-  <div data-key="dbg-step4-text">
-    <p>The assembler throws away rare k-mers (probably errors), keeps only the connections seen in the reads, and
-       merges every unbranched run of k-mers into one longer piece: a <b>contig</b>. It stops wherever the graph
-       forks, because it can't tell which way is right. Real assemblers stop there too, so repeats leave a genome
-       in several contigs.</p>
-  </div>
-  <div data-key="dbg-hide-once">Discard low-coverage k-mers</div>
-  <div data-key="dbg-hide-once-info">Assemblers throw away k-mers seen in very few reads, because most of them come from
-    sequencing errors. Here "low coverage" means seen only once.</div>
+  <div data-key="dbg-assemble">Assemble ▶</div>
+  <div data-key="dbg-again">Assemble again ↻</div>
+  <div data-key="dbg-step-seq">1. Sequence</div>
+  <div data-key="dbg-step-chop">2. Chop</div>
+  <div data-key="dbg-step-build">3. Build</div>
+  <div data-key="dbg-step-walk">4. Walk</div>
+  <div data-key="dbg-seq-done">The {genome_name} copied {copies} times and cut into <b>{n}</b> reads ({n_errors} with a wrong letter,
+    underlined).</div>
+  <div data-key="dbg-chop-done"><b>{kmers}</b> different k-mers from {n} reads; a count shows a k-mer seen more than once.</div>
   <div data-key="dbg-coverage-label">Coverage:</div>
   <div data-key="dbg-step4-status"><b>{contigs}</b> contigs; the longest is <b>{longest}</b> letters.
     ({hidden} rare k-mers thrown away.)</div>
@@ -1198,14 +1182,16 @@ function make_passage_reads(rand_int, n_copies) {
   return reads;
 }
 
-//reads for the de bruijn stage: each copy cut into dbg_read_min to dbg_read_max letters; the first piece of each
+//reads for the de bruijn stage, in copy order: each copy cut into dbg_read_min to dbg_read_max letters; the first piece of each
 //copy has a random length, so the copies' cuts don't line up, and a short scrap at the end joins the last read
 function make_dbg_reads(rand_int, n_copies) {
   let reads = [];
+  const copy_of = [];
   for (let copy = 0; copy < n_copies; copy++) {
     const pieces = cut_copy(genome, start => start === 0 ? rand_int(3, dbg_read_max) : rand_int(dbg_read_min, dbg_read_max),
                             dbg_read_min, Infinity);
     reads = reads.concat(pieces.map(p => genome.slice(p.start, p.end)));
+    pieces.forEach(() => copy_of.push(copy));
   }
   //one wrong letter in a few of them (anywhere in a read but its ends, even on a space)
   for (let n = 0; n < dbg_errors; n++) {
@@ -1213,7 +1199,8 @@ function make_dbg_reads(rand_int, n_copies) {
     const pos = rand_int(1, reads[i].length - 2);
     if (reads[i].length >= 3) reads[i] = put_error(reads[i], pos, rand_int);
   }
-  shuffle(reads, rand_int);
+  //the reads are in copy order; copy_of says which copy each came from (the stage shuffles them when it sequences)
+  reads.copy_of = copy_of;
   console.log("de bruijn reads:", reads.length);
   return reads;
 }
@@ -2164,6 +2151,42 @@ async function chop(box, read, k, on_cut, pause) {
     if (!box.isConnected) return;
   }
   move_window(-99, k);
+}
+
+//the reads of each copy shown whole (one row per copy), pulled apart, then shuffled into one pile as a sequencer gives
+//them (the copy colours stay); cut is a list of copies, each a list of reads {text}, and each read gets its .col;
+//returns the reads in their shuffled order, or null if alive() says the stage has gone
+async function cut_and_shuffle(box, cut, k, rand_int, alive, mark_errors) {
+  box.innerHTML = "";
+  box.classList.remove("cut");
+  for (const [c, pieces] of cut.entries()) {
+    const row = document.createElement("div");
+    box.appendChild(row);
+    for (const p of pieces) {
+      const col = document.createElement("div");
+      col.className = "rcol";
+      //a read shorter than k gives no k-mers, so it stays uncoloured
+      col.innerHTML = `<div class="letters ${p.text.length < k ? "" : "c" + c}"></div>`;
+      row.appendChild(col);
+      make_letters(col.querySelector(".letters"), p.text);
+      p.col = col;
+      mark_errors(p);
+    }
+  }
+  //all copies appear at once, first shown whole, then pulled apart into their reads
+  await sleep(400);
+  box.classList.add("cut");
+  await sleep(800);
+  if (!alive()) return null;
+  const shuffled = shuffle(cut.flat(), rand_int);
+  const first = new Map(shuffled.map(p => [p.col, p.col.getBoundingClientRect()]));
+  box.innerHTML = "";
+  const pile = document.createElement("div");
+  box.appendChild(pile);
+  shuffled.forEach(p => pile.appendChild(p.col));
+  tumble(shuffled.map(p => p.col), first);
+  await sleep(1200);
+  return shuffled;
 }
 
 //the parts every k-mer puzzle shares, always in this order: controls, sequence, pool, message, spelled, graph, note
@@ -3276,36 +3299,9 @@ function show_build(area) {
     draw_line(null);
     draw_spelled(spelled_box, "", 0);
     cut = sequence();
-    reads_box.innerHTML = "";
-    reads_box.classList.remove("cut");
-    for (const [c, pieces] of cut.entries()) {
-      const row = document.createElement("div");
-      reads_box.appendChild(row);
-      for (const p of pieces) {
-        const col = document.createElement("div");
-        col.className = "rcol";
-        //a read shorter than k gives no k-mers, so it stays uncoloured
-        col.innerHTML = `<div class="letters ${p.text.length < k ? "" : "c" + c}"></div>`;
-        row.appendChild(col);
-        make_letters(col.querySelector(".letters"), p.text);
-        p.col = col;
-        mark_errors(p);
-      }
-    }
-    //all copies appear at once, first shown whole, then pulled apart into their reads
-    await sleep(400);
-    reads_box.classList.add("cut");
-    await sleep(800);
-    if (gone()) return;
-    //then shuffled into one pile, as a sequencer gives them (the copy colours stay, to tell them apart)
-    shuffled = shuffle(cut.flat(), rand_int);
-    const first = new Map(shuffled.map(p => [p.col, p.col.getBoundingClientRect()]));
-    reads_box.innerHTML = "";
-    const pile = document.createElement("div");
-    reads_box.appendChild(pile);
-    shuffled.forEach(p => pile.appendChild(p.col));
-    tumble(shuffled.map(p => p.col), first);
-    await sleep(1200);
+    const in_order = await cut_and_shuffle(reads_box, cut, k, rand_int, () => !gone(), mark_errors);
+    if (!in_order) return;
+    shuffled = in_order;
     if (gone()) return;
     const n_wrong = cut.flat().filter(p => p.text !== sentence.slice(p.start, p.start + p.text.length)).length;
     ask.innerHTML = words("build-seq-done", { copies: build_copies, n: cut.flat().length, n_errors: n_wrong });
@@ -3916,7 +3912,6 @@ function show_repeats(area) {
 //  1. the k-mers  2. arrows between overlapping k-mers  3. arrows weighted by the reads  4. the assembly (contigs)
 //uses the d3 library, pasted at the very end of this file
 function show_debruijn(area) {
-  const step_buttons = [1, 2, 3, 4].map(i => `<button class="btn" data-step="${i - 1}">${words("dbg-step" + i + "-title")}</button>`).join("");
   area.innerHTML = `
     <div class="dbg-sticky">
       <div class="dbg-controls">
@@ -3926,18 +3921,15 @@ function show_debruijn(area) {
         <label>${words("dbg-coverage-label")}
           <input type="range" class="cov-slider" min="1" max="10" value="${dbg_copies}">
           <span class="cov-value"></span></label>
-        <span class="nowrap"><label><input type="checkbox" class="hide-once" checked> ${words("dbg-hide-once")}</label>
-          <span class="info" data-tip="${esc(words("dbg-hide-once-info").replace(/<[^>]*>/g, ""))}">ⓘ</span></span>
         <span class="small-note">${words("dbg-help")}</span>
       </div>
     </div>
     <div class="label">${words("label-sequence")}</div><div class="sentence passage-text"></div>
-    <div class="label reads-label"></div><div class="dbg-reads"></div>
+    <div class="label reads-label"></div><div class="reads-box dbg-reads"></div>
     ${pool_part()}
     <div class="msg ask"></div>
-    <div class="step-text"></div>
-    <div class="choice">${step_buttons}</div>
-    <div class="arrow-legend">${words("build-legend-label")}
+    <div class="buttons"><button class="btn fill assemble">${words("dbg-assemble")}</button></div>
+    <div class="arrow-legend" hidden>${words("build-legend-label")}
       ${[1, 2, 3].map(w => `<span>${legend_line(arrow_width(w))}${words("build-legend-n", { n: w })}</span>`).join("")}
       <span>${legend_line(1, true)}${words("build-legend-0")}</span></div>
     <div class="fg"></div><div class="note-slot"></div>
@@ -3949,47 +3941,36 @@ function show_debruijn(area) {
   const k_slider = area.querySelector(".k-slider");
   const k_box = area.querySelector(".k-box");
   const cov_slider = area.querySelector(".cov-slider");
+  const reads_box = area.querySelector(".reads-box");
+  const assemble_button = area.querySelector(".assemble");
   let k = dbg_k;
-  let hide_once = true;
-  let step = 0;
+  const hide_once = true;   //k-mers seen once are thrown away when the contigs are made
+  let step = 3;
   let reads = dbg_reads;
   let counts = new Map();
   let pair_counts = new Map();
+  let shuffled = [];        //the reads (strings) in the shuffled order they are shown
+  //bumped on every new run or slider change; a running Assemble stops when it sees a different number
+  let run = 0;
   draw_marks(passage, null);
 
-  //the reads, as small letter boxes with their errors underlined
-  function show_reads() {
-    area.querySelector(".reads-label").innerHTML = words("dbg-reads-label", { dbg_copies: +cov_slider.value, dbg_n_reads: reads.length });
-    area.querySelector(".cov-value").textContent = cov_slider.value + "×";
-    const box = area.querySelector(".dbg-reads");
-    box.innerHTML = "";
-    reads.forEach(r => {
-      const col = document.createElement("div");
-      col.className = "rcol";
-      col.innerHTML = `<div class="letters"></div>`;
-      box.appendChild(col);
-      const cells = col.querySelector(".letters");
-      make_letters(cells, r);
-      const fix = fix_of(r, genome);
-      if (fix) [...cells.children].forEach((c, j) => {
-        if (r[j] === fix[j]) return;
-        c.classList.add("err");
-        c.title = words("error-title", { fix: show(fix[j]) });
-      });
+  //the reads of each copy, in order, as {text} (the strings are what the counting uses)
+  const copies_of = list => {
+    const cut = [];
+    list.forEach((text, i) => {
+      if (!cut[list.copy_of[i]]) cut[list.copy_of[i]] = [];
+      cut[list.copy_of[i]].push({ text: text });
     });
-  }
-
-  //the pool: one chip per different k-mer, with its count; k-mers seen once faded when they are thrown away (step 4)
-  function show_pool() {
-    pile.innerHTML = "";
-    [...counts.keys()].sort((a, b) => genome.indexOf(a) - genome.indexOf(b)).forEach(km => {
-      const t = add_to_pile(pile, km, false);
-      const c = counts.get(km);
-      t.count = c;
-      t.innerHTML = chip_letters(km) + (c > 1 ? `<span class="n">×${c}</span>` : "");
-      const fix = fix_of(km, genome);
-      if (fix) { t.classList.add("err"); t.title = words("error-title", { fix: dots(fix) }); }
-      t.classList.toggle("faded", hide_once && step === 3 && c === 1);
+    return cut.filter(c => c);
+  };
+  //wrong letters in a read: wavy underline, with what they should be
+  function mark_errors(p) {
+    const fix = fix_of(p.text, genome);
+    if (!fix) return;
+    [...p.col.querySelectorAll(".letters span")].forEach((c, j) => {
+      if (p.text[j] === fix[j]) return;
+      c.classList.add("err");
+      c.title = words("error-title", { fix: show(fix[j]) });
     });
   }
 
@@ -4132,40 +4113,87 @@ function show_debruijn(area) {
     const update = fg.update;
     fg.update = () => { update(); restyle(); };
     restyle();
-    area.querySelector(".step-text").innerHTML = `<h3>${words("dbg-step" + (step + 1) + "-title")}</h3>${words("dbg-step" + (step + 1) + "-text")}`;
     area.querySelector(".note-slot").innerHTML = note_part("note-dbg-step" + (step + 1));
     area.querySelector(".arrow-legend").hidden = step < 2;
   }
 
-  //anything changed: recount and redraw
-  function redraw() {
+  //a new run or a slider change: everything back to empty
+  function clear_all() {
+    run++;
     const sec = area.closest("section");
     if (sec && sec.dataset.km) pick_kmer(sec, sec.dataset.km);
-    counts = count_kmers(reads, k);
-    pair_counts = count_kmers(reads, k + 1);
-    show_pool();
-    draw_graph();
-    area.querySelectorAll("[data-step]").forEach(b => b.classList.toggle("on", +b.dataset.step === step));
+    reads_box.innerHTML = "";
+    area.querySelector(".reads-label").innerHTML = "";
+    pile.innerHTML = "";
+    msg.innerHTML = "";
+    area.querySelector(".contigs-part").hidden = true;
+    area.querySelector(".cov-value").textContent = cov_slider.value + "×";
+    make_force_graph(graph, graph_height);
+    assemble_button.disabled = false;
   }
   const new_reads = () => {
     reads = make_dbg_reads(make_rand_int(make_random(seed + dbg_seed_offset)), +cov_slider.value);
-    show_reads();
   };
 
-  area.querySelectorAll("[data-step]").forEach(b => b.addEventListener("click", () => { step = +b.dataset.step; redraw(); }));
+  //1. sequence: the copies appear whole, are cut into reads and shuffled, as in stage 8
+  async function sequence_step(my_run) {
+    const stale = () => my_run !== run || !graph.isConnected;
+    const cut = copies_of(reads);
+    const rand_int = make_rand_int(make_random(seed + dbg_seed_offset + 1));
+    const in_order = await cut_and_shuffle(reads_box, cut, k, rand_int, () => !stale(), mark_errors);
+    if (!in_order || stale()) return false;
+    shuffled = in_order;
+    area.querySelector(".reads-label").innerHTML = words("dbg-reads-label", { dbg_copies: cut.length, dbg_n_reads: reads.length });
+    const n_wrong = reads.filter(r => fix_of(r, genome)).length;
+    msg.innerHTML = words("dbg-seq-done", { copies: cut.length, n: reads.length, n_errors: n_wrong });
+    return true;
+  }
+
+  //2. chop: every read's k-mers go into the pool (a repeated k-mer gets a count), a read at a time, quickly
+  async function chop_step(my_run) {
+    const stale = () => my_run !== run || !graph.isConnected;
+    counts = count_kmers(reads, k);
+    pair_counts = count_kmers(reads, k + 1);
+    const pause = Math.min(60, 1000 / shuffled.length);
+    for (const p of shuffled) {
+      const cells = [...p.col.querySelectorAll(".letters span")];
+      cells.forEach(c => c.classList.add("sh"));
+      for (let at = 0; at + k <= p.text.length; at++) {
+        const km = p.text.slice(at, at + k);
+        const t = add_to_pile(pile, km, false);
+        const fix = fix_of(km, genome);
+        if (fix) { t.classList.add("err"); t.title = words("error-title", { fix: dots(fix) }); }
+      }
+      await sleep(pause);
+      if (stale()) return false;
+      cells.forEach(c => c.classList.remove("sh"));
+    }
+    msg.innerHTML = words("dbg-chop-done", { kmers: pile.children.length, n: reads.length });
+    return true;
+  }
+
+  //Assemble: the steps one after another (Build and Walk come next)
+  async function assemble() {
+    clear_all();
+    const my_run = run;
+    assemble_button.disabled = true;
+    if (!await sequence_step(my_run)) return;
+    if (!await chop_step(my_run)) return;
+    assemble_button.disabled = false;
+  }
+
   //the k slider and box move together
   const set_k = value => {
     k = Math.min(dbg_read_max, Math.max(2, Math.round(+value) || dbg_k));
     k_slider.value = k;
     k_box.value = k;
-    redraw();
+    clear_all();
   };
   k_slider.addEventListener("input", () => set_k(k_slider.value));
   k_box.addEventListener("change", () => set_k(k_box.value));
-  cov_slider.addEventListener("input", () => { new_reads(); redraw(); });
-  area.querySelector(".hide-once").addEventListener("change", e => { hide_once = e.target.checked; redraw(); });
-  show_reads();
-  redraw();
+  cov_slider.addEventListener("input", () => { new_reads(); clear_all(); });
+  assemble_button.addEventListener("click", assemble);
+  clear_all();
 }
 
 //the passage as plain text, with every place a piece of text occurs marked
