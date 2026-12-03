@@ -245,6 +245,8 @@ footer li { margin-bottom: 4px; }
 .fg .node.ghost { cursor: pointer; }
 .fg .node.ghost rect { fill: #fff; stroke: var(--accent); stroke-dasharray: 4 3; }
 .fg .link { stroke: #8a8578; }
+.fg .unseen { visibility: hidden; }
+.fg .node text .wrong { fill: var(--bad); font-weight: bold; }
 .fg .link.ghost { stroke: var(--accent); }
 .fg .link.zero { stroke-dasharray: 5 4; }
 .fg .node.side, .fg .link.side { opacity: .4; }
@@ -504,6 +506,12 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="kmers-one"><h3>Chop a read into k-mers</h3></div>
   <div data-key="kmers-one-done">✔ A read of {length} letters gives {n} {kmer_k}-mers.</div>
   <div data-key="button-chop">Chop ▶</div>
+  <div data-key="kmers-walk">Walk the graph ▶</div>
+  <div data-key="kmers-walk-wrong"><b>{b}</b> starts with "<b>{start}</b>", but <b>{a}</b> ends with
+    "<b>{end}</b>": the marked letters don't match, so they don't overlap and there is no arrow.</div>
+  <div data-key="kmers-walk-right"><b>{b}</b> starts with "<b>{shared}</b>", and <b>{a}</b> ends with the same
+    letters. They share k − 1 letters, so an arrow joins them: it says that <b>{b}</b> can follow <b>{a}</b>.</div>
+  <div data-key="kmers-walk-done">✔ Every k-mer is joined to the next by an arrow.</div>
   <div data-key="note-kmers-graph"></div>
 
   <!-- every k-mer puzzle: the labels over its boxes; the note-... texts are lines under each graph, empty (and not
@@ -2202,6 +2210,30 @@ function add_to_pile(pile, km, mark_shared) {
   return t;
 }
 
+//fly a copy of a k-mer from one element (a chip or a graph box) to another, then drop the copy
+async function fly(from_el, to_el) {
+  if (fastforward || reduced_motion) return;
+  const a = from_el.getBoundingClientRect();
+  const b = to_el.getBoundingClientRect();
+  if (!a.width || !b.width) return;
+  //a graph box is drawn in svg, so its copy is a plain chip with the same letters
+  let copy;
+  if (from_el instanceof HTMLElement) copy = from_el.cloneNode(true);
+  else {
+    copy = document.createElement("span");
+    copy.className = "km";
+    copy.textContent = from_el.textContent;
+  }
+  copy.style.cssText = `position: fixed; left: ${a.left}px; top: ${a.top}px; width: ${a.width}px; height: ${a.height}px;` +
+    " display: block; box-sizing: border-box; margin: 0; overflow: hidden; z-index: 50; pointer-events: none; transform-origin: 0 0;";
+  document.body.appendChild(copy);
+  const move = copy.animate([{ transform: "none" },
+    { transform: `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${b.width / a.width}, ${b.height / a.height})` }],
+    { duration: 450, easing: "ease-in-out", fill: "forwards" });
+  await move.finished;
+  copy.remove();
+}
+
 //every k-mer chip and graph box behaves the same in every stage:
 //hovering a k-mer marks its overlaps with the k-mers next to it: a green line above the letters it shares with the
 //k-mer before, an orange line below the letters it shares with the k-mer after (in graphs: green and orange
@@ -2795,7 +2827,8 @@ function show_kmers(area) {
   const pile = area.querySelector(".kpile");
   const msg = area.querySelector(".msg");
   const chop_button = area.querySelector(".chop");
-  const show_chain = show_chain_graph(area.querySelector(".graph-part"));
+  const chain = show_chain_graph(area.querySelector(".graph-part"), pile);
+  const walk_button = area.querySelector(".walk");
   let picked = 0;
   let k = kmer_k;
 
@@ -2832,7 +2865,7 @@ function show_kmers(area) {
     r.querySelector(".klist").innerHTML = "";
     pile.innerHTML = "";
     msg.innerHTML = "";
-    show_chain(i, k);
+    chain.clear(i, k);
     area.querySelectorAll("[data-r]").forEach(b => b.classList.toggle("on", +b.dataset.r === i));
     area.querySelectorAll("[data-k]").forEach(b => b.classList.toggle("on", +b.dataset.k === k));
   }
@@ -2844,7 +2877,8 @@ function show_kmers(area) {
   }));
 
   //chop: every k-mer drops into the pile (the read buttons wait until it is done)
-  chop_button.addEventListener("click", async () => {
+  async function chop_read() {
+    walk_button.disabled = true;
     const buttons = [chop_button, ...area.querySelectorAll("[data-r], [data-k]")];
     buttons.forEach(b => { b.disabled = true; });
     pile.innerHTML = "";
@@ -2859,31 +2893,114 @@ function show_kmers(area) {
     }, 250);
     msg.innerHTML = words("kmers-one-done", { length: read.length, n: n, kmer_k: k });
     buttons.forEach(b => { b.disabled = false; });
-  });
+    walk_button.disabled = false;
+  }
+  chop_button.addEventListener("click", chop_read);
+
+  //walk the graph: the k-mers fly from the pile onto the graph one by one (the buttons wait until it is done)
+  async function walk_graph(tutorial) {
+    const buttons = [chop_button, walk_button, ...area.querySelectorAll("[data-r], [data-k]")];
+    buttons.forEach(b => { b.disabled = true; });
+    msg.innerHTML = "";
+    await chain.walk(tutorial);
+    buttons.forEach(b => { b.disabled = false; });
+    //another read was picked meanwhile: its pile is empty, so there is nothing to walk yet
+    if (!pile.children.length) { walk_button.disabled = true; return; }
+    msg.innerHTML = words("kmers-walk-done");
+  }
+  walk_button.addEventListener("click", () => walk_graph(true));
   pick_read(0);
-  //finished: the first read chopped
-  return () => chop_button.click();
+  //finished: the first read chopped and walked
+  return async () => {
+    await chop_read();
+    await walk_graph(false);
+  };
 }
 
 
-//one read's k-mers as a graph: the chain on a diagonal (part of the k-mers stage); returns a function that draws
-//the chain for read r and k-mer size k
-function show_chain_graph(area) {
+//one read's k-mers as a graph: the chain on a diagonal (part of the k-mers stage), with the pile its k-mers fly from;
+//returns clear(r, k), which draws the chain for read r and k-mer size k with every box hidden, and walk(tutorial),
+//which flies the k-mers in one by one (the first time with the overlap tutorial)
+function show_chain_graph(area, pile) {
   const reads = kmer_reads;
-  area.innerHTML = `${words("graphs-chain")}<div class="fg chain"></div>${note_part("note-kmers-graph")}`;
-  return (r, k) => {
-    const kms = kmers_of(reads[r], k);
-    const fg = make_force_graph(area.querySelector(".chain"), graph_height, true);
-    let prev = null;
-    kms.forEach((km, i) => {
-      const n = fg.add_node(km, 30 + i * 34 + n_width(km) / 2, 30 + i * 34);
-      if (prev) fg.add_link(prev, n, 1);
-      prev = n;
-    });
+  area.innerHTML = `${words("graphs-chain")}<div class="choice"><button class="btn fill walk" disabled>${words("kmers-walk")}</button></div>` +
+    `<div class="fg chain"></div>${note_part("note-kmers-graph")}`;
+  const box = area.querySelector(".chain");
+  const walk_button = area.querySelector(".walk");
+  let fg, nodes, kms, k, picked;
+  //a new clear stops a walk that is still going
+  let run = 0;
+
+  function clear(r, k_new) {
+    run++;
+    picked = r;
+    k = k_new;
+    walk_button.disabled = true;
+    kms = kmers_of(reads[r], k);
+    fg = make_force_graph(box, graph_height, true);
+    nodes = kms.map((km, i) => fg.add_node(km, 30 + i * 34 + n_width(km) / 2, 30 + i * 34, "unseen"));
+    nodes.forEach((n, i) => { if (i) fg.add_link(nodes[i - 1], n, 1, "unseen"); });
     fg.hover_overlaps = true;
     fg.zoom_in = kmer_zoom_in;
     fg.update();
-  };
+  }
+
+  async function walk(tutorial) {
+    //start from an empty graph again
+    clear(picked, k);
+    const my_run = run;
+    const gone = () => my_run !== run || !box.isConnected;
+    //a k-mer's chip in the pool
+    const chip = km => [...pile.children].find(t => t.km === km);
+    //show a box, or the arrow into it (the classes are kept in step with the drawing)
+    const show_node = i => { nodes[i].cls = ""; nodes[i].el.classed("unseen", false); };
+    const show_link = i => { fg.links[i - 1].cls = ""; fg.links[i - 1].el.classed("unseen", false); };
+    for (let i = 0; i < kms.length; i++) {
+      const teach = i === 1 && tutorial && first_time("chain-walk");
+      if (teach) {
+        //a k-mer from later in the read that does not overlap the first one: it flies in, fails, and flies back
+        const wrong = kms.find((w, j) => j > 1 && w.slice(0, -1) !== kms[0].slice(1));
+        if (wrong) {
+          const ghost = fg.add_node(wrong, nodes[1].x, nodes[1].y, "ghost unseen");
+          fg.update();
+          await fly(chip(wrong), ghost.el.node());
+          if (gone()) return;
+          ghost.cls = "ghost";
+          ghost.el.classed("unseen", false);
+          //the letters that do not match the end of the first k-mer
+          for (let j = 0; j < k - 1; j++) if (wrong[j] !== kms[0][j + 1]) ghost.spans[j].attr("class", "wrong");
+          await explain(box, words("kmers-walk-wrong", { a: esc(dots(kms[0])), b: esc(dots(wrong)),
+                                                         end: esc(dots(kms[0].slice(1))), start: esc(dots(wrong.slice(0, -1))) }),
+                        () => ghost.el && ghost.el.node());
+          if (gone()) return;
+          ghost.el.classed("unseen", true);
+          await fly(ghost.el.node(), chip(wrong));
+          if (gone()) return;
+          fg.nodes.splice(fg.nodes.indexOf(ghost), 1);
+          fg.update();
+        }
+      }
+      await fly(chip(kms[i]), nodes[i].el.node());
+      if (gone()) return;
+      show_node(i);
+      if (teach) {
+        //the letters the two k-mers share: green on the end of the first, orange on the start of the second
+        fg.paint(nodes[0], 1, k, before_ink);
+        fg.line(nodes[0], 1, k, before_ink, true);
+        fg.paint(nodes[1], 0, k - 1, after_ink);
+        fg.line(nodes[1], 0, k - 1, after_ink, false);
+        await explain(box, words("kmers-walk-right", { a: esc(dots(kms[0])), b: esc(dots(kms[1])), shared: esc(dots(kms[1].slice(0, -1))) }),
+                      () => nodes[1].el && nodes[1].el.node());
+        if (gone()) return;
+      }
+      if (i) show_link(i);
+      //the redraw also clears the lines
+      if (teach) fg.update();
+      await sleep(300);
+      if (gone()) return;
+    }
+  }
+  return { clear: clear, walk: walk };
 }
 
 //a line that repeats itself as a graph, with a k picker and the sentence the arrows spell (part of the repeats stage)
