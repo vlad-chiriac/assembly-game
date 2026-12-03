@@ -597,8 +597,8 @@ body:not(.editing) .edit-only { display: none !important; }
     looks for k-mers that <b>end</b> with the first letters of the current one ("<b>{prefix}</b>" for this one), and
     adds the letter before.</div>
   <div data-key="build-fork-note">A fork: {n} k-mers start with "<b>{suffix}</b>". The number on each arrow is how
-    many reads hold the two k-mers side by side. "<b>{pair}</b>" (highlighted in the line above and in the reads) is
-    witnessed in {best} reads. A lower number usually means a sequencing error; "never witnessed" means no read has
+    many reads hold the two k-mers side by side. "<b>{pair}</b>" is witnessed in {best} reads. In the reads, "<b>{a}</b>"
+    is highlighted, and the k-mers that can follow it are marked with lines, as in the line above. A lower number usually means a sequencing error; "never witnessed" means no read has
     them side by side at all.</div>
   <div data-key="build-fork-reads-note">The same k-mers in the reads: each arrow points at "<b>{suffix}</b>" in a read.
     The orange line under it runs on to the end of one of the {n} k-mers that start with "<b>{suffix}</b>"; the green
@@ -3793,16 +3793,11 @@ function show_build(area) {
             cells.slice(Math.max(0, at - 1), at + k - 1).forEach(c => c.classList.add("ov-b"));
             cells.slice(at, at + k).forEach(c => c.classList.add("ov-a"));
           }));
-          mark_reads(pair);
-          await explain(graph, words("build-fork-note", { n: opts.length, suffix: shared, pair: esc(dots(pair)), best: best }),
-                        in_line.map(km => () => cells[sentence.indexOf(km) + k - 1]));
-          if (gone()) return;
-          cells.forEach(c => c.classList.remove("ov-b", "ov-a"));
-          //then the same k-mers in the reads, marked the same way, with an arrow to each candidate in each read
-          mark_reads(null);
+          //and the reads: the current k-mer highlighted, each candidate marked the same way as in the line
           const read_targets = [];
           shuffled.forEach(p => {
             const read_cells = [...p.col.querySelectorAll(".letters span")];
+            find_all(p.text, cur.km).forEach(at => read_cells.slice(at, at + k).forEach(c => c.classList.add("sh")));
             opts.forEach(o => find_all(p.text, o.km).forEach(at => {
               read_cells.slice(Math.max(0, at - 1), at + k - 1).forEach(c => c.classList.add("ov-b"));
               read_cells.slice(at, at + k).forEach(c => c.classList.add("ov-a"));
@@ -3810,10 +3805,16 @@ function show_build(area) {
               read_targets.push(() => read_cells[at + Math.floor((k - 2) / 2)]);
             }));
           });
+          await explain(graph, words("build-fork-note", { n: opts.length, suffix: shared, pair: esc(dots(pair)), best: best,
+                                                          a: esc(dots(cur.km)) }),
+                        in_line.map(km => () => cells[sentence.indexOf(km) + k - 1]));
+          if (gone()) return;
+          cells.forEach(c => c.classList.remove("ov-b", "ov-a"));
+          //then the reads, with an arrow to each candidate in each read
           await explain(graph, words("build-fork-reads-note", { a: esc(dots(cur.km)), suffix: shared, n: opts.length }),
                         read_targets);
           if (gone()) return;
-          reads_box.querySelectorAll(".ov-b, .ov-a").forEach(c => c.classList.remove("ov-b", "ov-a"));
+          reads_box.querySelectorAll(".ov-b, .ov-a, .sh").forEach(c => c.classList.remove("ov-b", "ov-a", "sh"));
           //then the same k-mers in the pool, marked the same way: the current k-mer's last letters green, each
           //candidate's first letters orange
           const cur_chip = chip(cur.km);
