@@ -22,6 +22,13 @@ Stage 8 (built by hand, stays as it is); stage 7's graphs beyond the button move
 Stage 9 taking minutes to watch; a jittery graph whose boxes jostle while it grows; the slow tutorial repeating
 every time (it is taught once, in stage 6, and replays in stage 9 only for its first few joins).
 
+## Change (2026-12-03, user): "for building the graphs, use the same animation/physics as 8"
+This overrides approach 2 below for stages 6 and 9. Both now grow their graph as stage 8 does: default physics
+(arrows hold, boxes push apart, pull to spot, speed limit), each k-mer added only when it joins, placed one diagonal
+step (34 px) on from the k-mer it joins (down-right forwards, up-left backwards, siblings spaced sideways), the
+camera framing the newest k-mers, and at the end everything pulled gently to the centre so the graph folds together.
+The fly-from-the-pool animation stays (the user asked for it in stage 6).
+
 ## Approaches (for stage 9's build)
 1. **Grow it live with the physics, like stage 8.** Familiar look, but with ~300 k-mers the boxes keep shoving each
    other as each one lands, the layout shifts under the student's eyes, and the pane's slow frames would stretch the
