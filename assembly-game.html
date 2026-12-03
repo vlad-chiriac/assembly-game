@@ -2331,7 +2331,7 @@ function add_to_pile(pile, km, mark_shared) {
 
 //fly a copy of a k-mer from one element (a chip or a graph box) to another, then drop the copy; ms = how long
 async function fly(from_el, to_el, ms = 450) {
-  if (fastforward || reduced_motion) return;
+  if (fastforward || reduced_motion || !from_el || !to_el) return;
   const a = from_el.getBoundingClientRect();
   const b = to_el.getBoundingClientRect();
   if (!a.width || !b.width) return;
@@ -2353,9 +2353,9 @@ async function fly(from_el, to_el, ms = 450) {
   copy.remove();
 }
 
-//a k-mer that does not overlap the end of a graph is tried there: it flies from its chip to a dashed box at (x, y),
-//its letters that do not match the end turn red, wait(ghost) runs, and it flies back; back = tried before the end
-//instead of after it. False if the stage moved on meanwhile (gone())
+//a k-mer that does not overlap the end of a graph is tried there: it flies from its chip (if one is given) to a
+//dashed box at (x, y), its letters that do not match the end turn red, wait(ghost) runs, and it flies back; back =
+//tried before the end instead of after it. False if the stage moved on meanwhile (gone())
 async function try_wrong(fg, chip, wrong, end, back, x, y, wait, gone) {
   const k = wrong.length;
   const ghost = fg.add_node(wrong, x, y, "ghost unseen");
@@ -4442,7 +4442,8 @@ function show_debruijn(area) {
     };
 
     //the seed: a random k-mer from the pool (one with an arrow, if any has one), from this step's own random numbers
-    //so a replay picks the same one; it flies in to the middle
+    //so a replay picks the same one; it appears in the middle (nothing flies here: the pool scrolls, and its chips may
+    //be out of sight)
     const rand_int = make_rand_int(make_random(source() + 2));
     const joined = kms.filter(km => outs.get(km).length || ins.get(km).length);
     const pick_from = joined.length ? joined : kms;
@@ -4451,7 +4452,7 @@ function show_debruijn(area) {
     fg.frame = [first];
     fg.update();
     msg.innerHTML = words("dbg-build-seed", { seed: esc(dots(seed_km)) });
-    await fly(chips.get(seed_km), first.el.node());
+    await sleep(300);
     if (stale(my_run)) return false;
     show(first);
     await sleep(600);
@@ -4481,12 +4482,12 @@ function show_debruijn(area) {
           await sleep(350);
         };
         fg.frame = [end, ...fg.nodes.slice(-3)];
-        if (!await try_wrong(fg, chips.get(wrong), wrong, end.km, back, x, y, wait, () => stale(my_run))) return false;
+        if (!await try_wrong(fg, null, wrong, end.km, back, x, y, wait, () => stale(my_run))) return false;
       }
       const next = place(o.km, x, y, true);
       fg.frame = back ? [next, end] : [end, next];
       fg.update();
-      await fly(chips.get(o.km), next.el.node());
+      await sleep(300);
       if (stale(my_run)) return false;
       show(next);
       //the letters the two share: green on the end of the one before, orange on the start of the one after
