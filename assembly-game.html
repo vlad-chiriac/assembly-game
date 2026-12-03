@@ -2881,8 +2881,9 @@ function make_force_graph(el, height, still) {
     svg.classed("dimmed", lit.size > 0);
     g.nodes.forEach(n => { if (n.el) n.el.classed("hot", lit.has(n)); });
     g.links.forEach(l => { if (l.el) l.el.classed("hot", !!pick && (pick(l.source) || pick(l.target))); });
-    //the camera stays on the picked k-mer while the cursor is off the graph
-    g.pinned = (pick && g.nodes.find(pick)) || null;
+    //the camera stays on the picked k-mers (one, or a whole contig) while the cursor is off the graph
+    const picked = pick ? g.nodes.filter(pick) : [];
+    g.pinned = picked.length ? picked : null;
   };
   //a line over (green, shared with the k-mer before) or under (orange, shared with the k-mer after) some letters of a
   //box, as on the chips; measured from the text, so it fits whatever size the letters are
@@ -2959,8 +2960,11 @@ function make_force_graph(el, height, still) {
         target = zoom_to_cursor((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, s0, g.zoom_in, cursor.fx * width, cursor.fy * height, width, height,
                                 b.x1 - b.x0, b.y1 - b.y0);
       }
-      //a clicked k-mer (g.select), with the cursor off the graph: stay zoomed in on it
-      else if (g.pinned && g.hover_zoom) target = { x: g.pinned.x, y: g.pinned.y, s: g.zoom_in };
+      //clicked k-mers (g.select), with the cursor off the graph: frame them all, zoomed in no closer than for one
+      else if (g.pinned && g.hover_zoom) {
+        const f = g.bounds(g.pinned);
+        target = { x: (f.x0 + f.x1) / 2, y: (f.y0 + f.y1) / 2, s: Math.min(g.zoom_in, width / (f.x1 - f.x0), height / (f.y1 - f.y0)) };
+      }
       //otherwise frame some nodes (while the build-a-graph stage grows) or the whole graph, never closer than full size
       else {
         const f = g.frame ? g.bounds(g.frame) : b;
