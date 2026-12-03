@@ -1590,7 +1590,7 @@ function show_sequencing(area) {
       passage_reads.filter(r => r.copy === c).sort((a, b) => a.start - b.start).forEach(r => {
         const s = document.createElement("span");
         s.className = "piece c" + c;
-        s.textContent = genome.slice(r.start, r.start + r.text.length);
+        s.textContent = dots(genome.slice(r.start, r.start + r.text.length));
         s.read = r;
         row.appendChild(s);
       });
@@ -1603,7 +1603,7 @@ function show_sequencing(area) {
     const many = pieces.some(p => p.read.copy > 0);
     passage_reads.filter(r => pieces.some(p => p.read === r)).forEach(r => {
       const p = pieces.find(x => x.read === r);
-      if (many) p.textContent = r.text;
+      if (many) p.textContent = dots(r.text);
       pile.appendChild(p);
     });
     copies_box.innerHTML = "";
@@ -1728,7 +1728,7 @@ function make_board(area, puzzle) {
   const feedback = area.querySelector(".msg");
   //what the message line says when there is nothing else to say
   const start_text = words(puzzle.assemble || "assemble-this", puzzle.values);
-  if (!puzzle.assemble) area.querySelector(".sentence").textContent = sentence;
+  if (!puzzle.assemble) area.querySelector(".sentence").textContent = dots(sentence);
   board.style.width = ncol * cell + "px";
   board.style.height = nrow * rowh + "px";
   depth.hidden = !puzzle.show_depth;
@@ -2398,6 +2398,17 @@ async function try_wrong(fg, chip, wrong, end, back, x, y, wait, gone) {
 //(chips, the letters of every read or line that holds it, graph boxes); clicking it again lets go
 const before_ink = "var(--agree-ink)";
 const after_ink = "var(--highlight-ink)";
+//while a graph is built: the letters the newest k-mer shares with the one before it, and the whole newest k-mer
+//(the shared letters and its new letter), in green; null clears it
+const build_colours = (fg, a, b) => {
+  //(a box not drawn yet is painted by the next redraw)
+  fg.colours = a ? () => {
+    if (!a.el || !b.el) return;
+    fg.paint(a, 1, a.km.length, before_ink);
+    fg.paint(b, 0, b.km.length, before_ink);
+  } : null;
+  fg.hover(null);
+};
 function mark_chip(chip, from, to, cls) {
   [...chip.querySelectorAll(".l")].forEach((s, i) => { if (i >= from && i < to) s.classList.add(cls); });
 }
@@ -2540,9 +2551,23 @@ function explain(graph, html, target) {
     o.className = "overlay";
     o.appendChild(note_card(html, () => { o.remove(); resolve(); }));
     graph.appendChild(o);
-    if (target) [].concat(target).forEach(t => point_arrow(o.querySelector(".card"), t));
+    const targets = target ? [].concat(target) : [];
+    targets.forEach(t => point_arrow(o.querySelector(".card"), t));
     o.querySelector("button").focus({ preventScroll: true });
+    show_on_screen([o.querySelector(".card"), ...targets.map(t => t())]);
   });
+}
+
+//a tutorial card scrolls the page only when it, or what its arrows point at, is not already in the middle 80% of the
+//screen; then they are centred (or, if too tall for that, the top of them is put near the top of the screen)
+function show_on_screen(els) {
+  const rs = els.filter(e => e).map(e => e.getBoundingClientRect()).filter(r => r.width || r.height);
+  if (!rs.length) return;
+  const top = Math.min(...rs.map(r => r.top)), bottom = Math.max(...rs.map(r => r.bottom));
+  const h = window.innerHeight, lo = 0.1 * h, hi = 0.9 * h;
+  if (top >= lo && bottom <= hi) return;
+  const by = bottom - top <= hi - lo ? (top + bottom) / 2 - h / 2 : top - lo;
+  window.scrollBy({ top: by, behavior: "smooth" });
 }
 
 //a note card with a continue button; done runs when it is closed
@@ -2581,11 +2606,11 @@ function spotlight(el, html) {
   return new Promise(resolve => {
     if (fastforward) return resolve();
     el.classList.add("spotlight");
-    el.scrollIntoView({ block: "center", behavior: "smooth" });
     const card = document.createElement("div");
     card.className = "spot-card";
     card.innerHTML = `<div>${html}</div><div class="buttons"><button class="btn fill">${words("button-continue")}</button></div>`;
     el.appendChild(card);
+    show_on_screen([el, card]);
     card.querySelector("button").focus({ preventScroll: true });
     card.querySelector("button").addEventListener("click", () => {
       card.remove();
@@ -3038,7 +3063,7 @@ function show_kmers(area) {
     <div class="choice">k = ${[4, 5].map(k => `<button class="btn" data-k="${k}">${k}</button>`).join("")}
       <button class="btn fill chop">${words("button-chop")}</button></div>
     ${pool_part("label-pool-plain")}<div class="msg"></div><div class="graph-part"></div>`;
-  area.querySelectorAll("[data-r]").forEach(b => { b.textContent = reads[+b.dataset.r]; });
+  area.querySelectorAll("[data-r]").forEach(b => { b.textContent = dots(reads[+b.dataset.r]); });
   //the sequence box, with a row under its letters where each new k-mer appears
   const r = area.querySelector(".sentence.grid");
   r.insertAdjacentHTML("beforeend", `<div class="klist"></div>`);
@@ -3229,6 +3254,7 @@ function show_chain_graph(area, pile) {
         if (gone()) return;
       }
       if (i) show_link(i);
+      if (i) build_colours(fg, nodes[i - 1], nodes[i]);
       //the contig grows by one letter with each k-mer
       draw_spelled(spelled_box, spell(kms.slice(0, i + 1)), i + k);
       //the redraw also clears the lines
@@ -3242,6 +3268,7 @@ function show_chain_graph(area, pile) {
     fg.nodes.forEach(n => { n.tx = (b.x0 + b.x1) / 2; n.ty = (b.y0 + b.y1) / 2; n.pull = 0.02; });
     fg.frame = null;
     fg.hover_zoom = true;
+    build_colours(fg, null);
     box.sim.alpha(0.5).restart();
     //the first time: what a contig is
     if (tutorial) await contig_note(box, spelled_box);
@@ -3708,14 +3735,14 @@ function show_build(area) {
         return l;
       });
       fg.frame = (back ? path.slice(0, 4) : path.slice(-4)).concat(ghosts.filter(n => !path.includes(n)));
-      //the shared letters in green (in the current k-mer and each candidate), each candidate's new letter in orange
+      //the shared letters in green (in the current k-mer and each candidate), and each candidate's new letter too
       //(its last going forwards, its first going back); kept on through redraws and hovers until a pick
       const from = cur;
       fg.colours = () => {
         fg.paint(from, back ? 0 : 1, back ? k - 1 : k, "var(--agree-ink)");
         ghosts.forEach(n => {
           fg.paint(n, back ? 1 : 0, back ? k : k - 1, "var(--agree-ink)");
-          fg.paint(n, back ? 0 : k - 1, back ? 1 : k, "var(--highlight-ink)");
+          fg.paint(n, back ? 0 : k - 1, back ? 1 : k, "var(--agree-ink)");
         });
       };
       fg.update();
@@ -3767,7 +3794,6 @@ function show_build(area) {
             cells.slice(at, at + k).forEach(c => c.classList.add("ov-a"));
           }));
           mark_reads(pair);
-          line.scrollIntoView({ block: "nearest", behavior: "smooth" });
           await explain(graph, words("build-fork-note", { n: opts.length, suffix: shared, pair: esc(dots(pair)), best: best }),
                         in_line.map(km => () => cells[sentence.indexOf(km) + k - 1]));
           if (gone()) return;
@@ -3784,7 +3810,6 @@ function show_build(area) {
               read_targets.push(() => read_cells[at + Math.floor((k - 2) / 2)]);
             }));
           });
-          reads_box.scrollIntoView({ block: "nearest", behavior: "smooth" });
           await explain(graph, words("build-fork-reads-note", { a: esc(dots(cur.km)), suffix: shared, n: opts.length }),
                         read_targets);
           if (gone()) return;
@@ -3795,7 +3820,9 @@ function show_build(area) {
           const option_chips = opts.map(o => chip(o.km)).filter(c => c);
           mark_chip(cur_chip, 1, k, "ov-b");
           option_chips.forEach(c => mark_chip(c, 0, k - 1, "ov-a"));
-          cur_chip.scrollIntoView({ block: "nearest" });
+          //the pool scrolls inside itself to the chip (the page scrolls, if needed, with the card)
+          const pr = pool.getBoundingClientRect(), cr = cur_chip.getBoundingClientRect();
+          pool.scrollTop += cr.top - pr.top - pool.clientHeight / 2 + cr.height / 2;
           await explain(graph, words("build-fork-pool-note", { a: esc(dots(cur.km)), suffix: shared, n: opts.length }),
                         option_chips.map(c => () => c));
           if (gone()) return;
@@ -4025,6 +4052,8 @@ function show_repeats(area) {
           l.strength = 0.05;
           links.set(pair, l);
         }
+        //the letters it shares with the k-mer before it, and its new letter, in green
+        build_colours(fg, prev, n);
       }
       fg.update();
       prev = n;
@@ -4035,6 +4064,7 @@ function show_repeats(area) {
     if (gone()) return;
     fg.hover_zoom = true;
     fg.hover_overlaps = true;
+    build_colours(fg, null);
     msg.innerHTML = words("repeats-built");
     lock(false);
     chop_button.disabled = false;
@@ -4681,13 +4711,13 @@ function draw_marks(box, text) {
   let at = 0;
   if (text) find_all(genome, text).forEach(i => {
     if (i < at) return;
-    box.append(genome.slice(at, i));
+    box.append(dots(genome.slice(at, i)));
     const m = document.createElement("mark");
-    m.textContent = genome.slice(i, i + text.length);
+    m.textContent = dots(genome.slice(i, i + text.length));
     box.append(m);
     at = i + text.length;
   });
-  box.append(genome.slice(at));
+  box.append(dots(genome.slice(at)));
 }
 
 // =====================================================================
