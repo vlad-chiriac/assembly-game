@@ -3142,8 +3142,9 @@ function show_kmers(area) {
 function show_chain_graph(area, pile) {
   const reads = kmer_reads;
   area.innerHTML = `${words("graphs-chain")}<div class="choice"><button class="btn fill walk" disabled>${words("kmers-walk")}</button></div>` +
-    `<div class="fg chain"></div>${note_part("note-kmers-graph")}`;
+    `<div class="fg chain"></div>${spelled_part()}${note_part("note-kmers-graph")}`;
   const box = area.querySelector(".chain");
+  const spelled_box = area.querySelector(".spelled");
   const walk_button = area.querySelector(".walk");
   let fg, nodes, kms, k, picked;
   //a new clear stops a walk that is still going
@@ -3167,6 +3168,7 @@ function show_chain_graph(area, pile) {
     //room under the k-mers for the tutorial's cards, which sit at the bottom of the panel
     fg.frame_below = 130;
     fg.update();
+    draw_spelled(spelled_box, "", 0);
   }
 
   async function walk(tutorial) {
@@ -3227,6 +3229,8 @@ function show_chain_graph(area, pile) {
         if (gone()) return;
       }
       if (i) show_link(i);
+      //the contig grows by one letter with each k-mer
+      draw_spelled(spelled_box, spell(kms.slice(0, i + 1)), i + k);
       //the redraw also clears the lines
       if (teach) fg.update();
       await sleep(Math.max(40, 300 * speed));
@@ -3239,6 +3243,8 @@ function show_chain_graph(area, pile) {
     fg.frame = null;
     fg.hover_zoom = true;
     box.sim.alpha(0.5).restart();
+    //the first time: what a contig is
+    if (tutorial) await contig_note(box, spelled_box);
   }
   return { clear: clear, walk: walk };
 }
