@@ -2374,7 +2374,7 @@ async function try_wrong(fg, chip, wrong, end, back, x, y, wait, gone) {
     fg.line(end_node, from, from + k - 1, before_ink, true);
   }
   const at = back ? 1 : 0;
-  for (let j = at; j < at + k - 1; j++) ghost.spans[j].attr("class", "wrong");
+  for (let j = at; j < at + k - 1; j++) fg.letters(ghost)[j].attr("class", "wrong");
   const t = ghost.el.select("text").node();
   const x0 = -t.getComputedTextLength() / 2 + (at ? t.getSubStringLength(0, at) : 0);
   const w = t.getSubStringLength(at, k - 1);
@@ -2651,9 +2651,11 @@ function make_force_graph(el, height, still) {
   //arrows on the walked path (class "done") get a head in the path colour
   const path_ink = getComputedStyle(document.body).getPropertyValue("--path-ink").trim();
   const arrowhead_done = add_arrowhead(svg, 10, 10, path_ink, "userSpaceOnUse");
-  const link_layer = svg.append("g");
-  const node_layer = svg.append("g");
-  const label_layer = svg.append("g");
+  //the camera moves one group holding everything (cheaper for the browser than changing the svg's viewBox)
+  const camera = svg.append("g");
+  const link_layer = camera.append("g");
+  const node_layer = camera.append("g");
+  const label_layer = camera.append("g");
   //the graph and its options, set by each stage:
   const g = {
     nodes: [], links: [],
@@ -2766,13 +2768,18 @@ function make_force_graph(el, height, still) {
     return [t.clientX, t.clientY];
   };
 
-  //redraw everything and give the physics a nudge
-  g.update = () => {
-    link_layer.selectAll("*").remove();
-    node_layer.selectAll("*").remove();
-    label_layer.selectAll("*").remove();
-    g.nodes.forEach(n => { n.lw = 0; });
-    g.links.forEach(l => {
+  //redraw everything and give the physics a nudge; only_new = draw just the boxes and arrows added since the last
+  //redraw (much quicker on a big graph)
+  g.update = only_new => {
+    if (!only_new) {
+      link_layer.selectAll("*").remove();
+      node_layer.selectAll("*").remove();
+      label_layer.selectAll("*").remove();
+      g.nodes.forEach(n => { n.el = null; });
+      g.links.forEach(l => { l.el = null; });
+    }
+    g.nodes.forEach(n => { if (!n.el) n.lw = 0; });
+    g.links.filter(l => !l.el).forEach(l => {
       //dashed only for joins no read has seen; much thicker for each extra read
       l.el = link_layer.append("line").attr("class", "link " + l.cls + (l.weight === 0 ? " zero" : ""))
         .attr("marker-end", l.cls === "done" ? arrowhead_done : arrowhead).style("stroke-width", arrow_width(l.weight));
@@ -2784,7 +2791,7 @@ function make_force_graph(el, height, still) {
       else l.label = l.weight > 1 ? label_layer.append("text").attr("class", "wlabel" + (l.cls.includes("unseen") ? " unseen" : ""))
         .text("×" + l.weight) : null;
     });
-    g.nodes.forEach(n => {
+    g.nodes.filter(n => !n.el).forEach(n => {
       n.el = node_layer.append("g").attr("class", "node " + n.cls).datum(n)
         //a press that hardly moves is a click (a touchpad tap often moves a pixel or two, and the browser then drops
         //the click); only a real drag wakes the physics, so clicking never makes the graph jump. Measured in screen
@@ -2816,7 +2823,10 @@ function make_force_graph(el, height, still) {
         });
       n.el.append("rect").attr("x", -n.w / 2).attr("y", -n.h / 2).attr("width", n.w).attr("height", n.h).attr("rx", 4);
       const text = n.el.append("text").attr("text-anchor", "middle").attr("dy", 5);
-      n.spans = [...n.km].map(ch => text.append("tspan").text(show(ch)));
+      //plain text: a box's letters become separate spans only when one is coloured (g.letters), as the browser
+      //redraws plain text much faster
+      text.text([...n.km].map(show).join(""));
+      n.spans = null;
       const fix = g.error_of && g.error_of(n.km);
       if (fix) {
         n.el.append("path").attr("class", "squiggle").attr("d", squiggle(n.w, 9));
@@ -2828,11 +2838,19 @@ function make_force_graph(el, height, still) {
     sim.alpha(g.reheat ? 0.8 : 0.5).restart();
     g.reheat = false;
     if (g.colours) g.colours();
-    tick();
+    tick(true);
   };
 
   //hover: overlap with the k-mer before in green (both boxes), with the one after in purple (underlined here)
-  g.paint = (n, from, to, colour) => n.spans.forEach((s, i) => {
+  //a box's letters, one span each (made the first time they are asked for)
+  g.letters = n => {
+    if (!n.spans) {
+      const text = n.el.select("text").text("");
+      n.spans = [...n.km].map(ch => text.append("tspan").text(show(ch)));
+    }
+    return n.spans;
+  };
+  g.paint = (n, from, to, colour) => g.letters(n).forEach((s, i) => {
     if (i >= from && i < to) s.style("fill", colour).style("font-weight", "bold");
   });
   //light up the nodes for which pick(node) is true, with their neighbours and the arrows between them, fading the
@@ -2871,7 +2889,7 @@ function make_force_graph(el, height, still) {
       if (l.source === d) {
         g.paint(l.target, 0, l.target.km.length - 1, after_ink);
         g.line(l.target, 0, l.target.km.length - 1, after_ink, false);
-        d.spans.forEach((s, i) => { if (i >= 1) s.style("font-weight", "bold"); });
+        g.letters(d).forEach((s, i) => { if (i >= 1) s.style("font-weight", "bold"); });
         g.line(d, 1, k, after_ink, false);
         if (l.target.el) l.target.el.classed("ov-after", true);
       }
@@ -2900,7 +2918,9 @@ function make_force_graph(el, height, still) {
     const y0 = Math.min(...list.map(n => n.y)) - 35, y1 = Math.max(...list.map(n => n.y)) + 35;
     return { x0: x0, x1: x1, y0: y0, y1: y1 };
   };
-  function tick() {
+  //draw = redraw even if nothing seems to have moved (after a redraw)
+  let frames = 0;
+  function tick(draw) {
     //the stage was rebuilt: stop for good; the stage is hidden: nothing to draw
     if (!el.isConnected) { sim.stop(); return; }
     if (el.clientHeight === 0) return;
@@ -2932,13 +2952,26 @@ function make_force_graph(el, height, still) {
         //framing some nodes: never zoom out past frame_min; the graph folds them closer instead
         if (g.frame) target.s = Math.max(g.frame_min, target.s);
       }
-      if (!view || manual) view = Object.assign({}, target);
-      else {
-        view.x += (target.x - view.x) * 0.2;
-        view.y += (target.y - view.y) * 0.2;
-        view.s += (target.s - view.s) * 0.2;
+      //the camera is only moved while it has not (nearly) reached its target
+      const arrived = view && Math.abs(target.x - view.x) + Math.abs(target.y - view.y) < 0.05 &&
+        Math.abs(target.s - view.s) < 0.0005;
+      if (!arrived) {
+        if (!view || manual) view = Object.assign({}, target);
+        else {
+          view.x += (target.x - view.x) * 0.2;
+          view.y += (target.y - view.y) * 0.2;
+          view.s += (target.s - view.s) * 0.2;
+        }
+        camera.attr("transform", `translate(${width / 2},${height / 2}) scale(${view.s}) translate(${-view.x},${-view.y})`);
       }
-      svg.attr("viewBox", `${view.x - width / 2 / view.s} ${view.y - height / 2 / view.s} ${width / view.s} ${height / view.s}`);
+    }
+    //boxes that have (nearly) stopped are not redrawn, so a finished graph costs the browser nothing; a big graph
+    //that is only creeping is redrawn every 4th frame
+    frames++;
+    if (draw !== true && !g.nodes.some(n => n.fx != null)) {
+      const fastest = Math.max(0, ...g.nodes.map(n => Math.abs(n.vx) + Math.abs(n.vy)));
+      if (fastest < 0.02) return;
+      if (g.nodes.length > 150 && fastest < 1 && frames % 4) return;
     }
     g.links.forEach(l => {
       if (!l.el) return;
@@ -4286,7 +4319,7 @@ function show_debruijn(area) {
     fg.hover_zoom = false;
     nodes = new Map();
     const update = fg.update;
-    fg.update = () => { update(); restyle(); };
+    fg.update = only_new => { update(only_new); restyle(); };
     area.querySelector(".note-slot").innerHTML = note_part("note-dbg-step3");
     const kms = [...counts.keys()];
     if (!kms.length) return true;
@@ -4440,7 +4473,7 @@ function show_debruijn(area) {
           taken.set(anchor.km + dir, side + 1);
           place(km, anchor.x + dir * (34 + side * (n_width(km) + 30)), anchor.y + dir * 34, false);
         }
-        fg.update();
+        fg.update(true);
       }
     }
 
