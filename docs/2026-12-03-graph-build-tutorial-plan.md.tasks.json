@@ -28,7 +28,7 @@
     {
       "id": 3,
       "subject": "Task 4: Stage 9 Walk: the assembler walks the graph into contigs",
-      "status": "pending",
+      "status": "completed",
       "description": "**Goal:** after Build, the assembler drops k-mers seen once, walks each unbranched run with the current box\nhighlighted, and spells each contig into a chip under the graph.\n\n**Files:**\n- Modify: `assembly-game.html`: `show_debruijn` (`contigs_of`, walk step, `show_contig_chips`)\n\n**Acceptance Criteria:**\n- [ ] K-mers seen once (and their arrows) fade (class `once`), msg line says how many were dropped and why.\n- [ ] `contigs_of()` always drops seen-once k-mers (no hide-once variable) and also returns each contig's `path`.\n- [ ] Walk: contigs in passage order; the current box gets `here`, walked arrows `g.walk_link`; the contig's chip\n      grows letter by letter under the graph; first contig about 250 ms a step, the rest fast (whole walk under 5 s).\n- [ ] At the end, chips re-sorted longest first with the summary (`dbg-step4-status` values), hover/click as today.\n\n**Verify:** `go(8)`, Assemble to the end: number of chips equals `contigs_of().contigs.length`; the longest chip's text\nis in `genome` or has a fix; console clean; Save page identical.\n\n```json:metadata\n{\"files\": [\"assembly-game.html\"], \"verifyCommand\": \"browser pane: go(8); Assemble; chips = contigs_of().contigs.length\", \"acceptanceCriteria\": [\"seen-once faded and dropped\", \"walk highlights here and done arrows\", \"contig chips grow then sort\", \"walk under 5 s\"], \"modelTier\": \"standard\"}\n```",
       "blockedBy": [
         2
