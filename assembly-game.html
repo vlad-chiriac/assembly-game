@@ -3563,10 +3563,12 @@ function show_repeats(area) {
       k = <input class="k-input" type="number" min="2" max="10" value="4"></div>
     <div class="buttons">
       <button class="btn fill">${words("repeats-chop")}</button>
+    </div>
+    ${pool_part()}<div class="msg ask"></div>
+    <div class="buttons">
       <button class="btn fill" disabled>${words("repeats-grow")}</button>
       <button class="btn fill" disabled>${words("repeats-walk")}</button>
     </div>
-    ${pool_part()}<div class="msg ask"></div>
     <div class="fg"></div>${spelled_part()}${note_part("note-repeats-graph")}`;
   const input = area.querySelector(".sentence-input");
   const k_input = area.querySelector(".k-input");
