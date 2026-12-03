@@ -2851,6 +2851,8 @@ function make_force_graph(el, height, still) {
     sim.alpha(g.reheat ? 0.8 : 0.5).restart();
     g.reheat = false;
     if (g.colours) g.colours();
+    //new boxes and arrows keep the picked k-mer lit (see g.select)
+    if (g.pick) g.select(g.pick);
     tick(true);
   };
 
@@ -2874,7 +2876,9 @@ function make_force_graph(el, height, still) {
       if (pick && pick(l.source)) lit.add(l.target);
       if (pick && pick(l.target)) lit.add(l.source);
     });
-    svg.classed("dimmed", !!pick);
+    //the rest fade only if the k-mer is on the graph
+    g.pick = pick;
+    svg.classed("dimmed", lit.size > 0);
     g.nodes.forEach(n => { if (n.el) n.el.classed("hot", lit.has(n)); });
     g.links.forEach(l => { if (l.el) l.el.classed("hot", !!pick && (pick(l.source) || pick(l.target))); });
     //the camera stays on the picked k-mer while the cursor is off the graph
