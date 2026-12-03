@@ -19,7 +19,7 @@
     {
       "id": 2,
       "subject": "Task 3: Stage 9 Build: seed, followable first joins, zoom out, fast rounds",
-      "status": "pending",
+      "status": "completed",
       "description": "**Goal:** the graph grows from a random seed: about 3 joins zoomed in at stage 6's pace, then zoomed out with every\nopen end growing at once, the fast part done in 10-15 s.\n\n**Files:**\n- Modify: `assembly-game.html`: `show_debruijn` (build step), CSS (`.kpile` placed chips)\n\n**Acceptance Criteria:**\n- [ ] Layout is computed before anything shows: all nodes and links added with today's `spot()`, size by count and\n      link weights, `fg.update()`, `fg.sim.tick(300)`, then each node pinned (`fx`/`fy` = position) and classed\n      `unseen`; nothing moves during the build.\n- [ ] Seed: a random k-mer from the pool (random from the run's own random source, so a replay of Build uses the\n      same one); its copy flies from its chip; camera framed on what is revealed (`g.frame`), `hover_zoom` off.\n- [ ] First 3 joins (from the seed, forwards then backwards as stage 8): a non-overlapping pool k-mer flies to a\n      temporary ghost box beside the end, its mismatched letters marked, short msg line, it flies back; then the\n      overlapping one flies in and its arrow appears. About 1.5-2 s per join. No explain cards.\n- [ ] Then `g.frame = null` (zoom out to the whole graph) and rounds: each round reveals every unseen k-mer joined by\n      an arrow (either way) to a revealed one, with those arrows; round pause = clamp(12000 / rounds_needed, 30, 400) ms\n      so the fast part lasts about 10-15 s.\n- [ ] A k-mer stays unseen (its chip bright in the pool) until something it overlaps is revealed; revealed chips are\n      dimmed (class `placed`).\n- [ ] When a round reveals nothing and k-mers remain, a new seed is picked among them (one flash of its chip) and\n      rounds go on.\n- [ ] Forks purple, error squiggles, arrow widths by count as today (restyle kept).\n- [ ] `hover_zoom` back on when the build ends.\n\n**Verify:** `go(8)`, Assemble with default sliders; time from zoom-out to last reveal (performance.now in the step,\nlogged to `msg.dataset.build_ms`) is between 10000 and 15500; every node visible at the end.\n\n```json:metadata\n{\"files\": [\"assembly-game.html\"], \"verifyCommand\": \"browser pane: go(8); Assemble; 10000 <= build_ms <= 15500; all nodes visible\", \"acceptanceCriteria\": [\"precomputed pinned layout\", \"seed flies in, camera framed\", \"3 followable joins with a miss each\", \"zoom out, rounds 10-15 s\", \"waiting k-mers stay in pool\", \"new seed for leftover pieces\"], \"modelTier\": \"frontier\"}\n```",
       "blockedBy": [
         1
@@ -44,5 +44,5 @@
       ]
     }
   ],
-  "lastUpdated": "2026-12-03T12:07:41"
+  "lastUpdated": "2026-12-03T12:19:35"
 }
