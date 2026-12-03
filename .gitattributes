@@ -1,0 +1,2 @@
+#store files exactly as they are (the page checks its own bytes when saved)
+* -text

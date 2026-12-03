@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OLC Drag Prototype</title>
+<style>
+:root {
+  --bg: #f7f5f0; --card: #fff; --ink: #222; --muted: #6b6b6b; --line: #d9d4c7;
+  --accent: #7a3e9d; --ok: #2f7d4f; --bad: #c0392b;
+  --cell: 22px; --rowh: 40px;
+}
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 24px 16px 60px; }
+main { max-width: 900px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.sub { color: var(--muted); margin: 0 0 14px; }
+.note { background: #fff8e1; border-left: 3px solid #e0b84a; padding: 8px 12px; font-size: 13px; margin: 0 0 16px; }
+.frame { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: grid; grid-template-columns: 1fr 230px; gap: 18px; }
+.label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 14px 0 4px; }
+.label:first-child { margin-top: 0; }
+.scroll { overflow-x: auto; }
+#tray { border: 1px dashed var(--line); border-radius: 8px; padding: 6px; min-height: 40px; display: flex; flex-wrap: wrap; gap: 8px; }
+#board { position: relative; border: 1px solid var(--line); border-radius: 6px;
+  background-image: linear-gradient(to right, #eee 1px, transparent 1px), linear-gradient(to bottom, #e4e0d6 1px, transparent 1px);
+  background-size: var(--cell) 100%, 100% var(--rowh); }
+.tile { display: inline-flex; font-family: "Courier New", monospace; font-size: 16px; font-weight: bold; border-radius: 5px;
+  outline: 1px solid #999; cursor: grab; user-select: none; touch-action: none; background: #fff; }
+.tile span { display: inline-block; width: var(--cell); height: 30px; line-height: 30px; text-align: center; }
+.tile.dragging { cursor: grabbing; box-shadow: 0 4px 12px rgba(0,0,0,.25); z-index: 10; }
+.r0 { background: #e3f0fb; } .r1 { background: #fbeedd; } .r2 { background: #e6f5e8; } .r3 { background: #f6e4f0; }
+.tile span.match { background: #b9e4c4; color: var(--ok); }
+.tile span.clash { background: #f6c6c0; color: var(--bad); }
+#consensus { display: flex; font-family: "Courier New", monospace; font-size: 16px; font-weight: bold; }
+#consensus span { display: inline-block; width: var(--cell); height: 30px; line-height: 30px; text-align: center; border-bottom: 2px solid var(--line); }
+#consensus span.q { color: var(--bad); }
+.btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); background: #fff; font-size: 14px; margin-right: 6px; cursor: pointer; }
+.btn.fill { background: var(--accent); color: #fff; }
+#feedback { margin-top: 10px; font-size: 14px; min-height: 22px; }
+#feedback.good { color: var(--ok); } #feedback.bad { color: var(--bad); }
+.help { background: #f3eef7; border-radius: 8px; padding: 10px 12px; font-size: 13px; align-self: start; }
+.help h4 { margin: 0 0 4px; font-size: 13px; color: var(--accent); }
+.help p { margin: 0 0 10px; }
+@media (max-width: 700px) { .frame { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Puzzle 1: Overlap, Layout, Consensus</h1>
+<p class="sub">Someone ran a line of Shakespeare through a sequencer. You got back four short reads. Rebuild the line.</p>
+<div class="note">Throwaway prototype to try the dragging. Spaces are shown as <b>·</b>.</div>
+
+<div class="frame">
+  <div>
+    <div class="label">Your reads: drag them onto the board</div>
+    <div id="tray"></div>
+
+    <div class="label">Layout board: one read per row, slide left/right to line up letters</div>
+    <div class="scroll"><div id="board"></div></div>
+
+    <div class="label">Consensus: what the stacked reads spell, column by column</div>
+    <div class="scroll"><div id="consensus"></div></div>
+
+    <div style="margin-top:12px">
+      <button class="btn fill" id="check">Check my assembly</button>
+      <button class="btn" id="hint">Hint</button>
+      <button class="btn" id="reset">Reset</button>
+    </div>
+    <div id="feedback"></div>
+  </div>
+
+  <div class="help">
+    <h4>What you're doing</h4>
+    <p>Each read is a short stretch of the same sentence, and neighbouring reads share some letters. Find a read whose <b>end</b> matches another read's <b>start</b>, then stack them so the shared letters sit in the same columns.</p>
+    <h4>Colours</h4>
+    <p><span style="background:#b9e4c4;padding:0 4px">green</span> = letters agree with the read above or below.<br>
+       <span style="background:#f6c6c0;padding:0 4px">red</span> = letters disagree, so it isn't a real overlap.</p>
+    <h4>Why it matters</h4>
+    <p>This is how the first human genome was put together: long Sanger reads joined by their overlaps.</p>
+  </div>
+</div>
+</main>
+
+<script>
+//the hidden sentence and the reads cut from it (shuffled)
+const target = "all the world's a stage";
+const reads = ["rld's a st", "all the wo", "s a stage", "he world's"];
+
+//board size in letter columns and rows
+const ncol = 30;
+const nrow = reads.length;
+const cell = 22;
+const rowh = 40;
+
+const tray = document.getElementById("tray");
+const board = document.getElementById("board");
+const consensus = document.getElementById("consensus");
+const feedback = document.getElementById("feedback");
+board.style.width = ncol * cell + "px";
+board.style.height = nrow * rowh + "px";
+
+//where each read sits: {row, col}, or null while it is in the tray
+let placed = reads.map(() => null);
+
+//show spaces as a dot so students can see them
+const show = ch => ch === " " ? "·" : ch;
+
+//build one draggable tile per read
+const tiles = reads.map((r, i) => {
+  const t = document.createElement("div");
+  t.className = "tile r" + i;
+  t.dataset.i = i;
+  for (const ch of r) {
+    const s = document.createElement("span");
+    s.textContent = show(ch);
+    t.appendChild(s);
+  }
+  t.addEventListener("pointerdown", startDrag);
+  return t;
+});
+
+//dragging: the tile follows the pointer, then snaps to a row and column on release
+let drag = null;
+
+function startDrag(e) {
+  const t = e.currentTarget;
+  const box = t.getBoundingClientRect();
+  drag = { t: t, dx: e.clientX - box.left, dy: e.clientY - box.top };
+  document.body.appendChild(t);
+  t.classList.add("dragging");
+  t.style.position = "fixed";
+  moveDrag(e);
+  document.addEventListener("pointermove", moveDrag);
+  document.addEventListener("pointerup", endDrag, { once: true });
+  e.preventDefault();
+}
+
+function moveDrag(e) {
+  drag.t.style.left = (e.clientX - drag.dx) + "px";
+  drag.t.style.top = (e.clientY - drag.dy) + "px";
+}
+
+function endDrag(e) {
+  document.removeEventListener("pointermove", moveDrag);
+  const i = +drag.t.dataset.i;
+  const b = board.getBoundingClientRect();
+  const left = e.clientX - drag.dx - b.left;
+  const top = e.clientY - drag.dy - b.top;
+  const inside = e.clientX > b.left && e.clientX < b.right && e.clientY > b.top && e.clientY < b.bottom;
+  if (inside) {
+    const row = Math.min(nrow - 1, Math.max(0, Math.round((top - 5) / rowh)));
+    const col = Math.min(ncol - reads[i].length, Math.max(0, Math.round(left / cell)));
+    //one read per row: anything already there goes back to the tray
+    placed.forEach((p, j) => { if (p && p.row === row && j !== i) placed[j] = null; });
+    placed[i] = { row: row, col: col };
+  } else {
+    placed[i] = null;
+  }
+  drag.t.classList.remove("dragging");
+  drag = null;
+  render();
+}
+
+//redraw tiles, colour overlaps and rebuild the consensus line
+function render() {
+  //letters stacked in each column
+  const columns = Array.from({ length: ncol }, () => []);
+  placed.forEach((p, i) => {
+    if (!p) return;
+    [...reads[i]].forEach((ch, k) => columns[p.col + k].push({ i: i, ch: ch }));
+  });
+
+  tiles.forEach((t, i) => {
+    const p = placed[i];
+    t.style.position = p ? "absolute" : "static";
+    t.style.left = p ? p.col * cell + "px" : "";
+    t.style.top = p ? p.row * rowh + 5 + "px" : "";
+    (p ? board : tray).appendChild(t);
+    //green if the other reads in this column agree, red if any disagree
+    [...t.children].forEach((s, k) => {
+      s.className = "";
+      if (!p) return;
+      const others = columns[p.col + k].filter(x => x.i !== i);
+      if (others.length === 0) return;
+      s.className = others.every(x => x.ch === reads[i][k]) ? "match" : "clash";
+    });
+  });
+
+  //consensus: the agreed letter in each column, ? where reads disagree
+  consensus.innerHTML = "";
+  columns.forEach(c => {
+    const s = document.createElement("span");
+    const letters = [...new Set(c.map(x => x.ch))];
+    if (letters.length === 1) s.textContent = show(letters[0]);
+    if (letters.length > 1) { s.textContent = "?"; s.className = "q"; }
+    consensus.appendChild(s);
+  });
+  feedback.textContent = "";
+  feedback.className = "";
+}
+
+//the consensus as plain text, trimmed of empty columns at either end
+function readConsensus() {
+  const letters = [...consensus.children].map(s => s.textContent === "·" ? " " : (s.textContent || "_"));
+  return letters.join("").replace(/^_+|_+$/g, "");
+}
+
+document.getElementById("check").addEventListener("click", () => {
+  const got = readConsensus();
+  if (placed.some(p => !p)) {
+    feedback.className = "bad";
+    feedback.textContent = "Place all four reads on the board first.";
+  } else if (got.includes("?")) {
+    feedback.className = "bad";
+    feedback.textContent = "Some columns disagree (red). Those reads don't really overlap where you put them.";
+  } else if (got.includes("_")) {
+    feedback.className = "bad";
+    feedback.textContent = "There's a gap: no read covers some columns, so the sentence is broken in two.";
+  } else if (got === target) {
+    feedback.className = "good";
+    feedback.textContent = "✔ \"" + target + "\". You found the overlaps, laid the reads out and read off the consensus: that's OLC.";
+  } else {
+    feedback.className = "bad";
+    feedback.textContent = "The reads agree, but they spell \"" + got + "\". Is every overlap a real one?";
+  }
+});
+
+//hints, one more each click
+const hints = [
+  "Which read starts the sentence? Put \"all·the·wo\" at the far left of the top row.",
+  "\"all·the·wo\" ends in \"he·wo\". Which read starts with \"he·wo\"? Slide it so those letters line up.",
+  "\"he·world's\" ends in \"rld's\". Find the read that starts with the same letters.",
+  "The last read starts with \"s·a·st\". Which read ends with those letters?"
+];
+let nhint = 0;
+document.getElementById("hint").addEventListener("click", () => {
+  feedback.className = "";
+  feedback.textContent = "Hint: " + hints[Math.min(nhint, hints.length - 1)];
+  nhint = nhint + 1;
+});
+
+document.getElementById("reset").addEventListener("click", () => {
+  placed = reads.map(() => null);
+  nhint = 0;
+  render();
+});
+
+render();
+</script>
+</body>
+</html>

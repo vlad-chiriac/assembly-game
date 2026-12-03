@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assembly Game Mockups</title>
+<style>
+:root {
+  --bg: #f7f5f0; --card: #ffffff; --ink: #222; --muted: #6b6b6b; --line: #d9d4c7;
+  --accent: #7a3e9d; --ok: #2f7d4f; --warn: #b5651d; --read1: #e3f0fb; --read2: #fbeedd; --read3: #e6f5e8; --read4: #f6e4f0;
+}
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 24px 16px 60px; }
+main { max-width: 980px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 18px; margin: 40px 0 6px; border-top: 1px solid var(--line); padding-top: 24px; }
+.sub { color: var(--muted); margin: 0 0 14px; }
+.note { background: #fff8e1; border-left: 3px solid #e0b84a; padding: 8px 12px; font-size: 13px; margin: 10px 0; }
+.frame { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+.mono { font-family: "Courier New", monospace; }
+
+/* flow strip */
+.flow { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; }
+.step { flex: 1 1 150px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.step b { display: block; color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.step p { margin: 4px 0 0; font-size: 13px; }
+.arrow { align-self: center; color: var(--muted); }
+
+/* tiles */
+.tile { display: inline-block; font-family: "Courier New", monospace; font-size: 15px; padding: 6px 10px; border-radius: 6px; border: 1px solid #bbb; margin: 4px; cursor: grab; background: #fff; white-space: pre; }
+.r1 { background: var(--read1); } .r2 { background: var(--read2); } .r3 { background: var(--read3); } .r4 { background: var(--read4); }
+.tray { border: 1px dashed var(--line); border-radius: 8px; padding: 8px; min-height: 44px; }
+.label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 12px 0 4px; }
+.lay { font-family: "Courier New", monospace; font-size: 15px; line-height: 2; white-space: pre; overflow-x: auto; }
+.lay span { padding: 3px 0; border-radius: 4px; }
+.ov { outline: 2px solid var(--ok); }
+.btn { display: inline-block; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); background: #fff; font-size: 14px; margin-right: 6px; }
+.btn.fill { background: var(--accent); color: #fff; }
+.side { display: grid; grid-template-columns: 1fr 240px; gap: 16px; }
+.help { background: #f3eef7; border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+.help h4 { margin: 0 0 4px; font-size: 13px; color: var(--accent); }
+.feedback { color: var(--ok); font-size: 14px; margin-top: 8px; }
+.feedback.bad { color: var(--warn); }
+
+/* options */
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.opt { background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 14px; cursor: pointer; }
+.opt.sel { border-color: var(--accent); box-shadow: 0 0 0 3px #e8dcf0; }
+.opt h3 { margin: 0 0 4px; font-size: 15px; }
+.opt .tag { font-weight: bold; color: var(--accent); margin-right: 6px; }
+svg text { font-family: "Courier New", monospace; font-size: 13px; }
+
+/* slider */
+.ctrl { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.ctrl input[type=number] { width: 54px; font-size: 15px; padding: 3px; }
+select { font-size: 14px; padding: 3px; }
+.status { padding: 8px 12px; border-radius: 6px; font-size: 14px; }
+.status.tangle { background: #fdf0e3; color: var(--warn); }
+.status.clean { background: #e6f4ea; color: var(--ok); }
+@media (max-width: 700px) { .side, .opts { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Mockups: Shakespeare genome assembly game</h1>
+<p class="sub">Rough wireframes, not final design. They show what students see and do at each stage.</p>
+
+<!-- 1. FLOW -->
+<h2>1 · How the page flows</h2>
+<p class="sub">One page, five stages. Students work top to bottom, and each stage unlocks the next. A short paragraph of plain text sits above each puzzle.</p>
+<div class="flow">
+  <div class="step"><b>Intro</b><p>"Someone shredded a copy of Hamlet." Sequencers give us fragments (reads), not whole genomes.</p></div>
+  <div class="arrow">→</div>
+  <div class="step"><b>Puzzle 1 · OLC</b><p>Drag reads into place by matching overlapping ends. Read off the result.</p></div>
+  <div class="arrow">→</div>
+  <div class="step"><b>Puzzle 2 · De Bruijn</b><p>Chop into k-mers, glue identical words together, trace a path.</p></div>
+  <div class="arrow">→</div>
+  <div class="step"><b>Explore · k slider</b><p>Pick a line, change k, watch repeats tangle or untangle the graph.</p></div>
+  <div class="arrow">→</div>
+  <div class="step"><b>Wrap-up</b><p>OLC vs De Bruijn side by side, real-world link (short vs long reads), 3 quick quiz questions.</p></div>
+</div>
+
+<!-- 2. OLC -->
+<h2>2 · Puzzle 1: Overlap, Layout, Consensus</h2>
+<p class="sub">The hidden "genome" is <span class="mono">all the world's a stage</span>. Students drag the shuffled reads into the layout area. When a read overlaps the one before it, the shared letters light up green.</p>
+<div class="frame side">
+  <div>
+    <div class="label">Your reads (shuffled, drag them down)</div>
+    <div class="tray">
+      <span class="tile r3">rld's a st</span>
+      <span class="tile r1">all the wo</span>
+      <span class="tile r4">s a stage</span>
+    </div>
+    <div class="label">Layout (stack overlapping reads)</div>
+    <div class="tray lay"><span class="r1">all the wo</span>
+     <span class="r2"><span class="ov">he wo</span>rld's</span>   ← overlap "he wo" lit green
+</div>
+    <div class="label">Consensus (filled in automatically once reads line up)</div>
+    <div class="lay">all the wo_ _ _ _ _ _ _ _ _ _ _ _ _</div>
+    <div style="margin-top:10px"><span class="btn fill">Check my layout</span><span class="btn">Hint</span><span class="btn">Reset</span></div>
+    <div class="feedback">✔ "all the wo" and "he world's" share 5 letters ("he wo"). Nice, that's an overlap.</div>
+  </div>
+  <div class="help">
+    <h4>What you're doing</h4>
+    A sequencer read many short stretches of this sentence. Each read overlaps its neighbours. Find reads whose <b>end</b> matches another's <b>start</b> and stack them.<br><br>
+    <h4>Why it matters</h4>
+    This is how the first human genome was assembled (Sanger reads, OLC assemblers). <a href="#">Read more ›</a>
+  </div>
+</div>
+<div class="note">Proposal: after this works, a second OLC round uses "to be, or not to be" so students hit a repeat and find two reads that fit in two places.</div>
+
+<!-- 3. DBG options -->
+<h2>3 · Puzzle 2: De Bruijn graph. Which way should students build it?</h2>
+<p class="sub">Same idea either way: "to be or not to be" with k = 3 (spaces shown as _). Click the one that feels right.</p>
+<div class="opts">
+  <div class="opt" onclick="pick(this)">
+    <h3><span class="tag">A</span>Glue the matching words</h3>
+    <p style="font-size:13px;margin:0 0 8px">Each k-mer is drawn as a little arrow from its first 2 letters to its last 2. At first it's a long line with duplicates. Students <b>drag identical nodes onto each other</b> to glue them, and a loop appears where the repeat is.</p>
+    <svg viewBox="0 0 400 170" width="100%">
+      <defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#555"/></marker></defs>
+      <g stroke="#555" fill="none" marker-end="url(#ah)">
+        <path d="M45,40 L85,40"/><path d="M125,40 L165,40"/><path d="M205,40 L245,40"/><path d="M285,40 L325,40"/>
+        <path d="M45,120 L85,120"/><path d="M125,120 L165,120"/><path d="M205,120 L245,120"/>
+      </g>
+      <g font-size="13">
+        <rect x="10" y="26" width="34" height="26" rx="13" fill="#f6e4f0" stroke="#7a3e9d" stroke-width="2"/><text x="17" y="44">to</text>
+        <rect x="88" y="26" width="34" height="26" rx="13" fill="#fff" stroke="#999"/><text x="95" y="44">o_</text>
+        <rect x="168" y="26" width="34" height="26" rx="13" fill="#fff" stroke="#999"/><text x="175" y="44">_b</text>
+        <rect x="248" y="26" width="34" height="26" rx="13" fill="#fff" stroke="#999"/><text x="255" y="44">be</text>
+        <rect x="328" y="26" width="34" height="26" rx="13" fill="#fff" stroke="#999"/><text x="335" y="44">…</text>
+        <rect x="10" y="106" width="34" height="26" rx="13" fill="#fff" stroke="#999"/><text x="17" y="124">_t</text>
+        <rect x="88" y="106" width="34" height="26" rx="13" fill="#f6e4f0" stroke="#7a3e9d" stroke-width="2" stroke-dasharray="4 2"/><text x="95" y="124">to</text>
+        <rect x="168" y="106" width="34" height="26" rx="13" fill="#fff" stroke="#999"/><text x="175" y="124">o_</text>
+        <rect x="248" y="106" width="34" height="26" rx="13" fill="#fff" stroke="#999"/><text x="255" y="124">_b</text>
+      </g>
+      <path d="M105,104 C 90,80 40,70 30,54" stroke="#7a3e9d" stroke-dasharray="4 3" fill="none" marker-end="url(#ah)"/>
+      <text x="120" y="88" fill="#7a3e9d" font-size="11">drag "to" onto "to"</text>
+    </svg>
+    <p style="font-size:12px;color:#6b6b6b;margin:6px 0 0">Teaches the key idea: identical words become <i>one</i> node, and that's where repeats tangle.</p>
+  </div>
+  <div class="opt" onclick="pick(this)">
+    <h3><span class="tag">B</span>Walk the finished graph</h3>
+    <p style="font-size:13px;margin:0 0 8px">The graph is already built and shown. Students <b>click arrows in order</b> to walk a path that uses every arrow once. The sentence spells itself out below as they go.</p>
+    <svg viewBox="0 0 400 170" width="100%">
+      <g stroke="#555" fill="none" marker-end="url(#ah)">
+        <path d="M60,85 L110,85" stroke="#2f7d4f" stroke-width="3"/>
+        <path d="M150,85 L200,85" stroke="#2f7d4f" stroke-width="3"/>
+        <path d="M240,85 L290,85"/>
+        <path d="M310,70 C 300,10 120,10 75,68"/>
+        <path d="M320,100 L360,140"/>
+      </g>
+      <g font-size="13">
+        <rect x="26" y="72" width="34" height="26" rx="13" fill="#e6f4ea" stroke="#2f7d4f" stroke-width="2"/><text x="33" y="90">to</text>
+        <rect x="112" y="72" width="34" height="26" rx="13" fill="#e6f4ea" stroke="#2f7d4f" stroke-width="2"/><text x="119" y="90">o_</text>
+        <rect x="202" y="72" width="34" height="26" rx="13" fill="#fff" stroke="#999"/><text x="209" y="90">_b</text>
+        <rect x="292" y="72" width="34" height="26" rx="13" fill="#fff" stroke="#999"/><text x="299" y="90">be</text>
+        <text x="350" y="160">… e_ _o or …</text>
+        <text x="150" y="20" fill="#6b6b6b" font-size="11">… ot t_ _t ↩ loop back to "to"</text>
+      </g>
+      <text x="26" y="130" fill="#2f7d4f">spelled so far: to_</text>
+    </svg>
+    <p style="font-size:12px;color:#6b6b6b;margin:6px 0 0">Quicker and simpler, but students don't see <i>why</i> the loop forms.</p>
+  </div>
+</div>
+<div class="note">My pick: <b>A then B</b>. Students glue the nodes themselves (a short step with about 13 k-mers), then walk the graph they made. If that's too long for one sitting, B alone is the fallback.</div>
+
+<!-- 4. EXPLORER -->
+<h2>4 · Explore: the k slider</h2>
+<p class="sub">Free play, nothing to get "right". The graph is drawn automatically. Students change k and read the status line.</p>
+<div class="frame">
+  <div class="ctrl">
+    <label>Line: <select><option>To be, or not to be (Hamlet)</option><option>Double, double toil and trouble (Macbeth)</option><option>Tomorrow, and tomorrow, and tomorrow (Macbeth)</option><option>Type your own…</option></select></label>
+    <label>k = <input type="range" min="2" max="12" value="3" id="k" oninput="kchg(this.value)"> <input type="number" min="2" max="12" value="3" id="kn" oninput="kchg(this.value)"></label>
+  </div>
+  <div class="placeholder" style="background:#faf8f3;border:1px dashed var(--line);border-radius:8px;height:170px;display:flex;align-items:center;justify-content:center;color:#999">[ graph drawn here: nodes, arrows, loops highlighted in orange ]</div>
+  <div style="margin-top:10px" id="st" class="status tangle">k = 3 · 13 nodes · 1 loop · <b>Tangled:</b> "to be" appears twice and is longer than k, so its copies glue into one loop. How many times do you go round it?</div>
+  <p style="font-size:13px;color:#6b6b6b">Readings the graph allows: <span class="mono">to be or not to be</span> · <span class="mono">to be or not to be or not to be</span> …</p>
+</div>
+<div class="note">Proposal: the status line always explains in one sentence <i>why</i> it's tangled or clean, linking the repeat length to k. Optional "Show me the k-mers" button lists them.</div>
+
+<p class="sub" style="margin-top:40px">Tell me in the chat what to change. For section 3, clicking A or B just marks your preference here.</p>
+</main>
+<script>
+function pick(el) {
+  document.querySelectorAll(".opt").forEach(o => o.classList.remove("sel"));
+  el.classList.add("sel");
+}
+function kchg(v) {
+  document.getElementById("k").value = v;
+  document.getElementById("kn").value = v;
+  const st = document.getElementById("st");
+  if (v >= 7) {
+    st.className = "status clean";
+    st.innerHTML = "k = " + v + " · no loops · <b>Assembled!</b> Every k-mer is now longer than the repeat, so there is only one way through.";
+  } else {
+    st.className = "status tangle";
+    st.innerHTML = "k = " + v + " · loops present · <b>Tangled:</b> \"to be\" appears twice and is longer than k, so its copies glue into one loop. How many times do you go round it?";
+  }
+}
+</script>
+</body>
+</html>
