@@ -1074,6 +1074,26 @@ function count_kmers(reads, k) {
   return counts;
 }
 
+//does k-mer b carry on from k-mer a (the end of a is the start of b)?
+const follows = (a, b) => a.slice(1) === b.slice(0, -1);
+
+//the arrows between k-mers that overlap: the ones that could come after each k-mer (outs) and before it (ins), with
+//how many times the two are seen side by side (pairs, from count_kmers(reads, k + 1); 0 = never)
+function find_arrows(kmers, pairs) {
+  const outs = new Map(kmers.map(km => [km, []]));
+  const ins = new Map(kmers.map(km => [km, []]));
+  kmers.forEach(a => kmers.forEach(b => {
+    if (a === b || !follows(a, b)) return;
+    const weight = pairs.get(a + b.slice(-1)) || 0;
+    outs.get(a).push({ km: b, weight: weight });
+    ins.get(b).push({ km: a, weight: weight });
+  }));
+  return { outs: outs, ins: ins };
+}
+
+//the pairs that start with a k-mer (and are not used up)
+const pairs_from = (pairs, km) => [...pairs.keys()].filter(pair => pair.slice(0, -1) === km && pairs.get(pair) > 0);
+
 //every place a piece of text starts in a longer text
 function find_all(text, piece) {
   const at = [];
@@ -2310,6 +2330,11 @@ async function fly(from_el, to_el, ms = 450) {
   copy.remove();
 }
 
+//the spot for a k-mer joining box n: one step down and right of it (dir 1), or up and left if it comes before (dir -1);
+//side = how many are already there, so they sit side by side
+const next_spot = (n, dir, km = "", side = 0) =>
+  ({ x: n.x + dir * (34 + side * (n_width(km) + 30)), y: n.y + dir * 34 });
+
 //a k-mer that does not overlap the end of a graph is tried there: it flies from its chip (if one is given) to a
 //dashed box at (x, y), its letters that do not match the end turn red, wait(ghost) runs, and it flies back; back =
 //tried before the end instead of after it. False if the stage moved on meanwhile (gone())
@@ -2321,16 +2346,12 @@ async function try_wrong(fg, chip, wrong, end, back, x, y, wait, gone) {
   fg.update();
   await fly(chip, ghost.el.node());
   if (gone()) return false;
-  ghost.cls = "ghost";
-  ghost.el.classed("unseen", false);
+  fg.reveal(ghost, "ghost");
   //the letters that should be shared: green with a line above on the end k-mer, red with a squiggle under on the
   //tried one (the redraw at the end clears both)
   const end_node = fg.nodes.find(n => n.km === end && n !== ghost);
   const from = back ? 0 : 1;
-  if (end_node) {
-    fg.paint(end_node, from, from + k - 1, before_ink);
-    fg.line(end_node, from, from + k - 1, before_ink, true);
-  }
+  if (end_node) fg.mark(end_node, from, from + k - 1, before_ink, true);
   const at = back ? 1 : 0;
   for (let j = at; j < at + k - 1; j++) fg.letters(ghost)[j].attr("class", "wrong");
   const t = ghost.el.select("text").node();
@@ -2374,11 +2395,11 @@ function show_chip_overlaps(chip) {
   chip.parentNode.querySelectorAll(".km[data-km]").forEach(o => {
     const x = o.dataset.km;
     if (o === chip || x.length !== km.length) return;
-    if (x.slice(1) === km.slice(0, -1)) {
+    if (follows(x, km)) {
       mark_chip(o, 1, x.length, "ov-b");
       mark_chip(chip, 0, km.length - 1, "ov-b");
     }
-    if (x.slice(0, -1) === km.slice(1)) {
+    if (follows(km, x)) {
       mark_chip(o, 0, x.length - 1, "ov-a");
       mark_chip(chip, 1, km.length, "ov-a");
     }
@@ -2740,6 +2761,21 @@ function make_force_graph(el, height, still) {
     g.links.push(l);
     return l;
   };
+  //join a k-mer's box to the boxes it overlaps, where they are not joined yet (arrows: from find_arrows)
+  g.join = (n, arrows, cls) => {
+    const join = (a, b, weight) => {
+      if (a && b && !g.links.some(l => l.source === a && l.target === b)) g.add_link(a, b, weight, cls);
+    };
+    const box_of = km => g.nodes.find(x => x.km === km);
+    (arrows.outs.get(n.km) || []).forEach(o => join(n, box_of(o.km), o.weight));
+    (arrows.ins.get(n.km) || []).forEach(o => join(box_of(o.km), n, o.weight));
+  };
+  //show a box or an arrow that was added hidden ("unseen"), without a redraw
+  g.reveal = (x, cls = "") => {
+    x.cls = cls;
+    x.el.classed("unseen", false);
+    if (x.label) x.label.classed("unseen", false);
+  };
   //mark an arrow as part of the walked path, without a redraw
   g.walk_link = l => {
     l.cls = "done";
@@ -2902,19 +2938,22 @@ function make_force_graph(el, height, still) {
     n.el.append("rect").attr("class", "ov-line").attr("x", x0).attr("width", t.getSubStringLength(from, to - from))
       .attr("y", above ? -n.h / 2 + 1.5 : n.h / 2 - 4).attr("height", 2.5).style("fill", colour).style("stroke", "none");
   };
+  //colour some of a box's letters and put a line over (or under) them
+  g.mark = (n, from, to, colour, above) => {
+    g.paint(n, from, to, colour);
+    g.line(n, from, to, colour, above);
+  };
   //a k-mer's overlaps: a green line over the letters it shares with the k-mer before and an orange line under the ones
   //it shares with the k-mer after; the shared letters of its neighbours in the same colours
   function show_overlaps(d) {
     const k = d.km.length;
     g.links.forEach(l => {
       if (l.target === d) {
-        g.paint(l.source, 1, k, before_ink);
-        g.line(l.source, 1, k, before_ink, true);
+        g.mark(l.source, 1, k, before_ink, true);
         g.line(d, 0, k - 1, before_ink, true);
       }
       if (l.source === d) {
-        g.paint(l.target, 0, k - 1, after_ink);
-        g.line(l.target, 0, k - 1, after_ink, false);
+        g.mark(l.target, 0, k - 1, after_ink, false);
         g.line(d, 1, k, after_ink, false);
       }
     });
@@ -3026,13 +3065,13 @@ function make_force_graph(el, height, still) {
 //a path that uses every arrow as many times as the pair occurs (each pair is a k+1 letter word), choosing at a fork
 //the unused arrow that comes first alphabetically (the graph knows nothing better) and finishing loops on the way
 //(Hierholzer's method); returns the sentence it spells
-function walk_every_arrow(start, pairs, k) {
+function walk_every_arrow(start, pairs) {
   const left = new Map(pairs);
   const stack = [start];
   const kms = [];
   while (stack.length) {
     const here = stack[stack.length - 1];
-    const pair = [...left.keys()].sort().find(w => w.slice(0, k) === here && left.get(w) > 0);
+    const pair = pairs_from(left, here).sort()[0];
     if (pair) {
       left.set(pair, left.get(pair) - 1);
       stack.push(pair.slice(1));
@@ -3155,7 +3194,7 @@ function show_chain_graph(area, pile) {
     //a k-mer's chip in the pool
     const chip = km => [...pile.children].find(t => t.km === km);
     //the spot for k-mer i: one step down and right from the one before, as in stage 8
-    const spot = i => i ? { x: nodes[i - 1].x + 34, y: nodes[i - 1].y + 34 } : { x: 0, y: 0 };
+    const spot = i => i ? next_spot(nodes[i - 1], 1) : { x: 0, y: 0 };
     //add k-mer i (and the arrow into it) hidden at its spot, ready for its copy to fly there
     const add = i => {
       const at = spot(i);
@@ -3163,9 +3202,6 @@ function show_chain_graph(area, pile) {
       if (i) fg.add_link(nodes[i - 1], nodes[i], 1, "unseen");
       fg.update();
     };
-    //show a box, or the arrow into it (the classes are kept in step with the drawing)
-    const show_node = i => { nodes[i].cls = ""; nodes[i].el.classed("unseen", false); };
-    const show_link = i => { fg.links[i - 1].cls = ""; fg.links[i - 1].el.classed("unseen", false); };
     //while walking the camera follows the new k-mers, not the cursor
     fg.hover_zoom = false;
     //the first walk only: what a k-mer graph is, pointing at the first k-mer in the pool
@@ -3178,7 +3214,7 @@ function show_chain_graph(area, pile) {
       const teach = i === 1 && first_walk;
       if (teach) {
         //a k-mer from later in the read that does not overlap the first one: it flies in, fails, and flies back
-        const wrong = kms.find((w, j) => j > 1 && w.slice(0, -1) !== kms[0].slice(1));
+        const wrong = kms.find((w, j) => j > 1 && !follows(kms[0], w));
         if (wrong) {
           const wait = ghost => explain(box, words("kmers-walk-wrong", { a: esc(dots(kms[0])), b: esc(dots(wrong)),
                                                                           end: esc(dots(kms[0].slice(1))), start: esc(dots(wrong.slice(0, -1))) }),
@@ -3193,18 +3229,16 @@ function show_chain_graph(area, pile) {
       const speed = Math.pow(0.85, Math.max(0, i - 2));
       await fly(chip(kms[i]), nodes[i].el.node(), Math.max(120, 450 * speed));
       if (gone()) return;
-      show_node(i);
+      fg.reveal(nodes[i]);
       if (teach) {
         //the letters the two k-mers share, the same on both: green with a line above
-        fg.paint(nodes[0], 1, k, before_ink);
-        fg.line(nodes[0], 1, k, before_ink, true);
-        fg.paint(nodes[1], 0, k - 1, before_ink);
-        fg.line(nodes[1], 0, k - 1, before_ink, true);
+        fg.mark(nodes[0], 1, k, before_ink, true);
+        fg.mark(nodes[1], 0, k - 1, before_ink, true);
         await explain(box, words("kmers-walk-right", { a: esc(dots(kms[0])), b: esc(dots(kms[1])), shared: esc(dots(kms[1].slice(0, -1))) }),
                       [() => nodes[1].el && nodes[1].el.node(), () => nodes[0].el && nodes[0].el.node()]);
         if (gone()) return;
       }
-      if (i) show_link(i);
+      if (i) fg.reveal(fg.links[i - 1]);
       if (i) build_colours(fg, nodes[i - 1], nodes[i]);
       //the contig grows by one letter with each k-mer
       draw_spelled(spelled_box, spell(kms.slice(0, i + 1)), i + k);
@@ -3259,9 +3293,7 @@ function show_fork_graph(area) {
     fg.update();
 
     //forks: k-mers with more than one arrow out
-    const outs = new Map();
-    pairs.forEach((w, pair) => outs.set(pair.slice(0, k), (outs.get(pair.slice(0, k)) || 0) + 1));
-    const forks = [...outs.values()].filter(x => x > 1).length;
+    const forks = [...nodes.keys()].filter(km => pairs_from(pairs, km).length > 1).length;
     area.querySelector(".kinfo").innerHTML = words("graphs-kinfo", { kmers: nodes.size, forks: forks });
 
     //consensus: follow the arrows from the first k-mer, using each arrow as many times as its weight
@@ -3269,7 +3301,7 @@ function show_fork_graph(area) {
     let cur = all[0];
     let spelled = cur;
     while (true) {
-      const next = [...left.keys()].filter(pair => pair.slice(0, k) === cur && left.get(pair) > 0);
+      const next = pairs_from(left, cur);
       if (next.length !== 1) break;
       left.set(next[0], left.get(next[0]) - 1);
       cur = next[0].slice(1);
@@ -3281,7 +3313,7 @@ function show_fork_graph(area) {
     draw_spelled(spelled_box, spelled, spelled.length);
     if (spelled !== fork_line) {
       //choosing at every fork anyway (the first arrow not yet used), going round loops, until every arrow is used up
-      const walked = walk_every_arrow(all[0], pairs, k);
+      const walked = walk_every_arrow(all[0], pairs);
       msg.innerHTML = words("graphs-consensus-fork", { kmer: esc(dots(cur)) }) + " " + words("graphs-consensus-walk") + " " +
         words(walked === fork_line ? "graphs-walk-same" : "graphs-walk-different");
       draw_spelled(spelled_box, walked, spelled.length);
@@ -3322,15 +3354,10 @@ function show_build(area) {
   let cut = [];        //the reads of each copy, in order along the line
   let shuffled = [];   //the same reads, in the shuffled order they are shown
 
-  //k-mers, and neighbouring pairs of k-mers (k+1 letters), counted over all reads
-  const count_reads = reads => ({ kmers: count_kmers(reads, k), pairs: count_kmers(reads, k + 1) });
-  //the k-mers that could follow km, each with how many reads hold the pair side by side
-  //the k-mers that could come before km (back), each with how many reads hold the pair side by side
-  const options = (counts, km, back) => back ?
-    [...counts.kmers.keys()].filter(x => x.slice(1) === km.slice(0, k - 1))
-      .map(x => ({ km: x, weight: counts.pairs.get(x[0] + km) || 0 })) :
-    [...counts.kmers.keys()].filter(x => x.slice(0, k - 1) === km.slice(1))
-      .map(x => ({ km: x, weight: counts.pairs.get(km + x.slice(-1)) || 0 }));
+  //the arrows between all the k-mers in some reads
+  const arrows_of = reads => find_arrows([...count_kmers(reads, k).keys()], count_kmers(reads, k + 1));
+  //the k-mers that could follow km (or come before it, going back), each with how many reads hold the two side by side
+  const options = (arrows, km, back) => (back ? arrows.ins : arrows.outs).get(km) || [];
 
   //the seed the graph grows from: the k-mer nearest the middle of the line that occurs only once in it
   const middle = Math.floor((sentence.length - k) / 2);
@@ -3342,12 +3369,12 @@ function show_build(area) {
   //follow the best-supported arrow every time (what a student should do), from the seed forwards and then back, to
   //check a set of reads
   function best_walk(reads) {
-    const counts = count_reads(reads);
+    const arrows = arrows_of(reads);
     const used = [seed_km];
     let forks = 0, forks_back = 0, error_fork = false, tie = false;
     for (const back of [false, true]) {
       while (true) {
-        const opts = options(counts, back ? used[0] : used[used.length - 1], back);
+        const opts = options(arrows, back ? used[0] : used[used.length - 1], back);
         const ok = opts.filter(o => o.weight > 0 && !used.includes(o.km)).sort((a, b) => b.weight - a.weight);
         if (ok.length === 0) break;
         if (opts.length > 1) forks++;
@@ -3486,8 +3513,6 @@ function show_build(area) {
     ask.innerHTML = words("build-chop-done", { n: pool.children.length });
   }
 
-  //how hard an arrow pulls: arrows back to an old k-mer (a repeat) pull hard while they are candidates, so the
-  //graph bends round; faded arrows hardly pull; the others use the graph's default
   //a k-mer's chip in the pool
   const chip = km => [...pool.children].find(t => t.km === km);
 
@@ -3501,24 +3526,20 @@ function show_build(area) {
   }
 
   //the finished graph: add the rest of the true graph (every k-mer in the pool, every overlap, witnessed or not), faded
-  function add_whole_graph(fg, nodes, counts, cur) {
-    counts.kmers.forEach((c, km) => {
+  function add_whole_graph(fg, nodes, arrows, cur) {
+    [...arrows.outs.keys()].forEach(km => {
       if (nodes.has(km)) return;
-      const near = [...nodes.values()].find(n => n.km.slice(1) === km.slice(0, -1) || km.slice(1) === n.km.slice(0, -1));
+      const near = [...nodes.values()].find(n => follows(n.km, km) || follows(km, n.km));
       const n = fg.add_node(km, near ? near.x + 40 : cur.x, near ? near.y + 40 : cur.y, "side");
       nodes.set(km, n);
     });
-    nodes.forEach(a => nodes.forEach(b => {
-      if (a === b || a.km.slice(1) !== b.km.slice(0, -1)) return;
-      if (fg.links.some(l => l.source === a && l.target === b)) return;
-      fg.add_link(a, b, counts.pairs.get(a.km + b.km.slice(-1)) || 0, "side");
-    }));
+    nodes.forEach(n => fg.join(n, arrows, "side"));
   }
 
   //3. build: start from a k-mer in the middle; every k-mer that could come next (or before, going back) appears as a
   //dashed candidate
   async function grow_step(gone) {
-    const counts = count_reads(cut.flat().map(p => p.text));
+    const arrows = arrows_of(cut.flat().map(p => p.text));
     const fg = make_force_graph(graph, graph_height);
     fg.heads = false;
     fg.error_of = km => error_fix.get(km);
@@ -3598,7 +3619,7 @@ function show_build(area) {
     await contig_note(graph, spelled_box);
     if (gone()) return;
     while (true) {
-      const opts = options(counts, cur.km, back);
+      const opts = options(arrows, cur.km, back);
       const ok = opts.filter(o => o.weight > 0 && !path.some(n => n.km === o.km));
       //nothing real left to follow (never auto-pick a ×0 or used k-mer): going forwards, turn round at the seed
       if (ok.length === 0) {
@@ -3621,7 +3642,8 @@ function show_build(area) {
       const dir = back ? -1 : 1;
       const ghosts = opts.map((o, i) => {
         let n = nodes.get(o.km);
-        if (!n) n = fg.add_node(o.km, cur.x + dir * (34 + i * (n_width(o.km) + 30)), cur.y + dir * 34, "ghost");
+        const at = next_spot(cur, dir, o.km, i);
+        if (!n) n = fg.add_node(o.km, at.x, at.y, "ghost");
         else if (!path.includes(n)) n.cls = "ghost";
         nodes.set(o.km, n);
         return n;
@@ -3637,10 +3659,10 @@ function show_build(area) {
       //(its last going forwards, its first going back); kept on through redraws and hovers until a pick
       const from = cur;
       fg.colours = () => {
-        fg.paint(from, back ? 0 : 1, back ? k - 1 : k, "var(--agree-ink)");
+        fg.paint(from, back ? 0 : 1, back ? k - 1 : k, before_ink);
         ghosts.forEach(n => {
-          fg.paint(n, back ? 1 : 0, back ? k : k - 1, "var(--agree-ink)");
-          fg.paint(n, back ? 0 : k - 1, back ? 1 : k, "var(--agree-ink)");
+          fg.paint(n, back ? 1 : 0, back ? k : k - 1, before_ink);
+          fg.paint(n, back ? 0 : k - 1, back ? 1 : k, before_ink);
         });
       };
       fg.update();
@@ -3769,8 +3791,9 @@ function show_build(area) {
       });
       chosen.cls = "";
       //the chosen k-mer sits one step on from the current one, even if it was an old k-mer from an earlier fork
-      chosen.tx = cur.x + dir * 34;
-      chosen.ty = cur.y + dir * 34;
+      const at = next_spot(cur, dir);
+      chosen.tx = at.x;
+      chosen.ty = at.y;
       fg.update();
       cur = chosen;
       if (back) path.unshift(cur);
@@ -3784,7 +3807,7 @@ function show_build(area) {
     ask.innerHTML = spelled() === sentence ? words("build-done") : "";
     note_frame.remove();
     //finished: the whole graph, with the path in green
-    add_whole_graph(fg, nodes, counts, cur);
+    add_whole_graph(fg, nodes, arrows, cur);
     path.forEach(n => {
       n.cls = "done";
       if (n.in_link) n.in_link.cls = "done";
@@ -3848,7 +3871,6 @@ function show_repeats(area) {
   let k = 4;
   let fg = null;
   let nodes = new Map();
-  let weights = new Map();
   let links = new Map();
 
   //1. chop: the window slides along the sentence and each k-mer drops into the pool (identical ones are glued: ×n)
@@ -3877,7 +3899,6 @@ function show_repeats(area) {
     const all = kmers_of(sentence, k);
     const different = [...new Set(all)];
     nodes = new Map();
-    weights = new Map();
     links = new Map();
     const spot = km => {
       const w = graph.clientWidth, h = graph.clientHeight;
@@ -3906,7 +3927,6 @@ function show_repeats(area) {
       else n.cls = "shared";
       if (prev) {
         const pair = prev.km + km.slice(-1);
-        weights.set(pair, (weights.get(pair) || 0) + 1);
         if (links.has(pair)) links.get(pair).weight++;
         else {
           //arrows pull only gently, so the ring keeps its shape
@@ -3939,8 +3959,9 @@ function show_repeats(area) {
   async function walk_step(gone) {
     fg.hover_zoom = false;
     msg.innerHTML = words("repeats-walking");
-    const outs = km => [...weights.keys()].filter(pair => pair.slice(0, k) === km).map(pair => pair.slice(1));
-    const has_in = new Set([...weights.keys()].map(pair => pair.slice(1)));
+    const pairs = count_kmers([sentence], k + 1);
+    const outs = km => pairs_from(pairs, km).map(pair => pair.slice(1));
+    const has_in = new Set([...pairs.keys()].map(pair => pair.slice(1)));
     const all = kmers_of(sentence, k);
     let start = [...nodes.keys()].find(km => !has_in.has(km));
     let note = "";
@@ -4104,12 +4125,14 @@ function show_debruijn(area) {
   function contigs_of() {
     const kept = [...counts.keys()].filter(km => counts.get(km) > 1);
     const kmers = kept.map(km => ({ text: km, count: counts.get(km), outs: [], ins: [] }));
-    const by_start = new Map();
-    kmers.forEach(n => { const p = n.text.slice(0, -1); if (!by_start.has(p)) by_start.set(p, []); by_start.get(p).push(n); });
+    const by_text = new Map(kmers.map(n => [n.text, n]));
+    const arrows = find_arrows(kept, pair_counts);
     const links = [];
-    kmers.forEach(a => (by_start.get(a.text.slice(1)) || []).forEach(b => {
-      const w = pair_counts.get(a.text + b.text.slice(-1)) || 0;
-      if (a !== b && w > 0) { links.push({ a: a, b: b, w: w }); a.outs.push(b); b.ins.push(a); }
+    kmers.forEach(a => arrows.outs.get(a.text).filter(o => o.weight > 0).forEach(o => {
+      const b = by_text.get(o.km);
+      links.push({ a: a, b: b, w: o.weight });
+      a.outs.push(b);
+      b.ins.push(a);
     }));
     //a k-mer carries a contig on when its one way in comes from a k-mer with one way out
     const carries_on = n => n.ins.length === 1 && n.ins[0].outs.length === 1 && n.ins[0] !== n;
@@ -4240,14 +4263,8 @@ function show_debruijn(area) {
     if (!kms.length) return;
 
     //the arrows to come: wherever the end of one k-mer is the start of another, as thick as the reads holding both
-    const outs = new Map(kms.map(km => [km, []]));
-    const ins = new Map(kms.map(km => [km, []]));
-    kms.forEach(a => kms.forEach(b => {
-      if (a === b || a.slice(1) !== b.slice(0, -1)) return;
-      const w = pair_counts.get(a + b.slice(-1)) || 0;
-      outs.get(a).push({ km: b, w: w });
-      ins.get(b).push({ km: a, w: w });
-    }));
+    const arrows = find_arrows(kms, pair_counts);
+    const outs = arrows.outs, ins = arrows.ins;
     //forks: more than one arrow in or out (purple box edge)
     const is_fork = km => outs.get(km).length > 1 || ins.get(km).length > 1;
 
@@ -4260,20 +4277,14 @@ function show_debruijn(area) {
       n.w = km.length * n.size * 0.62 + 10;
       n.h = n.size + 10;
       nodes.set(km, n);
-      outs.get(km).forEach(o => { if (nodes.has(o.km)) fg.add_link(n, nodes.get(o.km), o.w, hidden ? "unseen" : ""); });
-      ins.get(km).forEach(o => { if (nodes.has(o.km)) fg.add_link(nodes.get(o.km), n, o.w, hidden ? "unseen" : ""); });
+      fg.join(n, arrows, hidden ? "unseen" : "");
       chips.get(km).classList.add("placed");
       return n;
     };
     //show a hidden box and its arrows; the classes are kept in step with the drawing
     const show = n => {
-      n.cls = is_fork(n.km) ? "fork" : "";
-      n.el.classed("unseen", false);
-      fg.links.filter(l => l.cls === "unseen" && (l.source === n || l.target === n)).forEach(l => {
-        l.cls = "";
-        l.el.classed("unseen", false);
-        if (l.label) l.label.classed("unseen", false);
-      });
+      fg.reveal(n, is_fork(n.km) ? "fork" : "");
+      fg.links.filter(l => l.cls === "unseen" && (l.source === n || l.target === n)).forEach(l => fg.reveal(l));
     };
 
     //the seed: a random k-mer from the pool (one with an arrow, if any has one), from this step's own random numbers
@@ -4302,16 +4313,16 @@ function show_debruijn(area) {
     for (const plan of [false, false, true, false]) {
       //the k-mer not yet on the graph after the front end (or before the back end), seen next to it in the most reads
       const next_of = back => (back ? ins.get(back_end.km) : outs.get(fwd_end.km))
-        .filter(o => !nodes.has(o.km)).sort((a, b) => b.w - a.w)[0];
+        .filter(o => !nodes.has(o.km)).sort((a, b) => b.weight - a.weight)[0];
       let back = plan;
       let o = next_of(back);
       if (!o) { back = !back; o = next_of(back); }
       if (!o) break;
       const end = back ? back_end : fwd_end;
       const dir = back ? -1 : 1;
-      const x = end.x + dir * 34, y = end.y + dir * 34;
+      const { x, y } = next_spot(end, dir);
       const misfits = kms.filter(km => !nodes.has(km) &&
-        (back ? km.slice(1) !== end.km.slice(0, -1) : km.slice(0, -1) !== end.km.slice(1)));
+        !(back ? follows(km, end.km) : follows(end.km, km)));
       if (misfits.length) {
         const wrong = misfits[rand_int(0, misfits.length - 1)];
         const wait = async () => {
@@ -4329,10 +4340,8 @@ function show_debruijn(area) {
       show(next);
       //the letters the two share: green on the end of the one before, orange on the start of the one after
       const [a, b] = back ? [next, end] : [end, next];
-      fg.paint(a, 1, k, before_ink);
-      fg.line(a, 1, k, before_ink, true);
-      fg.paint(b, 0, k - 1, after_ink);
-      fg.line(b, 0, k - 1, after_ink, false);
+      fg.mark(a, 1, k, before_ink, true);
+      fg.mark(b, 0, k - 1, after_ink, false);
       msg.innerHTML = words("dbg-build-yes", { a: esc(dots(end.km)), b: esc(dots(o.km)) });
       await sleep(350 * pace);
       if (gone()) return;
@@ -4389,7 +4398,8 @@ function show_debruijn(area) {
           const dir = before ? 1 : -1;
           const side = taken.get(anchor.km + dir) || 0;
           taken.set(anchor.km + dir, side + 1);
-          place(km, anchor.x + dir * (34 + side * (n_width(km) + 30)), anchor.y + dir * 34, false);
+          const at = next_spot(anchor, dir, km, side);
+          place(km, at.x, at.y, false);
         }
         fg.update(true);
       }
