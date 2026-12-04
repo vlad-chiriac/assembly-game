@@ -53,6 +53,9 @@ html[data-accent="purple"][data-palette="rg"] { --accent: #5a1f4a; }
 /* easier reading: larger text on cream, with more space between letters, words and lines */
 html[data-reading="easier"] { --text: 18px; --small: 15px; --bg: #f3ead6; --card: #fffaf0; --soft: #faf3e2; }
 html[data-reading="easier"] :is(.stage p, .stage li, .answer, .card, .msg, .graph-msg, .tip) { letter-spacing: .05em; word-spacing: .16em; line-height: 1.8; }
+/* code: monospace on grey (plain text with easier reading) */
+code { font: inherit; white-space: nowrap; }
+html:not([data-reading="easier"]) code { font-family: Consolas, "Courier New", monospace; background: color-mix(in srgb, currentColor 13%, transparent); border-radius: 4px; padding: 1px 5px; }
 /* the read aloud button, beside headings and on cards */
 .listen { border: none; background: none; font-size: 16px; padding: 2px 6px; cursor: pointer; border-radius: 6px; }
 .listen:hover, .listen.on { background: var(--line); }
@@ -549,7 +552,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="kmers-walk-wrong"><b>{b}</b> starts with "<b>{start}</b>", but <b>{a}</b> ends with
     "<b>{end}</b>": the marked letters don't match, so they don't overlap and there is no arrow.</div>
   <div data-key="kmers-walk-right"><b>{b}</b> starts with "<b>{shared}</b>", and <b>{a}</b> ends with the same
-    letters. They share k − 1 letters, so an arrow joins them: it says that <b>{b}</b> can follow <b>{a}</b>.</div>
+    letters. They share <code>k − 1</code> letters, so an arrow joins them: it says that <b>{b}</b> can follow <b>{a}</b>.</div>
   <div data-key="kmers-walk-done">✔ Every k-mer is joined to the next by an arrow.</div>
   <div data-key="note-kmers-graph"></div>
 
@@ -801,8 +804,8 @@ body:not(.editing) .edit-only { display: none !important; }
     </ul></div>
   <div data-key="recall-dbg-2"><p>When does an arrow join two k-mers?</p>
     <ul>
-    <li>✔ When the last k − 1 letters of one are the first k − 1 letters of the other. <i>That's their overlap.</i></li>
-    <li>When they share any letter. <i>They have to share k − 1 letters, at the end of one and the start of the other.</i></li>
+    <li>✔ When the last <code>k − 1</code> letters of one are the first <code>k − 1</code> letters of the other. <i>That's their overlap.</i></li>
+    <li>When they share any letter. <i>They have to share <code>k − 1</code> letters, at the end of one and the start of the other.</i></li>
     <li>Only when a read has them side by side. <i>Every overlap is joined, even one that no read has.</i></li>
     </ul></div>
   <div data-key="recall-dbg-3"><p>True or false: a De Bruijn assembler doesn't need to compare reads in pairs.</p>
