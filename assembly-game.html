@@ -549,9 +549,9 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="graphs-chain"><h3>From k-mers to a graph</h3>
 <p>Each unique k-mer becomes a box in the graph. Arrows connect k-mers whose sequences overlap. We're still using overlaps to assemble the sequence, but now we're looking for overlaps between k-mers rather than whole reads.</p><p>Hover over a k-mer to see its overlaps: <b style="color:var(--agree-ink)">green</b> with a k-mer that can come before it, <b style="color:var(--highlight-ink)">orange</b> with one that can come after it. Click one to find it in the reads.</p></div>
   <div data-key="graphs-fork"><h3>A line that repeats itself</h3>
-    <p>{fork_quote}. Each different k-mer is
-       drawn once, so repeated stretches make the graph fork and loop. Thicker arrows are joins that happen more than
-       once. Try a bigger k, and drag the k-mers about.</p></div>
+    <p>{fork_quote}. This line has repeats too, but they're followed by different letters each time. That creates a
+       <b>fork</b>: the graph shows every route, but not which one to take first.</p>
+    <p>Try a bigger k and see what happens to the forks.</p></div>
   <div data-key="fork-quote-default">"Double, double toil and trouble; fire burn and cauldron bubble" (<i>Macbeth</i>)</div>
   <div data-key="fork-quote-own">"{line}" (the stretch of your text with the most repeats)</div>
   <div data-key="graphs-kinfo">{kmers} different k-mers, {forks} forks</div>
@@ -635,36 +635,35 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="repeats-short">Repeats</div>
   <div data-key="repeats-title">Repeats and loops</div>
   <div data-key="repeats-start">
-    <p>A line with a repeat in it: "to be" appears twice. Press the three buttons in turn to chop it into k-mers,
-       build the graph and walk it.</p>
+    <p>"To be" appears twice in this line. Let's see what that does to the graph.</p>
   </div>
   <div data-key="repeats">
-    <p>Type a sentence, pick k and press the buttons again. The sentence is chopped into k-mers, identical k-mers
-       are glued together, and the graph is drawn and walked to put the sentence back together. Try k = 4, then
-       k = 6.</p>
+    <p>Why the loop? Both copies of "to be" get chopped into the same k-mers, so they share the same boxes. When the
+       walk reaches the second "to be", it ends up back at the first.</p>
+    <p>A longer k-mer also includes some of the letters around "to be", which are different for each copy. Set k to 6
+       and run the steps again.</p>
   </div>
   <div data-key="repeats-chop">1. Chop into k-mers ▶</div>
   <div data-key="repeats-grow">2. Build the graph ▶</div>
   <div data-key="repeats-walk">3. Walk the graph ▶</div>
   <div data-key="repeats-chopping">Chopping…</div>
-  <div data-key="repeats-chopped">{n} k-mers, {different} of them different. Now build the graph.</div>
+  <div data-key="repeats-chopped">{n} k-mers, {different} of them unique. Now build the graph.</div>
   <div data-key="repeats-growing">Building the graph: one box per different k-mer…</div>
   <div data-key="repeats-built">Each k-mer points to the one after it. Now walk the graph.</div>
   <div data-key="note-repeats-graph"></div>
   <div data-key="repeats-too-short">That sentence is too short for k = {k}: type a longer one or pick a smaller k.</div>
-  <div data-key="repeats-glued">"{kmer}" appears again: glued (×{n}).</div>
+  <div data-key="repeats-glued">"{kmer}" appears again, so it shares a box (×{n}).</div>
   <div data-key="repeats-walking">Walking the graph…</div>
-  <div data-key="repeats-ok">✔ Reassembled the whole sentence.</div>
+  <div data-key="repeats-ok">✔ You reconstructed the whole sentence.</div>
+  <div data-key="repeats-solved">✔ No more loop! Now try a sentence of your own.</div>
   <div data-key="repeats-fail">✘ Got "{text}" and stopped: {reason}</div>
   <div data-key="repeats-fork">stuck at a fork. After "{kmer}" it could go to {options}.</div>
   <div data-key="repeats-loop">the next k-mer, "{kmer}", was already used. The repeat makes a loop, and the graph
     can't say how many times to go round it.</div>
   <div data-key="repeats-end">the path ran out.</div>
   <div data-key="repeats-looping">Going round the loop…</div>
-  <div data-key="repeats-loop-note">The walk went round and round. After "<b>{kmer}</b>" the arrows lead back to a
-    k-mer already used, so the graph spells "to be or not to be or not to be…" for ever. A De Bruijn graph only knows
-    which k-mers follow which, not how many times to go round a loop. Try a bigger k: once k is longer than the repeated
-    stretch, the loop disappears.</div>
+  <div data-key="repeats-loop-note">We're stuck in a loop! The arrows have led back to a k-mer we've already visited, so
+    the graph will spell "to be or not to be or not to be…" forever.</div>
   <div data-key="repeats-no-start">Every k-mer has an arrow coming in (a loop), so the start isn't clear. </div>
 
   <!-- stage: de bruijn graph, whole genome -->
@@ -3930,7 +3929,7 @@ function show_repeats(area) {
   area.innerHTML = `
     <div class="more" hidden>${words("repeats")}</div>
     ${seq_part()}
-    <div class="more choice" hidden><input class="sentence-input" size="34" maxlength="80">
+    <div class="more choice" hidden><input class="sentence-input" size="34" maxlength="80" hidden>
       k = <input class="k-input" type="number" min="2" max="10" value="4"></div>
     <div class="buttons">
       <button class="btn fill">${words("repeats-chop")}</button>
@@ -4137,12 +4136,15 @@ function show_repeats(area) {
       if (!loop_at) used.push(cur);
       spelled += cur.slice(-1);
     }
-    msg.innerHTML = note + (spelled === sentence ? words("repeats-ok") :
+    //the first time the line is rebuilt, students can type their own
+    const solved = spelled === sentence && input.hidden;
+    if (solved) input.hidden = false;
+    msg.innerHTML = note + (solved ? words("repeats-solved") : spelled === sentence ? words("repeats-ok") :
       words("repeats-fail", { text: esc(dots(spelled)) + (loop_at ? "…" : ""), reason: reason }));
     fg.hover_zoom = true;
     //the loops the walk went round, marked on the contig
     draw_loops(spelled_box.parentElement, spelled, k);
-    //after the first walk: explain the loop, then show the full explanation and the controls to try other k
+    //after the first walk: explain the loop, then show the full explanation and the box to change k
     if (first_run) {
       first_run = false;
       if (loop_at) {
