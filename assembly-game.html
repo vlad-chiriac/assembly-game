@@ -137,8 +137,10 @@ footer li { margin-bottom: 4px; }
 .piece { font-family: "Courier New", monospace; font-size: 12px; padding: 1px 0; white-space: pre; border-radius: 3px; transition: margin .5s; }
 .cut .piece { margin-right: 8px; outline: 1px solid #999; }
 .pile .piece { outline: 1px solid #999; padding: 2px 5px; border-radius: 4px; background: #fff; }
-/* the slideshow has its own background, to stand apart from the stage's text */
+/* the slideshow and stage 9's step text have their own background, to stand apart from the rest of the stage */
 .slideshow { background: #f1eaf6; border: 1px solid #d9c8e4; border-radius: 10px; padding: 4px 16px 16px; margin-top: 18px; }
+.step-card { background: #fff1c9; border: 1px solid #e6c872; border-radius: 10px; padding: 12px 16px; font-size: 16px; }
+.step-card:empty { display: none; }
 .slide-text { min-height: 48px; font-size: 16px; }
 .slide-panel { min-height: 120px; }
 .pile.faded { opacity: .4; }
@@ -996,6 +998,7 @@ const stages = [
 
   {
     name: "dbg",
+    tutorial: true,
     text: "dbg",
     activity: "debruijn",
     after: "dbg-after"
@@ -4154,7 +4157,7 @@ function show_debruijn(area) {
       <button class="btn fill again-button" hidden>${words("dbg-again")}</button></div>
     ${legend_part("hidden")}
     <div class="fg"></div><div class="note-slot"></div>
-    <div class="msg ask"></div>
+    <div class="msg ask step-card"></div>
     <div class="contigs-part" hidden><div class="label">${words("dbg-contigs-label")}</div><div class="dbg-contigs"></div></div>`;
   const pile = area.querySelector(".kpile");
   const msg = area.querySelector(".msg");
@@ -4243,6 +4246,21 @@ function show_debruijn(area) {
     [build_button, walk_button, again_button].forEach(b => { b.hidden = !on; });
   }
 
+  //say what is happening on the card under the graph
+  const say = (key, values) => { msg.innerHTML = `<div>${words(key, values)}</div>`; };
+  //the same, but the first time each message comes up everything waits for Continue
+  async function say_and_wait(key, values) {
+    say(key, values);
+    if (fastforward || !first_time(key)) return;
+    msg.insertAdjacentHTML("beforeend", `<div class="buttons"><button class="btn fill">${words("button-continue")}</button></div>`);
+    const next = msg.querySelector("button");
+    next.focus({ preventScroll: true });
+    show_on_screen(msg, []);
+    await new Promise(resolve => next.addEventListener("click", resolve));
+    //left in place so the card keeps its height
+    next.disabled = true;
+  }
+
   //1. sequence: the copies appear whole, are cut into reads and shuffled, as in stage 8
   async function sequence_step(gone) {
     const cut = copies_of(reads);
@@ -4252,7 +4270,7 @@ function show_debruijn(area) {
     shuffled = in_order;
     area.querySelector(".reads-label").innerHTML = words("dbg-reads-label", { dbg_copies: cut.length, dbg_n_reads: reads.length });
     const n_wrong = reads.filter(r => fix_of(r, genome)).length;
-    msg.innerHTML = words("dbg-seq-done", { copies: cut.length, n: reads.length, n_errors: n_wrong });
+    say("dbg-seq-done", { copies: cut.length, n: reads.length, n_errors: n_wrong });
   }
 
   //2. chop: every read's k-mers go into the pool (a repeated k-mer gets a count), a read at a time, quickly
@@ -4273,7 +4291,7 @@ function show_debruijn(area) {
       if (gone()) return;
       cells.forEach(c => c.classList.remove("sh"));
     }
-    msg.innerHTML = words("dbg-chop-done", { kmers: pile.children.length, n: reads.length });
+    say("dbg-chop-done", { kmers: pile.children.length, n: reads.length });
   }
 
   //3. build: the graph grows from a random seed with stage 8's physics, each k-mer added only when it joins: a few
@@ -4326,12 +4344,12 @@ function show_debruijn(area) {
     const first = place(seed_km, 0, 0, true);
     fg.frame = [first];
     fg.update();
-    msg.innerHTML = words("dbg-build-seed", { seed: esc(dots(seed_km)) });
     //how much slower than the rest the seed and the first joins go
     const pace = 1.4;
     await sleep(300 * pace);
     if (gone()) return;
     show(first);
+    await say_and_wait("dbg-build-seed", { seed: esc(dots(seed_km)) });
     await sleep(600 * pace);
     if (gone()) return;
 
@@ -4355,7 +4373,7 @@ function show_debruijn(area) {
       if (misfits.length) {
         const wrong = misfits[rand_int(0, misfits.length - 1)];
         const wait = async () => {
-          msg.innerHTML = words("dbg-build-no", { a: esc(dots(end.km)), b: esc(dots(wrong)) });
+          await say_and_wait("dbg-build-no", { a: esc(dots(end.km)), b: esc(dots(wrong)) });
           await sleep(350 * pace);
         };
         fg.frame = [end, ...fg.nodes.slice(-3)];
@@ -4371,7 +4389,7 @@ function show_debruijn(area) {
       const [a, b] = back ? [next, end] : [end, next];
       fg.mark(a, 1, k, before_ink, true);
       fg.mark(b, 0, k - 1, after_ink, false);
-      msg.innerHTML = words("dbg-build-yes", { a: esc(dots(end.km)), b: esc(dots(o.km)) });
+      await say_and_wait("dbg-build-yes", { a: esc(dots(end.km)), b: esc(dots(o.km)) });
       await sleep(350 * pace);
       if (gone()) return;
       //the redraw also clears the lines
@@ -4402,8 +4420,8 @@ function show_debruijn(area) {
     //from the start, so slow drawing does not add up
     const round_ms = Math.max(30, 12000 / rounds.length);
     fg.frame = null;
-    msg.innerHTML = words("dbg-build-fast");
-    const start = performance.now();
+    await say_and_wait("dbg-build-fast");
+    let start = performance.now();
     let due = 0;
     for (const round of rounds) {
       const slices = Math.max(1, Math.min(round.length, Math.floor(round_ms / 150)));
@@ -4417,7 +4435,6 @@ function show_debruijn(area) {
           const b = fg.bounds();
           place(round[0], b.x1 + 60, (b.y0 + b.y1) / 2, false);
           chips.get(round[0]).classList.add("flash");
-          msg.innerHTML = words("dbg-build-new-seed");
         }
         //each k-mer one step on from one it overlaps (after it if it can), several on one k-mer side by side
         const taken = new Map();
@@ -4431,12 +4448,18 @@ function show_debruijn(area) {
           place(km, at.x, at.y, false);
         }
         fg.update(true);
+        //time spent reading doesn't count
+        if (round.new_seed) {
+          const from = performance.now();
+          await say_and_wait("dbg-build-new-seed");
+          start += performance.now() - from;
+        }
       }
     }
 
     fg.finish(true);
     area.querySelector(".arrow-legend").hidden = false;
-    msg.innerHTML = words("dbg-build-done", { kmers: fg.nodes.length, pieces: pieces, forks: fg.nodes.filter(n => is_fork(n.km)).length });
+    await say_and_wait("dbg-build-done", { kmers: fg.nodes.length, pieces: pieces, forks: fg.nodes.filter(n => is_fork(n.km)).length });
   }
 
   //add or take off a class on a box or an arrow, keeping its cls in step so a redraw does not undo it
@@ -4464,10 +4487,10 @@ function show_debruijn(area) {
     //the k-mers seen once, and the arrows touching them, fade
     fg.nodes.filter(n => counts.get(n.km) === 1).forEach(n => { set_class(n, "once", true); set_class(n, "side", true); });
     fg.links.filter(l => counts.get(l.source.km) === 1 || counts.get(l.target.km) === 1).forEach(l => set_class(l, "side", true));
-    msg.innerHTML = words("dbg-walk-drop", { n: n_dropped });
+    await say_and_wait("dbg-walk-drop", { n: n_dropped });
     await sleep(700);
     if (gone()) return;
-    msg.innerHTML = words("dbg-walk");
+    await say_and_wait("dbg-walk");
 
     //the camera stays on the whole graph and the green line grows along each contig in turn, about 3 s in all
     const path_lengths = contigs.map(c => c.path.length);
@@ -4497,7 +4520,7 @@ function show_debruijn(area) {
     show_contig_chips(sorted);
     fg.frame = null;
     fg.hover_zoom = true;
-    msg.innerHTML = words("dbg-step4-status", { contigs: sorted.length, longest: sorted.length ? sorted[0].text.length : 0, hidden: n_dropped });
+    say("dbg-step4-status", { contigs: sorted.length, longest: sorted.length ? sorted[0].text.length : 0, hidden: n_dropped });
     split_buttons(true);
   }
 
