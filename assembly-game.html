@@ -143,6 +143,7 @@ footer li { margin-bottom: 4px; }
 .pile .piece { outline: 1px solid #999; padding: 2px 5px; border-radius: 4px; background: #fff; }
 .slide-text { min-height: 48px; font-size: 16px; }
 .slide-panel { min-height: 120px; }
+.slide-panel .pile:empty { display: none; }
 .pile.faded { opacity: .4; }
 .piece.pick { outline: 2px solid var(--accent); }
 .piece mark { background: var(--highlight); color: inherit; }
@@ -4619,12 +4620,27 @@ function set_text(el, html) {
 }
 let text_edits = {};
 try { text_edits = JSON.parse(localStorage.getItem("text-edits")) || {}; } catch (e) {}
+//each saved edit, with the text the file had when it was saved: once the file's own text has changed since, the edit is
+//dropped, so it can't hide the newer text
+let saved_from = {};
+try { saved_from = JSON.parse(localStorage.getItem("text-saved-from")) || {}; } catch (e) {}
 for (const key in text_edits) {
   const el = document.querySelector(`#words [data-key="${key}"]`);
-  if (!el || text_edits[key].trim() === original_text[key]) delete text_edits[key];
+  const newer = key in saved_from && saved_from[key] !== original_text[key];
+  if (!el || newer || text_edits[key].trim() === original_text[key]) {
+    delete text_edits[key];
+    delete saved_from[key];
+  }
   else set_text(el, text_edits[key]);
 }
-const keep_edits = () => { try { localStorage.setItem("text-edits", JSON.stringify(text_edits)); } catch (e) {} };
+function keep_edits() {
+  try {
+    localStorage.setItem("text-edits", JSON.stringify(text_edits));
+    localStorage.setItem("text-saved-from", JSON.stringify(saved_from));
+  } catch (e) {}
+}
+//forget the dropped ones in the browser too
+keep_edits();
 
 //html written back the way the browser writes it (to compare with the page), and as plain text
 const scratch_div = document.createElement("div");
@@ -4789,6 +4805,8 @@ function edit_text(key, html) {
   set_text(el, html);
   if (as_html(html) === as_html(original_text[key])) delete text_edits[key];
   else text_edits[key] = html;
+  //changed again since it was saved
+  delete saved_from[key];
   keep_edits();
   const fresh = new Map();
   (shown.get(key) || new Map()).forEach((values, out) => {
@@ -4943,6 +4961,8 @@ function save_text() {
   a.href = URL.createObjectURL(new Blob([page_source()], { type: "text/html" }));
   a.download = "assembly-game.html";
   a.click();
+  Object.keys(text_edits).forEach(key => { saved_from[key] = original_text[key]; });
+  keep_edits();
 }
 
 
