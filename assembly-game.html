@@ -137,6 +137,8 @@ footer li { margin-bottom: 4px; }
 .piece { font-family: "Courier New", monospace; font-size: 12px; padding: 1px 0; white-space: pre; border-radius: 3px; transition: margin .5s; }
 .cut .piece { margin-right: 8px; outline: 1px solid #999; }
 .pile .piece { outline: 1px solid #999; padding: 2px 5px; border-radius: 4px; background: #fff; }
+/* the slideshow has its own background, to stand apart from the stage's text */
+.slideshow { background: #f1eaf6; border: 1px solid #d9c8e4; border-radius: 10px; padding: 4px 16px 16px; margin-top: 18px; }
 .slide-text { min-height: 48px; font-size: 16px; }
 .slide-panel { min-height: 120px; }
 .pile.faded { opacity: .4; }
@@ -416,7 +418,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="sequencing-short">Sequencing</div>
   <div data-key="sequencing-title">Illumina sequencing</div>
   <div data-key="sequencing-one">
-    <p>To study a genome, we first need to sequence it, meaning we determine the order of its A, C, G, and T bases. Sequencing machines use various biochemical and computational tricks to reveal this underlying genetic code.<br><br>For these examples, we'll be using Illumina sequencing; read more about it <a href="https://en.wikipedia.org/wiki/Illumina_dye_sequencing" target="_blank" rel="noopener">here</a> (it's cool stuff, I promise). Illumina reads DNA one base at a time using fluorescent labels, allowing millions of DNA fragments to be sequenced in parallel.<br><br>Because of this, the DNA is first broken into lots of small, random pieces. Each piece is sequenced separately, producing a short sequence known as a read. Later, we'll try to reconstruct the original genome from this collection of reads.<br><br>Real Illumina reads are usually 100-300 bases long; ours are only about {read_mean} letters so they fit on screen.</p><p><br></p><p><br></p>
+    <p>To study a genome, we first need to sequence it, meaning we determine the order of its A, C, G, and T bases. Sequencing machines use various biochemical and computational tricks to reveal this underlying genetic code.<br><br>For these examples, we'll be using Illumina sequencing; read more about it <a href="https://en.wikipedia.org/wiki/Illumina_dye_sequencing" target="_blank" rel="noopener">here</a> (it's cool stuff, I promise). Illumina reads DNA one base at a time using fluorescent labels, allowing millions of DNA fragments to be sequenced in parallel.<br><br>Because of this, the DNA is first broken into lots of small, random pieces. Each piece is sequenced separately, producing a short sequence known as a read. Later, we'll try to reconstruct the original genome from this collection of reads.<br><br>Real Illumina reads are usually 100-300 bases long; ours are only about {read_mean} letters so they fit on screen.<br><br>The slideshow below shows how this works, one step at a time. Press <b>Continue</b> to go through it.</p>
   </div>
   <div data-key="seq-slide-1">The genome: one long string of letters.</div>
   <div data-key="seq-slide-2">The sequencer breaks the genome into short pieces at random and reads each one. The resulting short sequences are called <b>reads</b>.</div>
@@ -1586,13 +1588,13 @@ function show_passage(area) {
 //reads overlap. The text above the panel and the panel change together with each Continue
 function show_sequencing(area) {
   const n_slides = 8;
-  area.innerHTML = `<p class="slide-text"></p>
+  area.innerHTML = `<div class="slideshow"><p class="slide-text"></p>
     <div class="slide-panel"><div class="copies"></div><div class="pile"></div></div>
     <div class="buttons">
       <button class="btn slide-back">${words("nav-back")}</button>
       <button class="btn fill slide-next"></button>
       <span class="small-note slide-count"></span>
-    </div>`;
+    </div></div>`;
   const text = area.querySelector(".slide-text");
   const copies_box = area.querySelector(".copies");
   const pile = area.querySelector(".pile");
