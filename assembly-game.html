@@ -228,8 +228,6 @@ footer li { margin-bottom: 4px; }
 .msg.ask { color: var(--ink); }
 .msg.good { color: var(--ok); } .msg.bad { color: var(--bad); }
 .msg + .board-wrap { margin-top: 8px; }
-/* room for two lines, so a longer message doesn't push the graph down */
-.more + .msg { min-height: 43px; }
 /* the OLC demo's notes float over the bottom of the board, above the consensus, so the top rows stay in view */
 .board-wrap { position: relative; }
 .board-wrap .overlay { align-items: flex-end; padding: 0 0 70px; }
@@ -641,30 +639,14 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="repeats-chop">1. Chop into k-mers ▶</div>
   <div data-key="repeats-grow">2. Build the graph ▶</div>
   <div data-key="repeats-walk">3. Walk the graph ▶</div>
-  <div data-key="repeats-chopping">Chopping…</div>
-  <div data-key="repeats-chopped">{n} k-mers, {different} of them unique. Now build the graph.</div>
-  <div data-key="repeats-growing">Building the graph: one box per different k-mer…</div>
-  <div data-key="repeats-built">Each k-mer points to the one after it. Now walk the graph.</div>
   <div data-key="note-repeats-graph"></div>
-  <div data-key="repeats-too-short">That sentence is too short for k = {k}: type a longer one or pick a smaller k.</div>
-  <div data-key="repeats-glued">"{kmer}" appears again, so it shares a box (×{n}).</div>
-  <div data-key="repeats-walking">Walking the graph…</div>
-  <div data-key="repeats-ok">✔ You reconstructed the whole sentence.</div>
-  <div data-key="repeats-solved">✔ No more loop! Now try a sentence of your own.</div>
-  <div data-key="repeats-fail">✘ Got "{text}" and stopped: {reason}</div>
-  <div data-key="repeats-fork">stuck at a fork. After "{kmer}" it could go to {options}.</div>
-  <div data-key="repeats-loop">the next k-mer, "{kmer}", was already used. The repeat makes a loop, and the graph
-    can't say how many times to go round it.</div>
-  <div data-key="repeats-end">the path ran out.</div>
-  <div data-key="repeats-looping">Going round the loop…</div>
   <div data-key="repeats-thick-note">This arrow is thicker because "to be" appears twice, so we've seen these two k-mers next
     to each other twice. The more often we see a connection, the more support it has.</div>
   <div data-key="repeats-loop-note">We're stuck in a loop! The arrows have led back to a k-mer we've already visited, so
-    the graph will spell "to be or not to be or not to be…" forever.</div>
+    the graph could spell "to be or not to be or not to be…" forever.</div>
   <div data-key="repeats-k-note">The graph knows these sequences overlap, but it can't tell whether "to be" appears once,
     twice, or more. If we use longer k-mers, the repeated copies become distinguishable. Once the k-mers are longer than
     the repeat itself, each copy of "to be" gets its own boxes in the graph.</div>
-  <div data-key="repeats-no-start">Every k-mer has an arrow coming in (a loop), so the start isn't clear. </div>
 
   <!-- stage: de bruijn graph, whole genome -->
   <div data-key="dbg-short">Whole passage</div>
@@ -869,7 +851,7 @@ const build_errors = 2;   //reads that get a sequencing error
 const default_kmer_reads = ["i come to bury caesar", "so let it be with caesar"];
 const default_fork_line = "double, double toil and trouble; fire burn and cauldron bubble";   //macbeth
 const default_build_line = "though this be madness, yet there is method in't";                 //hamlet
-const repeats_line = "to be or not to be";   //the repeats stage starts with this line (students can type their own)
+const repeats_line = "to be or not to be, that is the question";   //the repeats stage starts with this line (students can type their own)
 
 //lines the puzzles use when they are in the genome (the Shakespeare passage); the seed decides where the reads are
 //cut and where errors go. With your own text, each puzzle picks a stretch of it instead.
@@ -2231,6 +2213,7 @@ async function cut_and_shuffle(box, cut, k, rand_int, alive) {
 function make_steps(area, msg, steps, buttons, controls) {
   let run_id = 0;
   let done = 0;
+  //(msg is left out by a stage with no message line)
   const set_buttons = busy => {
     buttons.forEach(([b, first]) => { b.disabled = busy || done < first; });
     controls.forEach(c => { c.disabled = busy; });
@@ -2239,7 +2222,7 @@ function make_steps(area, msg, steps, buttons, controls) {
     run_id++;
     done = Math.min(done, first);
     let_go(area);
-    msg.innerHTML = "";
+    if (msg) msg.innerHTML = "";
     steps.slice(first).forEach(s => s.clear());
     //back to the first step: the earlier cards are about things that are gone
     if (first === 0) area.closest("section").cards = [];
@@ -2248,7 +2231,7 @@ function make_steps(area, msg, steps, buttons, controls) {
   async function run(first, last) {
     clear(first);
     const my_run = run_id;
-    const gone = () => my_run !== run_id || !msg.isConnected;
+    const gone = () => my_run !== run_id || !buttons[0][0].isConnected;
     set_buttons(true);
     for (let at = first; at <= last; at++) {
       const ok = await steps[at].run(gone);
@@ -3885,9 +3868,8 @@ function show_build(area) {
 function show_repeats(area) {
   area.innerHTML = `
     <div class="more" hidden>${words("repeats")}</div>
-    <div class="msg ask"></div>
     ${seq_part()}
-    <div class="more choice" hidden><input class="sentence-input" size="34" maxlength="80" hidden>
+    <div class="more choice" hidden><input class="sentence-input" size="44" maxlength="80" hidden>
       <span class="k-pick"></span></div>
     <div class="buttons">
       <button class="btn fill">${words("repeats-chop")}</button>
@@ -3903,7 +3885,6 @@ function show_repeats(area) {
   const [chop_button, grow_button, walk_button] = area.querySelectorAll(".buttons button");
   const letters = area.querySelector(".seq");
   const pile = area.querySelector(".kpile");
-  const msg = area.querySelector(".ask");
   const spelled_box = area.querySelector(".spelled");
   const graph = area.querySelector(".fg");
   let first_run = true;
@@ -3918,22 +3899,13 @@ function show_repeats(area) {
   //1. chop: the window slides along the sentence and each k-mer drops into the pool (identical ones are glued: ×n)
   async function chop_step() {
     //a sentence shorter than k has no k-mers at all
-    if (sentence.length < k) {
-      msg.innerHTML = words("repeats-too-short", { k: k });
-      return false;
-    }
-    msg.innerHTML = words("repeats-chopping");
-    await chop(letters, sentence, k, km => {
-      const t = add_to_pile(pile, km, true);
-      if (t.count > 1) msg.innerHTML = words("repeats-glued", { kmer: esc(dots(km)), n: t.count });
-    }, 300);
-    msg.innerHTML = words("repeats-chopped", { n: kmers_of(sentence, k).length, different: pile.children.length });
+    if (sentence.length < k) return false;
+    await chop(letters, sentence, k, km => add_to_pile(pile, km, true), 300);
   }
 
-  //2. build: one box per different k-mer, in reading order, each appearing next to the one before and drifting to
-  //its spot on a ring (same jiggly physics as "build a graph"); an arrow joins each k-mer to the next
+  //2. build: one box per different k-mer, in reading order, each in its own spot (same jiggly physics as "build a
+  //graph"); an arrow joins each k-mer to the next
   async function grow_step(gone) {
-    msg.innerHTML = words("repeats-growing");
     fg = make_force_graph(graph, graph_height);
     fg.heads = false;
     graph.sim.velocityDecay(0.55);
@@ -3942,10 +3914,23 @@ function show_repeats(area) {
     const different = [...new Set(all)];
     nodes = new Map();
     links = new Map();
+    //the k-mers up to the first repeat go round a ring; the ones after it (if the sentence carries on) go round a
+    //second ring beside it, starting next to the k-mer they follow
+    const repeat_at = all.findIndex((km, i) => all.indexOf(km) < i);
+    const n_first = repeat_at < 0 ? different.length : repeat_at;
+    const n_after = different.length - n_first;
+    const exit = n_after ? different.indexOf(all[all.indexOf(different[n_first]) - 1]) : 0;
+    //how much of the box's width the first ring gets
+    const share = n_after ? Math.max(0.35, Math.min(0.65, n_first / different.length)) : 1;
     const spot = km => {
-      const w = graph.clientWidth, h = graph.clientHeight;
-      const angle = 2 * Math.PI * different.indexOf(km) / different.length - Math.PI / 2;
-      return { x: w / 2 + (w / 2 - 80) * Math.cos(angle), y: h / 2 + (h / 2 - 35) * Math.sin(angle) };
+      const h = graph.clientHeight;
+      const i = different.indexOf(km);
+      const w = graph.clientWidth * (i < n_first ? share : 1 - share);
+      const middle = i < n_first ? w / 2 : graph.clientWidth - w / 2;
+      let angle = 2 * Math.PI * i / different.length - Math.PI / 2;
+      if (n_after && i < n_first) angle = 2 * Math.PI * (i - exit) / n_first - Math.PI / 4;
+      if (i >= n_first) angle = 2 * Math.PI * (i - n_first) / (n_after + 1) - 3 * Math.PI / 4;
+      return { x: middle + (w / 2 - 50) * Math.cos(angle), y: h / 2 + (h / 2 - 35) * Math.sin(angle) };
     };
     //dragging the box taller re-spreads the ring to fit (not while the stage is hidden or gone)
     if (graph.resizer) graph.resizer.disconnect();
@@ -3960,9 +3945,7 @@ function show_repeats(area) {
       let n = nodes.get(km);
       if (!n) {
         const s = spot(km);
-        n = fg.add_node(km, prev ? prev.x : s.x, prev ? prev.y : s.y);
-        n.tx = s.x;
-        n.ty = s.y;
+        n = fg.add_node(km, s.x, s.y);
         nodes.set(km, n);
       }
       //a repeated k-mer: its box gets the same colour as its chip in the pool
@@ -3987,7 +3970,6 @@ function show_repeats(area) {
     await sleep(500);
     if (gone()) return;
     fg.finish(false);
-    msg.innerHTML = words("repeats-built");
     //the first time: why an arrow is thicker than the rest
     const thick = [...links.values()].find(l => l.weight > 1);
     if (thick && first_time("thick-arrow")) {
@@ -3996,71 +3978,53 @@ function show_repeats(area) {
     }
   }
 
-  //3. walk: start where no arrow comes in, follow single arrows, never reuse a k-mer; the path's boxes and arrows
-  //turn the path colour, and the spelled letters appear below
+  //3. walk: follow the arrows from the first k-mer; the path's boxes and arrows turn the path colour, and the spelled
+  //letters appear below. At a fork it takes the first way on: a fork comes from a repeat, so that way leads back round
   async function walk_step(gone) {
     fg.hover_zoom = false;
-    msg.innerHTML = words("repeats-walking");
     const pairs = count_kmers([sentence], k + 1);
-    const outs = km => pairs_from(pairs, km).map(pair => pair.slice(1));
-    const has_in = new Set([...pairs.keys()].map(pair => pair.slice(1)));
-    const all = kmers_of(sentence, k);
-    let start = [...nodes.keys()].find(km => !has_in.has(km));
-    let note = "";
-    if (!start) { start = all[0]; note = words("repeats-no-start") + " "; }
-    const used = [start];
-    let cur = start;
-    let reason = words("repeats-end");
     const mark = (km, cls, on) => { const n = nodes.get(km); if (n.el) n.el.classed(cls, on); };
-    let spelled = start;
-    let loop_at = null;
-    //letters spelled before going round a loop (the rest repeat it)
+    let cur = kmers_of(sentence, k)[0];
+    const used = [cur];
+    let spelled = cur;
+    //letters spelled before the first fork or loop (the rest are guesses)
     let sure = 0;
-    let steps_round = 0;
+    //the k-mer a loop comes back to, and how many times it has
+    let back = null;
+    let rounds = 0;
     while (true) {
       mark(cur, "done", true);
       mark(cur, "here", true);
-      draw_spelled(spelled_box, spelled, loop_at ? sure : spelled.length);
+      draw_spelled(spelled_box, spelled, sure || spelled.length);
       if (used.length === 1) await contig_note(graph, spelled_box);
-      await sleep(loop_at ? 150 : 350);
+      await sleep(back ? 150 : 350);
       if (gone()) return;
       mark(cur, "here", false);
-      const next = outs(cur);
-      if (next.length === 0) break;
-      if (next.length > 1) {
-        reason = words("repeats-fork", { kmer: esc(dots(cur)), options: next.map(x => `"${esc(dots(x))}"`).join(" or ") });
-        mark(cur, "stuck", true);
+      const ways = pairs_from(pairs, cur);
+      if (!ways.length) break;
+      const next = ways[0].slice(1);
+      if (!back && used.includes(next)) back = next;
+      if (!sure && (back || ways.length > 1)) sure = spelled.length;
+      //go round a loop twice, to show the graph never says when to stop
+      if (next === back && ++rounds > 2) {
+        mark(next, "stuck", true);
         break;
       }
-      //a k-mer already used: a loop; keep going round it (twice) to show the graph never says when to stop
-      if (!loop_at && used.includes(next[0])) {
-        loop_at = cur;
-        sure = spelled.length;
-        msg.innerHTML = words("repeats-looping");
-      }
-      if (loop_at && ++steps_round > 2 * nodes.size) {
-        reason = words("repeats-loop", { kmer: esc(dots(next[0])) });
-        mark(next[0], "stuck", true);
-        break;
-      }
-      fg.walk_link(links.get(cur + next[0].slice(-1)));
-      cur = next[0];
-      if (!loop_at) used.push(cur);
+      fg.walk_link(links.get(ways[0]));
+      cur = next;
+      if (!back) used.push(cur);
       spelled += cur.slice(-1);
     }
     //the first time the line is rebuilt, students can type their own
-    const solved = spelled === sentence && input.hidden;
-    if (solved) input.hidden = false;
-    msg.innerHTML = note + (solved ? words("repeats-solved") : spelled === sentence ? words("repeats-ok") :
-      words("repeats-fail", { text: esc(dots(spelled)) + (loop_at ? "…" : ""), reason: reason }));
+    if (spelled === sentence) input.hidden = false;
     fg.hover_zoom = true;
     //after the first walk: explain the loop, then show the full explanation and the box to change k
     if (first_run) {
       first_run = false;
-      if (loop_at) {
+      if (back) {
         //the arrow points at the k-mer the loop comes back to
-        const back = nodes.get(outs(loop_at)[0]);
-        await explain(graph, words("repeats-loop-note"), () => back.el && back.el.node());
+        const box = nodes.get(back);
+        await explain(graph, words("repeats-loop-note"), () => box.el && box.el.node());
         if (gone()) return;
         await explain(graph, words("repeats-k-note"));
         if (gone()) return;
@@ -4070,7 +4034,7 @@ function show_repeats(area) {
   }
 
   const k_choice = k_buttons(area.querySelector(".k-pick"), [3, 4, 5, 6, 7], k, new_k => { k = new_k; steps.clear(0); });
-  const steps = make_steps(area, msg, [
+  const steps = make_steps(area, null, [
     { run: chop_step, clear: () => { pile.innerHTML = ""; } },
     { run: grow_step, clear: () => { make_force_graph(graph, graph_height); fg = null; } },
     { run: walk_step, clear: () => {
