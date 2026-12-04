@@ -17,6 +17,8 @@ Later stages move up in number, so check any stage number written in the text or
 **Approaches:** multiple choice only (each mistake gets its own explanation), true/false only (quick, easy to guess),
 or both. Vlad chose both, with one or two questions for each important point.
 
+The final wording is in the TEXT block. Two true-or-false questions were turned round so the answer is not always "false".
+
 ## OLC questions (✔ = right answer)
 
 1. **What tells us that two reads go next to each other?**

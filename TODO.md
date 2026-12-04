@@ -8,9 +8,14 @@
 - [ ] Only if comparing reads is the problem: a coloured shape for each base in the DNA stages, with its letter inside
 
 **Later topics**
-- [ ] Forward and reverse reads (paired-end reads, spanning repeats in stage 7)
+- [ ] Forward and reverse reads (paired-end reads, spanning repeats in stage 8)
 - [ ] Phred scores (per-letter quality, FASTQ / FastQC)
 - [ ] Trimming bad read ends and adapters (fastp)
 - [ ] FASTA files
-- [ ] N50 (stage 10 is still empty)
+- [ ] N50 (stage 12 is still empty)
 - [ ] Real DNA sequences in the later stages
+- [ ] Long reads (Nanopore, PacBio): they span repeats, and OLC-style assemblers are used for them today
+- [ ] DNA has two strands: a read can come from either, so overlaps are checked against the reverse complement too
+- [ ] Scaffolds: contigs put in order, with gaps of unknown sequence between them
+- [ ] Checking an assembly is right, not just long (BUSCO)
+- [ ] Two copies of each chromosome: differences between them make bubbles in the graph

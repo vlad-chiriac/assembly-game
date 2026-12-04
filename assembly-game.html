@@ -52,7 +52,7 @@ html[data-accent="purple"] { --accent: #6b3591; }
 html[data-accent="purple"][data-palette="rg"] { --accent: #5a1f4a; }
 /* easier reading: larger text on cream, with more space between letters, words and lines */
 html[data-reading="easier"] { --text: 18px; --small: 15px; --bg: #f3ead6; --card: #fffaf0; --soft: #faf3e2; }
-html[data-reading="easier"] :is(.stage p, .stage li, .card, .msg, .graph-msg, .tip) { letter-spacing: .05em; word-spacing: .16em; line-height: 1.8; }
+html[data-reading="easier"] :is(.stage p, .stage li, .answer, .card, .msg, .graph-msg, .tip) { letter-spacing: .05em; word-spacing: .16em; line-height: 1.8; }
 /* the read aloud button, beside headings and on cards */
 .listen { border: none; background: none; font-size: 16px; padding: 2px 6px; cursor: pointer; border-radius: 6px; }
 .listen:hover, .listen.on { background: var(--line); }
@@ -75,7 +75,7 @@ h1 { font-size: 22px; margin: 0; }
 .sentence.grid .letters span { width: clamp(9px, calc((100cqw - 2px) / var(--n, 1) - 1px), 17px);
   font-size: clamp(10px, calc(0.94 * 100cqw / var(--n, 1)), 16px); }
 .sentence.grid .letters + .letters { margin-top: 6px; }
-/* letters that look like plain text (stage 8's sequence box), so they can still be marked one by one */
+/* letters that look like plain text (stage 9's sequence box), so they can still be marked one by one */
 .letters.plain { display: inline; }
 .letters.plain span { display: inline; width: auto; border: none; margin: 0; background: none; }
 .letters span.done, .consensus span.done { background: var(--match-bg); color: var(--match-ink); }
@@ -117,9 +117,9 @@ input { accent-color: var(--accent); }
 /* stage card */
 .stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
 .stage p { margin: 0 0 10px; }
-/* sub-sections: stage 4's puzzles, stage 7's second part, stage 9's step */
+/* sub-sections: stage 4's puzzles, stage 8's second part, stage 10's step */
 .puzzle + .puzzle, .fork-part { margin-top: 26px; padding-top: 4px; border-top: 1px solid var(--line); }
-/* a card that stands apart from the rest of the stage: the slideshow, stage 9's steps, and (with a quieter outline) key points */
+/* a card that stands apart from the rest of the stage: the slideshow, stage 10's steps, and (with a quieter outline) key points */
 .tint-card { background: var(--soft); border: 2px solid var(--accent); border-radius: 10px; padding: 12px 16px; margin-top: 18px; }
 .tint-card.keypoints { border: 1px solid var(--line); }
 .tint-card .slide-panel { background: var(--card); border-radius: 6px; padding: 8px; }
@@ -131,6 +131,16 @@ input { accent-color: var(--accent); }
 .btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); background: var(--card); font-size: 14px; cursor: pointer; }
 .btn.fill { background: var(--accent); color: #fff; }
 .btn:disabled { opacity: .35; cursor: default; }
+/* active recall: one button per answer; once answered, the one picked and the right one say why */
+.answer { display: block; width: 100%; margin-top: 8px; padding: 8px 14px; font: var(--text)/1.5 system-ui, sans-serif; text-align: left; color: var(--ink); border-color: var(--edge); }
+.answer:hover:enabled { border-color: var(--accent); background: var(--soft); }
+.answer i { display: none; font-style: normal; }
+.answer:is(.right, .wrong) { opacity: 1; }
+.answer:is(.right, .wrong) i { display: block; }
+.answer.right { background: var(--match-bg); color: var(--match-ink); border-color: var(--match-ink); }
+.answer.wrong { background: var(--error-bg); color: var(--error-ink); border-color: var(--error-line); }
+.answer.right::before { content: "✔ "; } .answer.wrong::before { content: "✘ "; }
+.tint-card .small-note:first-child { margin-left: 0; }
 footer { font-size: var(--small); color: var(--muted); }
 footer li { margin-bottom: 4px; }
 /* the options line at the very bottom: fastforward, your own text, seed */
@@ -162,7 +172,7 @@ footer li { margin-bottom: 4px; }
 .label { font-size: var(--small); font-weight: bold; color: var(--muted); margin: 14px 0 4px; }
 .key { font-weight: normal; margin-left: 8px; }
 .key b { padding: 0 4px; border-radius: 3px; font-weight: normal; }
-/* one pool box for every pile of pieces: OLC reads, k-mer pools, stage 2's pile, stage 9's reads */
+/* one pool box for every pile of pieces: OLC reads, k-mer pools, stage 2's pile, stage 10's reads */
 .tray, .kpile, .pile, .dbg-reads { border: 1px dashed var(--line); border-radius: 8px; padding: 6px; min-height: 36px;
   display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; }
 .tray, .kpile, .dbg-reads { max-height: 200px; overflow-y: auto; }
@@ -209,7 +219,7 @@ footer li { margin-bottom: 4px; }
 .info { color: var(--accent); cursor: help; font-size: 15px; }
 .nowrap { white-space: nowrap; }
 /* the page's own hover notes (instead of the browser's) */
-/* stage 8: a note frame in the graph's top-left corner saying what the last pick did; a big tick when right */
+/* stage 9: a note frame in the graph's top-left corner saying what the last pick did; a big tick when right */
 .graph-msg { position: absolute; top: 8px; left: 8px; max-width: 300px; background: var(--card); border: 2px solid var(--accent);
   border-radius: 8px; padding: 6px 10px; font-size: var(--small); line-height: 1.4; box-shadow: 0 3px 10px rgba(0,0,0,.15);
   z-index: 4; pointer-events: none; }
@@ -246,9 +256,9 @@ footer li { margin-bottom: 4px; }
 /* the OLC demo's notes float over the bottom of the board, above the consensus, so the top rows stay in view */
 .board-wrap { position: relative; }
 .board-wrap .overlay { align-items: flex-end; padding: 0 0 70px; }
-/*stage 6's k-mers grow from the top-left corner, so its notes sit at the bottom*/
+/*stage 7's k-mers grow from the top-left corner, so its notes sit at the bottom*/
 .fg.chain .overlay { align-items: flex-end; padding: 0 0 12px; }
-/*stage 7's graph is a ring, so its cards go in the empty middle*/
+/*stage 8's graph is a ring, so its cards go in the empty middle*/
 .fg.ring .overlay { align-items: center; padding: 0; }
 .arrow-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: var(--small); color: var(--muted); margin-top: 8px; }
 .arrow-legend span { display: inline-flex; align-items: center; gap: 4px; }
@@ -286,7 +296,7 @@ footer li { margin-bottom: 4px; }
 .fg svg.dimmed .node.hot, .fg svg.dimmed .link.hot { opacity: 1; }
 .fg .node.hot rect { stroke: var(--accent); stroke-width: 2.5; }
 .kpile .km { cursor: pointer; }
-/* stage 9's build: chips already on the graph fade; a new seed's chip flashes once */
+/* stage 10's build: chips already on the graph fade; a new seed's chip flashes once */
 .kpile .placed { opacity: .35; }
 .kpile .km.flash { animation: flash-chip .8s; }
 @keyframes flash-chip { 50% { background: var(--accent); color: #fff; } }
@@ -300,7 +310,7 @@ footer li { margin-bottom: 4px; }
 .rcol .letters { outline: 1px solid var(--edge); border-radius: 3px; }
 .rcol .letters span { width: 12px; font-size: 13px; border: none; margin: 0; }
 .rcol .letters span:not(.win):not(.sh) { background: transparent; }
-/* stage 8's reads: one cell per letter, like the grids in the other k-mer stages */
+/* stage 9's reads: one cell per letter, like the grids in the other k-mer stages */
 .reads-box .rcol .letters span { width: 15px; font-size: 14px; border: 1px solid var(--line); margin-right: -1px; }
 /* a card about the reads sits just under them */
 .reads-box { position: relative; }
@@ -727,6 +737,105 @@ body:not(.editing) .edit-only { display: none !important; }
       <a href="{galaxy_dbg_url}" target="_blank" rel="noopener">De Bruijn Graph Assembly</a> tutorial.</p>
   </div>
 
+  <!-- the active recall stages: each question has its answers (✔ marks the right one) and, in <i>, why each is right or
+       wrong. Add a question by copying one and giving it the next number -->
+  <div data-key="recall-short">Active Recall</div>
+  <div data-key="recall-title">Active Recall</div>
+  <div data-key="recall">
+    <p>Try these from memory, without looking back. It's fine to get one wrong: you'll see why.</p>
+  </div>
+  <div data-key="recall-count">Question {n} of {total}</div>
+  <div data-key="recall-retry">You missed this one earlier. Try it again:</div>
+  <div data-key="recall-right">Right!</div>
+  <div data-key="recall-wrong">Not quite. This one will come back at the end.</div>
+  <div data-key="recall-wrong-again">Not quite. Read why, then look back at the stages if you need to.</div>
+  <div data-key="recall-done">✔ That's every question. Here are the main points to take away.</div>
+  <div data-key="recall-olc-1"><p>What tells us that two reads go next to each other?</p>
+    <ul>
+    <li>✔ The end of one matches the start of the other. <i>That's an overlap.</i></li>
+    <li>They came out of the sequencer one after the other. <i>Reads come out shuffled, so their order tells us nothing.</i></li>
+    <li>They're the same length. <i>Reads from anywhere in the genome can be the same length.</i></li>
+    </ul></div>
+  <div data-key="recall-olc-2"><p>True or false: we need to sequence several copies of the genome to put its reads back together.</p>
+    <ul>
+    <li>✔ True <i>With only one copy, every letter is read once, so no reads overlap.</i></li>
+    <li>False</li>
+    </ul></div>
+  <div data-key="recall-olc-3"><p>What happens in the consensus step?</p>
+    <ul>
+    <li>✔ We read down each column and keep the letter most reads agree on. <i>That's how errors get outvoted.</i></li>
+    <li>We find reads that share sequence. <i>That's the overlap step.</i></li>
+    <li>We put the reads in their positions. <i>That's the layout step.</i></li>
+    </ul></div>
+  <div data-key="recall-olc-4"><p>Only one read covers a letter, and that read has an error. What happens?</p>
+    <ul>
+    <li>✔ The error ends up in the assembly. <i>With only one read, there's nothing to compare it to.</i></li>
+    <li>The other reads outvote it. <i>No other reads cover that letter.</i></li>
+    <li>The assembly breaks there. <i>That only happens when no read covers the letter.</i></li>
+    </ul></div>
+  <div data-key="recall-olc-5"><p>True or false: at 10× coverage, there can't be any gaps.</p>
+    <ul>
+    <li>True</li>
+    <li>✔ False <i>10× is an average. Reads land at random, so some spots can still be missed.</i></li>
+    </ul></div>
+  <div data-key="recall-olc-6"><p>No read covers a stretch in the middle of the genome. What do we get?</p>
+    <ul>
+    <li>✔ Two contigs. <i>Each side is assembled, but nothing joins them.</i></li>
+    <li>One sequence, with the missing letters guessed. <i>The reads say nothing about those letters.</i></li>
+    <li>Nothing: the assembly fails. <i>The reads on each side still fit together.</i></li>
+    </ul></div>
+  <div data-key="recall-olc-7"><p>Why is OLC slow with lots of reads?</p>
+    <ul>
+    <li>✔ It compares reads in pairs. <i>The number of pairs grows much faster than the number of reads.</i></li>
+    <li>More reads mean more errors to fix. <i>More reads make it easier to outvote errors.</i></li>
+    <li>The genome gets longer. <i>The genome stays the same, however many reads we have.</i></li>
+    </ul></div>
+  <div data-key="recall-dbg-1"><p>A read is 5 letters long and k is 6. How many k-mers does it give?</p>
+    <ul>
+    <li>✔ None <i>A k-mer can't be longer than the read.</i></li>
+    <li>One <i>One k-mer needs 6 letters, and the read only has 5.</i></li>
+    <li>Five <i>Each k-mer is 6 letters long, not one.</i></li>
+    </ul></div>
+  <div data-key="recall-dbg-2"><p>When does an arrow join two k-mers?</p>
+    <ul>
+    <li>✔ When the last k − 1 letters of one are the first k − 1 letters of the other. <i>That's their overlap.</i></li>
+    <li>When they share any letter. <i>They have to share k − 1 letters, at the end of one and the start of the other.</i></li>
+    <li>Only when a read has them side by side. <i>Every overlap is joined, even one that no read has.</i></li>
+    </ul></div>
+  <div data-key="recall-dbg-3"><p>True or false: a De Bruijn assembler doesn't need to compare reads in pairs.</p>
+    <ul>
+    <li>✔ True <i>It cuts the reads into k-mers and joins those, which is why it copes with so many reads.</i></li>
+    <li>False</li>
+    </ul></div>
+  <div data-key="recall-dbg-4"><p>True or false: the first k-mer the assembler picks is the start of the genome.</p>
+    <ul>
+    <li>True</li>
+    <li>✔ False <i>The graph has no start marked on it. The assembler can begin anywhere and grow both ways.</i></li>
+    </ul></div>
+  <div data-key="recall-dbg-5"><p>What does a fork in the graph mean?</p>
+    <ul>
+    <li>✔ More than one k-mer could come next. <i>The graph alone can't tell which one is right.</i></li>
+    <li>The reads ran out. <i>Then the path would just end.</i></li>
+    <li>The genome splits in two. <i>The genome is one sequence. The graph just can't tell which way it goes.</i></li>
+    </ul></div>
+  <div data-key="recall-dbg-6"><p>A repeat is longer than k. What does the assembler give you?</p>
+    <ul>
+    <li>✔ Separate contigs. <i>It stops where it can't tell which way to go.</i></li>
+    <li>The whole sequence. <i>Every copy of the repeat shares the same k-mers, so their order is lost.</i></li>
+    <li>The repeat, over and over. <i>The graph can loop there, but the assembler stops instead of guessing.</i></li>
+    </ul></div>
+  <div data-key="recall-dbg-7"><p>True or false: the longest possible k is always best.</p>
+    <ul>
+    <li>True</li>
+    <li>✔ False <i>Long k-mers separate repeats, but each read gives fewer of them, so the graph can break.</i></li>
+    </ul></div>
+  <div data-key="recall-dbg-8"><p>Coverage is high, but one k-mer was seen only once. What is it, most likely?</p>
+    <ul>
+    <li>✔ A sequencing error. <i>Errors are random, so the same one rarely turns up twice.</i></li>
+    <li>A repeat. <i>Repeats are seen more often, not less.</i></li>
+    <li>A rare gene. <i>A gene found once in the genome is still read many times.</i></li>
+    </ul></div>
+
   <!-- stage: n50 (empty for now) -->
   <div data-key="n50-short">N50</div>
   <div data-key="n50-title">N50</div>
@@ -879,7 +988,7 @@ const max_node_speed = 90;   //graphs: the furthest a k-mer box moves in one ste
 const zoom_reach = 1.5;   //hover zoom: 1 = the cursor must reach the box's edge to see the graph's edge; 1.5 = two thirds of the way
 const kmer_zoom_in = 1.3;   //k-mers stage: hovering its graph zooms in to 1.3 times full size
 const graph_height = 460;   //every k-mer graph box starts this tall (at most half the screen); drag its corner to change
-const kmer_k = 4;   //k when stage 6 opens (its buttons switch between 4 and 5)
+const kmer_k = 4;   //k when stage 7 opens (its buttons switch between 4 and 5)
 
 //"build a graph" stage
 const build_k = 4;        //k-mer size
@@ -931,8 +1040,9 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   hints, success, wrong (optional) - keys of text in the TEXT section
 //   show_depth  - (optional) true shows the coverage numbers under the consensus
 //   demo      - (optional) true shows, once, a pretend cursor placing two reads (texts "demo-1" to "demo-5")
-// stages 1, 2, 4, 6 and 11 use the reads of the whole genome; the others use short lines from it
-// (stage 10 always starts from its own line, which students can change)
+// a "recall" stage asks every question in the TEXT section whose key starts with its `questions`, then shows its points
+// stages 1, 2, 5 and 10 use the reads of the whole genome; the others use short lines from it
+// (stage 8 always uses its own line)
 
 const stages = [
   {
@@ -1001,7 +1111,14 @@ const stages = [
       assemble: "assemble-whole",
       hints: "whole-hints",
       success: "whole-success"
-    }],
+    }]
+  },
+
+  {
+    name: "recall",
+    text: "recall",
+    activity: "recall",
+    questions: "recall-olc",
     points: "whole-points",
     after: "whole-next"
   },
@@ -1032,7 +1149,14 @@ const stages = [
     name: "dbg",
     tutorial: true,
     text: "dbg",
-    activity: "debruijn",
+    activity: "debruijn"
+  },
+
+  {
+    name: "recall",
+    text: "recall",
+    activity: "recall",
+    questions: "recall-dbg",
     points: "dbg-points",
     after: "dbg-next"
   },
@@ -1618,6 +1742,63 @@ function show_passage(area) {
     feedback.className = "msg bad";
     own_note = null;
   });
+}
+
+//active recall: the stage's questions one at a time, with why each answer is right or wrong. Missed questions come back
+//once at the end, then the key points show
+function show_recall(area, stage) {
+  const after = area.nextElementSibling;
+  const keys = [...document.querySelectorAll(`#words [data-key^="${stage.questions}-"]`)].map(el => el.dataset.key);
+  let to_ask = [];
+
+  function start() {
+    to_ask = [...keys];
+    after.hidden = true;
+    ask(0);
+  }
+
+  function ask(at) {
+    if (at === to_ask.length) return finish();
+    const text = document.createElement("div");
+    text.innerHTML = words(to_ask[at]);
+    const answers = [...text.querySelectorAll("li")];
+    //true or false stay in that order
+    if (answers.length > 2) shuffle(answers, make_rand_int(Math.random));
+    const count = at < keys.length ? words("recall-count", { n: at + 1, total: keys.length }) : words("recall-retry");
+    area.innerHTML = `<div class="tint-card"><div aria-live="polite">
+        <div class="small-note">${count}</div>
+        <p><b>${text.querySelector("p").innerHTML}</b></p>
+        ${answers.map(li => `<button class="btn answer">${li.innerHTML.replace("✔", "")}</button>`).join("")}
+        <div class="msg"></div></div>
+      <div class="buttons">${text_button("button-continue", "fill", "disabled")}</div></div>`;
+    const next = set_continue(area.firstElementChild, () => ask(at + 1));
+    const buttons = [...area.querySelectorAll(".answer")];
+    const right = answers.findIndex(li => li.textContent.includes("✔"));
+    buttons.forEach((b, i) => b.addEventListener("click", () => {
+      b.classList.add("wrong");
+      buttons[right].classList.remove("wrong");
+      buttons[right].classList.add("right");
+      buttons.forEach(other => { other.disabled = true; });
+      //a missed question is asked once more
+      const again = i !== right && at < keys.length;
+      if (again) to_ask.push(to_ask[at]);
+      const msg = area.querySelector(".msg");
+      msg.className = "msg " + (i === right ? "good" : "bad");
+      msg.innerHTML = words(i === right ? "recall-right" : again ? "recall-wrong" : "recall-wrong-again");
+      next.disabled = false;
+      next.focus({ preventScroll: true });
+    }));
+  }
+
+  function finish() {
+    area.innerHTML = `<div class="tint-card"><div>${words("recall-done")}</div>
+      <div class="buttons">${text_button("seq-again")}</div></div>`;
+    area.querySelector(".fill").addEventListener("click", start);
+    after.hidden = false;
+  }
+
+  start();
+  return finish;
 }
 
 //sequencing, as a short slideshow: one copy cut into reads that can't be put back in order, then many copies whose
@@ -2389,7 +2570,7 @@ function set_continue(card, go_on) {
 //(the OLC stages show the sequence as plain text, so they give other class names and nothing inside)
 const seq_part = (cls = "grid", inside = `<div class="letters seq"></div>`) =>
   `<div class="label">${words("label-sequence")}</div><div class="sentence ${cls}">${inside}</div>`;
-//(stage 6 has no counts in its pool, so it gives its own label)
+//(stage 7 has no counts in its pool, so it gives its own label)
 const pool_part = (key = "label-pool") => `<div class="label">${words(key)}</div><div class="kpile"></div>`;
 const spelled_part = (key = "label-spelled") => `<div class="label">${words(key)}</div>
   <div class="sentence grid"><div class="letters spelled"></div></div>`;
@@ -2566,7 +2747,7 @@ function pick_kmer(sec, km) {
   sec.querySelectorAll(".kpile, .pile, .klist").forEach(clear_chip_overlaps);
   sec.querySelectorAll(".found, .ov-b, .ov-a").forEach(s => s.classList.remove("found", "ov-b", "ov-a"));
   sec.querySelectorAll(".fg").forEach(el => { if (el.graph) el.graph.select(km ? n => n.km === km : null); });
-  //stage 9: marks in the plain-text passage, and the contig chip lit
+  //stage 10: marks in the plain-text passage, and the contig chip lit
   sec.querySelectorAll(".passage-text").forEach(p => draw_marks(p, km));
   sec.querySelectorAll(".dbg-contigs span").forEach(t => t.classList.toggle("on", !!km && t.dataset.text === km));
   if (!km) return;
@@ -3336,7 +3517,7 @@ function show_chain_graph(area, pile) {
   function clear(read, k_new) {
     k = k_new;
     kms = kmers_of(read, k);
-    //the same physics as stage 8: k-mers are added as they join, and glide into place
+    //the same physics as stage 9: k-mers are added as they join, and glide into place
     fg = make_force_graph(box, graph_height);
     fg.heads = false;
     nodes = [];
@@ -3355,7 +3536,7 @@ function show_chain_graph(area, pile) {
   async function build(gone) {
     //a k-mer's chip in the pool
     const chip = km => [...pile.children].find(t => t.km === km);
-    //the spot for k-mer i: one step down and right from the one before, as in stage 8
+    //the spot for k-mer i: one step down and right from the one before, as in stage 9
     const spot = i => i ? next_spot(nodes[i - 1], 1) : { x: 0, y: 0 };
     //add k-mer i (and the arrow into it) hidden at its spot, ready for its copy to fly there
     const add = i => {
@@ -4319,7 +4500,7 @@ function show_debruijn(area) {
     if (graph.graph) graph.graph.select(kms ? n => kms.has(n.km) : shown ? n => n.km === shown : null);
   }
 
-  //read counts here run much higher than in stages 6-8, so arrows thicken more gently; boxes and letters by count
+  //read counts here run much higher than in stages 7-9, so arrows thicken more gently; boxes and letters by count
   //(a ghost box has no count and keeps its plain size)
   function restyle() {
     fg.links.forEach(l => { if (l.el) fg.set_width(l, l.weight ? 1 + 1.6 * (Math.sqrt(l.weight) - 1) : 1); });
@@ -4355,7 +4536,7 @@ function show_debruijn(area) {
     msg.querySelector("button").disabled = true;
   }
 
-  //1. sequence: the copies appear whole, are cut into reads and shuffled, as in stage 8
+  //1. sequence: the copies appear whole, are cut into reads and shuffled, as in stage 9
   async function sequence_step(gone) {
     const cut = copies_of(reads);
     const rand_int = make_rand_int(make_random(source() + 1));
@@ -4388,7 +4569,7 @@ function show_debruijn(area) {
     say("dbg-chop-done", { kmers: pile.children.length, n: reads.length });
   }
 
-  //3. build: the graph grows from a random seed with stage 8's physics, each k-mer added only when it joins: a few
+  //3. build: the graph grows from a random seed with stage 9's physics, each k-mer added only when it joins: a few
   //joins zoomed in, then zoomed out with every open end growing at once
   async function build_step(gone) {
     fg = make_force_graph(graph, graph_height);
@@ -4479,7 +4660,7 @@ function show_debruijn(area) {
       await sleep(300 * pace);
       if (gone()) return;
       show(next);
-      //the letters the two share, the same on both (as in stage 6)
+      //the letters the two share, the same on both (as in stage 7)
       const [a, b] = back ? [next, end] : [end, next];
       fg.mark(a, 1, k, before_ink, true);
       fg.mark(b, 0, k - 1, before_ink, true);
@@ -5235,7 +5416,7 @@ progress.addEventListener("focusout", e => {
 //build (or rebuild) stage n: its text and its activity; returns a function that shows it finished, if it has one
 //stages are built the first time they are shown, so graphs know how big their box is
 const builders = { passage: show_passage, kmers: show_kmers, build_graph: show_build,
-                   repeats: show_repeats, debruijn: show_debruijn };
+                   repeats: show_repeats, debruijn: show_debruijn, recall: show_recall };
 //the key points box at the end of a stage (the text holds just the list)
 const key_points = key => `<div class="tint-card keypoints"><h3>${words("label-points")}</h3><div>${words(key)}</div></div>`;
 function build_stage(n) {
@@ -5265,7 +5446,7 @@ function build_stage(n) {
     });
     return () => solvers.forEach(solve => solve());
   }
-  if (builders[s.activity]) return builders[s.activity](area);
+  if (builders[s.activity]) return builders[s.activity](area, s);
 }
 const built = stages.map(() => false);
 
