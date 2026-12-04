@@ -3980,7 +3980,7 @@ function show_repeats(area) {
     });
     graph.resizer.observe(graph);
     let prev = null;
-    for (const km of all) {
+    for (const [i, km] of all.entries()) {
       let n = nodes.get(km);
       if (!n) {
         const s = spot(km);
@@ -4003,7 +4003,7 @@ function show_repeats(area) {
       }
       fg.update();
       prev = n;
-      await sleep(250);
+      await sleep(faster(250, i));
       if (gone()) return;
     }
     await sleep(500);
