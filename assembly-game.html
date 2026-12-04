@@ -92,7 +92,7 @@ a { color: var(--accent); }
 .sub { color: var(--muted); margin: 4px 0 14px; }
 
 /* progress bar */
-/* always one line of blocks (phones may wrap) */
+/* one line of blocks (phones may wrap) */
 #progress { display: flex; flex-wrap: nowrap; gap: 6px; margin: 0 0 16px; align-items: flex-start; }
 /* a block: its name, and its stages hidden until the block is hovered (it then widens, pushing the others along) */
 #progress .block { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--card); }
@@ -102,18 +102,15 @@ a { color: var(--accent); }
 /* a block's stages slide open (the script sets their real width, one block at a time) */
 #progress .block-stages { display: flex; gap: 4px; max-width: 0; min-width: 0; overflow: hidden; transition: max-width .3s ease, margin .3s ease; white-space: nowrap; margin-left: 0; }
 #progress .block.open .block-stages { margin-left: 4px; }
-#progress .block-stages button { flex-shrink: 0; }
-/* while a block is open the others fade, and shrink if it needs the room */
-#progress .block { min-width: 0; max-width: 100%; box-sizing: border-box; flex-shrink: 0; transition: opacity .3s ease; }
-#progress .block-name { flex-shrink: 0; }
-#progress:has(.open) .block:not(.open) { opacity: .45; flex-shrink: 1000; min-width: 40px; }
-#progress:has(.open) .block:not(.open) .block-name { flex-shrink: 1; min-width: 0; overflow: hidden; text-align: left; mask-image: linear-gradient(to left, transparent, #000 12px); }
-#progress .block.open { flex-shrink: 1; }
-/* if that isn't enough, the open block's stages shrink too, and the one pointed at grows back */
-#progress .open .block-stages button { flex-shrink: 1; min-width: 36px; overflow: hidden; text-align: left; }
-#progress .open .block-stages button:is(:hover, :focus-visible) { flex-shrink: 0; }
+/* while a block is open the others fade. Names are never cut short: if the line is full, the space inside the buttons
+   shrinks (--pad, set by the script), and if that isn't enough the open block's stages wrap inside it */
+#progress .block { flex-shrink: 0; max-width: 100%; box-sizing: border-box; transition: opacity .3s ease; }
+#progress:has(.open) .block:not(.open) { opacity: .45; }
+#progress button { flex-shrink: 0; white-space: nowrap; }
+#progress .open.wrapped { flex-shrink: 1; min-width: 0; border-radius: 16px; align-items: flex-start; }
+#progress .open.wrapped .block-stages { flex-wrap: wrap; row-gap: 4px; transition: none; }
 @media (max-width: 520px) { #progress { flex-wrap: wrap; } }
-#progress button { border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
+#progress button { border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 999px; padding: 4px var(--pad, 12px); font-size: 13px; cursor: pointer; }
 input { accent-color: var(--accent); }
 /* how far down a long stage you are: a bar beside the stage panel */
 #scroll-track { position: fixed; width: 4px; background: var(--line); border-radius: 2px; z-index: 20; }
@@ -5367,12 +5364,22 @@ let open_timer = null;
 let close_timer = null;
 function open_stages(block) {
   if (block === open_block) return;
-  progress.querySelectorAll(".block").forEach(b => {
-    const st = b.querySelector(".block-stages");
-    //its stages' full width, measured before they can shrink to fit (+1: it is rounded down)
-    const wide = st.scrollWidth + 1;
+  const blocks = [...progress.querySelectorAll(".block")];
+  const stages_of = b => b.querySelector(".block-stages");
+  //the width of the whole line with this block open (each block is its name, plus padding and border)
+  const line = () => blocks.reduce((sum, b) => sum + b.querySelector(".block-name").offsetWidth + 6, 0) +
+                     6 * (blocks.length - 1) + (block ? stages_of(block).scrollWidth + 8 : 0);
+  //too long: take the extra out of the space on both sides of each name, down to 4px
+  progress.style.setProperty("--pad", "12px");
+  const over = line() - progress.clientWidth;
+  const n_names = blocks.length + (block ? stages_of(block).children.length : 0);
+  if (over > 0) progress.style.setProperty("--pad", Math.max(4, 12 - over / (2 * n_names)) + "px");
+  const wrap = line() > progress.clientWidth + 4;
+  blocks.forEach(b => {
+    const wide = stages_of(b).scrollWidth + 1;
     b.classList.toggle("open", b === block);
-    st.style.maxWidth = (b === block ? wide : 0) + "px";
+    b.classList.toggle("wrapped", b === block && wrap);
+    stages_of(b).style.maxWidth = (b === block ? wide : 0) + "px";
   });
   open_block = block;
   settle_until = Date.now() + 350;
