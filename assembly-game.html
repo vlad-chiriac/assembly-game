@@ -102,10 +102,9 @@ a { color: var(--accent); }
 /* a block's stages slide open (the script sets their real width, one block at a time) */
 #progress .block-stages { display: flex; gap: 4px; max-width: 0; min-width: 0; overflow: hidden; transition: max-width .3s ease, margin .3s ease; white-space: nowrap; margin-left: 0; }
 #progress .block.open .block-stages { margin-left: 4px; }
-/* while a block is open the others fade. Names are never cut short: if the line is full, the space inside the buttons
+/* names are never cut short: if the line is full, the space inside the buttons
    shrinks (--pad, set by the script), and if that isn't enough the open block's stages wrap inside it */
-#progress .block { flex-shrink: 0; max-width: 100%; box-sizing: border-box; transition: opacity .3s ease; }
-#progress:has(.open) .block:not(.open) { opacity: .45; }
+#progress .block { flex-shrink: 0; max-width: 100%; box-sizing: border-box; }
 #progress button { flex-shrink: 0; white-space: nowrap; }
 #progress .open.wrapped { flex-shrink: 1; min-width: 0; border-radius: 16px; align-items: flex-start; }
 #progress .open.wrapped .block-stages { flex-wrap: wrap; row-gap: 4px; transition: none; }
