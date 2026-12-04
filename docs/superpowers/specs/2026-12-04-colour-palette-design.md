@@ -10,5 +10,5 @@ a toggle between the two, so both are in, with charcoal the default.
 - Four meanings, one colour each: match, look here, repeat, error. Text contrast at least 4.5:1.
 - Every colour is a variable at the top of the file, and each colour-blind palette redefines all that need it.
 - Cards are nearly white with an outline; reads sit on white, in stronger tints.
-- With "Red-green safe", purple looks like the blue for matches, so the toggle is hidden and the buttons are charcoal.
+- With "Red-green safe", the purple is redder and darker, because the usual one looks like the blue for matches.
 - Texts no longer name a colour the palettes can change.

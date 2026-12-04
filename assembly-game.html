@@ -44,9 +44,9 @@ html[data-palette="by"] {
   --repeat-bg: #e2e2e2; --repeat-ink: #3d3d3d;
   --error-bg: #a0103e; --error-ink: #fff; --error-line: #a0103e;
 }
-/* purple buttons (not with the red-green safe palette: there purple looks like the blue for matches) */
-html[data-accent="purple"]:not([data-palette="rg"]) { --accent: #6b3591; }
-html[data-palette="rg"] #accent { display: none; }
+/* purple buttons (a redder, darker purple in the red-green safe palette, where this one looks like the blue for matches) */
+html[data-accent="purple"] { --accent: #6b3591; }
+html[data-accent="purple"][data-palette="rg"] { --accent: #5a1f4a; }
 /* in the colour-blind palettes, disagreeing letters are also underlined */
 html[data-palette="rg"] .tile span.clash, html[data-palette="by"] .tile span.clash { text-decoration: underline wavy; }
 body { background: var(--bg); color: var(--ink); font: 15px/1.55 system-ui, sans-serif; margin: 0; padding: 24px 16px 60px; }
