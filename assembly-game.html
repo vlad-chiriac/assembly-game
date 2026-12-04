@@ -232,6 +232,8 @@ footer li { margin-bottom: 4px; }
 .msg.ask { color: var(--ink); }
 .msg.good { color: var(--ok); } .msg.bad { color: var(--bad); }
 .msg + .board-wrap { margin-top: 8px; }
+/* room for two lines, so a longer message doesn't push the graph down */
+.more + .msg { min-height: 43px; }
 /* the OLC demo's notes float over the bottom of the board, above the consensus, so the top rows stay in view */
 .board-wrap { position: relative; }
 .board-wrap .overlay { align-items: flex-end; padding: 0 0 70px; }
@@ -3899,6 +3901,7 @@ function show_build(area) {
 function show_repeats(area) {
   area.innerHTML = `
     <div class="more" hidden>${words("repeats")}</div>
+    <div class="msg ask"></div>
     ${seq_part()}
     <div class="more choice" hidden><input class="sentence-input" size="34" maxlength="80" hidden>
       <span class="k-pick"></span></div>
@@ -3910,7 +3913,7 @@ function show_repeats(area) {
       <button class="btn fill" disabled>${words("repeats-grow")}</button>
       <button class="btn fill" disabled>${words("repeats-walk")}</button>
     </div>
-    <div class="fg ring"></div><div class="msg ask"></div>${spelled_part()}${note_part("note-repeats-graph")}`;
+    <div class="fg ring"></div>${spelled_part()}${note_part("note-repeats-graph")}`;
   const input = area.querySelector(".sentence-input");
   input.value = repeats_line;
   const [chop_button, grow_button, walk_button] = area.querySelectorAll(".buttons button");
