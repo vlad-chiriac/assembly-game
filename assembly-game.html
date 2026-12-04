@@ -515,7 +515,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="kmers-one"><h3>Chop a read into k-mers</h3></div>
   <div data-key="kmers-one-done">✔ A read of {length} letters gives {n} {kmer_k}-mers.</div>
   <div data-key="button-chop">Chop ▶</div>
-  <div data-key="kmers-walk">Walk the graph ▶</div>
+  <div data-key="kmers-walk">Build graph ▶</div>
   <div data-key="kmers-walk-intro"><p>A <b>k-mer graph</b> turns the pool into a map of which k-mer can follow which.</p>
     <p>Each different k-mer becomes a box. An arrow goes from one box to another when they <b>overlap</b>: the last
        k − 1 letters of the first are the first k − 1 letters of the second.</p>
@@ -3147,7 +3147,7 @@ function show_kmers(area) {
   }
   chop_button.addEventListener("click", chop_read);
 
-  //walk the graph: the k-mers fly from the pile onto the graph one by one (the buttons wait until it is done)
+  //build the graph: the k-mers fly from the pile onto the graph one by one (the buttons wait until it is done)
   async function walk_graph(tutorial) {
     const buttons = [chop_button, walk_button, ...area.querySelectorAll("[data-r], [data-k]")];
     buttons.forEach(b => { b.disabled = true; });
