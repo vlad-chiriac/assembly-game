@@ -309,8 +309,6 @@ footer li { margin-bottom: 4px; }
 .km .l { transition: color .15s; }
 /* hovering a k-mer chip outlines it (its neighbours' shared letters are coloured, with a matching background) */
 .km.ov-self { outline: 2px solid var(--ink); font-weight: bold; }
-/* the k-mer a tutorial card is about, in the pool: the same background as in the reads */
-.km.now { background: var(--highlight); }
 /* a note over a graph: scrolls if the graph box is short, so the continue button can always be reached */
 .overlay { position: absolute; inset: 0; background: transparent; display: flex; justify-content: center; align-items: flex-start; padding-top: 44px; z-index: 6; border-radius: 8px; overflow-y: auto; }
 @media (max-height: 500px) { .overlay { padding-top: 8px; } }
@@ -585,30 +583,26 @@ body:not(.editing) .edit-only { display: none !important; }
     middle, so the beginning is still missing. Back to "<b>{seed}</b>" to grow the graph the other way: now each step
     looks for k-mers that <b>end</b> with the first letters of the current one ("<b>{prefix}</b>" for this one), and
     adds the letter before.</div>
-  <div data-key="build-fork-note">A fork: {n} k-mers start with "<b>{suffix}</b>". The number on each arrow is how
-    many reads hold the two k-mers side by side. "<b>{pair}</b>" is witnessed in {best} reads. In the reads, "<b>{a}</b>"
-    is highlighted, and the k-mers that can follow it are marked with lines, as in the line above. A lower number usually means a sequencing error; "never witnessed" means no read has
-    them side by side at all.</div>
-  <div data-key="build-fork-reads-note">The same k-mers in the reads: each arrow points at "<b>{suffix}</b>" in a read.
-    The orange line under it runs on to the end of one of the {n} k-mers that start with "<b>{suffix}</b>"; the green
-    line over it marks the k-mer that ends with it, most often "<b>{a}</b>". The number on each arrow in the graph
-    counts the reads that hold both side by side.</div>
-  <div data-key="build-fork-pool-note">The same k-mers in the pool: "<b>{a}</b>" ends with "<b>{suffix}</b>" (green line),
-    and {n} k-mers start with it (orange lines), so in the graph an arrow goes from "<b>{a}</b>" to each of them.</div>
+  <div data-key="build-fork-note">More than one k-mer could come after "<b>{a}</b>": {options}. Each one starts with
+    "<b>{suffix}</b>", so each one fits. This is a <b>fork</b>. Which one is right?</div>
+  <div data-key="build-fork-reads-note">The reads can help. The number on each arrow is how many reads have those two
+    k-mers one after the other. More reads means more support.</div>
+  <div data-key="build-error-note">Only one read had "<b>{wrong}</b>", so it's probably a <b>sequencing error</b>. Errors are
+    random, so it's unlikely that several reads would have the same one.</div>
   <div data-key="build-real-note">This is the whole graph: your path in green, and every other k-mer and overlap
     in the pool faded. A real assembler builds all of this first, joining every overlap whether or not a read
-    witnessed it, and throws away rare k-mers (errors). Where the graph still forks, it stops and reports separate
+    has it, and throws away rare k-mers (errors). Where the graph still forks, it stops and reports separate
     pieces (contigs). Read counts like the ones you used are extra information that some assemblers use later
     to untangle repeats.</div>
   <div data-key="build-legend-label">Arrows:</div>
-  <div data-key="build-legend-n">witnessed {n}×</div>
-  <div data-key="build-legend-0">never witnessed</div>
+  <div data-key="build-legend-n">seen {n}×</div>
+  <div data-key="build-legend-0">never seen</div>
   <div data-key="build-multi-note">"<b>{b}</b>" follows "<b>{a}</b>" in <b>{w}</b> reads (highlighted in the pool and in the
     reads above), so its arrow is thicker. When several reads agree, the connection is unlikely to be a sequencing error.</div>
   <div data-key="build-never-note">"<b>{b}</b>" overlaps "<b>{a}</b>", so the graph joins them, but no read has
-    them side by side: <b>never witnessed</b>. That's because a De Bruijn graph is built in two steps. First, every
-    k-mer is joined to every k-mer it overlaps. Then a path is walked through the graph, following the arrows the reads
-    witness most.</div>
+    them side by side: <b>never seen</b>. That's because a De Bruijn graph is built in two steps. First, every
+    k-mer is joined to every k-mer it overlaps. Then a path is walked through the graph, following the arrows with the
+    most support.</div>
   <div data-key="build-find">✔ The graph spells the whole line. Click a k-mer in the pool, or drag across part of the
     line, to find it in the graph and the reads.</div>
   <div data-key="build-pick"><b>{n} k-mers start with "{shared}".</b> Click the one to follow.</div>
@@ -2305,7 +2299,7 @@ const spelled_part = (key = "label-spelled") => `<div class="label">${words(key)
 async function contig_note(graph, box) {
   if (first_time("contig")) await explain(graph, words("contig-note"), () => box.children[Math.floor(box.children.length / 2)] || box);
 }
-//what the arrows' thickness means (dashed: never witnessed)
+//what the arrows' thickness means (dashed: never seen)
 const legend_line = (w, dashed) => `<svg width="34" height="14"><line x1="2" y1="7" x2="32" y2="7" stroke="#8a8578"
   stroke-width="${w}"${dashed ? ' stroke-dasharray="5 4"' : ""}/></svg>`;
 const legend_part = (hidden = "") => `<div class="arrow-legend" ${hidden}>${words("build-legend-label")}
@@ -2366,6 +2360,9 @@ async function fly(from_el, to_el, ms = 450) {
   await move.finished;
   copy.remove();
 }
+
+//how far along its arrow a candidate's label sits (1 = at the candidate)
+const label_at = 0.6;
 
 //the spot for a k-mer joining box n: one step down and right of it (dir 1), or up and left if it comes before (dir -1);
 //side = how many are already there, so they sit side by side
@@ -2573,7 +2570,7 @@ function add_arrowhead(svg, size, ref_x, colour, units) {
 //a tutorial card over part of a stage, with an arrow to each thing it is about (target: a function that finds it, or a
 //list of them) and a dotted arrow to each of dotted. Back shows the stage's earlier cards again, with the letters and
 //k-mers that were marked for them
-const card_marks = ["sh", "ov-b", "ov-a", "pick", "now"];
+const card_marks = ["sh", "pick"];
 const marked = (sec, mark) => [...sec.querySelectorAll(`.letters .${mark}, .km.${mark}, .km .${mark}`)];
 function explain(box, html, target = [], dotted = []) {
   return new Promise(resolve => {
@@ -2744,10 +2741,10 @@ function make_force_graph(el, height, still) {
 
   //boxes are pulled towards their spot (tx, ty), pushed apart, and held together by the arrows
   const sim = d3.forceSimulation(g.nodes)
-    .force("link", d3.forceLink(g.links).distance(l => (l.source.w + l.target.w) / 2 + 22)
+    .force("link", d3.forceLink(g.links).distance(l => (l.source.w + l.target.w) / 2 + (l.cls === "ghost" ? 80 : 22))
       .strength(l => l.strength !== undefined ? l.strength : 0.7))
     .force("charge", d3.forceManyBody().strength(-160))
-    //a candidate's "witnessed" label is often wider than its box: it keeps candidates apart by whichever is wider
+    //candidates are kept far enough apart for the labels on their arrows
     .force("collide", d3.forceCollide(d => Math.max(d.w, d.lw || 0) / 2 + 3))
     .force("x", d3.forceX(d => d.tx).strength(d => d.pull !== undefined ? d.pull : 0.12))
     .force("y", d3.forceY(d => d.ty).strength(d => d.pull !== undefined ? d.pull : 0.12))
@@ -2902,7 +2899,7 @@ function make_force_graph(el, height, still) {
       if (l.cls === "ghost") l.label = label_layer.append("text").attr("class", "wlabel big")
         .text(l.weight ? words("build-legend-n", { n: l.weight }) : words("build-legend-0"));
       const candidate = l.back ? l.source : l.target;
-      if (l.cls === "ghost") candidate.lw = Math.max(candidate.lw, l.label.node().getComputedTextLength());
+      if (l.cls === "ghost") candidate.lw = Math.max(candidate.lw, l.label.node().getComputedTextLength() / label_at);
       else l.label = l.weight > 1 ? label_layer.append("text").attr("class", "wlabel" + (l.cls.includes("unseen") ? " unseen" : ""))
         .text("×" + l.weight) : null;
     });
@@ -3112,8 +3109,9 @@ function make_force_graph(el, height, still) {
       const len = Math.hypot(b.x - a.x, b.y - a.y) || 1, stop = g.heads ? Math.min(0.7 * l.head, len) : 0;
       l.el.attr("x1", a.x).attr("y1", a.y)
         .attr("x2", b.x - (b.x - a.x) / len * stop).attr("y2", b.y - (b.y - a.y) / len * stop);
-      const candidate = l.back ? l.source : l.target;
-      if (l.label && l.cls === "ghost") l.label.attr("x", candidate.x).attr("y", candidate.y + 30);
+      //a candidate's label sits on its arrow, nearer the candidate, where the arrows are further apart
+      const along = l.back ? 1 - label_at : label_at;
+      if (l.label && l.cls === "ghost") l.label.attr("x", a.x + (b.x - a.x) * along).attr("y", a.y + (b.y - a.y) * along + 5);
       else if (l.label) l.label.attr("x", (a.x + b.x) / 2 + 3).attr("y", (a.y + b.y) / 2 - 4);
     });
     g.nodes.forEach(n => { if (n.el) n.el.attr("transform", `translate(${n.x},${n.y})`); });
@@ -3578,17 +3576,19 @@ function show_build(area) {
   //a k-mer's chip in the pool
   const chip = km => [...pool.children].find(t => t.km === km);
 
-  //a note about one candidate n, of the pair a then b: it is pointed at, and highlighted in the pool and in the reads
-  //(dotted: anything else to point at)
-  async function note_on(a, b, n, weight, key, mark, dotted) {
+  //a note about the arrow to a candidate: its label is pointed at, and the candidate is highlighted in the pool and in
+  //the reads (dotted: anything else to point at)
+  async function note_on(link, key, mark, dotted) {
+    const a = link.source, b = link.target;
+    const n = link.back ? a : b;
     chip(n.km).classList.add("pick");
     mark_reads(mark);
-    await explain(graph, words(key, { a: esc(dots(a.km)), b: esc(dots(b.km)), w: weight }), () => n.el && n.el.node(), dotted);
+    await explain(graph, words(key, { a: esc(dots(a.km)), b: esc(dots(b.km)), w: link.weight }), () => link.label && link.label.node(), dotted);
     chip(n.km).classList.remove("pick");
     mark_reads(null);
   }
 
-  //the finished graph: add the rest of the true graph (every k-mer in the pool, every overlap, witnessed or not), faded
+  //the finished graph: add the rest of the true graph (every k-mer in the pool, every overlap, seen or not), faded
   function add_whole_graph(fg, nodes, arrows, cur) {
     [...arrows.outs.keys()].forEach(km => {
       if (nodes.has(km)) return;
@@ -3733,18 +3733,17 @@ function show_build(area) {
       const shared = esc(dots(back ? cur.km.slice(0, -1) : cur.km.slice(1)));
       //a candidate and the current k-mer, in the order they read in the text
       const in_order = n => back ? [n, cur] : [cur, n];
-      //the first arrow witnessed more than once, and the first never witnessed, each get a note (once only)
+      //the first arrow seen more than once, and the first never seen, each get a note (once only)
       const multi = opts.findIndex(o => o.weight > 1);
       if (multi >= 0 && first_time("build-multi")) {
-        const [a, b] = in_order(ghosts[multi]);
-        await note_on(a, b, ghosts[multi], opts[multi].weight, "build-multi-note", a.km + b.km.slice(-1));
+        const link = ghost_links[multi];
+        await note_on(link, "build-multi-note", link.source.km + link.target.km.slice(-1));
         if (gone()) return;
       }
       const never = opts.findIndex(o => o.weight === 0);
       if (never >= 0 && first_time("build-never")) {
-        const [a, b] = in_order(ghosts[never]);
         //a dotted arrow to where the candidate really comes from: its letters in the reads
-        await note_on(a, b, ghosts[never], 0, "build-never-note", opts[never].km, () => reads_box.querySelectorAll(".sh")[1]);
+        await note_on(ghost_links[never], "build-never-note", opts[never].km, () => reads_box.querySelectorAll(".sh")[1]);
         if (gone()) return;
       }
       let chosen;
@@ -3762,58 +3761,29 @@ function show_build(area) {
         if (gone()) return;
         chosen = ghosts[0];
       } else {
-        //a fork: the first one ever explains the counts, pointing back at the line and the reads
         const best = Math.max(...ok.map(o => o.weight));
         const best_opt = ok.find(o => o.weight === best);
-        //(only going forwards, which always comes first)
+        //the first fork ever is explained (going forwards, which always comes first): first the choice,
+        //without the counts on the arrows...
         if (!back && first_time("build-fork")) {
-          const pair = cur.km + best_opt.km.slice(-1);
-          //first the line: every place a candidate occurs, with the lines used when hovering a k-mer (a green line
-          //over the k-mer ending in the shared letters, an orange line under the candidate starting with them, so
-          //the shared letters have both) and an arrow to each candidate (to its last letter, the one it adds)
-          const cells = [...line.children];
-          const in_line = opts.map(o => o.km).filter(km => sentence.includes(km));
-          in_line.forEach(km => find_all(sentence, km).forEach(at => {
-            cells.slice(Math.max(0, at - 1), at + k - 1).forEach(c => c.classList.add("ov-b"));
-            cells.slice(at, at + k).forEach(c => c.classList.add("ov-a"));
-          }));
-          //and the reads: the current k-mer highlighted, each candidate marked the same way as in the line
+          ghost_links.forEach(l => l.label.attr("display", "none"));
+          await explain(graph, words("build-fork-note", { a: esc(dots(cur.km)), suffix: shared,
+                                                          options: opts.map(o => `"<b>${esc(dots(o.km))}</b>"`).join(" or ") }),
+                        ghosts.map(n => () => n.el && n.el.node()));
+          if (gone()) return;
+          ghost_links.forEach(l => l.label.attr("display", null));
+          //...then the reads that hold the current k-mer and a candidate together, with an arrow to the letter it adds
           const read_targets = [];
           shuffled.forEach(p => {
-            const read_cells = [...p.col.querySelectorAll(".letters span")];
-            find_all(p.text, cur.km).forEach(at => read_cells.slice(at, at + k).forEach(c => c.classList.add("sh")));
-            opts.forEach(o => find_all(p.text, o.km).forEach(at => {
-              read_cells.slice(Math.max(0, at - 1), at + k - 1).forEach(c => c.classList.add("ov-b"));
-              read_cells.slice(at, at + k).forEach(c => c.classList.add("ov-a"));
-              //the arrow points at the middle of the shared letters
-              read_targets.push(() => read_cells[at + Math.floor((k - 2) / 2)]);
+            const cells = [...p.col.querySelectorAll(".letters span")];
+            opts.forEach(o => find_all(p.text, cur.km + o.km.slice(-1)).forEach(at => {
+              cells.slice(at, at + k + 1).forEach(c => c.classList.add("sh"));
+              read_targets.push(() => cells[at + k]);
             }));
           });
-          await explain(graph, words("build-fork-note", { n: opts.length, suffix: shared, pair: esc(dots(pair)), best: best,
-                                                          a: esc(dots(cur.km)) }),
-                        in_line.map(km => () => cells[sentence.indexOf(km) + k - 1]));
+          await explain(graph, words("build-fork-reads-note"), read_targets);
           if (gone()) return;
-          cells.forEach(c => c.classList.remove("ov-b", "ov-a"));
-          //then the reads, with an arrow to each candidate in each read
-          await explain(graph, words("build-fork-reads-note", { a: esc(dots(cur.km)), suffix: shared, n: opts.length }),
-                        read_targets);
-          if (gone()) return;
-          reads_box.querySelectorAll(".ov-b, .ov-a, .sh").forEach(c => c.classList.remove("ov-b", "ov-a", "sh"));
-          //then the same k-mers in the pool, marked the same way: the current k-mer's last letters green, each
-          //candidate's first letters orange
-          const cur_chip = chip(cur.km);
-          const option_chips = opts.map(o => chip(o.km)).filter(c => c);
-          cur_chip.classList.add("now");
-          mark_chip(cur_chip, 1, k, "ov-b");
-          option_chips.forEach(c => mark_chip(c, 0, k - 1, "ov-a"));
-          //the pool scrolls inside itself to the chip (the page scrolls, if needed, with the card)
-          const pr = pool.getBoundingClientRect(), cr = cur_chip.getBoundingClientRect();
-          pool.scrollTop += cr.top - pr.top - pool.clientHeight / 2 + cr.height / 2;
-          await explain(graph, words("build-fork-pool-note", { a: esc(dots(cur.km)), suffix: shared, n: opts.length }),
-                        option_chips.map(c => () => c));
-          if (gone()) return;
-          cur_chip.classList.remove("now");
-          clear_chip_overlaps(pool);
+          mark_reads(null);
         }
         ask.innerHTML = words(back ? "build-pick-back" : "build-pick", { n: opts.length, shared: shared });
         frame_note(ask.innerHTML);
@@ -3840,6 +3810,13 @@ function show_build(area) {
         //a right pick: the tick stays a moment before the build goes on
         if (!fastforward) await sleep(1500);
         if (gone()) return;
+        //the first time the choice was between a real k-mer and an error in one read: why it's probably an error
+        const wrong = opts.findIndex((o, i) => o.weight === 1 && error_fix.has(o.km) && ghosts[i] !== chosen);
+        if (wrong >= 0 && first_time("build-error")) {
+          await explain(graph, words("build-error-note", { wrong: esc(dots(opts[wrong].km)) }),
+                        () => ghosts[wrong].el && ghosts[wrong].el.node());
+          if (gone()) return;
+        }
       }
       fg.colours = null;
       //the chosen candidate joins the path; the others stay in the graph, faded (as a real graph keeps them)
