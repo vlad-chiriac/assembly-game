@@ -214,8 +214,6 @@ footer li { margin-bottom: 4px; }
 .dbg-contigs span { font-family: "Courier New", monospace; font-size: 14px; background: #fff; outline: 1px solid #999; border-radius: 4px;
   padding: 2px 5px; white-space: pre-wrap; word-break: break-all; cursor: pointer; }
 .dbg-contigs span.on { background: var(--accent); color: #fff; outline-color: var(--accent); }
-.legend-once { color: var(--clash-ink); font-weight: bold; }
-.legend-fork { border: 2px solid var(--accent); border-radius: 4px; padding: 0 4px; }
 
 .consensus span.err { background: var(--clash-bg); color: var(--clash-ink); }
 .timer { font-family: "Courier New", monospace; font-weight: bold; }
@@ -294,10 +292,9 @@ footer li { margin-bottom: 4px; }
 .rcol .letters span:not(.win):not(.sh) { background: transparent; }
 /* stage 8's reads: one cell per letter, like the grids in the other k-mer stages */
 .reads-box .rcol .letters span { width: 15px; font-size: 14px; border: 1px solid #e4e0d6; margin-right: -1px; }
-/* a read picked out for a note: everything else greyed out */
-.rcol.spotlight { position: relative; z-index: 20; outline: 3px solid var(--accent); outline-offset: 2px; background: #fff; border-radius: 3px; }
-.spot-card { position: absolute; top: calc(100% + 46px); left: 0; width: 320px; z-index: 21; }
-.spot-card::before { content: "↑"; position: absolute; top: -52px; left: 6px; color: var(--accent); font: bold 38px system-ui, sans-serif; }
+/* a card about the reads sits just under them */
+.reads-box { position: relative; }
+.reads-box .overlay { inset: 100% 0 auto 0; padding-top: 36px; overflow: visible; }
 /* each k-mer sits under the letters of the read it came from */
 /* one row under a read where each new k-mer appears before it flies into the pile */
 .klist { position: relative; height: 28px; }
@@ -321,8 +318,8 @@ footer li { margin-bottom: 4px; }
 /* a note over a graph: scrolls if the graph box is short, so the continue button can always be reached */
 .overlay { position: absolute; inset: 0; background: transparent; display: flex; justify-content: center; align-items: flex-start; padding-top: 44px; z-index: 6; border-radius: 8px; overflow-y: auto; }
 @media (max-height: 500px) { .overlay { padding-top: 8px; } }
-/* one note card for every note: graph notes, the spotlight, the OLC demo, the whole-passage timer */
-.card, .spot-card { background: #fff; border: 2px solid var(--accent); border-radius: 10px; padding: 12px 16px; font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+/* one note card for every note: graph notes, the OLC demo, the whole-passage timer */
+.card { background: #fff; border: 2px solid var(--accent); border-radius: 10px; padding: 12px 16px; font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.15); }
 .overlay .card { position: relative; max-width: 480px; }
 /* the OLC demo's pretend cursor */
 .fake-cursor { position: fixed; z-index: 30; pointer-events: none; transition: transform .15s; transform-origin: 2px 2px; }
@@ -683,11 +680,9 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dbg-reads-label">The reads: the {genome_name} cut into {dbg_n_reads} pieces of about {dbg_read_min}–{dbg_read_max} letters
     ({dbg_copies} copies).</div>
   <div data-key="dbg-k-label">k-mer size (k):</div>
-  <div data-key="dbg-recentre">Re-centre</div>
   <div data-key="dbg-help">Move over a graph to zoom in where you point; click a k-mer to see where it is in the {genome_name}. With Zoom controls: scroll or +/− to zoom, drag the background to pan.
 </div>
 
-  <div data-key="dbg-link-title">{from} → {to}: side by side in {weight} reads</div>
 
   <div data-key="dbg-assemble">3. Assemble ▶</div>
   <div data-key="dbg-again">Assemble again ↻</div>
@@ -714,18 +709,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dbg-step4-status"><b>{contigs}</b> contigs; the longest is <b>{longest}</b> letters.
     ({hidden} rare k-mers thrown away.)</div>
   <div data-key="note-dbg-step3"></div>
-  <div data-key="note-dbg-step4"></div>
   <div data-key="dbg-contigs-label">Contigs, longest first (hover or click to find one in the {genome_name} and in the graph)</div>
-  <div data-key="dbg-status-tangled">Forks appear where a stretch of k letters occurs more than once in the {genome_name}
-    (a repeat) or a read has an error: the path branches and you can't tell which way to go.</div>
-  <div data-key="dbg-status-broken">The graph has broken apart: with k this long, some neighbouring k-mers never
-    appear together in one read, so nothing links them.</div>
-  <div data-key="dbg-status-clean">One piece, no forks: follow the arrows from start to end and you read the whole {genome_name}.</div>
-  <div data-key="dbg-contig-info">Contig of <b>{length}</b> letters, made of {n} k-mers (lit up). Click the background to clear.</div>
-  <div data-key="dbg-click">Click a k-mer for its details.</div>
-  <div data-key="dbg-kmer-info"><b>{kmer}</b>: seen {count} times in the reads, {places} times in the {genome_name}.</div>
-  <div data-key="dbg-kmer-error"><b>{kmer}</b>: seen {count} times in the reads, but nowhere in the {genome_name}.
-    It comes from a sequencing error.</div>
   <div data-key="dbg-after">
     <div class="keypoints"><h3>Key points</h3><ul>
       <li>A De Bruijn graph never compares reads in pairs: it just counts k-mers and links the ones that overlap.</li>
@@ -1756,12 +1740,8 @@ function make_board(area, puzzle) {
     t.setAttribute("aria-label", "read: " + r);
     //wrong letters, found from where the read belongs, get the red wavy underline and a tooltip
     const col = puzzle.solution ? puzzle.solution[i].col : best_fit(r, sentence);
-    [...r].forEach((ch, k) => {
-      const s = document.createElement("span");
-      s.textContent = show(ch);
-      if (sentence[col + k] !== undefined && ch !== sentence[col + k]) s.title = words("error-title", { fix: show(sentence[col + k]) });
-      t.appendChild(s);
-    });
+    t.innerHTML = [...r].map(ch => `<span>${esc(show(ch))}</span>`).join("");
+    mark_errors([...t.children], r, sentence.slice(col));
     t.addEventListener("pointerdown", e => start_drag(e, i));
     t.addEventListener("keydown", e => key_move(e, i));
     return t;
@@ -2250,9 +2230,9 @@ async function chop(box, read, k, on_cut, pause) {
 }
 
 //the reads of each copy shown whole (one row per copy), pulled apart, then shuffled into one pile as a sequencer gives
-//them (the copy colours stay); cut is a list of copies, each a list of reads {text}, and each read gets its .col;
+//them (the copy colours stay); cut is a list of copies, each a list of reads {text, truth}, and each read gets its .col;
 //returns the reads in their shuffled order, or null if alive() says the stage has gone
-async function cut_and_shuffle(box, cut, k, rand_int, alive, mark_errors) {
+async function cut_and_shuffle(box, cut, k, rand_int, alive) {
   box.innerHTML = "";
   box.classList.remove("cut");
   for (const [c, pieces] of cut.entries()) {
@@ -2266,7 +2246,7 @@ async function cut_and_shuffle(box, cut, k, rand_int, alive, mark_errors) {
       row.appendChild(col);
       make_letters(col.querySelector(".letters"), p.text);
       p.col = col;
-      mark_errors(p);
+      mark_errors([...col.querySelectorAll(".letters span")], p.text, p.truth);
     }
   }
   //all copies appear at once, first shown whole, then pulled apart into their reads
@@ -2297,6 +2277,12 @@ const spelled_part = () => `<div class="label">${words("label-spelled")}</div>
 async function contig_note(graph, box) {
   if (first_time("contig")) await explain(graph, words("contig-note"), () => box.children[Math.floor(box.children.length / 2)] || box);
 }
+//what the arrows' thickness means (dashed: never witnessed)
+const legend_line = (w, dashed) => `<svg width="34" height="14"><line x1="2" y1="7" x2="32" y2="7" stroke="#8a8578"
+  stroke-width="${w}"${dashed ? ' stroke-dasharray="5 4"' : ""}/></svg>`;
+const legend_part = (hidden = "") => `<div class="arrow-legend" ${hidden}>${words("build-legend-label")}
+  ${[1, 2, 3].map(w => `<span>${legend_line(arrow_width(w))}${words("build-legend-n", { n: w })}</span>`).join("")}
+  <span>${legend_line(1, true)}${words("build-legend-0")}</span></div>`;
 const note_part = key => `<p class="graph-note" data-note="${key}">${words(key)}</p>`;
 
 //what a graph spells, one cell per letter: the first `sure` letters in the path colour, the rest (guessed at forks,
@@ -2467,6 +2453,12 @@ function pick_kmer(sec, km) {
   });
 }
 
+//let go of the clicked k-mer, if there is one
+function let_go(area) {
+  const sec = area.closest("section");
+  if (sec && sec.dataset.km) pick_kmer(sec, sec.dataset.km);
+}
+
 //a k-mer with a sequencing error: not in the true text, but one letter away from a k-mer that is;
 //returns what it should be, or null
 function fix_of(km, text) {
@@ -2491,6 +2483,15 @@ function best_fit(read, text) {
   return col;
 }
 
+//sequencing errors: a wavy underline, and a tooltip saying what it should be
+function mark_error(el, fix) {
+  el.classList.add("err");
+  el.title = words("error-title", { fix: dots(fix) });
+}
+//a read's wrong letters (cells: one element per letter), compared with the true text
+function mark_errors(cells, text, truth) {
+  cells.forEach((c, j) => { if (truth[j] !== undefined && text[j] !== truth[j]) mark_error(c, truth[j]); });
+}
 //a read as html with its wrong letters (compared with the true text) underlined in red, saying what they should be
 function read_with_errors(read, truth) {
   return [...read].map((ch, k) => truth[k] === undefined || ch === truth[k] ? esc(show(ch)) :
@@ -2540,16 +2541,18 @@ function add_arrowhead(svg, size, ref_x, colour, units) {
   return `url(#${id})`;
 }
 
-//a note over a greyed-out graph, with a continue button
+//a tutorial card over a box (usually a graph), with a continue button
 //target (optional): a function giving the element the note is about (or a list of them); an arrow points from the
 //card to each
-function explain(graph, html, target) {
+function explain(box, html, target) {
   return new Promise(resolve => {
     if (fastforward) return resolve();
     const o = document.createElement("div");
     o.className = "overlay";
-    o.appendChild(note_card(html, () => { o.remove(); resolve(); }));
-    graph.appendChild(o);
+    o.innerHTML = `<div class="card"><div>${html}</div>
+      <div class="buttons"><button class="btn fill">${words("button-continue")}</button></div></div>`;
+    o.querySelector("button").addEventListener("click", () => { o.remove(); resolve(); });
+    box.appendChild(o);
     const targets = target ? [].concat(target) : [];
     targets.forEach(t => point_arrow(o.querySelector(".card"), t));
     o.querySelector("button").focus({ preventScroll: true });
@@ -2574,15 +2577,6 @@ function show_on_screen(card, targets) {
   if (by) window.scrollBy({ top: by, behavior: "smooth" });
 }
 
-//a note card with a continue button; done runs when it is closed
-function note_card(html, done) {
-  const card = document.createElement("div");
-  card.className = "card";
-  card.innerHTML = `<div>${html}</div><div class="buttons"><button class="btn fill">${words("button-continue")}</button></div>`;
-  card.querySelector("button").addEventListener("click", () => { card.remove(); done(); });
-  return card;
-}
-
 //an arrow from a note's card to the element it is about, redrawn every frame (things move) until the card closes;
 //hidden while the card is (e.g. on another stage)
 function point_arrow(card, target) {
@@ -2604,25 +2598,6 @@ function point_arrow(card, target) {
     const len = Math.hypot(bx - ax, by - ay) || 1;
     const stop = Math.min(len - 1, Math.min(b.width, b.height) / 2 + 4);
     line.attr("x1", ax).attr("y1", ay).attr("x2", bx - (bx - ax) / len * stop).attr("y2", by - (by - ay) / len * stop);
-  });
-}
-
-//grey out the whole page except one element, with a note under it pointing up at it
-function spotlight(el, html) {
-  return new Promise(resolve => {
-    if (fastforward) return resolve();
-    el.classList.add("spotlight");
-    const card = document.createElement("div");
-    card.className = "spot-card";
-    card.innerHTML = `<div>${html}</div><div class="buttons"><button class="btn fill">${words("button-continue")}</button></div>`;
-    el.appendChild(card);
-    show_on_screen(card, [el]);
-    card.querySelector("button").focus({ preventScroll: true });
-    card.querySelector("button").addEventListener("click", () => {
-      card.remove();
-      el.classList.remove("spotlight");
-      resolve();
-    });
   });
 }
 
@@ -2810,6 +2785,19 @@ function make_force_graph(el, height, still) {
   g.set_width = (l, w) => {
     l.head = head_size(w);
     l.el.style("stroke-width", w).attr("marker-end", g.heads ? arrowhead(l.cls === "done", l.head) : null);
+  };
+
+  //a finished graph: the arrowheads appear, hovering shows overlaps, and the camera shows it all and zooms in around the
+  //cursor; fold = everything lets go and drifts gently together, so the graph folds in on itself
+  g.finish = fold => {
+    const b = g.bounds();
+    if (fold) g.nodes.forEach(n => { n.tx = (b.x0 + b.x1) / 2; n.ty = (b.y0 + b.y1) / 2; n.pull = 0.02; });
+    g.frame = null;
+    g.colours = null;
+    g.hover_zoom = true;
+    g.hover_overlaps = true;
+    g.update();
+    g.show_heads(true);
   };
 
   //where the pointer (or finger) is on the screen, during a drag
@@ -3121,8 +3109,7 @@ function show_kmers(area) {
   //pick a read: show its letters, an empty pile, and its graph (and let go of any clicked k-mer)
   function pick_read(i) {
     picked = i;
-    const sec = area.closest("section");
-    if (sec && sec.dataset.km) pick_kmer(sec, sec.dataset.km);
+    let_go(area);
     make_letters(r.querySelector(".letters"), reads[i]);
     r.querySelector(".klist").innerHTML = "";
     pile.innerHTML = "";
@@ -3282,15 +3269,7 @@ function show_chain_graph(area, pile) {
       await sleep(Math.max(40, 300 * speed));
       if (gone()) return;
     }
-    //finished, as in stage 8: everything is pulled gently to the middle, so the chain folds together; the camera
-    //shows it all and zooms in around the cursor again
-    const b = fg.bounds();
-    fg.nodes.forEach(n => { n.tx = (b.x0 + b.x1) / 2; n.ty = (b.y0 + b.y1) / 2; n.pull = 0.02; });
-    fg.frame = null;
-    fg.hover_zoom = true;
-    build_colours(fg, null);
-    fg.show_heads(true);
-    box.sim.alpha(0.5).restart();
+    fg.finish(true);
     //the first time: what a contig is
     if (tutorial) await contig_note(box, spelled_box);
   }
@@ -3312,8 +3291,7 @@ function show_fork_graph(area) {
   //(a pair of neighbouring k-mers is a (k+1)-mer: the first k letters, then the last k)
   function show_fork(k) {
     //let go of any clicked k-mer (they change with k)
-    const sec = area.closest("section");
-    if (sec && sec.dataset.km) pick_kmer(sec, sec.dataset.km);
+    let_go(area);
     const box = area.querySelector(".fork");
     const all = kmers_of(fork_line, k);
     pile.innerHTML = "";
@@ -3374,10 +3352,6 @@ function show_fork_graph(area) {
 }
 
 
-//a short arrow line for the legend: thickness w, dashed if never witnessed
-const legend_line = (w, dashed) => `<svg width="34" height="14"><line x1="2" y1="7" x2="32" y2="7" stroke="#8a8578"
-  stroke-width="${w}"${dashed ? ' stroke-dasharray="5 4"' : ""}/></svg>`;
-
 //build a graph: sequence copies of a line, chop every read, then grow the graph one k-mer at a time
 function show_build(area) {
   const sentence = build_line;
@@ -3390,9 +3364,7 @@ function show_build(area) {
     <div class="buttons"><button class="btn fill" disabled>${words("build-chop")}</button></div>
     ${pool_part()}
     <div class="buttons"><button class="btn fill" disabled>${words("build-grow")}</button></div>
-    <div class="arrow-legend">${words("build-legend-label")}
-      ${[1, 2, 3].map(w => `<span>${legend_line(arrow_width(w))}${words("build-legend-n", { n: w })}</span>`).join("")}
-      <span>${legend_line(1, true)}${words("build-legend-0")}</span></div>
+    ${legend_part()}
     <div class="fg"></div>
     <div class="msg ask"></div>${spelled_part()}${note_part("note-build-graph")}`;
   const [seq_button, chop_button, grow_button] = area.querySelectorAll(".buttons button");
@@ -3464,7 +3436,7 @@ function show_build(area) {
       cs = [];
       for (let c = 0; c < build_copies; c++) {
         const pieces = cut_copy(sentence, start => start === 0 ? rand_int(3, 9) : rand_int(6, 10), 4, Infinity);
-        cs.push(pieces.map(p => ({ start: p.start, text: sentence.slice(p.start, p.end) })));
+        cs.push(pieces.map(p => ({ start: p.start, text: sentence.slice(p.start, p.end), truth: sentence.slice(p.start, p.end) })));
       }
       const all = cs.flat();
       //each error must be outvoted: at least 2 other clean reads hold the letters up to it; a bad spot is skipped
@@ -3508,23 +3480,15 @@ function show_build(area) {
     });
   }
 
-  //wrong letters in a read: wavy underline, with what they should be
+  //k-mers with an error, and what they should be
   const error_fix = new Map();
-  function mark_errors(p) {
-    [...p.col.querySelectorAll(".letters span")].forEach((c, j) => {
-      if (p.text[j] === sentence[p.start + j]) return;
-      c.classList.add("err");
-      c.title = words("error-title", { fix: show(sentence[p.start + j]) });
-    });
-  }
 
   //finding things: a stretch of the line picked by dragging across it once the graph is built is highlighted in the
   //reads and lit up in the graph (a k-mer clicked in the pool or the graph works as in every stage: pick_kmer)
   let built_graph = null;
   let built_path = [];
   function clear_finds() {
-    const sec = area.closest("section");
-    if (sec.dataset.km) pick_kmer(sec, sec.dataset.km);
+    let_go(area);
     line.querySelectorAll("span.sel").forEach(s => s.classList.remove("sel"));
     mark_reads(null);
     if (built_graph) built_graph.select(null);
@@ -3570,11 +3534,11 @@ function show_build(area) {
     draw_line(null);
     draw_spelled(spelled_box, "", 0);
     cut = sequence();
-    const in_order = await cut_and_shuffle(reads_box, cut, k, rand_int, () => !gone(), mark_errors);
+    const in_order = await cut_and_shuffle(reads_box, cut, k, rand_int, () => !gone());
     if (!in_order) return;
     shuffled = in_order;
     if (gone()) return;
-    const n_wrong = cut.flat().filter(p => p.text !== sentence.slice(p.start, p.start + p.text.length)).length;
+    const n_wrong = cut.flat().filter(p => p.text !== p.truth).length;
     ask.innerHTML = words("build-seq-done", { copies: build_copies, n: cut.flat().length, n_errors: n_wrong });
     chop_button.disabled = false;
   }
@@ -3586,23 +3550,22 @@ function show_build(area) {
     let short_explained = false;
     //in the order they are shown
     for (const p of shuffled) {
-      //the first read shorter than k: grey out the page, point at it and explain
+      //the first read shorter than k: point at it and explain
       if (p.text.length < k && !short_explained) {
         short_explained = true;
-        await spotlight(p.col, words("build-short-note", { n: p.text.length, k: k }));
+        await explain(reads_box, words("build-short-note", { n: p.text.length, k: k }), () => p.col);
       }
       await chop(p.col.querySelector(".letters"), p.text, k, (km, at) => {
         const t = add_to_pile(pool, km, false);
         //a k-mer with an error: what it should be is the true line at the same place
-        const fix = sentence.slice(p.start + at, p.start + at + k);
+        const fix = p.truth.slice(at, at + k);
         if (km !== fix && !sentence.includes(km)) {
           error_fix.set(km, fix);
-          t.classList.add("err");
-          t.title = words("error-title", { fix: dots(fix) });
+          mark_error(t, fix);
         }
       }, 70);
       if (gone()) return;
-      mark_errors(p);
+      mark_errors([...p.col.querySelectorAll(".letters span")], p.text, p.truth);
     }
     ask.innerHTML = words("build-chop-done", { n: pool.children.length });
     grow_button.disabled = false;
@@ -3907,20 +3870,13 @@ function show_build(area) {
     }
     ask.innerHTML = spelled() === sentence ? words("build-done") : "";
     note_frame.remove();
-    //finished: the whole graph, with the path in green; everything lets go and drifts gently together, so the
-    //graph folds in on itself; the camera shows it all, and now zooms in around the cursor
+    //finished: the whole graph, with the path in green
     add_whole_graph(fg, nodes, counts, cur);
     path.forEach(n => {
       n.cls = "done";
       if (n.in_link) n.in_link.cls = "done";
     });
-    const b = fg.bounds();
-    fg.nodes.forEach(n => { n.tx = (b.x0 + b.x1) / 2; n.ty = (b.y0 + b.y1) / 2; n.pull = 0.02; });
-    fg.frame = null;
-    fg.hover_zoom = true;
-    fg.update();
-    fg.show_heads(true);
-    fg.hover_overlaps = true;
+    fg.finish(true);
     if (first_time("build-real")) await explain(graph, words("build-real-note"));
     if (gone()) return;
     //now k-mers in the pool and stretches of the line can be found in the graph
@@ -3985,8 +3941,7 @@ function show_repeats(area) {
 
   //a new sentence or k: show it, with an empty pool and graph, and start again from the first step
   function reset() {
-    const sec = area.closest("section");
-    if (sec && sec.dataset.km) pick_kmer(sec, sec.dataset.km);
+    let_go(area);
     sentence = clean_text(input.value);
     k = Math.max(2, Math.min(10, +k_input.value || 4));
     make_letters(letters, sentence);
@@ -4089,10 +4044,7 @@ function show_repeats(area) {
     }
     await sleep(500);
     if (gone()) return;
-    fg.hover_zoom = true;
-    fg.hover_overlaps = true;
-    build_colours(fg, null);
-    fg.show_heads(true);
+    fg.finish(false);
     msg.innerHTML = words("repeats-built");
     lock(false);
     chop_button.disabled = false;
@@ -4225,9 +4177,7 @@ function show_debruijn(area) {
       <button class="btn fill build-button" hidden>${words("dbg-step-build")}</button>
       <button class="btn fill walk-button" hidden>${words("dbg-step-walk")}</button>
       <button class="btn fill again-button" hidden>${words("dbg-again")}</button></div>
-    <div class="arrow-legend" hidden>${words("build-legend-label")}
-      ${[1, 2, 3].map(w => `<span>${legend_line(arrow_width(w))}${words("build-legend-n", { n: w })}</span>`).join("")}
-      <span>${legend_line(1, true)}${words("build-legend-0")}</span></div>
+    ${legend_part("hidden")}
     <div class="fg"></div><div class="note-slot"></div>
     <div class="msg ask"></div>
     <div class="contigs-part" hidden><div class="label">${words("dbg-contigs-label")}</div><div class="dbg-contigs"></div></div>`;
@@ -4265,26 +4215,15 @@ function show_debruijn(area) {
   const stale = my_run => my_run !== run || !graph.isConnected;
   draw_marks(passage, null);
 
-  //the reads of each copy, in order, as {text} (the strings are what the counting uses)
+  //the reads of each copy, in order, as {text, truth} (the strings are what the counting uses)
   const copies_of = list => {
     const cut = [];
     list.forEach((text, i) => {
       if (!cut[list.copy_of[i]]) cut[list.copy_of[i]] = [];
-      cut[list.copy_of[i]].push({ text: text });
+      cut[list.copy_of[i]].push({ text: text, truth: fix_of(text, genome) || text });
     });
     return cut.filter(c => c);
   };
-  //wrong letters in a read: wavy underline, with what they should be
-  function mark_errors(p) {
-    const fix = fix_of(p.text, genome);
-    if (!fix) return;
-    [...p.col.querySelectorAll(".letters span")].forEach((c, j) => {
-      if (p.text[j] === fix[j]) return;
-      c.classList.add("err");
-      c.title = words("error-title", { fix: show(fix[j]) });
-    });
-  }
-
   //contigs (step 4): drop k-mers seen once, keep joins seen in the reads, merge unbranched runs (each contig also
   //has its path: its k-mers in order)
   function contigs_of() {
@@ -4388,8 +4327,7 @@ function show_debruijn(area) {
   function clear_from(first) {
     run++;
     done = Math.min(done, first);
-    const sec = area.closest("section");
-    if (sec && sec.dataset.km) pick_kmer(sec, sec.dataset.km);
+    let_go(area);
     msg.innerHTML = "";
     if (first <= 0) {
       reads_box.innerHTML = "";
@@ -4429,7 +4367,7 @@ function show_debruijn(area) {
   async function sequence_step(my_run) {
     const cut = copies_of(reads);
     const rand_int = make_rand_int(make_random(source() + 1));
-    const in_order = await cut_and_shuffle(reads_box, cut, k, rand_int, () => !stale(my_run), mark_errors);
+    const in_order = await cut_and_shuffle(reads_box, cut, k, rand_int, () => !stale(my_run));
     if (!in_order || stale(my_run)) return false;
     shuffled = in_order;
     area.querySelector(".reads-label").innerHTML = words("dbg-reads-label", { dbg_copies: cut.length, dbg_n_reads: reads.length });
@@ -4450,7 +4388,7 @@ function show_debruijn(area) {
         const km = p.text.slice(at, at + k);
         const t = add_to_pile(pile, km, false);
         const fix = fix_of(km, genome);
-        if (fix) { t.classList.add("err"); t.title = words("error-title", { fix: dots(fix) }); }
+        if (fix) mark_error(t, fix);
       }
       await sleep(pause);
       if (stale(my_run)) return false;
@@ -4631,14 +4569,7 @@ function show_debruijn(area) {
       }
     }
 
-    //finished: everything lets go and drifts gently together, as in stage 8; the camera shows it all, and now zooms in
-    //around the cursor
-    const b = fg.bounds();
-    fg.nodes.forEach(n => { n.tx = (b.x0 + b.x1) / 2; n.ty = (b.y0 + b.y1) / 2; n.pull = 0.02; });
-    fg.frame = null;
-    fg.hover_zoom = true;
-    fg.update();
-    fg.show_heads(true);
+    fg.finish(true);
     area.querySelector(".arrow-legend").hidden = false;
     msg.innerHTML = words("dbg-build-done", { kmers: fg.nodes.length, pieces: pieces, forks: fg.nodes.filter(n => is_fork(n.km)).length });
     return true;
@@ -5183,7 +5114,7 @@ stage_box.addEventListener("click", e => {
   const chip = e.target.closest(".km[data-km]");
   const sec = e.target.closest("section");
   //not while a note is open (the stage is waiting for Continue)
-  if (chip && sec && !sec.querySelector(".overlay, .spot-card")) pick_kmer(sec, chip.dataset.km);
+  if (chip && sec && !sec.querySelector(".overlay")) pick_kmer(sec, chip.dataset.km);
 });
 stage_box.addEventListener("kmer-pick", e => pick_kmer(e.target.closest("section"), e.detail));
 const back_button = document.getElementById("back");
