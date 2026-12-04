@@ -1,9 +1,9 @@
 # To do
 
 **Dyslexia support**
-- [ ] Main text at 16 px and no labels in capitals, for everyone
-- [ ] "Easier reading" toggle: larger text, wider spacing, cream background
-- [ ] "Read aloud" button on each stage's text and tutorial cards
+- [x] Main text at 16 px and no labels in capitals, for everyone
+- [x] "Easier reading" toggle: larger text, wider spacing, cream background
+- [x] "Read aloud" button on each stage's text and tutorial cards
 - [ ] Have a dyslexic student try the game, and note where they slow down: the text or comparing reads
 - [ ] Only if comparing reads is the problem: a coloured shape for each base in the DNA stages, with its letter inside
 
