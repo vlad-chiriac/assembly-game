@@ -240,6 +240,8 @@ footer li { margin-bottom: 4px; }
 .board-wrap .overlay { align-items: flex-end; padding: 0 0 70px; }
 /*stage 6's k-mers grow from the top-left corner, so its notes sit at the bottom*/
 .fg.chain .overlay { align-items: flex-end; padding: 0 0 12px; }
+/*stage 7's graph is a ring, so its cards go in the empty middle*/
+.fg.ring .overlay { align-items: center; padding: 0; }
 .arrow-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; color: var(--muted); margin-top: 8px; }
 .arrow-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .choice .chop { margin-left: 14px; }
@@ -664,6 +666,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="repeats-looping">Going round the loop…</div>
   <div data-key="repeats-loop-note">We're stuck in a loop! The arrows have led back to a k-mer we've already visited, so
     the graph will spell "to be or not to be or not to be…" forever.</div>
+  <div data-key="repeats-k-note">The graph only knows which k-mer comes next, not how many times to go round the loop.
+    Longer k-mers can fix this: once they're longer than the repeat, each copy of "to be" gets its own boxes.</div>
   <div data-key="repeats-no-start">Every k-mer has an arrow coming in (a loop), so the start isn't clear. </div>
 
   <!-- stage: de bruijn graph, whole genome -->
@@ -2585,6 +2589,8 @@ function point_arrow(card, target) {
     const a = card.getBoundingClientRect();
     const b = el.getBoundingClientRect();
     const bx = b.left + b.width / 2, by = b.top + b.height / 2;
+    //no arrow if the card covers the target
+    if (bx > a.left && bx < a.right && by > a.top && by < a.bottom) { svg.style("display", "none"); return; }
     //from the edge of the card nearest the target, to just short of the target's middle
     const ax = Math.max(a.left, Math.min(a.right, bx)), ay = Math.max(a.top, Math.min(a.bottom, by));
     const len = Math.hypot(bx - ax, by - ay) || 1;
@@ -3939,7 +3945,7 @@ function show_repeats(area) {
       <button class="btn fill" disabled>${words("repeats-grow")}</button>
       <button class="btn fill" disabled>${words("repeats-walk")}</button>
     </div>
-    <div class="fg"></div><div class="msg ask"></div>${spelled_part()}${note_part("note-repeats-graph")}`;
+    <div class="fg ring"></div><div class="msg ask"></div>${spelled_part()}${note_part("note-repeats-graph")}`;
   const input = area.querySelector(".sentence-input");
   const k_input = area.querySelector(".k-input");
   input.value = repeats_line;
@@ -4148,8 +4154,11 @@ function show_repeats(area) {
     if (first_run) {
       first_run = false;
       if (loop_at) {
-        await explain(graph, words("repeats-loop-note", { kmer: esc(dots(loop_at)) }),
-                      () => nodes.get(loop_at).el && nodes.get(loop_at).el.node());
+        //the arrow points at the k-mer the loop comes back to
+        const back = nodes.get(outs(loop_at)[0]);
+        await explain(graph, words("repeats-loop-note"), () => back.el && back.el.node());
+        if (gone()) return;
+        await explain(graph, words("repeats-k-note"));
         if (gone()) return;
       }
       area.querySelectorAll(".more").forEach(m => { m.hidden = false; });
