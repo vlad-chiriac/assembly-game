@@ -67,6 +67,7 @@ h1 { font-size: 22px; margin: 0; }
    overlaps the next by 1px), down to 9px cells; longer texts wrap */
 .sentence.grid .letters span { width: clamp(9px, calc((100cqw - 2px) / var(--n, 1) - 1px), 17px);
   font-size: clamp(10px, calc(0.94 * 100cqw / var(--n, 1)), 16px); }
+.sentence.grid .letters + .letters { margin-top: 6px; }
 /* letters that look like plain text (stage 8's sequence box), so they can still be marked one by one */
 .letters.plain { display: inline; }
 .letters.plain span { display: inline; width: auto; border: none; margin: 0; background: none; }
@@ -530,6 +531,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="label-pool">k-mer pool (×n = seen n times)</div>
   <div data-key="label-pool-plain">k-mer pool</div>
   <div data-key="label-spelled">Assembled contig:</div>
+  <div data-key="label-contigs">Assembled contigs:</div>
   <div data-key="contig-note">This box shows the <b>assembled contig</b>: the letters the graph spells as it is walked,
     one new letter for each step. "Contig" is short for <i>contiguous</i>: one unbroken stretch of sequence, put back
     together from reads that overlap. An assembler rarely gets a whole genome in one piece; it reports many contigs,
@@ -632,7 +634,8 @@ body:not(.editing) .edit-only { display: none !important; }
   </div>
   <div data-key="repeats">
     <p>Why the loop? Both copies of "to be" get chopped into the same k-mers, so they share the same boxes. When the
-       walk reaches the second "to be", it ends up back at the first.</p>
+       walk reaches the second "to be", it ends up back at the first. The assembler can't be sure what comes next, so it
+       gives you separate contigs instead of the whole sentence.</p>
     <p>A longer k-mer also includes some of the letters around "to be", which are different for each copy. Set k to 6
        and run the steps again.</p>
   </div>
@@ -644,6 +647,9 @@ body:not(.editing) .edit-only { display: none !important; }
     to each other twice. The more often we see a connection, the more support it has.</div>
   <div data-key="repeats-loop-note">We're stuck in a loop! The arrows have led back to a k-mer we've already visited, so
     the graph could spell "to be or not to be or not to be…" forever.</div>
+  <div data-key="repeats-contigs-note">So a real assembler doesn't guess. It stops where the path forks and gives you the
+    pieces it's sure of, as separate contigs. Both pieces are right, but because "to be" is repeated, nothing in the graph
+    says how they fit together. This is why <b>repeats make genomes so hard to assemble</b>.</div>
   <div data-key="repeats-k-note">The graph knows these sequences overlap, but it can't tell whether "to be" appears once,
     twice, or more. If we use longer k-mers, the repeated copies become distinguishable. Once the k-mers are longer than
     the repeat itself, each copy of "to be" gets its own boxes in the graph.</div>
@@ -1083,6 +1089,34 @@ function find_arrows(kmers, pairs) {
     ins.get(b).push({ km: a, weight: weight });
   }));
   return { outs: outs, ins: ins };
+}
+
+//the contigs of a graph, as paths of k-mers: each runs on until the graph forks, following only the arrows that have
+//been seen (pairs, as in find_arrows)
+function find_contigs(kmers, pairs) {
+  const arrows = find_arrows(kmers, pairs);
+  const seen = list => list.filter(o => o.weight > 0).map(o => o.km);
+  const outs = new Map(kmers.map(km => [km, seen(arrows.outs.get(km))]));
+  const ins = new Map(kmers.map(km => [km, seen(arrows.ins.get(km))]));
+  //a k-mer carries a contig on when its one way in comes from a k-mer with one way out
+  const carries_on = km => ins.get(km).length === 1 && outs.get(ins.get(km)[0]).length === 1;
+  const used = new Set();
+  const paths = [];
+  function walk(start) {
+    const path = [start];
+    used.add(start);
+    let next = outs.get(start);
+    while (next.length === 1 && carries_on(next[0]) && !used.has(next[0])) {
+      path.push(next[0]);
+      used.add(next[0]);
+      next = outs.get(next[0]);
+    }
+    paths.push(path);
+  }
+  kmers.filter(km => !carries_on(km)).forEach(walk);
+  //what is left is a closed loop: start anywhere on it
+  kmers.forEach(km => { if (!used.has(km)) walk(km); });
+  return paths;
 }
 
 //the pairs that start with a k-mer (and are not used up)
@@ -2264,7 +2298,7 @@ const seq_part = () => `<div class="label">${words("label-sequence")}</div>
   <div class="sentence grid"><div class="letters seq"></div></div>`;
 //(stage 6 has no counts in its pool, so it gives its own label)
 const pool_part = (key = "label-pool") => `<div class="label">${words(key)}</div><div class="kpile"></div>`;
-const spelled_part = () => `<div class="label">${words("label-spelled")}</div>
+const spelled_part = (key = "label-spelled") => `<div class="label">${words(key)}</div>
   <div class="sentence grid"><div class="letters spelled"></div></div>`;
 //the first time a walk fills the contig box: a note over the graph, pointing at the contig's letters (their middle
 //one), on what a contig is
@@ -3884,7 +3918,7 @@ function show_repeats(area) {
       <button class="btn fill" disabled>${words("repeats-grow")}</button>
       <button class="btn fill" disabled>${words("repeats-walk")}</button>
     </div>
-    <div class="fg ring"></div>${spelled_part()}${note_part("note-repeats-graph")}`;
+    <div class="fg ring"></div>${spelled_part("label-contigs")}${note_part("note-repeats-graph")}`;
   const input = area.querySelector(".sentence-input");
   input.value = repeats_line;
   const [chop_button, grow_button, walk_button] = area.querySelectorAll(".buttons button");
@@ -4022,19 +4056,51 @@ function show_repeats(area) {
     }
     //the first time the line is rebuilt, students can type their own
     if (spelled === sentence) input.hidden = false;
-    fg.hover_zoom = true;
-    //after the first walk: explain the loop, then show the full explanation and the box to change k
-    if (first_run) {
-      first_run = false;
-      if (back) {
+    const first = first_run;
+    first_run = false;
+    if (back) {
+      if (first) {
         //the arrow points at the k-mer the loop comes back to
         const box = nodes.get(back);
         await explain(graph, words("repeats-loop-note"), () => box.el && box.el.node());
         if (gone()) return;
+      }
+      await show_contigs(pairs, mark, gone);
+      if (gone()) return;
+      if (first) {
+        await explain(graph, words("repeats-contigs-note"), [...spelled_box.parentElement.children].map(row => () => row.lastElementChild));
+        if (gone()) return;
         await explain(graph, words("repeats-k-note"));
         if (gone()) return;
       }
-      area.querySelectorAll(".more").forEach(m => { m.hidden = false; });
+    }
+    fg.hover_zoom = true;
+    //after the first walk: the full explanation and the box to change k
+    area.querySelectorAll(".more").forEach(m => { m.hidden = false; });
+  }
+
+  //what an assembler reports when the graph has repeats: a contig for each stretch between forks, on its own line
+  async function show_contigs(pairs, mark, gone) {
+    fg.clear_walk();
+    draw_spelled(spelled_box, "", 0);
+    let n_steps = 0;
+    for (const [i, path] of find_contigs([...nodes.keys()], pairs).entries()) {
+      let row = spelled_box;
+      if (i) {
+        row = document.createElement("div");
+        row.className = "letters";
+        spelled_box.parentElement.appendChild(row);
+      }
+      for (const [j, km] of path.entries()) {
+        mark(km, "done", true);
+        if (j) fg.walk_link(links.get(path[j - 1] + km.slice(-1)));
+        const text = spell(path.slice(0, j + 1));
+        draw_spelled(row, text, text.length);
+        await sleep(faster(200, n_steps++));
+        if (gone()) return;
+      }
+      //stopped by a fork
+      if (pairs_from(pairs, path[path.length - 1]).length > 1) mark(path[path.length - 1], "stuck", true);
     }
   }
 
@@ -4044,6 +4110,7 @@ function show_repeats(area) {
     { run: grow_step, clear: () => { make_force_graph(graph, graph_height); fg = null; } },
     { run: walk_step, clear: () => {
       if (fg) fg.clear_walk();
+      spelled_box.parentElement.replaceChildren(spelled_box);
       draw_spelled(spelled_box, "", 0);
     } }
   ], [[chop_button, 0, 0], [grow_button, 1, 1], [walk_button, 2, 2]], [input, ...k_choice]);
@@ -4131,49 +4198,6 @@ function show_debruijn(area) {
     });
     return cut.filter(c => c);
   };
-  //contigs (step 4): drop k-mers seen once, keep joins seen in the reads, merge unbranched runs (each contig also
-  //has its path: its k-mers in order)
-  function contigs_of() {
-    const kept = [...counts.keys()].filter(km => counts.get(km) > 1);
-    const kmers = kept.map(km => ({ text: km, count: counts.get(km), outs: [], ins: [] }));
-    const by_text = new Map(kmers.map(n => [n.text, n]));
-    const arrows = find_arrows(kept, pair_counts);
-    const links = [];
-    kmers.forEach(a => arrows.outs.get(a.text).filter(o => o.weight > 0).forEach(o => {
-      const b = by_text.get(o.km);
-      links.push({ a: a, b: b, w: o.weight });
-      a.outs.push(b);
-      b.ins.push(a);
-    }));
-    //a k-mer carries a contig on when its one way in comes from a k-mer with one way out
-    const carries_on = n => n.ins.length === 1 && n.ins[0].outs.length === 1 && n.ins[0] !== n;
-    const used = new Set();
-    const paths = [];
-    function walk(start) {
-      const path = [start];
-      used.add(start);
-      let cur = start;
-      while (cur.outs.length === 1 && carries_on(cur.outs[0]) && !used.has(cur.outs[0])) {
-        cur = cur.outs[0];
-        path.push(cur);
-        used.add(cur);
-      }
-      paths.push(path);
-    }
-    kmers.filter(n => !carries_on(n)).forEach(walk);
-    //what is left is a closed loop: start anywhere on it
-    kmers.filter(n => !used.has(n)).forEach(walk);
-    const contigs = paths.map(path => {
-      const c = { text: spell(path.map(n => n.text)), path: path.map(n => n.text), first: path[0], last: path[path.length - 1],
-                  count: Math.round(path.reduce((s, n) => s + n.count, 0) / path.length) };
-      path.forEach(n => { n.contig = c; });
-      return c;
-    });
-    const contig_links = links.filter(l => l.a === l.a.contig.last && l.b === l.b.contig.first)
-      .map(l => ({ a: l.a.contig, b: l.b.contig, w: l.w }));
-    return { contigs: contigs, links: contig_links, hidden: counts.size - kept.length };
-  }
-
   //step 4: the contigs as chips under the graph, longest first; hovering one finds it in the passage and the graph,
   //clicking keeps it lit (click again to let go)
   //each contig's k-mers, so hovering a contig can light its boxes in the graph
@@ -4432,9 +4456,12 @@ function show_debruijn(area) {
   //4. walk: k-mers seen once fade and are dropped; each unbranched run is walked in passage order (the box it is on
   //lit, the arrows it has crossed marked) and spelled into a chip; then the chips sort longest first
   async function walk_step(gone) {
-    const found = contigs_of();
+    //k-mers seen once are probably errors
+    const kept = [...counts.keys()].filter(km => counts.get(km) > 1);
+    const n_dropped = counts.size - kept.length;
     const passage_at = c => [c.text, c.path[0]].map(t => genome.indexOf(t)).find(i => i >= 0) ?? genome.length;
-    const contigs = found.contigs.slice().sort((a, b) => passage_at(a) - passage_at(b));
+    const contigs = find_contigs(kept, pair_counts).map(path => ({ text: spell(path), path: path }))
+      .sort((a, b) => passage_at(a) - passage_at(b));
     area.querySelector(".contigs-part").hidden = false;
     const chip_box = area.querySelector(".dbg-contigs");
     chip_box.innerHTML = "";
@@ -4443,7 +4470,7 @@ function show_debruijn(area) {
     //the k-mers seen once, and the arrows touching them, fade
     fg.nodes.filter(n => counts.get(n.km) === 1).forEach(n => { set_class(n, "once", true); set_class(n, "side", true); });
     fg.links.filter(l => counts.get(l.source.km) === 1 || counts.get(l.target.km) === 1).forEach(l => set_class(l, "side", true));
-    msg.innerHTML = words("dbg-walk-drop", { n: found.hidden });
+    msg.innerHTML = words("dbg-walk-drop", { n: n_dropped });
     await sleep(700);
     if (gone()) return;
     msg.innerHTML = words("dbg-walk");
@@ -4476,7 +4503,7 @@ function show_debruijn(area) {
     show_contig_chips(sorted);
     fg.frame = null;
     fg.hover_zoom = true;
-    msg.innerHTML = words("dbg-step4-status", { contigs: sorted.length, longest: sorted.length ? sorted[0].text.length : 0, hidden: found.hidden });
+    msg.innerHTML = words("dbg-step4-status", { contigs: sorted.length, longest: sorted.length ? sorted[0].text.length : 0, hidden: n_dropped });
     split_buttons(true);
   }
 
