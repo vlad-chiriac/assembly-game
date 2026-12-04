@@ -69,12 +69,6 @@ h1 { font-size: 22px; margin: 0; }
   font-size: clamp(10px, calc(0.94 * 100cqw / var(--n, 1)), 16px); }
 /* letters that look like plain text (stage 8's sequence box), so they can still be marked one by one */
 .letters.plain { display: inline; }
-/*loops: arcs over a sequence from each repeated stretch back to where it first appeared, both copies underlined*/
-.sentence.grid { position: relative; }
-.sentence .loops { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.sentence .loops path { fill: none; stroke: var(--accent); stroke-width: 2; }
-.letters span.rep { box-shadow: inset 0 -3px 0 var(--accent); }
-.loops-note { font-size: 13px; color: var(--muted); margin: -6px 0 10px; }
 .letters.plain span { display: inline; width: auto; border: none; margin: 0; background: none; }
 .letters span.done { background: var(--path-bg); color: var(--path-ink); }
 .letters span.guess { background: var(--highlight); }
@@ -532,9 +526,6 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- every k-mer puzzle: the labels over its boxes; the note-... texts are lines under each graph, empty (and not
        shown) until you write in them -->
   <div data-key="label-sequence">Sequence</div>
-  <div data-key="loops-note">Each arc runs from a stretch of the contig that repeats back to where it first appeared
-    (both copies underlined): there the walk came back into the same boxes of the graph, going round a loop.</div>
-  <div data-key="loop-title">"{text}" again: the walk loops back to where it first appeared</div>
   <div data-key="label-pool">k-mer pool (×n = seen n times)</div>
   <div data-key="label-pool-plain">k-mer pool</div>
   <div data-key="label-spelled">Assembled contig:</div>
@@ -2148,76 +2139,6 @@ function make_letters(box, read) {
   return (at, k) => [...box.children].forEach((s, i) => s.classList.toggle("win", i >= at && i < at + k));
 }
 
-//loops in a contig: wherever a stretch of it repeats, the graph's walk came back into the same boxes. Over the
-//contig box, an arc runs from each repeat back to where that stretch first appeared, and both copies are
-//underlined; a note under the box says what the arcs mean. An empty line (or no repeats) clears them
-function draw_loops(box, line, k) {
-  const cells = [...box.querySelector(".letters").children];
-  cells.forEach(c => c.classList.remove("rep"));
-  box.querySelectorAll(".loops").forEach(el => el.remove());
-  box.style.paddingTop = "";
-  let note = box.nextElementSibling;
-  if (!note || !note.classList.contains("loops-note")) {
-    box.insertAdjacentHTML("afterend", `<div class="loops-note" hidden>${words("loops-note")}</div>`);
-    note = box.nextElementSibling;
-  }
-  //each k-mer that has been seen before, paired with where it was last seen
-  const last = new Map();
-  const pairs = [];
-  for (let j = 0; j + k <= line.length; j++) {
-    const km = line.slice(j, j + k);
-    if (last.has(km)) pairs.push([last.get(km), j]);
-    last.set(km, j);
-  }
-  //pairs that carry on from the pair one letter back are the same repeated stretch: keep the first of each,
-  //with how many letters the stretch runs for
-  const runs = [];
-  pairs.forEach(([i, j]) => {
-    const run = runs.find(r => r.i + r.n - k + 1 === i && r.j + r.n - k + 1 === j);
-    if (run) run.n++;
-    else runs.push({ i: i, j: j, n: k });
-  });
-  //a stretch longer than the gap to its copy goes round the loop more than once: one arc per time round
-  const repeats = [];
-  runs.forEach(r => {
-    const round = r.j - r.i;
-    for (let m = 0; m * round < r.n; m++) {
-      const n = Math.min(round, r.n - m * round);
-      if (n >= k) repeats.push({ i: r.i + m * round, j: r.j + m * round, n: n });
-    }
-  });
-  note.hidden = !repeats.length;
-  if (!repeats.length || cells.length !== line.length) return;
-  repeats.forEach(r => {
-    for (let x = 0; x < r.n; x++) { cells[r.i + x].classList.add("rep"); cells[r.j + x].classList.add("rep"); }
-  });
-  //room above the letters for the arcs, then an arc from each repeat back to its first copy
-  const height = j_i => Math.min(34, 10 + j_i * 1.2);
-  box.style.paddingTop = 12 + Math.max(...repeats.map(r => height(r.j - r.i))) + "px";
-  const origin = box.getBoundingClientRect();
-  const svg = d3.select(box).append("svg").attr("class", "loops");
-  const head = add_arrowhead(svg, 7, 8, getComputedStyle(box).getPropertyValue("--accent").trim());
-  repeats.forEach(r => {
-    const a = cells[r.j].getBoundingClientRect(), b = cells[r.i].getBoundingClientRect();
-    const xj = a.left + a.width / 2 - origin.left, yj = a.top - origin.top - 2;
-    const xi = b.left + b.width / 2 - origin.left, yi = b.top - origin.top - 2;
-    const top = Math.min(yi, yj) - height(r.j - r.i);
-    svg.append("path").attr("d", `M${xj},${yj} C${xj},${top} ${xi},${top} ${xi},${yi}`).attr("marker-end", head)
-      .append("title").text(words("loop-title", { text: dots(line.slice(r.i, r.i + r.n)) }));
-  });
-  //redrawn when the box changes width (the letters change size)
-  box.loop_args = [line, k];
-  if (!box.loop_watch) {
-    box.loop_width = box.clientWidth;
-    box.loop_watch = new ResizeObserver(() => {
-      if (box.clientWidth === box.loop_width) return;
-      box.loop_width = box.clientWidth;
-      draw_loops(box, ...box.loop_args);
-    });
-    box.loop_watch.observe(box);
-  }
-}
-
 //chop a read: the window sweeps along by itself, calling on_cut for each k-mer
 async function chop(box, read, k, on_cut, pause) {
   const move_window = make_letters(box, read);
@@ -3365,8 +3286,6 @@ function show_fork_graph(area) {
         words(walked === fork_line ? "graphs-walk-same" : "graphs-walk-different");
       draw_spelled(spelled_box, walked, spelled.length);
     }
-    //the loops the walk went round, marked on the contig
-    draw_loops(spelled_box.parentElement, spelled_box.dataset.text, k);
   }
 
   k_buttons(area.querySelector(".k-pick"), [3, 4, 5, 6, 7], 3, show_fork);
@@ -4072,8 +3991,6 @@ function show_repeats(area) {
     msg.innerHTML = note + (solved ? words("repeats-solved") : spelled === sentence ? words("repeats-ok") :
       words("repeats-fail", { text: esc(dots(spelled)) + (loop_at ? "…" : ""), reason: reason }));
     fg.hover_zoom = true;
-    //the loops the walk went round, marked on the contig
-    draw_loops(spelled_box.parentElement, spelled, k);
     //after the first walk: explain the loop, then show the full explanation and the box to change k
     if (first_run) {
       first_run = false;
@@ -4095,7 +4012,6 @@ function show_repeats(area) {
     { run: grow_step, clear: () => { make_force_graph(graph, graph_height); fg = null; } },
     { run: walk_step, clear: () => {
       if (fg) fg.clear_walk();
-      draw_loops(spelled_box.parentElement, "", k);
       draw_spelled(spelled_box, "", 0);
     } }
   ], [[chop_button, 0, 0], [grow_button, 1, 1], [walk_button, 2, 2]], [input, ...k_choice]);
