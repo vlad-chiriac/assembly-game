@@ -306,9 +306,8 @@ footer li { margin-bottom: 4px; }
 .sentence.grid .klist { height: 0; z-index: 2; }
 .klist .km { position: absolute; top: 3px; font-size: 16px; padding: 0; border-radius: 3px; }
 .klist .km span { display: inline-block; text-align: center; }
-/* a k-mer that has been clicked, found in reads and lines */
 /* a k-mer's neighbours in reads, lines and chips: a green line above the k-mer before, an orange line below the
-   k-mer after (both where they overlap); a clicked k-mer's own letters in purple */
+   k-mer after (both where they overlap); a clicked k-mer's own letters are purple in reads and lines */
 /* the lines sit just outside the letters, so they never cover the purple of a clicked k-mer */
 .ov-b { box-shadow: 0 -3px 0 var(--agree-ink); font-weight: bold; }
 .ov-a { box-shadow: 0 3px 0 var(--highlight-ink); font-weight: bold; }
@@ -316,7 +315,7 @@ footer li { margin-bottom: 4px; }
 .found { background: var(--accent) !important; color: #fff !important; }
 .km .l { transition: color .15s; }
 /* hovering a k-mer chip outlines it (its neighbours' shared letters are coloured, with a matching background) */
-.km.ov-self { outline: 2px solid var(--ink); }
+.km.ov-self { outline: 2px solid var(--ink); font-weight: bold; }
 /* the k-mer a tutorial card is about, in the pool: the same background as in the reads */
 .km.now { background: var(--highlight); }
 /* a note over a graph: scrolls if the graph box is short, so the continue button can always be reached */
@@ -2394,9 +2393,9 @@ async function try_wrong(fg, chip, wrong, end, back, x, y, wait, gone) {
 
 //every k-mer chip and graph box behaves the same in every stage:
 //hovering a k-mer marks its overlaps with the k-mers next to it: a green line above the letters it shares with the
-//k-mer before, an orange line below the letters it shares with the k-mer after (in graphs: green and orange
-//letters); clicking a chip or a graph box lights that k-mer up everywhere in the stage, its own letters in purple
-//(chips, the letters of every read or line that holds it, graph boxes); clicking it again lets go
+//k-mer before, an orange line below the letters it shares with the k-mer after, and its own letters in bold; clicking
+//a chip or a graph box keeps the lines on and lights that k-mer up everywhere in the stage (chips, graph boxes, and in
+//purple in every read or line that holds it); clicking it again lets go
 const before_ink = "var(--agree-ink)";
 const after_ink = "var(--highlight-ink)";
 //while a graph is built: the letters the newest k-mer shares with the one before it, and the whole newest k-mer
@@ -2428,10 +2427,9 @@ function show_chip_overlaps(chip) {
     }
   });
   chip.classList.add("ov-self");
-  if (chip.classList.contains("pick")) mark_chip(chip, 0, km.length, "found");
 }
 function clear_chip_overlaps(box) {
-  box.querySelectorAll(".km .l").forEach(s => s.classList.remove("ov-b", "ov-a", "found"));
+  box.querySelectorAll(".km .l").forEach(s => s.classList.remove("ov-b", "ov-a"));
   box.querySelectorAll(".km").forEach(t => t.classList.remove("ov-self"));
   //a clicked k-mer keeps its marks
   const sec = box.closest("section");
@@ -2867,11 +2865,13 @@ function make_force_graph(el, height, still) {
         //hovering a box also tells the stage, so the same k-mer's chips light up (and the other way round: g.hover)
         .on("mouseenter", d => {
           if (!g.hover_overlaps) return;
-          show_overlaps(d);
+          hovered = d;
+          show_marks();
           el.dispatchEvent(new CustomEvent("kmer-hover", { bubbles: true, detail: d.km }));
         })
         .on("mouseleave", () => {
-          clear_overlaps();
+          hovered = null;
+          show_marks();
           el.dispatchEvent(new CustomEvent("kmer-hover", { bubbles: true, detail: null }));
         });
       n.el.append("rect").attr("x", -n.w / 2).attr("y", -n.h / 2).attr("width", n.w).attr("height", n.h).attr("rx", 4);
@@ -2896,7 +2896,6 @@ function make_force_graph(el, height, still) {
     tick(true);
   };
 
-  //hover: overlap with the k-mer before in green (both boxes), with the one after in purple (underlined here)
   //a box's letters, one span each (made the first time they are asked for)
   g.letters = n => {
     if (!n.spans) {
@@ -2924,6 +2923,7 @@ function make_force_graph(el, height, still) {
     //the camera stays on the picked k-mers (one, or a whole contig) while the cursor is off the graph
     const picked = pick ? g.nodes.filter(pick) : [];
     g.pinned = picked.length ? picked : null;
+    show_marks();
   };
   //a line over (green, shared with the k-mer before) or under (orange, shared with the k-mer after) some letters of a
   //box, as on the chips; measured from the text, so it fits whatever size the letters are
@@ -2932,41 +2932,45 @@ function make_force_graph(el, height, still) {
     const t = n.el.select("text").node();
     const x0 = -t.getComputedTextLength() / 2 + (from ? t.getSubStringLength(0, from) : 0);
     n.el.append("rect").attr("class", "ov-line").attr("x", x0).attr("width", t.getSubStringLength(from, to - from))
-      .attr("y", above ? -n.h / 2 + 1.5 : n.h / 2 - 4).attr("height", 2.5).style("fill", colour);
+      .attr("y", above ? -n.h / 2 + 1.5 : n.h / 2 - 4).attr("height", 2.5).style("fill", colour).style("stroke", "none");
   };
+  //a k-mer's overlaps: a green line over the letters it shares with the k-mer before and an orange line under the ones
+  //it shares with the k-mer after; the shared letters of its neighbours in the same colours
   function show_overlaps(d) {
     const k = d.km.length;
     g.links.forEach(l => {
       if (l.target === d) {
-        g.paint(l.source, 1, l.source.km.length, before_ink);
-        g.line(l.source, 1, l.source.km.length, before_ink, true);
-        g.paint(d, 0, k - 1, before_ink);
+        g.paint(l.source, 1, k, before_ink);
+        g.line(l.source, 1, k, before_ink, true);
         g.line(d, 0, k - 1, before_ink, true);
-        if (l.source.el) l.source.el.classed("ov-before", true);
       }
       if (l.source === d) {
-        g.paint(l.target, 0, l.target.km.length - 1, after_ink);
-        g.line(l.target, 0, l.target.km.length - 1, after_ink, false);
-        g.letters(d).forEach((s, i) => { if (i >= 1) s.style("font-weight", "bold"); });
+        g.paint(l.target, 0, k - 1, after_ink);
+        g.line(l.target, 0, k - 1, after_ink, false);
         g.line(d, 1, k, after_ink, false);
-        if (l.target.el) l.target.el.classed("ov-after", true);
       }
     });
-    if (d.el) d.el.classed("ov-self", true);
   }
-  //hover from outside the graph (a chip of the same k-mer is hovered): the same colours on its box
+  //plain letters, then any colours the stage keeps on (g.colours), then the overlaps of the clicked k-mer (not of a
+  //whole contig) and of the one under the cursor
+  let hovered = null;
+  function show_marks() {
+    g.nodes.forEach(n => n.spans && n.spans.forEach(s => s.style("fill", null).style("font-weight", null)));
+    node_layer.selectAll(".ov-line").remove();
+    if (g.colours) g.colours();
+    if (!g.hover_overlaps) return;
+    const clicked = g.pinned && g.pinned.length === 1 ? g.pinned[0] : null;
+    const marked = [clicked, hovered].filter(d => d && d.el && g.nodes.includes(d));
+    marked.forEach(show_overlaps);
+    //their own letters are bold but keep their colour
+    marked.forEach(d => g.letters(d).forEach(s => s.style("fill", null).style("font-weight", "bold")));
+  }
+  //hover from outside the graph (a chip of the same k-mer is hovered): the same marks on its box
   //it also brings the camera to that box, zoomed in as if the cursor were on it
   g.hover = km => {
-    clear_overlaps();
-    const d = km && g.hover_overlaps && g.nodes.find(n => n.km === km);
-    if (d) show_overlaps(d);
-    g.focus = d || null;
-  };
-  //back to plain letters, then any colours the stage keeps on (g.colours)
-  const clear_overlaps = () => {
-    g.nodes.forEach(n => n.spans && n.spans.forEach(s => s.style("fill", null).style("text-decoration", null).style("font-weight", null)));
-    g.nodes.forEach(n => { if (n.el) n.el.classed("ov-before ov-after ov-self", false).selectAll(".ov-line").remove(); });
-    if (g.colours) g.colours();
+    hovered = (km && g.hover_overlaps && g.nodes.find(n => n.km === km)) || null;
+    show_marks();
+    g.focus = hovered;
   };
 
   //the edges of some nodes (all of them by default), with room for labels
