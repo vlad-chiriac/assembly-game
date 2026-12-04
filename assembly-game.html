@@ -15,52 +15,50 @@
 -->
 <style>
 :root {
-  --bg: #f7f5f0; --card: #fff; --ink: #222; --muted: #6b6b6b; --line: #d9d4c7;
-  --accent: #7a3e9d;
-  --c0: #e3f0fb; --c1: #fbeedd; --c2: #e6f5e8; --c3: #f6e4f0;
-  /* colours that carry meaning (each one is redefined in the colour-blind palettes below):
-     agree / partial / clash: letters that agree with the other reads, a read that only partly agrees, letters that disagree
-     shared: a k-mer seen more than once; window: the sliding k-letter window; highlight: a picked pair or stretch
-     path: the assembled path; error: the wavy line under a sequencing error; depth: coverage of 0 and 1
-     ok / bad: good and bad feedback messages */
-  --agree-bg: #b9e4c4; --agree-ink: #2f7d4f;
-  --partial-bg: #fbe7a1; --partial-ink: #7a5c00;
-  --clash-bg: #f6c6c0; --clash-ink: #c0392b;
-  --shared: #ffe08a; --window: #ffc24a; --highlight: #f6b26b; --highlight-ink: #b5651d; --after-bg: #fde3c8;
-  --path-bg: #b9e4c4; --path-ink: #2f7d4f; --error-ink: #c0392b;
-  --depth0-ink: #c0392b; --depth1-ink: #b5651d;
-  --ok: #2f7d4f; --bad: #c0392b;
+  /* page: background, cards, coloured boxes, text, quiet text, lines; edge: outlines of reads and k-mers; arrow: graph arrows */
+  --bg: #f5f4f1; --card: #fff; --soft: #f7f7f5; --ink: #222; --muted: #5c5c5c; --line: #d8d6cf; --edge: #999; --arrow: #85827a;
+  /* buttons, outlines and tutorial arrows (the toggle at the top of the page can make them purple) */
+  --accent: #3a3f4b;
+  /* the reads of each copy (never the match colour, or a read on its own would look like it agrees) */
+  --c0: #cfe4f8; --c1: #fde6cd; --c2: #dcd5f3; --c3: #f6cfdf;
+  /* colours that carry meaning (bg: behind letters, ink: letters on that bg, line: letters and lines on white):
+     match: letters that agree, the assembled path; look: the letters or k-mer to look at now;
+     repeat: seen more than once, or only some reads agree; error: letters that disagree, sequencing errors */
+  --match-bg: #bfe8cb; --match-ink: #1b6239;
+  --look-bg: #ffc04d; --look-line: #a85400;
+  --repeat-bg: #fff1b0; --repeat-ink: #665000;
+  --error-bg: #f6bdb5; --error-ink: #8f1d10; --error-line: #b3261a;
 }
-/* colour-blind palettes, chosen with the toggles at the top of the page */
+/* colour-blind palettes, chosen with the buttons at the top of the page */
 html[data-palette="rg"] {
-  --agree-bg: #cfe3f5; --agree-ink: #0b4f8a;
-  --partial-bg: #e2e2e2; --partial-ink: #444;
-  --clash-bg: #ffd59e; --clash-ink: #8a4500;
-  --shared: #fff0a8; --window: #ffcf3f; --highlight: #f5a54a; --highlight-ink: #8a4500; --after-bg: #fde0bd;
-  --path-bg: #cfe3f5; --path-ink: #0b4f8a; --error-ink: #8a4500;
-  --depth0-ink: #8a4500; --depth1-ink: #0b4f8a;
-  --ok: #0b4f8a; --bad: #8a4500;
+  --c0: #fff4d6; --c1: #f5dc9a; --c2: #e6d0b4; --c3: #f4f4f4;
+  --match-bg: #c4ddf6; --match-ink: #0a477d;
+  --look-bg: #ffcb2e; --look-line: #7a5c00;
+  --repeat-bg: #e2e2e2; --repeat-ink: #3d3d3d;
+  --error-bg: #a84a00; --error-ink: #fff; --error-line: #a84a00;
 }
 html[data-palette="by"] {
-  --agree-bg: #c4ebe4; --agree-ink: #00695c;
-  --partial-bg: #e2e2e2; --partial-ink: #444;
-  --clash-bg: #f9c6d6; --clash-ink: #a0103e;
-  --shared: #e0e0e0; --window: #c9c9c9; --highlight: #f28cae; --highlight-ink: #a0103e; --after-bg: #fbd5e2;
-  --path-bg: #c4ebe4; --path-ink: #00695c; --error-ink: #a0103e;
-  --depth0-ink: #a0103e; --depth1-ink: #00695c;
-  --ok: #00695c; --bad: #a0103e;
+  --c0: #fdeaef; --c1: #f5cbd8; --c2: #dcc3d8; --c3: #f4f4f4;
+  --match-bg: #b4e6dc; --match-ink: #00574c;
+  --look-bg: #f797b4; --look-line: #b8396a;
+  --repeat-bg: #e2e2e2; --repeat-ink: #3d3d3d;
+  --error-bg: #a0103e; --error-ink: #fff; --error-line: #a0103e;
 }
+/* purple buttons (not with the red-green safe palette: there purple looks like the blue for matches) */
+html[data-accent="purple"]:not([data-palette="rg"]) { --accent: #6b3591; }
+html[data-palette="rg"] #accent { display: none; }
 /* in the colour-blind palettes, disagreeing letters are also underlined */
 html[data-palette="rg"] .tile span.clash, html[data-palette="by"] .tile span.clash { text-decoration: underline wavy; }
 body { background: var(--bg); color: var(--ink); font: 15px/1.55 system-ui, sans-serif; margin: 0; padding: 24px 16px 60px; }
 main { max-width: 920px; margin: 0 auto; }
 h1 { font-size: 22px; margin: 0; }
 .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.palettes { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .palette { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
 .palette button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 6px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
 .palette button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
 /* the sequence box: the same in every puzzle (plain text in the OLC stages, one cell per letter in the k-mer stages) */
-.sentence { font-family: "Courier New", monospace; font-weight: bold; font-size: 16px; background: #fbf9f4; border-left: 3px solid var(--accent); padding: 6px 10px; margin: 0 0 10px; white-space: pre-wrap; }
+.sentence { font-family: "Courier New", monospace; font-weight: bold; font-size: 16px; background: var(--soft); border-left: 3px solid var(--accent); padding: 6px 10px; margin: 0 0 10px; white-space: pre-wrap; }
 .sentence.grid { white-space: normal; padding: 8px 10px; container-type: inline-size; }
 .sentence.grid .letters { display: flex; flex-wrap: wrap; row-gap: 6px; min-height: 26px; }
 /* the letters shrink to fit the text on one line (--n: its number of letters; each cell adds its 1px borders and
@@ -71,8 +69,8 @@ h1 { font-size: 22px; margin: 0; }
 /* letters that look like plain text (stage 8's sequence box), so they can still be marked one by one */
 .letters.plain { display: inline; }
 .letters.plain span { display: inline; width: auto; border: none; margin: 0; background: none; }
-.letters span.done, .consensus span.done { background: var(--path-bg); color: var(--path-ink); }
-.letters span.guess { background: var(--highlight); }
+.letters span.done, .consensus span.done { background: var(--match-bg); color: var(--match-ink); }
+.letters span.guess { background: var(--look-bg); }
 .letters span.sel { background: var(--accent); color: #fff; }
 .letters.pickable span { cursor: pointer; }
 /* a line under each graph, for the teacher's own words; hidden while empty (shown dashed in the text editor) */
@@ -100,7 +98,8 @@ a { color: var(--accent); }
 #progress .block:has(.block-stages.wrapped) { border-radius: 16px; align-items: flex-start; }
 @media (max-width: 520px) { #progress { flex-wrap: wrap; } }
 #progress button { border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
-/* how far down a long stage you are: a purple bar beside the stage panel */
+input { accent-color: var(--accent); }
+/* how far down a long stage you are: a bar beside the stage panel */
 #scroll-track { position: fixed; width: 4px; background: var(--line); border-radius: 2px; z-index: 20; }
 #scroll-track div { width: 100%; background: var(--accent); border-radius: 2px; }
 #progress button:disabled { opacity: .35; cursor: not-allowed; }
@@ -111,15 +110,16 @@ a { color: var(--accent); }
 .stage p { margin: 0 0 10px; }
 /* sub-sections: stage 4's puzzles, stage 7's second part, stage 9's step */
 .puzzle + .puzzle, .fork-part { margin-top: 26px; padding-top: 4px; border-top: 1px solid var(--line); }
-/* a coloured card, to stand apart from the rest of the stage: purple (the slideshow, key points) or yellow (stage 9's steps) */
-.tint-card { background: #f1eaf6; border: 1px solid #d9c8e4; border-radius: 10px; padding: 12px 16px; margin-top: 18px; }
-.tint-card.yellow { background: #fff1c9; border-color: #e6c872; }
+/* a card that stands apart from the rest of the stage: the slideshow, stage 9's steps, and (with a quieter outline) key points */
+.tint-card { background: var(--soft); border: 2px solid var(--accent); border-radius: 10px; padding: 12px 16px; margin-top: 18px; }
+.tint-card.keypoints { border: 1px solid var(--line); }
+.tint-card .slide-panel { background: var(--card); border-radius: 6px; padding: 8px; }
 .tint-card:empty { display: none; }
 .next-up { margin-top: 12px; }
 .keypoints h3 { font-size: 14px; margin: 0 0 4px; color: var(--accent); }
 .keypoints ul { margin: 0; padding-left: 20px; }
 .nav { display: flex; justify-content: space-between; margin: 14px 0 24px; }
-.btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); background: #fff; font-size: 14px; cursor: pointer; }
+.btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); background: var(--card); font-size: 14px; cursor: pointer; }
 .btn.fill { background: var(--accent); color: #fff; }
 .btn:disabled { opacity: .35; cursor: default; }
 footer { font-size: 12px; color: var(--muted); }
@@ -132,21 +132,21 @@ footer li { margin-bottom: 4px; }
 .options input[type=number] { width: 64px; font-size: 12px; padding: 1px 4px; }
 
 /* the passage, and the box for your own text */
-.passage { white-space: pre-line; font-family: Georgia, serif; font-size: 17px; line-height: 1.7; background: #fbf9f4; border-left: 3px solid var(--accent); padding: 12px 16px; }
-.own-text { display: block; width: 100%; box-sizing: border-box; min-height: 160px; font: 16px/1.6 Georgia, serif; padding: 10px 14px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 4px; background: #fbf9f4; resize: vertical; }
+.passage { white-space: pre-line; font-family: Georgia, serif; font-size: 17px; line-height: 1.7; background: var(--soft); border-left: 3px solid var(--accent); padding: 12px 16px; }
+.own-text { display: block; width: 100%; box-sizing: border-box; min-height: 160px; font: 16px/1.6 Georgia, serif; padding: 10px 14px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 4px; background: var(--soft); resize: vertical; }
 
 /* sequencing */
 .copy { display: flex; flex-wrap: wrap; row-gap: 3px; margin-bottom: 10px; }
 .copy-label { font-size: 12px; color: var(--muted); }
 .piece { font-family: "Courier New", monospace; font-size: 12px; padding: 1px 0; white-space: pre; border-radius: 3px; transition: margin .5s; }
-.cut .piece { margin-right: 8px; outline: 1px solid #999; }
-.pile .piece { outline: 1px solid #999; padding: 2px 5px; border-radius: 4px; background: #fff; }
+.cut .piece { margin-right: 8px; outline: 1px solid var(--edge); }
+.pile .piece { outline: 1px solid var(--edge); padding: 2px 5px; border-radius: 4px; background: var(--card); }
 .slide-text { min-height: 48px; font-size: 16px; }
 .slide-panel { min-height: 120px; }
 .slide-panel .pile:empty { display: none; }
-.pile.faded { opacity: .4; }
+.pile.faded { opacity: .65; }
 .piece.pick { outline: 2px solid var(--accent); }
-.piece mark { background: var(--highlight); color: inherit; }
+.piece mark { background: var(--look-bg); color: inherit; }
 .ask-mark { font: bold 18px system-ui, sans-serif; color: var(--accent); align-self: center; }
 
 /* the drag-and-drop board */
@@ -160,28 +160,28 @@ footer li { margin-bottom: 4px; }
 /* a k-mer pool shows 4.5 rows of chips (border, padding, then rows of a 26px chip and a 6px gap), so the half row */
 /* says there is more below; its scroll bar in the accent colour on a grey track, so it is easy to see */
 .kpile { box-sizing: border-box; max-height: calc(1px + 6px + 4 * 32px + 13px);
-  scrollbar-width: auto; scrollbar-color: var(--accent) #e4e1da; }
+  scrollbar-width: auto; scrollbar-color: var(--accent) var(--line); }
 .scroll { overflow-x: auto; padding-bottom: 4px; }
 .board { position: relative; border: 1px solid var(--line); border-radius: 6px;
-  background-image: linear-gradient(to bottom, #e4e0d6 1px, transparent 1px); background-size: 100% 36px; }
+  background-image: linear-gradient(to bottom, var(--line) 1px, transparent 1px); background-size: 100% 36px; }
 .sticky { position: sticky; left: 0; }
 .tile { display: inline-flex; font-family: "Courier New", monospace; font-size: 15px; font-weight: bold; border-radius: 5px;
-  outline: 1px solid #999; cursor: grab; user-select: none; touch-action: none; background: #fff; }
+  outline: 1px solid var(--edge); cursor: grab; user-select: none; touch-action: none; background: var(--card); }
 .tile span { display: inline-block; width: 17px; height: 26px; line-height: 26px; text-align: center; }
 .tile:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
 .tile.dragging, .tile.lifted { cursor: grabbing; box-shadow: 0 4px 12px rgba(0,0,0,.3); z-index: 10; }
 .tile.lifted { outline: 2px solid var(--accent); }
 .c0 { background: var(--c0); } .c1 { background: var(--c1); } .c2 { background: var(--c2); } .c3 { background: var(--c3); }
-.tile span.match { background: var(--agree-bg); color: var(--agree-ink); }
-.tile span.partial { background: var(--partial-bg); color: var(--partial-ink); }
-.tile span.clash { background: var(--clash-bg); color: var(--clash-ink); }
+.tile span.match { background: var(--match-bg); color: var(--match-ink); }
+.tile span.partial { background: var(--repeat-bg); color: var(--repeat-ink); }
+.tile span.clash { background: var(--error-bg); color: var(--error-ink); }
 .consensus, .depth { display: flex; font-family: "Courier New", monospace; font-size: 15px; font-weight: bold; }
 .consensus span, .depth span { display: inline-block; width: 17px; flex: none; height: 26px; line-height: 26px; text-align: center; }
 .consensus span { border-bottom: 2px solid var(--line); }
-.consensus span.q { color: var(--clash-ink); }
+.consensus span.q { color: var(--error-line); }
 .depth span { font-size: 12px; font-weight: normal; color: var(--muted); }
-.depth span.d0 { color: var(--depth0-ink); font-weight: bold; }
-.depth span.d1 { color: var(--depth1-ink); font-weight: bold; }
+.depth span.d0 { color: var(--error-line); font-weight: bold; }
+.depth span.d1 { color: var(--look-line); font-weight: bold; }
 .buttons { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .small-note { font-size: 12px; color: var(--muted); margin-left: 6px; }
 .timer { font: bold 14px "Courier New", monospace; margin-left: 6px; }
@@ -196,43 +196,43 @@ footer li { margin-bottom: 4px; }
 .passage-text mark { background: var(--accent); color: #fff; border-radius: 2px; }
 .km.faded { opacity: .3; }
 .fg .node.fork rect { stroke: var(--accent); stroke-width: 2; }
-.fg .node.once text { fill: var(--clash-ink); }
+.fg .node.once text { fill: var(--error-line); }
 .info { color: var(--accent); cursor: help; font-size: 15px; }
 .nowrap { white-space: nowrap; }
 /* the page's own hover notes (instead of the browser's) */
-/* stage 8: a note frame in the graph's top-left corner saying what the last pick did; a big green tick when right */
-.graph-msg { position: absolute; top: 8px; left: 8px; max-width: 300px; background: #fff; border: 2px solid var(--accent);
+/* stage 8: a note frame in the graph's top-left corner saying what the last pick did; a big tick when right */
+.graph-msg { position: absolute; top: 8px; left: 8px; max-width: 300px; background: var(--card); border: 2px solid var(--accent);
   border-radius: 8px; padding: 6px 10px; font-size: 13px; line-height: 1.4; box-shadow: 0 3px 10px rgba(0,0,0,.15);
   z-index: 4; pointer-events: none; }
 .graph-msg:empty { display: none; }
-.graph-msg.good { border-color: var(--ok); } .graph-msg.bad { border-color: var(--bad); }
-.graph-msg .tick { display: block; color: var(--ok); font: bold 36px/1 system-ui, sans-serif; margin-bottom: 2px; }
+.graph-msg.good { border-color: var(--match-ink); } .graph-msg.bad { border-color: var(--error-line); }
+.graph-msg .tick { display: block; color: var(--match-ink); font: bold 36px/1 system-ui, sans-serif; margin-bottom: 2px; }
 .tip { position: fixed; z-index: 60; max-width: 300px; background: var(--ink); color: #fff; font-size: 13px; line-height: 1.4;
   padding: 6px 10px; border-radius: 6px; box-shadow: 0 3px 10px rgba(0,0,0,.25); pointer-events: none; }
 .dbg-sticky { position: sticky; top: 0; z-index: 5; background: var(--card); padding: 6px 0; }
 .dbg-contigs { display: flex; flex-wrap: wrap; gap: 6px; }
 /* contigs are chips like the k-mers (long ones wrap) */
-.dbg-contigs span { font-family: "Courier New", monospace; font-size: 14px; background: #fff; outline: 1px solid #999; border-radius: 4px;
+.dbg-contigs span { font-family: "Courier New", monospace; font-size: 14px; background: var(--card); outline: 1px solid var(--edge); border-radius: 4px;
   padding: 2px 5px; white-space: pre-wrap; word-break: break-all; cursor: pointer; }
 .dbg-contigs span.on { background: var(--accent); color: #fff; outline-color: var(--accent); }
 
-.consensus span.err { background: var(--clash-bg); color: var(--clash-ink); }
+.consensus span.err { background: var(--error-bg); color: var(--error-ink); }
 .timer { font-family: "Courier New", monospace; font-weight: bold; }
 .timed-out .tray, .timed-out .scroll { opacity: .3; pointer-events: none; }
 
 /* k-mer stages */
 .letters { display: inline-flex; font-family: "Courier New", monospace; font-weight: bold; font-size: 16px; }
-.letters span { display: inline-block; width: 17px; text-align: center; border: 1px solid #e4e0d6; margin-right: -1px; background: #fff; }
-.letters span.win { background: var(--window); }
-.letters span.sh { background: var(--highlight); }
+.letters span { display: inline-block; width: 17px; text-align: center; border: 1px solid var(--line); margin-right: -1px; background: var(--card); }
+.letters span.win { background: var(--look-bg); }
+.letters span.sh { background: var(--look-bg); }
 .chop-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; margin: 6px 0; }
 /* k-mers are written in normal weight, so the letters picked out when hovering or clicking can turn bold */
-.km { font-family: "Courier New", monospace; font-weight: normal; font-size: 14px; background: #fff; outline: 1px solid #999; border-radius: 4px; padding: 2px 5px; white-space: pre; }
+.km { font-family: "Courier New", monospace; font-weight: normal; font-size: 14px; background: var(--card); outline: 1px solid var(--edge); border-radius: 4px; padding: 2px 5px; white-space: pre; }
 .km .n { font-size: 11px; color: var(--accent); margin-left: 4px; }
-.km.shared { background: var(--shared); }
-.msg { min-height: 22px; margin-top: 8px; font-size: 14px; color: var(--ok); }
+.km.shared { background: var(--repeat-bg); }
+.msg { min-height: 22px; margin-top: 8px; font-size: 14px; color: var(--match-ink); }
 .msg.ask { color: var(--ink); }
-.msg.good { color: var(--ok); } .msg.bad { color: var(--bad); }
+.msg.good { color: var(--match-ink); } .msg.bad { color: var(--error-line); }
 .msg + .board-wrap { margin-top: 8px; }
 /* the OLC demo's notes float over the bottom of the board, above the consensus, so the top rows stay in view */
 .board-wrap { position: relative; }
@@ -250,28 +250,28 @@ footer li { margin-bottom: 4px; }
 .k-pick { display: contents; }
 .choice input { font: 14px "Courier New", monospace; padding: 3px 6px; }
 .btn.on { background: var(--accent); color: #fff; }
-.fg { resize: vertical; overflow: hidden; position: relative; border: 1px solid var(--line); border-radius: 8px; background: #fdfcf9; margin-top: 8px; }
+.fg { resize: vertical; overflow: hidden; position: relative; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); margin-top: 8px; }
 .fg svg { display: block; }
-.fg .node rect { fill: #fff; stroke: #999; }
+.fg .node rect { fill: var(--card); stroke: var(--edge); }
 .fg .node text { font: 14px "Courier New", monospace; fill: var(--ink); }
 .fg .node { cursor: grab; }
 .fg .node.ghost { cursor: pointer; }
-.fg .node.ghost rect { fill: #fff; stroke: var(--accent); stroke-dasharray: 4 3; }
-.fg .link { stroke: #8a8578; }
+.fg .node.ghost rect { fill: var(--card); stroke: var(--accent); stroke-dasharray: 4 3; }
+.fg .link { stroke: var(--arrow); }
 .fg .unseen { visibility: hidden; }
-.fg .node text .wrong { fill: var(--bad); font-weight: bold; }
-.fg .squiggle.wrong-line { stroke: var(--bad); stroke-width: 1.6; }
+.fg .node text .wrong { fill: var(--error-line); font-weight: bold; }
+.fg .squiggle.wrong-line { stroke: var(--error-line); stroke-width: 1.6; }
 .fg .link.ghost { stroke: var(--accent); }
 .fg .link.zero { stroke-dasharray: 5 4; }
 .fg .node.side, .fg .link.side { opacity: .4; }
 /* the path walked: box edges and arrows in the path colour, no fill, so hover colours on the letters stay readable */
-.fg .node.done rect { stroke: var(--path-ink); stroke-width: 2.5; }
-.fg .link.done { stroke: var(--path-ink); }
-.fg .node.shared rect { fill: var(--shared); }
+.fg .node.done rect { stroke: var(--match-ink); stroke-width: 2.5; }
+.fg .link.done { stroke: var(--match-ink); }
+.fg .node.shared rect { fill: var(--repeat-bg); }
 /* the k-mer the walk is on: filled, so it stands out from the outlined boxes */
 .fg .node.here rect { fill: var(--accent); stroke: var(--accent); stroke-width: 3; }
 .fg .node.here text { fill: #fff; font-weight: bold; }
-.fg .node.stuck rect { stroke: var(--clash-ink); stroke-width: 3; }
+.fg .node.stuck rect { stroke: var(--error-line); stroke-width: 3; }
 /* something picked (a k-mer in the pool, a stretch of the line): the rest of the graph fades */
 .fg svg.dimmed .node, .fg svg.dimmed .link { opacity: .15; }
 .fg svg.dimmed .node.hot, .fg svg.dimmed .link.hot { opacity: 1; }
@@ -283,16 +283,16 @@ footer li { margin-bottom: 4px; }
 @keyframes flash-chip { 50% { background: var(--accent); color: #fff; } }
 .zoom-wrap { position: relative; }
 .zoom-ctl { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 4px; z-index: 5; }
-.zoom-ctl .btn { padding: 2px 9px; font-size: 12px; background: #fff; }
+.zoom-ctl .btn { padding: 2px 9px; font-size: 12px; background: var(--card); }
 .fg .wlabel { font: 11px system-ui, sans-serif; fill: var(--accent); }
 .fg .wlabel.big { font: bold 14px system-ui, sans-serif; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 4px; }
 .rcol { display: inline-block; vertical-align: top; margin: 4px 0; transition: margin .5s; }
 .reads-box.cut .rcol { margin-right: 16px; }
-.rcol .letters { outline: 1px solid #999; border-radius: 3px; }
+.rcol .letters { outline: 1px solid var(--edge); border-radius: 3px; }
 .rcol .letters span { width: 12px; font-size: 13px; border: none; margin: 0; }
 .rcol .letters span:not(.win):not(.sh) { background: transparent; }
 /* stage 8's reads: one cell per letter, like the grids in the other k-mer stages */
-.reads-box .rcol .letters span { width: 15px; font-size: 14px; border: 1px solid #e4e0d6; margin-right: -1px; }
+.reads-box .rcol .letters span { width: 15px; font-size: 14px; border: 1px solid var(--line); margin-right: -1px; }
 /* a card about the reads sits just under them */
 .reads-box { position: relative; }
 .reads-box .overlay { inset: 100% 0 auto 0; padding-top: 36px; overflow: visible; }
@@ -304,12 +304,12 @@ footer li { margin-bottom: 4px; }
 .sentence.grid .klist { height: 0; z-index: 2; }
 .klist .km { position: absolute; top: 3px; font-size: 16px; padding: 0; border-radius: 3px; }
 .klist .km span { display: inline-block; text-align: center; }
-/* a k-mer's neighbours in reads, lines and chips: a green line above the k-mer before, an orange line below the
-   k-mer after (both where they overlap); a clicked k-mer's own letters are purple in reads and lines */
-/* the lines sit just outside the letters, so they never cover the purple of a clicked k-mer */
-.ov-b { box-shadow: 0 -3px 0 var(--agree-ink); font-weight: bold; }
-.ov-a { box-shadow: 0 3px 0 var(--highlight-ink); font-weight: bold; }
-.ov-b.ov-a { box-shadow: 0 -3px 0 var(--agree-ink), 0 3px 0 var(--highlight-ink); }
+/* a k-mer's neighbours in reads, lines and chips: a match-coloured line above the k-mer before, a look-coloured line below the
+   k-mer after (both where they overlap); a clicked k-mer's own letters are accent-coloured in reads and lines */
+/* the lines sit just outside the letters, so they never cover the colour of a clicked k-mer */
+.ov-b { box-shadow: 0 -3px 0 var(--match-ink); font-weight: bold; }
+.ov-a { box-shadow: 0 3px 0 var(--look-line); font-weight: bold; }
+.ov-b.ov-a { box-shadow: 0 -3px 0 var(--match-ink), 0 3px 0 var(--look-line); }
 .found { background: var(--accent) !important; color: #fff !important; }
 .km .l { transition: color .15s; }
 /* hovering a k-mer chip outlines it (its neighbours' shared letters are coloured, with a matching background) */
@@ -318,7 +318,7 @@ footer li { margin-bottom: 4px; }
 .overlay { position: absolute; inset: 0; background: transparent; display: flex; justify-content: center; align-items: flex-start; padding-top: 44px; z-index: 6; border-radius: 8px; overflow-y: auto; }
 @media (max-height: 500px) { .overlay { padding-top: 8px; } }
 /* one note card for every note: graph notes, the OLC demo, the whole-passage timer */
-.card { background: #fff; border: 2px solid var(--accent); border-radius: 10px; padding: 12px 16px; font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+.card { background: var(--card); border: 2px solid var(--accent); border-radius: 10px; padding: 12px 16px; font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.15); }
 .overlay .card { position: relative; max-width: 480px; }
 /* the OLC demo's pretend cursor */
 .fake-cursor { position: fixed; z-index: 30; pointer-events: none; transition: transform .15s; transform-origin: 2px 2px; }
@@ -329,11 +329,11 @@ footer li { margin-bottom: 4px; }
 .pointer.dotted line { stroke-dasharray: 1 7; stroke-linecap: round; }
 .km.pick { outline: 3px solid var(--accent); }
 /* sequencing errors: a wavy underline, with a tooltip saying what it should be */
-.km.err, .letters span.err, .tile span.err, u.err { text-decoration: underline wavy var(--error-ink); text-decoration-skip-ink: none; cursor: help; }
-.squiggle { fill: none; stroke: var(--error-ink); stroke-width: 1.3; }
+.km.err, .letters span.err, .tile span.err, u.err { text-decoration: underline wavy var(--error-line); text-decoration-skip-ink: none; cursor: help; }
+.squiggle { fill: none; stroke: var(--error-line); stroke-width: 1.3; }
 
 /* text editor (Ctrl+Shift+backquote shows its pencil): a panel down the right of the page */
-#te-pencil { position: fixed; right: 16px; bottom: 16px; z-index: 55; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--accent); background: #fff; color: var(--accent); font-size: 22px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+#te-pencil { position: fixed; right: 16px; bottom: 16px; z-index: 55; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--accent); background: var(--card); color: var(--accent); font-size: 22px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
 body.editing { padding-right: 440px; }
 body.editing #te-pencil { right: 446px; }
 #te { position: fixed; top: 0; right: 0; bottom: 0; width: 430px; z-index: 50; background: var(--card); border-left: 2px solid var(--accent); overflow-y: auto; padding: 0 14px 40px; font-size: 13px; box-sizing: border-box; }
@@ -347,7 +347,7 @@ body:not(.editing) .edit-only { display: none !important; }
 #te .btn.on { background: var(--accent); color: #fff; }
 #te input[type=search] { width: 100%; box-sizing: border-box; padding: 5px 8px; margin-bottom: 6px; }
 /* each text's box shows it as on the page (or as html with the HTML button on) */
-.te-box { border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px; background: #fff; font: 15px/1.55 system-ui, sans-serif; min-height: 1.5em; }
+.te-box { border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px; background: var(--card); font: 15px/1.55 system-ui, sans-serif; min-height: 1.5em; }
 .te-box:focus { outline: 2px solid var(--accent); }
 .te-box p { margin: 4px 0; }
 .te-box.raw { font: 12px/1.4 "Courier New", monospace; white-space: pre-wrap; }
@@ -384,6 +384,9 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- page -->
   <div data-key="page-title">Assembling Shakespeare</div>
   <div data-key="page-sub">How a sequencer's short reads are put back together into a genome.</div>
+  <div data-key="accent-label">Buttons:</div>
+  <div data-key="accent-charcoal">Charcoal</div>
+  <div data-key="accent-purple">Purple</div>
   <div data-key="palette-label">Colours:</div>
   <div data-key="palette-standard">Standard</div>
   <div data-key="palette-rg">Red–green safe</div>
@@ -455,7 +458,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <ul data-key="errors-hints">
     <li>{n_errors} reads contain an error. Place them anyway: the other reads will outvote it via consensus.</li>
   </ul>
-  <div data-key="errors-success">✔ Assembled! The red letters are sequencing errors, outvoted by the other reads covering the same spot.</div>
+  <div data-key="errors-success">✔ Assembled! The letters with a wavy line are sequencing errors, outvoted by the other reads covering the same spot.</div>
 
   <!-- stage: coverage and errors -->
   <div data-key="coverage-short">Coverage &amp; errors</div>
@@ -543,7 +546,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- stage: graphs -->
 
   <div data-key="graphs-chain"><h3>From k-mers to a graph</h3>
-<p>Each unique k-mer becomes a box in the graph. Arrows connect k-mers whose sequences overlap. We're still using overlaps to assemble the sequence, but now we're looking for overlaps between k-mers rather than whole reads.</p><p>Hover over a k-mer to see its overlaps: <b style="color:var(--agree-ink)">green</b> with a k-mer that can come before it, <b style="color:var(--highlight-ink)">orange</b> with one that can come after it. Click one to find it in the reads.</p></div>
+<p>Each unique k-mer becomes a box in the graph. Arrows connect k-mers whose sequences overlap. We're still using overlaps to assemble the sequence, but now we're looking for overlaps between k-mers rather than whole reads.</p><p>Hover over a k-mer to see its overlaps: a <b style="color:var(--match-ink)">line above</b> the letters it shares with a k-mer that can come before it, and a <b style="color:var(--look-line)">line below</b> the ones it shares with a k-mer that can come after it. Click one to find it in the reads.</p></div>
   <div data-key="graphs-fork"><h3>A line that repeats itself</h3>
     <p>{fork_quote}. This line has repeats too, but they're followed by different letters each time. That creates a
        <b>fork</b>: the graph shows every route, but not which one to take first.</p>
@@ -552,7 +555,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="fork-quote-own">"{line}" (the stretch of your text with the most repeats)</div>
   <div data-key="graphs-kinfo">{kmers} different k-mers, {forks} forks</div>
   <div data-key="graphs-consensus-ok">✔ Following the arrows spells the whole line.</div>
-  <div data-key="graphs-consensus-walk">Guessing at each fork (orange letters):</div>
+  <div data-key="graphs-consensus-walk">Guessing at each fork (letters in a different colour):</div>
   <div data-key="graphs-walk-same">✔ right order</div>
   <div data-key="graphs-walk-different">✘ wrong order</div>
   <div data-key="graphs-consensus-fork">Stuck at a fork after "{kmer}".</div>
@@ -594,7 +597,7 @@ body:not(.editing) .edit-only { display: none !important; }
     k-mers one after the other. More reads means more support.</div>
   <div data-key="build-error-note">Only one read had "<b>{wrong}</b>", so it's probably a <b>sequencing error</b>. Errors are
     random, so it's unlikely that several reads would have the same one.</div>
-  <div data-key="build-real-note">This is the whole graph: your path in green, and every other k-mer and overlap
+  <div data-key="build-real-note">This is the whole graph: your path in colour, and every other k-mer and overlap
     in the pool faded. A real assembler builds all of this first, joining every overlap whether or not a read
     has it, and throws away rare k-mers (errors). Where the graph still forks, it stops and reports separate
     pieces (contigs). Read counts like the ones you used are extra information that some assemblers use later
@@ -686,15 +689,15 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dbg-chop-done"><b>{kmers}</b> different k-mers counted in {n} reads; a count shows a k-mer seen more than once.</div>
   <div data-key="dbg-build-seed">The graph has no start marked on it, so the assembler picks a k-mer at random, "<b>{seed}</b>", and
     grows the graph from it both ways.</div>
-  <div data-key="dbg-build-no">"<b>{b}</b>" doesn't overlap "<b>{a}</b>" (red letters don't match): back to the pool.</div>
+  <div data-key="dbg-build-no">"<b>{b}</b>" doesn't overlap "<b>{a}</b>" (the underlined letters don't match): back to the pool.</div>
   <div data-key="dbg-build-yes">"<b>{b}</b>" overlaps "<b>{a}</b>" (shared letters coloured): an arrow joins them.</div>
   <div data-key="dbg-build-fast">Now every open end grows at once: each round, every k-mer in the pool that overlaps one on the
     graph joins it.</div>
   <div data-key="dbg-build-new-seed">Nothing on the graph overlaps the k-mers left in the pool: a new seed starts a separate piece.</div>
-  <div data-key="dbg-build-done"><b>{kmers}</b> k-mers · <b>{pieces}</b> separate pieces · <b>{forks}</b> forks (purple edges).</div>
+  <div data-key="dbg-build-done"><b>{kmers}</b> k-mers · <b>{pieces}</b> separate pieces · <b>{forks}</b> forks (boxes with a thicker outline).</div>
   <div data-key="dbg-walk-drop"><b>{n}</b> k-mers were seen only once: most likely read errors, so the assembler throws them away
     (faded).</div>
-  <div data-key="dbg-walk">Now it walks each unbranched run of k-mers: a green line follows the arrows it takes, and the contig is spelled
+  <div data-key="dbg-walk">Now it walks each unbranched run of k-mers: a coloured line follows the arrows it takes, and the contig is spelled
     out below the graph, one letter per step.</div>
   <div data-key="dbg-coverage-label">Coverage:</div>
   <div data-key="dbg-step4-status"><b>{contigs}</b> contigs; the longest is <b>{longest}</b> letters.
@@ -735,8 +738,9 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="demo-2">Now a read that overlaps it: its first letters should sit under the last letters of the
     first read.</div>
   <div data-key="demo-3">That's one column out. Where reads overlap, the letters in each column must be the same:
-    red means they don't agree, yellow that only some do.</div>
-  <div data-key="demo-4">One column over, every letter in the overlap agrees (green).</div>
+    these ones <b style="background:var(--error-bg);color:var(--error-ink);padding:0 4px">don't agree</b>. (If only some
+    reads agree, the letters are <b style="background:var(--repeat-bg);color:var(--repeat-ink);padding:0 4px">this colour</b>.)</div>
+  <div data-key="demo-4">One column over, every letter in the overlap <b style="background:var(--match-bg);color:var(--match-ink);padding:0 4px">agrees</b>.</div>
   <div data-key="demo-5">The consensus reads down each column of the board and keeps the letter most reads agree
     on, so it spells the sentence as far as the reads reach. Your turn: place the rest of the reads.</div>
   <div data-key="note-board-olc"></div>
@@ -783,11 +787,18 @@ body:not(.editing) .edit-only { display: none !important; }
 <main>
   <div class="top">
     <h1 id="page-title"></h1>
-    <div class="palette" role="group" id="palette">
-      <span id="palette-label"></span>
-      <button data-palette="standard"></button>
-      <button data-palette="rg"></button>
-      <button data-palette="by"></button>
+    <div class="palettes">
+      <div class="palette" role="group" id="accent">
+        <span id="accent-label"></span>
+        <button data-accent="charcoal"></button>
+        <button data-accent="purple"></button>
+      </div>
+      <div class="palette" role="group" id="palette">
+        <span id="palette-label"></span>
+        <button data-palette="standard"></button>
+        <button data-palette="rg"></button>
+        <button data-palette="by"></button>
+      </div>
     </div>
   </div>
   <p class="sub" id="page-sub"></p>
@@ -1792,7 +1803,7 @@ function make_board(area, puzzle) {
     t.tabIndex = 0;
     t.setAttribute("role", "button");
     t.setAttribute("aria-label", "read: " + r);
-    //wrong letters, found from where the read belongs, get the red wavy underline and a tooltip
+    //wrong letters, found from where the read belongs, get the wavy underline and a tooltip
     const col = puzzle.solution ? puzzle.solution[i].col : best_fit(r, sentence);
     t.innerHTML = [...r].map(ch => `<span>${esc(show(ch))}</span>`).join("");
     mark_errors([...t.children], r, sentence.slice(col));
@@ -1922,8 +1933,8 @@ function make_board(area, puzzle) {
       t.style.left = p ? p.col * cell + "px" : "";
       t.style.top = p ? p.row * rowh + 5 + "px" : "";
       t.classList.toggle("lifted", lifted !== null && lifted.i === i);
-      //each letter in a column with 2 or more reads: green if every letter in the column matches it, yellow if some
-      //match it and some don't, red if none match it
+      //each letter in a column with 2 or more reads: match if every letter in the column matches it, repeat if some
+      //match it and some don't, error if none match it
       const spans = [...t.children];
       spans.forEach(s => { s.className = s.title || s.dataset.tip ? "err" : ""; });
       if (!p) return;
@@ -2330,7 +2341,7 @@ async function contig_note(graph, box) {
   if (first_time("contig")) await explain(graph, words("contig-note"), () => box.children[Math.floor(box.children.length / 2)] || box);
 }
 //what the arrows' thickness means (dashed: never seen)
-const legend_line = (w, dashed) => `<svg width="34" height="14"><line x1="2" y1="7" x2="32" y2="7" stroke="#8a8578"
+const legend_line = (w, dashed) => `<svg width="34" height="14"><line x1="2" y1="7" x2="32" y2="7" style="stroke: var(--arrow)"
   stroke-width="${w}"${dashed ? ' stroke-dasharray="5 4"' : ""}/></svg>`;
 const legend_part = (hidden = "") => `<div class="arrow-legend" ${hidden}>${words("build-legend-label")}
   ${[1, 2, 3].map(w => `<span>${legend_line(arrow_width(w))}${words("build-legend-n", { n: w })}</span>`).join("")}
@@ -2338,7 +2349,7 @@ const legend_part = (hidden = "") => `<div class="arrow-legend" ${hidden}>${word
 const note_part = key => `<p class="graph-note" data-note="${key}">${words(key)}</p>`;
 
 //what a graph spells, one cell per letter: the first `sure` letters in the path colour, the rest (guessed at forks,
-//or going round a loop) in orange
+//or going round a loop) in the look colour
 function draw_spelled(box, text, sure) {
   box.innerHTML = [...text].map((ch, i) => `<span class="${i < sure ? "done" : "guess"}">${esc(show(ch))}</span>`).join("");
   box.dataset.text = text;
@@ -2400,7 +2411,7 @@ const next_spot = (n, dir, km = "", side = 0) =>
   ({ x: n.x + dir * (34 + side * (n_width(km) + 30)), y: n.y + dir * 34 });
 
 //a k-mer that does not overlap the end of a graph is tried there: it flies from its chip (if one is given) to a
-//dashed box at (x, y), its letters that do not match the end turn red, wait(ghost) runs, and it flies back; back =
+//dashed box at (x, y), its letters that do not match the end turn the error colour, wait(ghost) runs, and it flies back; back =
 //tried before the end instead of after it. False if the stage moved on meanwhile (gone())
 async function try_wrong(fg, chip, wrong, end, back, x, y, wait, gone) {
   const k = wrong.length;
@@ -2411,7 +2422,7 @@ async function try_wrong(fg, chip, wrong, end, back, x, y, wait, gone) {
   await fly(chip, ghost.el.node());
   if (gone()) return false;
   fg.reveal(ghost, "ghost");
-  //the letters that should be shared: green with a line above on the end k-mer, red with a squiggle under on the
+  //the letters that should be shared: match-coloured with a line above on the end k-mer, error-coloured with a squiggle under on the
   //tried one (the redraw at the end clears both)
   const end_node = fg.nodes.find(n => n.km === end && n !== ghost);
   const from = back ? 0 : 1;
@@ -2434,14 +2445,14 @@ async function try_wrong(fg, chip, wrong, end, back, x, y, wait, gone) {
 }
 
 //every k-mer chip and graph box behaves the same in every stage:
-//hovering a k-mer marks its overlaps with the k-mers next to it: a green line above the letters it shares with the
-//k-mer before, an orange line below the letters it shares with the k-mer after, and its own letters in bold; clicking
+//hovering a k-mer marks its overlaps with the k-mers next to it: a match-coloured line above the letters it shares with the
+//k-mer before, a look-coloured line below the letters it shares with the k-mer after, and its own letters in bold; clicking
 //a chip or a graph box keeps the lines on and lights that k-mer up everywhere in the stage (chips, graph boxes, and in
-//purple in every read or line that holds it); clicking it again lets go
-const before_ink = "var(--agree-ink)";
-const after_ink = "var(--highlight-ink)";
+//accent-coloured in every read or line that holds it); clicking it again lets go
+const before_ink = "var(--match-ink)";
+const after_ink = "var(--look-line)";
 //while a graph is built: the letters the newest k-mer shares with the one before it, and the whole newest k-mer
-//(the shared letters and its new letter), in green; null clears it
+//(the shared letters and its new letter), in the match colour; null clears it
 const build_colours = (fg, a, b) => {
   //(a box not drawn yet is painted by the next redraw)
   fg.colours = a ? () => {
@@ -2477,8 +2488,8 @@ function clear_chip_overlaps(box) {
   const sec = box.closest("section");
   if (sec && sec.dataset.km) box.querySelectorAll(".km.pick").forEach(show_chip_overlaps);
 }
-//the letters of a text around each place a k-mer occurs, marked the same way: the k-mer itself in purple, a green
-//line above the k-mer before (its letters plus the one before), an orange line below the k-mer after; returns the
+//the letters of a text around each place a k-mer occurs, marked the same way: the k-mer itself in the accent colour, a match-coloured
+//line above the k-mer before (its letters plus the one before), a look-coloured line below the k-mer after; returns the
 //class names for each letter
 function kmer_letter_classes(text, km) {
   const classes = [...text].map(() => []);
@@ -2548,7 +2559,7 @@ function mark_error(el, fix) {
 function mark_errors(cells, text, truth) {
   cells.forEach((c, j) => { if (truth[j] !== undefined && text[j] !== truth[j]) mark_error(c, truth[j]); });
 }
-//a read as html with its wrong letters (compared with the true text) underlined in red, saying what they should be
+//a read as html with its wrong letters (compared with the true text) underlined, saying what they should be
 function read_with_errors(read, truth) {
   return [...read].map((ch, k) => truth[k] === undefined || ch === truth[k] ? esc(show(ch)) :
     `<u class="err" title="${esc(words("error-title", { fix: show(truth[k]) }))}">${esc(show(ch))}</u>`).join("");
@@ -2593,7 +2604,7 @@ function add_arrowhead(svg, size, ref_x, colour, units) {
     .attr("refX", ref_x).attr("refY", 5).attr("markerWidth", size).attr("markerHeight", size).attr("orient", "auto");
   if (units) marker.attr("markerUnits", units);
   const head = marker.append("path").attr("d", "M0,0L10,5L0,10z");
-  if (colour) head.attr("fill", colour);
+  if (colour) head.style("fill", colour);
   return `url(#${id})`;
 }
 
@@ -2734,12 +2745,11 @@ function make_force_graph(el, height, still) {
   //arrowheads grow with the line, so a thick arrow's line does not bury its point; made once per size and colour.
   //the line stops 0.7 of a head short of the box and the head's tip reaches the box (refX 3 of 10)
   //arrows on the walked path (class "done") get a head in the path colour
-  const path_ink = getComputedStyle(document.body).getPropertyValue("--path-ink").trim();
   const heads = {};
   const head_size = w => Math.max(10, Math.round(w * 2.4));
   const arrowhead = (done, size) => {
     const key = (done ? "done" : "plain") + size;
-    if (!heads[key]) heads[key] = add_arrowhead(svg, size, 3, done ? path_ink : "#8a8578", "userSpaceOnUse");
+    if (!heads[key]) heads[key] = add_arrowhead(svg, size, 3, done ? "var(--match-ink)" : "var(--arrow)", "userSpaceOnUse");
     return heads[key];
   };
   //the camera moves one group holding everything (cheaper for the browser than changing the svg's viewBox)
@@ -3014,7 +3024,7 @@ function make_force_graph(el, height, still) {
     g.pinned = picked.length ? picked : null;
     show_marks();
   };
-  //a line over (green, shared with the k-mer before) or under (orange, shared with the k-mer after) some letters of a
+  //a line over (shared with the k-mer before) or under (shared with the k-mer after) some letters of a
   //box, as on the chips; measured from the text, so it fits whatever size the letters are
   g.line = (n, from, to, colour, above) => {
     if (!n.el) return;
@@ -3028,7 +3038,7 @@ function make_force_graph(el, height, still) {
     g.paint(n, from, to, colour);
     g.line(n, from, to, colour, above);
   };
-  //a k-mer's overlaps: a green line over the letters it shares with the k-mer before and an orange line under the ones
+  //a k-mer's overlaps: a match-coloured line over the letters it shares with the k-mer before and a look-coloured line under the ones
   //it shares with the k-mer after; the shared letters of its neighbours in the same colours
   function show_overlaps(d) {
     const k = d.km.length;
@@ -3317,7 +3327,7 @@ function show_chain_graph(area, pile) {
       if (gone()) return;
       fg.reveal(nodes[i]);
       if (teach) {
-        //the letters the two k-mers share, the same on both: green with a line above
+        //the letters the two k-mers share, the same on both: match-coloured with a line above
         fg.mark(nodes[0], 1, k, before_ink, true);
         fg.mark(nodes[1], 0, k - 1, before_ink, true);
         await explain(box, words("kmers-walk-right", { a: esc(dots(kms[0])), b: esc(dots(kms[1])), shared: esc(dots(kms[1].slice(0, -1))) }),
@@ -3746,7 +3756,7 @@ function show_build(area) {
         return l;
       });
       fg.frame = (back ? path.slice(0, 4) : path.slice(-4)).concat(ghosts.filter(n => !path.includes(n)));
-      //the shared letters in green (in the current k-mer and each candidate), and each candidate's new letter too
+      //the shared letters in the match colour (in the current k-mer and each candidate), and each candidate's new letter too
       //(its last going forwards, its first going back); kept on through redraws and hovers until a pick
       const from = cur;
       fg.colours = () => {
@@ -3875,7 +3885,7 @@ function show_build(area) {
     }
     ask.innerHTML = spelled() === sentence ? words("build-done") : "";
     note_frame.remove();
-    //finished: the whole graph, with the path in green
+    //finished: the whole graph, with the path in the match colour
     add_whole_graph(fg, nodes, arrows, cur);
     path.forEach(n => {
       n.cls = "done";
@@ -4003,7 +4013,7 @@ function show_repeats(area) {
           l.strength = 0.05;
           links.set(pair, l);
         }
-        //the letters it shares with the k-mer before it, and its new letter, in green
+        //the letters it shares with the k-mer before it, and its new letter, in the match colour
         build_colours(fg, prev, n);
       }
       fg.update();
@@ -4173,7 +4183,7 @@ function show_debruijn(area) {
       ${text_button("dbg-again", "fill again-button", "hidden")}</div>
     ${legend_part("hidden")}
     <div class="fg"></div><div class="note-slot"></div>
-    <div class="msg ask tint-card yellow"></div>
+    <div class="msg ask tint-card"></div>
     <div class="contigs-part" hidden><div class="label">${words("dbg-contigs-label")}</div><div class="dbg-contigs"></div></div>`;
   const pile = area.querySelector(".kpile");
   const msg = area.querySelector(".msg");
@@ -4326,7 +4336,7 @@ function show_debruijn(area) {
     //the arrows to come: wherever the end of one k-mer is the start of another, as thick as the reads holding both
     const arrows = find_arrows(kms, pair_counts);
     const outs = arrows.outs, ins = arrows.ins;
-    //forks: more than one arrow in or out (purple box edge)
+    //forks: more than one arrow in or out (thicker box edge)
     const is_fork = km => outs.get(km).length > 1 || ins.get(km).length > 1;
 
     //add a k-mer's box at (x, y), sized by how often it was seen, with its arrows to k-mers already on the graph,
@@ -4399,7 +4409,7 @@ function show_debruijn(area) {
       await sleep(300 * pace);
       if (gone()) return;
       show(next);
-      //the letters the two share: green on the end of the one before, orange on the start of the one after
+      //the letters the two share: match colour on the end of the one before, look colour on the start of the one after
       const [a, b] = back ? [next, end] : [end, next];
       fg.mark(a, 1, k, before_ink, true);
       fg.mark(b, 0, k - 1, after_ink, false);
@@ -4506,7 +4516,7 @@ function show_debruijn(area) {
     if (gone()) return;
     await say_and_wait("dbg-walk");
 
-    //the camera stays on the whole graph and the green line grows along each contig in turn, about 3 s in all
+    //the camera stays on the whole graph and the line grows along each contig in turn, about 3 s in all
     const path_lengths = contigs.map(c => c.path.length);
     const step_ms = Math.min(60, 3000 / Math.max(1, path_lengths.reduce((s, n) => s + n, 0)));
     const start = performance.now();
@@ -4973,22 +4983,28 @@ function save_text() {
 document.getElementById("page-title").innerHTML = words("page-title");
 document.getElementById("page-sub").innerHTML = words("page-sub");
 
-//colour toggles: switch palette, and remember the choice in this browser
-const palette_box = document.getElementById("palette");
-palette_box.setAttribute("aria-label", words("palette-label"));
-document.getElementById("palette-label").innerHTML = words("palette-label");
-function set_palette(name) {
-  document.documentElement.dataset.palette = name;
-  palette_box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.palette === name));
-  try { localStorage.setItem("palette", name); } catch (e) {}
+//a row of colour buttons (the button colour, the palette): the choice is remembered in this browser
+function make_toggle(name) {
+  const box = document.getElementById(name);
+  const buttons = [...box.querySelectorAll("button")];
+  box.setAttribute("aria-label", words(name + "-label"));
+  box.querySelector("span").innerHTML = words(name + "-label");
+  function set(value) {
+    document.documentElement.dataset[name] = value;
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset[name] === value));
+    try { localStorage.setItem(name, value); } catch (e) {}
+  }
+  buttons.forEach(b => {
+    b.innerHTML = words(name + "-" + b.dataset[name]);
+    b.addEventListener("click", () => set(b.dataset[name]));
+  });
+  let saved = null;
+  try { saved = localStorage.getItem(name); } catch (e) {}
+  //the first button is the default
+  set(buttons.some(b => b.dataset[name] === saved) ? saved : buttons[0].dataset[name]);
 }
-palette_box.querySelectorAll("button").forEach(b => {
-  b.innerHTML = words("palette-" + b.dataset.palette);
-  b.addEventListener("click", () => set_palette(b.dataset.palette));
-});
-let saved_palette = null;
-try { saved_palette = localStorage.getItem("palette"); } catch (e) {}
-set_palette(["standard", "rg", "by"].includes(saved_palette) ? saved_palette : "standard");
+make_toggle("accent");
+make_toggle("palette");
 
 const progress = document.getElementById("progress");
 const stage_box = document.getElementById("stages");
