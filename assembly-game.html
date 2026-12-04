@@ -1771,13 +1771,14 @@ function show_recall(area, stage) {
     //true or false stay in that order
     if (answers.length > 2) shuffle(answers, make_rand_int(Math.random));
     const count = at < keys.length ? words("recall-count", { n: at + 1, total: keys.length }) : words("recall-retry");
-    area.innerHTML = `<div class="tint-card"><div aria-live="polite">
+    area.innerHTML = `<div class="tint-card recall"><div aria-live="polite">
         <div class="small-note">${count}</div>
         <p><b>${text.querySelector("p").innerHTML}</b></p>
         ${answers.map(li => `<button class="btn answer">${li.innerHTML.replace("✔", "")}</button>`).join("")}
         <div class="msg"></div></div>
       <div class="buttons">${text_button("button-continue", "fill", "disabled")}</div></div>`;
-    const next = set_continue(area.firstElementChild, () => ask(at + 1));
+    const next = area.querySelector(".fill");
+    next.addEventListener("click", () => ask(at + 1));
     const buttons = [...area.querySelectorAll(".answer")];
     const right = answers.findIndex(li => li.textContent.includes("✔"));
     buttons.forEach((b, i) => b.addEventListener("click", () => {
@@ -2526,9 +2527,9 @@ const text_button = (key, cls = "fill", more = "", values) => `<button class="bt
 //a button that reads text aloud with the browser's own voice (none if the browser has no voice)
 const listen_button = () => window.speechSynthesis ?
   `<button class="listen" aria-label="${words("read-aloud")}" data-tip="${words("read-aloud")}">🔊</button>` : "";
-//what a button reads: its card, or the text from its heading to the next heading
+//what a button reads: its card (or the active recall question), or the text from its heading to the next heading
 function text_to_read(button) {
-  const card = button.closest(".card, .tint-card:not(.keypoints)");
+  const card = button.closest(".card, .tint-card:not(.keypoints)") || button.closest("section").querySelector(".recall");
   if (card) return [card.firstElementChild];
   const all = [...button.closest("section").querySelectorAll("h2, h3, p, li")]
     .filter(el => el.offsetParent && !el.closest(".card, .tint-card:not(.keypoints)"));
