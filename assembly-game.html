@@ -122,6 +122,8 @@ footer li { margin-bottom: 4px; }
 /* the options line at the very bottom: fastforward, your own text, seed */
 .options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 40px; font-size: 12px; color: var(--muted); }
 .options label { cursor: pointer; }
+.restart { margin-top: 18px; font-size: 12px; padding: 4px 10px; }
+.options .restart { margin-top: 0; }
 .options input[type=number] { width: 64px; font-size: 12px; padding: 1px 4px; }
 
 /* the passage, and the box for your own text */
@@ -322,6 +324,7 @@ footer li { margin-bottom: 4px; }
 .pointer { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 40; }
 .pointer line { stroke: var(--accent); stroke-width: 3; }
 .pointer path { fill: var(--accent); }
+.pointer.dotted line { stroke-dasharray: 1 7; stroke-linecap: round; }
 .km.pick { outline: 3px solid var(--accent); }
 /* sequencing errors: a wavy underline, with a tooltip saying what it should be */
 .km.err, .letters span.err, .tile span.err, u.err { text-decoration: underline wavy var(--error-ink); text-decoration-skip-ink: none; cursor: help; }
@@ -617,6 +620,9 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="build-done">✔ The graph spells the whole line.</div>
   <div data-key="error-title">Sequencing error: should be "{fix}"</div>
   <div data-key="button-continue">Continue ▶</div>
+  <div data-key="button-card-back">◀ Back</div>
+  <div data-key="restart-tutorial">↺ Restart this stage's tutorial</div>
+  <div data-key="restart-all">↺ Restart all tutorials</div>
   <div data-key="zoom-manual">Zoom controls</div>
   <div data-key="zoom-follow">Follow cursor</div>
 
@@ -802,6 +808,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <label id="fastforward" class="edit-only"><input type="checkbox" autocomplete="off"> <span></span></label>
     <label id="own-text"><input type="checkbox" autocomplete="off"> <span></span></label>
     <label id="seed"><span></span> <input type="number" step="1" autocomplete="off"></label>
+    <button class="btn restart" id="restart-all"></button>
   </div>
 </main>
 
@@ -892,6 +899,7 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   activity  - "passage", "sequencing", "olc" (drag-and-drop puzzles), "kmers" (with the one-read graphs), "build_graph",
 //               "repeats", "debruijn" (the whole-genome explorer) or "none"
 //   after     - (optional) key of text shown below the activity
+//   tutorial  - (optional) true for a stage with tutorial cards: adds a button that restarts them
 // the names, headings and texts can use {placeholders}, e.g. {genome_name}
 // an "olc" stage has a list of puzzles, each with:
 //   content   - which puzzle: "olc", "gap", "single", "errors" (hand-made for the passage, made from your own text
@@ -921,6 +929,7 @@ const stages = [
   {
     block: "block-olc",
     name: "olc",
+    tutorial: true,
     text: "olc",
     activity: "olc",
     puzzles: [{
@@ -977,18 +986,21 @@ const stages = [
   {
     block: "block-dbg",
     name: "kmers",
+    tutorial: true,
     text: "kmers",
     activity: "kmers"
   },
 
   {
     name: "repeats",
+    tutorial: true,
     text: "repeats-start",
     activity: "repeats"
   },
 
   {
     name: "build",
+    tutorial: true,
     text: "build",
     activity: "build_graph"
   },
@@ -1501,7 +1513,10 @@ function tumble(pieces, first) {
 
 //notes that are shown only the first time they come up (fastforward skips them without using them up)
 const seen_notes = new Set();
+const stage_notes = {};   //the notes each stage has, by stage number (so its tutorial can be restarted)
 function first_time(name) {
+  if (!stage_notes[current]) stage_notes[current] = new Set();
+  stage_notes[current].add(name);
   if (seen_notes.has(name)) return false;
   if (!fastforward) seen_notes.add(name);
   return true;
@@ -2113,7 +2128,7 @@ function make_board(area, puzzle) {
       pos.y = m.top;
       cursor.style.left = pos.x + "px";
       cursor.style.top = pos.y + "px";
-      document.body.appendChild(cursor);
+      area.appendChild(cursor);
       await carry(first, 0, margin);
       if (second >= 0) {
         await card("demo-2", () => tiles[second]);
@@ -2226,6 +2241,8 @@ function make_steps(area, msg, steps, buttons, controls) {
     let_go(area);
     msg.innerHTML = "";
     steps.slice(first).forEach(s => s.clear());
+    //back to the first step: the earlier cards are about things that are gone
+    if (first === 0) area.closest("section").cards = [];
     set_buttons(false);
   }
   async function run(first, last) {
@@ -2533,22 +2550,45 @@ function add_arrowhead(svg, size, ref_x, colour, units) {
   return `url(#${id})`;
 }
 
-//a tutorial card over a box (usually a graph), with a continue button
-//target (optional): a function giving the element the note is about (or a list of them); an arrow points from the
-//card to each
-function explain(box, html, target) {
+//a tutorial card over part of a stage, with an arrow to each thing it is about (target: a function that finds it, or a
+//list of them) and a dotted arrow to each of dotted. Back shows the stage's earlier cards again, with the letters and
+//k-mers that were marked for them
+const card_marks = ["sh", "ov-b", "ov-a", "pick", "now"];
+const marked = (sec, mark) => [...sec.querySelectorAll(`.letters .${mark}, .km.${mark}, .km .${mark}`)];
+function explain(box, html, target = [], dotted = []) {
   return new Promise(resolve => {
     if (fastforward) return resolve();
-    const o = document.createElement("div");
-    o.className = "overlay";
-    o.innerHTML = `<div class="card"><div>${html}</div>
-      <div class="buttons"><button class="btn fill">${words("button-continue")}</button></div></div>`;
-    o.querySelector("button").addEventListener("click", () => { o.remove(); resolve(); });
-    box.appendChild(o);
-    const targets = target ? [].concat(target) : [];
-    targets.forEach(t => point_arrow(o.querySelector(".card"), t));
-    o.querySelector("button").focus({ preventScroll: true });
-    show_on_screen(o.querySelector(".card"), targets.map(t => t()));
+    const sec = box.closest("section");
+    const cards = sec.cards;
+    cards.push({ box: box, html: html, targets: [].concat(target), dotted: [].concat(dotted),
+                 marks: card_marks.map(m => marked(sec, m)) });
+    const last = cards.length - 1;
+    function show_card(at) {
+      const c = cards[at];
+      card_marks.forEach((m, i) => {
+        marked(sec, m).forEach(el => el.classList.remove(m));
+        c.marks[i].forEach(el => el.classList.add(m));
+      });
+      const o = document.createElement("div");
+      o.className = "overlay";
+      o.innerHTML = `<div class="card"><div>${c.html}</div>
+        <div class="buttons"><button class="btn card-back" ${at ? "" : "hidden"}>${words("button-card-back")}</button>
+          <button class="btn fill">${words("button-continue")}</button></div></div>`;
+      const card = o.querySelector(".card");
+      const next = o.querySelector(".fill");
+      o.querySelector(".card-back").addEventListener("click", () => { o.remove(); show_card(at - 1); });
+      next.addEventListener("click", () => {
+        o.remove();
+        if (at === last) resolve();
+        else show_card(at + 1);
+      });
+      c.box.appendChild(o);
+      c.targets.forEach(t => point_arrow(card, t));
+      c.dotted.forEach(t => point_arrow(card, t, "dotted"));
+      next.focus({ preventScroll: true });
+      show_on_screen(card, c.targets.map(t => t()));
+    }
+    show_card(last);
   });
 }
 
@@ -2571,13 +2611,13 @@ function show_on_screen(card, targets) {
 
 //an arrow from a note's card to the element it is about, redrawn every frame (things move) until the card closes;
 //hidden while the card is (e.g. on another stage)
-function point_arrow(card, target) {
-  const svg = d3.select("body").append("svg").attr("class", "pointer");
+function point_arrow(card, target, cls = "") {
+  const svg = d3.select("body").append("svg").attr("class", "pointer " + cls);
   const line = svg.append("line").attr("marker-end", add_arrowhead(svg, 5, 8));
   const timer = d3.timer(() => {
     if (!card.isConnected) { timer.stop(); svg.remove(); return; }
     const el = target();
-    const hidden = card.offsetParent === null || !el;
+    const hidden = card.offsetParent === null || !el || !el.isConnected;
     svg.style("display", hidden ? "none" : null);
     if (hidden) return;
     const a = card.getBoundingClientRect();
@@ -3517,10 +3557,11 @@ function show_build(area) {
   const chip = km => [...pool.children].find(t => t.km === km);
 
   //a note about one candidate n, of the pair a then b: it is pointed at, and highlighted in the pool and in the reads
-  async function note_on(a, b, n, weight, key, mark) {
+  //(dotted: anything else to point at)
+  async function note_on(a, b, n, weight, key, mark, dotted) {
     chip(n.km).classList.add("pick");
     mark_reads(mark);
-    await explain(graph, words(key, { a: esc(dots(a.km)), b: esc(dots(b.km)), w: weight }), () => n.el && n.el.node());
+    await explain(graph, words(key, { a: esc(dots(a.km)), b: esc(dots(b.km)), w: weight }), () => n.el && n.el.node(), dotted);
     chip(n.km).classList.remove("pick");
     mark_reads(null);
   }
@@ -3680,7 +3721,8 @@ function show_build(area) {
       const never = opts.findIndex(o => o.weight === 0);
       if (never >= 0 && first_time("build-never")) {
         const [a, b] = in_order(ghosts[never]);
-        await note_on(a, b, ghosts[never], 0, "build-never-note", opts[never].km);
+        //a dotted arrow to where the candidate really comes from: its letters in the reads
+        await note_on(a, b, ghosts[never], 0, "build-never-note", opts[never].km, () => reads_box.querySelectorAll(".sh")[1]);
         if (gone()) return;
       }
       let chosen;
@@ -4972,7 +5014,9 @@ const sections = stages.map((s, n) => {
   const sec = document.createElement("section");
   sec.className = "stage";
   sec.hidden = true;
-  sec.innerHTML = `<h2></h2><div class="intro"></div><div class="activity"></div><div class="after"></div>`;
+  sec.innerHTML = `<h2></h2><div class="intro"></div><div class="activity"></div><div class="after"></div>
+    ${s.tutorial ? `<button class="btn restart">${words("restart-tutorial")}</button>` : ""}`;
+  if (s.tutorial) sec.querySelector(".restart").addEventListener("click", () => restart_tutorials([n]));
   stage_box.appendChild(sec);
   if (s.block || n === 0) {
     progress.insertAdjacentHTML("beforeend", `<div class="block"><button class="block-name">${words(s.block)}</button>
@@ -5069,6 +5113,7 @@ function build_stage(n) {
     if (el.resizer) el.resizer.disconnect();
   });
   area.innerHTML = "";
+  sec.cards = [];
   sec.querySelector("h2").innerHTML = `${n + 1}. ${words(s.name + "-title")}`;
   sec.querySelector(".intro").innerHTML = words(s.text);
   sec.querySelector(".after").innerHTML = s.after ? words(s.after) : "";
@@ -5114,6 +5159,15 @@ function go(n) {
   }
 }
 
+//show the tutorials of some stages again (by number): those stages start afresh, as the cards come up along the way
+function restart_tutorials(ns) {
+  ns.forEach(n => {
+    (stage_notes[n] || []).forEach(name => seen_notes.delete(name));
+    built[n] = false;
+  });
+  go(current);
+}
+
 //remake the game from the genome and the seed, then start every stage afresh
 function remake() {
   make_game();
@@ -5154,6 +5208,11 @@ own_box.addEventListener("change", () => {
   built[0] = false;
   go(0);
 });
+
+//restart every tutorial
+const restart_all = document.getElementById("restart-all");
+restart_all.innerHTML = words("restart-all");
+restart_all.addEventListener("click", () => restart_tutorials([...stages.keys()].filter(n => stages[n].tutorial)));
 
 //seed: a different seed gives different reads (and different puzzles for your own text)
 const seed_box = document.querySelector("#seed input");
