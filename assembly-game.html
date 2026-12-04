@@ -518,11 +518,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="kmers-one-done">✔ A read of {length} letters gives {n} {kmer_k}-mers.</div>
   <div data-key="button-chop">Chop ▶</div>
   <div data-key="kmers-walk">Build graph ▶</div>
-  <div data-key="kmers-walk-intro"><p>A <b>k-mer graph</b> turns the pool into a map of which k-mer can follow which.</p>
-    <p>Each different k-mer becomes a box. An arrow goes from one box to another when they <b>overlap</b>: the last
-       k − 1 letters of the first are the first k − 1 letters of the second.</p>
-    <p>Follow the arrows from box to box and you spell the read back out. Let's build it: first, <b>{first}</b>
-       goes onto the graph, then we look for a k-mer that can follow it.</p></div>
+  <div data-key="kmers-walk-intro">Two k-mers are joined when the end of one matches the start of the next. We start with
+    <b>{first}</b>. Which k-mer can follow it?</div>
   <div data-key="kmers-walk-wrong"><b>{b}</b> starts with "<b>{start}</b>", but <b>{a}</b> ends with
     "<b>{end}</b>": the marked letters don't match, so they don't overlap and there is no arrow.</div>
   <div data-key="kmers-walk-right"><b>{b}</b> starts with "<b>{shared}</b>", and <b>{a}</b> ends with the same
