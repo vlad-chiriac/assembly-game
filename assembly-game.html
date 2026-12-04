@@ -78,7 +78,6 @@ h1 { font-size: 22px; margin: 0; }
 .letters.plain span { display: inline; width: auto; border: none; margin: 0; background: none; }
 .letters span.done { background: var(--path-bg); color: var(--path-ink); }
 .letters span.guess { background: var(--highlight); }
-.letters span.pair { background: var(--highlight); }
 .letters span.sel { background: var(--accent); color: #fff; }
 .letters.pickable span { cursor: pointer; }
 /* a line under each graph, for the teacher's own words; hidden while empty (shown dashed in the text editor) */
@@ -246,8 +245,8 @@ footer li { margin-bottom: 4px; }
 .choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 6px; font-size: 14px; }
 /* hidden things stay hidden, whatever display a class gives them */
 [hidden] { display: none !important; }
+.k-pick { display: contents; }
 .choice input { font: 14px "Courier New", monospace; padding: 3px 6px; }
-.choice input[type=number] { width: 52px; }
 .btn.on { background: var(--accent); color: #fff; }
 .fg { resize: vertical; overflow: hidden; position: relative; border: 1px solid var(--line); border-radius: 8px; background: #fdfcf9; margin-top: 8px; }
 .fg svg { display: block; }
@@ -2266,6 +2265,54 @@ async function cut_and_shuffle(box, cut, k, rand_int, alive) {
   return shuffled;
 }
 
+//the steps of a k-mer stage. steps: a list of {run, clear}; run(gone) does the step (gone() turns true when it should
+//stop: a new run, or the stage rebuilt) and returns false if it can't be done; clear() empties what it made.
+//buttons: a list of [button, first, last], the steps each one runs; a button can be pressed once the steps before it have
+//run, and pressing it again first clears what its steps and the later ones made. controls: what can't be changed
+//while a step runs. Returns clear(first) and run(first, last)
+function make_steps(area, msg, steps, buttons, controls) {
+  let run_id = 0;
+  let done = 0;
+  const set_buttons = busy => {
+    buttons.forEach(([b, first]) => { b.disabled = busy || done < first; });
+    controls.forEach(c => { c.disabled = busy; });
+  };
+  function clear(first) {
+    run_id++;
+    done = Math.min(done, first);
+    let_go(area);
+    msg.innerHTML = "";
+    steps.slice(first).forEach(s => s.clear());
+    set_buttons(false);
+  }
+  async function run(first, last) {
+    clear(first);
+    const my_run = run_id;
+    const gone = () => my_run !== run_id || !msg.isConnected;
+    set_buttons(true);
+    for (let at = first; at <= last; at++) {
+      const ok = await steps[at].run(gone);
+      if (gone()) return;
+      if (ok === false) break;
+      done = at + 1;
+    }
+    set_buttons(false);
+  }
+  buttons.forEach(([b, first, last]) => b.addEventListener("click", () => run(first, last)));
+  clear(0);
+  return { clear: clear, run: run };
+}
+
+//a row of buttons to choose k; picked(k) runs when one is pressed; returns the buttons
+function k_buttons(box, ks, k, picked) {
+  box.innerHTML = "k = " + ks.map(x => `<button class="btn" data-k="${x}">${x}</button>`).join("");
+  const buttons = [...box.children];
+  const show_k = k => buttons.forEach(b => b.classList.toggle("on", +b.dataset.k === k));
+  buttons.forEach(b => b.addEventListener("click", () => { show_k(+b.dataset.k); picked(+b.dataset.k); }));
+  show_k(k);
+  return buttons;
+}
+
 //the parts every k-mer puzzle shares, always in this order: controls, sequence, pool, message, spelled, graph, note
 const seq_part = () => `<div class="label">${words("label-sequence")}</div>
   <div class="sentence grid"><div class="letters seq"></div></div>`;
@@ -2801,6 +2848,15 @@ function make_force_graph(el, height, still) {
     g.show_heads(true);
   };
 
+  //take a walk's marks off the boxes and arrows
+  g.clear_walk = () => {
+    const marks = ["done", "here", "stuck", "once", "side"];
+    g.nodes.forEach(n => { n.cls = n.cls.split(" ").filter(c => !marks.includes(c)).join(" "); });
+    g.links.forEach(l => { l.cls = ""; });
+    g.frame = null;
+    g.update();
+  };
+
   //where the pointer (or finger) is on the screen, during a drag
   const screen_point = () => {
     const e = d3.event.sourceEvent;
@@ -3068,7 +3124,7 @@ function show_kmers(area) {
   area.innerHTML = `${words("kmers-one")}
     <div class="choice">${reads.map((r, i) => `<button class="btn" data-r="${i}"></button>`).join("")}</div>
     ${seq_part()}
-    <div class="choice">k = ${[4, 5].map(k => `<button class="btn" data-k="${k}">${k}</button>`).join("")}
+    <div class="choice"><span class="k-pick"></span>
       <button class="btn fill chop">${words("button-chop")}</button></div>
     ${pool_part("label-pool-plain")}<div class="msg"></div><div class="graph-part"></div>`;
   area.querySelectorAll("[data-r]").forEach(b => { b.textContent = dots(reads[+b.dataset.r]); });
@@ -3077,9 +3133,7 @@ function show_kmers(area) {
   r.insertAdjacentHTML("beforeend", `<div class="klist"></div>`);
   const pile = area.querySelector(".kpile");
   const msg = area.querySelector(".msg");
-  const chop_button = area.querySelector(".chop");
   const chain = show_chain_graph(area.querySelector(".graph-part"), pile);
-  const walk_button = area.querySelector(".walk");
   let picked = 0;
   let k = kmer_k;
 
@@ -3107,33 +3161,8 @@ function show_kmers(area) {
     };
   }
 
-  //pick a read: show its letters, an empty pile, and its graph (and let go of any clicked k-mer)
-  function pick_read(i) {
-    picked = i;
-    let_go(area);
-    make_letters(r.querySelector(".letters"), reads[i]);
-    r.querySelector(".klist").innerHTML = "";
-    pile.innerHTML = "";
-    msg.innerHTML = "";
-    chain.clear(i, k);
-    area.querySelectorAll("[data-r]").forEach(b => b.classList.toggle("on", +b.dataset.r === i));
-    area.querySelectorAll("[data-k]").forEach(b => b.classList.toggle("on", +b.dataset.k === k));
-  }
-  area.querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => pick_read(+b.dataset.r)));
-  //a new k: the same read, an empty pile, and its graph for that k
-  area.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => {
-    k = +b.dataset.k;
-    pick_read(picked);
-  }));
-
-  //chop: every k-mer drops into the pile (the read buttons wait until it is done)
-  async function chop_read() {
-    walk_button.disabled = true;
-    const buttons = [chop_button, ...area.querySelectorAll("[data-r], [data-k]")];
-    buttons.forEach(b => { b.disabled = true; });
-    pile.innerHTML = "";
-    msg.innerHTML = "";
-    r.querySelector(".klist").innerHTML = "";
+  //1. chop: every k-mer drops into the pile
+  async function chop_step() {
     const read = reads[picked];
     const pitch = pitch_of(r);
     let n = 0;
@@ -3142,52 +3171,47 @@ function show_kmers(area) {
       stack(r, km, at, pitch, add_to_pile(pile, km));
     }, 250);
     msg.innerHTML = words("kmers-one-done", { length: read.length, n: n, kmer_k: k });
-    buttons.forEach(b => { b.disabled = false; });
-    walk_button.disabled = false;
   }
-  chop_button.addEventListener("click", chop_read);
+  //2. build: the k-mers fly from the pile onto the graph one by one
+  async function build_step(gone) {
+    await chain.build(gone);
+    if (!gone()) msg.innerHTML = words("kmers-walk-done");
+  }
 
-  //build the graph: the k-mers fly from the pile onto the graph one by one (the buttons wait until it is done)
-  async function walk_graph(tutorial) {
-    const buttons = [chop_button, walk_button, ...area.querySelectorAll("[data-r], [data-k]")];
-    buttons.forEach(b => { b.disabled = true; });
-    msg.innerHTML = "";
-    await chain.walk(tutorial);
-    buttons.forEach(b => { b.disabled = false; });
-    //another read was picked meanwhile: its pile is empty, so there is nothing to walk yet
-    if (!pile.children.length) { walk_button.disabled = true; return; }
-    msg.innerHTML = words("kmers-walk-done");
+  const read_buttons = [...area.querySelectorAll("[data-r]")];
+  const k_choice = k_buttons(area.querySelector(".k-pick"), [4, 5], k, new_k => { k = new_k; steps.clear(0); });
+  const steps = make_steps(area, msg, [
+    { run: chop_step, clear: () => { pile.innerHTML = ""; r.querySelector(".klist").innerHTML = ""; } },
+    { run: build_step, clear: () => chain.clear(reads[picked], k) }
+  ], [[area.querySelector(".chop"), 0, 0], [area.querySelector(".build"), 1, 1]], [...read_buttons, ...k_choice]);
+
+  //pick a read: show its letters, an empty pile and an empty graph
+  function pick_read(i) {
+    picked = i;
+    make_letters(r.querySelector(".letters"), reads[i]);
+    read_buttons.forEach((b, j) => b.classList.toggle("on", j === i));
+    steps.clear(0);
   }
-  walk_button.addEventListener("click", () => walk_graph(true));
+  read_buttons.forEach((b, i) => b.addEventListener("click", () => pick_read(i)));
   pick_read(0);
-  //finished: the first read chopped and walked
-  return async () => {
-    await chop_read();
-    await walk_graph(false);
-  };
+  //finished: the first read chopped and its graph built
+  return () => steps.run(0, 1);
 }
 
 
 //one read's k-mers as a graph: the chain on a diagonal (part of the k-mers stage), with the pile its k-mers fly from;
-//returns clear(r, k), which draws the chain for read r and k-mer size k with every box hidden, and walk(tutorial),
-//which flies the k-mers in one by one (the first time with the overlap tutorial)
+//returns clear(read, k), which empties the graph ready for that read and k-mer size, and build(gone), which flies the
+//k-mers in one by one (the first time with the overlap tutorial)
 function show_chain_graph(area, pile) {
-  const reads = kmer_reads;
-  area.innerHTML = `${words("graphs-chain")}<div class="choice"><button class="btn fill walk" disabled>${words("kmers-walk")}</button></div>` +
+  area.innerHTML = `${words("graphs-chain")}<div class="choice"><button class="btn fill build" disabled>${words("kmers-walk")}</button></div>` +
     `<div class="fg chain"></div>${spelled_part()}${note_part("note-kmers-graph")}`;
   const box = area.querySelector(".chain");
   const spelled_box = area.querySelector(".spelled");
-  const walk_button = area.querySelector(".walk");
-  let fg, nodes, kms, k, picked;
-  //a new clear stops a walk that is still going
-  let run = 0;
+  let fg, nodes, kms, k;
 
-  function clear(r, k_new) {
-    run++;
-    picked = r;
+  function clear(read, k_new) {
     k = k_new;
-    walk_button.disabled = true;
-    kms = kmers_of(reads[r], k);
+    kms = kmers_of(read, k);
     //the same physics as stage 8: k-mers are added as they join, and glide into place
     fg = make_force_graph(box, graph_height);
     fg.heads = false;
@@ -3204,11 +3228,7 @@ function show_chain_graph(area, pile) {
     draw_spelled(spelled_box, "", 0);
   }
 
-  async function walk(tutorial) {
-    //start from an empty graph again
-    clear(picked, k);
-    const my_run = run;
-    const gone = () => my_run !== run || !box.isConnected;
+  async function build(gone) {
     //a k-mer's chip in the pool
     const chip = km => [...pile.children].find(t => t.km === km);
     //the spot for k-mer i: one step down and right from the one before, as in stage 8
@@ -3226,7 +3246,7 @@ function show_chain_graph(area, pile) {
     //while walking the camera follows the new k-mers, not the cursor
     fg.hover_zoom = false;
     //the first walk only: what a k-mer graph is, pointing at the first k-mer in the pool
-    const first_walk = tutorial && first_time("chain-walk");
+    const first_walk = !fastforward && first_time("chain-walk");
     if (first_walk) {
       await explain(box, words("kmers-walk-intro", { first: esc(dots(kms[0])) }), () => chip(kms[0]));
       if (gone()) return;
@@ -3272,16 +3292,16 @@ function show_chain_graph(area, pile) {
     }
     fg.finish(true);
     //the first time: what a contig is
-    if (tutorial) await contig_note(box, spelled_box);
+    await contig_note(box, spelled_box);
   }
-  return { clear: clear, walk: walk };
+  return { clear: clear, build: build };
 }
 
 //a line that repeats itself as a graph, with a k picker and the sentence the arrows spell (part of the repeats stage)
 function show_fork_graph(area) {
   area.innerHTML = `${words("graphs-fork")}
     ${seq_part()}
-    <div class="choice">k = ${[3, 4, 5, 6, 7].map(k => `<button class="btn" data-k="${k}">${k}</button>`).join("")}
+    <div class="choice"><span class="k-pick"></span>
       <span class="kinfo"></span></div>
     ${pool_part()}
     <div class="fg fork"></div><div class="msg ask"></div>${spelled_part()}${note_part("note-fork-graph")}`;
@@ -3345,10 +3365,9 @@ function show_fork_graph(area) {
     }
     //the loops the walk went round, marked on the contig
     draw_loops(spelled_box.parentElement, spelled_box.dataset.text, k);
-    area.querySelectorAll("[data-k]").forEach(b => b.classList.toggle("on", +b.dataset.k === k));
   }
 
-  area.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => show_fork(+b.dataset.k)));
+  k_buttons(area.querySelector(".k-pick"), [3, 4, 5, 6, 7], 3, show_fork);
   show_fork(3);
 }
 
@@ -3379,12 +3398,8 @@ function show_build(area) {
   [...line.children].forEach((s, i) => { s.textContent = sentence[i]; });
   const spelled_box = area.querySelector(".spelled");
   const graph = area.querySelector(".fg");
-  //an empty graph box until the graph is built
-  make_force_graph(graph, graph_height);
   let cut = [];        //the reads of each copy, in order along the line
   let shuffled = [];   //the same reads, in the shuffled order they are shown
-  //true once the stage has been rebuilt (fastforward toggled, new text or seed): running steps stop
-  const gone = () => !graph.isConnected;
 
   //k-mers, and neighbouring pairs of k-mers (k+1 letters), counted over all reads
   const count_reads = reads => ({ kmers: count_kmers(reads, k), pairs: count_kmers(reads, k + 1) });
@@ -3467,11 +3482,6 @@ function show_build(area) {
     return fallback || with_errors || cs;
   }
 
-  //a pair of k-mers highlighted in the sequence box (null: none)
-  function draw_line(pair) {
-    const at = pair ? sentence.indexOf(pair) : -1;
-    [...line.children].forEach((s, i) => s.classList.toggle("pair", at >= 0 && i >= at && i < at + pair.length));
-  }
   //highlight a pair of k-mers in every read that holds it
   function mark_reads(pair) {
     cut.flat().forEach(p => {
@@ -3521,33 +3531,17 @@ function show_build(area) {
   });
 
   //1. sequence: each copy becomes a row of reads, each read a column with room for its k-mers underneath
-  async function sequence_step() {
-    if (gone()) return;
-    seq_button.disabled = true;
-    chop_button.disabled = true;
-    grow_button.disabled = true;
-    pool.innerHTML = "";
-    ask.innerHTML = "";
-    make_force_graph(graph, graph_height);
-    built_graph = null;
-    error_fix.clear();
-    line.classList.remove("pickable");
-    draw_line(null);
-    draw_spelled(spelled_box, "", 0);
+  async function sequence_step(gone) {
     cut = sequence();
     const in_order = await cut_and_shuffle(reads_box, cut, k, rand_int, () => !gone());
-    if (!in_order) return;
+    if (!in_order || gone()) return;
     shuffled = in_order;
-    if (gone()) return;
     const n_wrong = cut.flat().filter(p => p.text !== p.truth).length;
     ask.innerHTML = words("build-seq-done", { copies: build_copies, n: cut.flat().length, n_errors: n_wrong });
-    chop_button.disabled = false;
   }
 
   //2. chop: the window slides over each read; its k-mers stack up underneath it and in the pool
-  async function chop_step() {
-    if (gone()) return;
-    chop_button.disabled = true;
+  async function chop_step(gone) {
     let short_explained = false;
     //in the order they are shown
     for (const p of shuffled) {
@@ -3569,7 +3563,6 @@ function show_build(area) {
       mark_errors([...p.col.querySelectorAll(".letters span")], p.text, p.truth);
     }
     ask.innerHTML = words("build-chop-done", { n: pool.children.length });
-    grow_button.disabled = false;
   }
 
   //how hard an arrow pulls: arrows back to an old k-mer (a repeat) pull hard while they are candidates, so the
@@ -3603,9 +3596,7 @@ function show_build(area) {
 
   //3. build: start from a k-mer in the middle; every k-mer that could come next (or before, going back) appears as a
   //dashed candidate
-  async function grow_step() {
-    if (gone()) return;
-    grow_button.disabled = true;
+  async function grow_step(gone) {
     const counts = count_reads(cut.flat().map(p => p.text));
     const fg = make_force_graph(graph, graph_height);
     fg.heads = false;
@@ -3886,18 +3877,21 @@ function show_build(area) {
     line.classList.add("pickable");
     ask.innerHTML = words("build-find");
     seq_button.innerHTML = words("build-again", { copies: build_copies });
-    seq_button.disabled = false;
   }
 
-  seq_button.addEventListener("click", sequence_step);
-  chop_button.addEventListener("click", chop_step);
-  grow_button.addEventListener("click", grow_step);
-  //finished: run all three steps
-  return async () => {
-    await sequence_step();
-    await chop_step();
-    await grow_step();
-  };
+  const steps = make_steps(area, ask, [
+    { run: sequence_step, clear: () => { reads_box.innerHTML = ""; cut = []; shuffled = []; } },
+    { run: chop_step, clear: () => { pool.innerHTML = ""; error_fix.clear(); } },
+    { run: grow_step, clear: () => {
+      clear_finds();
+      make_force_graph(graph, graph_height);
+      built_graph = null;
+      line.classList.remove("pickable");
+      draw_spelled(spelled_box, "", 0);
+    } }
+  ], [[seq_button, 0, 0], [chop_button, 1, 1], [grow_button, 2, 2]], []);
+  //finished: all three steps
+  return () => steps.run(0, 2);
 }
 
 
@@ -3907,7 +3901,7 @@ function show_repeats(area) {
     <div class="more" hidden>${words("repeats")}</div>
     ${seq_part()}
     <div class="more choice" hidden><input class="sentence-input" size="34" maxlength="80" hidden>
-      k = <input class="k-input" type="number" min="2" max="10" value="4"></div>
+      <span class="k-pick"></span></div>
     <div class="buttons">
       <button class="btn fill">${words("repeats-chop")}</button>
     </div>
@@ -3918,7 +3912,6 @@ function show_repeats(area) {
     </div>
     <div class="fg ring"></div><div class="msg ask"></div>${spelled_part()}${note_part("note-repeats-graph")}`;
   const input = area.querySelector(".sentence-input");
-  const k_input = area.querySelector(".k-input");
   input.value = repeats_line;
   const [chop_button, grow_button, walk_button] = area.querySelectorAll(".buttons button");
   const letters = area.querySelector(".seq");
@@ -3927,8 +3920,6 @@ function show_repeats(area) {
   const spelled_box = area.querySelector(".spelled");
   const graph = area.querySelector(".fg");
   let first_run = true;
-  //true once the stage has been rebuilt: a running step stops
-  const gone = () => !graph.isConnected;
   //the sentence and k the steps work on; the graph, its boxes, and its arrows (each pair of neighbouring k-mers is
   //a (k+1)-mer) with how often each occurs, left by the build step for the walk
   let sentence = "";
@@ -3937,59 +3928,25 @@ function show_repeats(area) {
   let nodes = new Map();
   let weights = new Map();
   let links = new Map();
-  //the sentence and k can't change while a step runs
-  const lock = on => [input, k_input].forEach(x => { x.disabled = on; });
-
-  //a new sentence or k: show it, with an empty pool and graph, and start again from the first step
-  function reset() {
-    let_go(area);
-    sentence = clean_text(input.value);
-    k = Math.max(2, Math.min(10, +k_input.value || 4));
-    make_letters(letters, sentence);
-    draw_loops(spelled_box.parentElement, "", k);
-    pile.innerHTML = "";
-    msg.innerHTML = "";
-    draw_spelled(spelled_box, "", 0);
-    make_force_graph(graph, graph_height);
-    fg = null;
-    chop_button.disabled = false;
-    grow_button.disabled = true;
-    walk_button.disabled = true;
-  }
-  input.addEventListener("input", reset);
-  k_input.addEventListener("input", reset);
-  reset();
 
   //1. chop: the window slides along the sentence and each k-mer drops into the pool (identical ones are glued: ×n)
   async function chop_step() {
-    reset();
     //a sentence shorter than k has no k-mers at all
     if (sentence.length < k) {
       msg.innerHTML = words("repeats-too-short", { k: k });
-      return;
+      return false;
     }
-    chop_button.disabled = true;
-    lock(true);
     msg.innerHTML = words("repeats-chopping");
     await chop(letters, sentence, k, km => {
       const t = add_to_pile(pile, km, true);
       if (t.count > 1) msg.innerHTML = words("repeats-glued", { kmer: esc(dots(km)), n: t.count });
     }, 300);
-    if (gone()) return;
     msg.innerHTML = words("repeats-chopped", { n: kmers_of(sentence, k).length, different: pile.children.length });
-    lock(false);
-    chop_button.disabled = false;
-    grow_button.disabled = false;
   }
 
   //2. build: one box per different k-mer, in reading order, each appearing next to the one before and drifting to
   //its spot on a ring (same jiggly physics as "build a graph"); an arrow joins each k-mer to the next
-  async function grow_step() {
-    if (!pile.children.length) return;
-    chop_button.disabled = true;
-    grow_button.disabled = true;
-    walk_button.disabled = true;
-    lock(true);
+  async function grow_step(gone) {
     msg.innerHTML = words("repeats-growing");
     fg = make_force_graph(graph, graph_height);
     fg.heads = false;
@@ -4053,20 +4010,11 @@ function show_repeats(area) {
       await explain(graph, words("repeats-thick-note"), () => thick.el.node());
       if (gone()) return;
     }
-    lock(false);
-    chop_button.disabled = false;
-    grow_button.disabled = false;
-    walk_button.disabled = false;
   }
 
   //3. walk: start where no arrow comes in, follow single arrows, never reuse a k-mer; the path's boxes and arrows
   //turn the path colour, and the spelled letters appear below
-  async function walk_step() {
-    if (!fg) return;
-    chop_button.disabled = true;
-    grow_button.disabled = true;
-    walk_button.disabled = true;
-    lock(true);
+  async function walk_step(gone) {
     fg.hover_zoom = false;
     msg.innerHTML = words("repeats-walking");
     const outs = km => [...weights.keys()].filter(pair => pair.slice(0, k) === km).map(pair => pair.slice(1));
@@ -4136,25 +4084,33 @@ function show_repeats(area) {
       }
       area.querySelectorAll(".more").forEach(m => { m.hidden = false; });
     }
-    lock(false);
-    chop_button.disabled = false;
-    grow_button.disabled = false;
   }
 
-  chop_button.addEventListener("click", chop_step);
-  grow_button.addEventListener("click", grow_step);
-  walk_button.addEventListener("click", walk_step);
+  const k_choice = k_buttons(area.querySelector(".k-pick"), [3, 4, 5, 6, 7], k, new_k => { k = new_k; steps.clear(0); });
+  const steps = make_steps(area, msg, [
+    { run: chop_step, clear: () => { pile.innerHTML = ""; } },
+    { run: grow_step, clear: () => { make_force_graph(graph, graph_height); fg = null; } },
+    { run: walk_step, clear: () => {
+      if (fg) fg.clear_walk();
+      draw_loops(spelled_box.parentElement, "", k);
+      draw_spelled(spelled_box, "", 0);
+    } }
+  ], [[chop_button, 0, 0], [grow_button, 1, 1], [walk_button, 2, 2]], [input, ...k_choice]);
+  //a new sentence: start again from the first step
+  function new_sentence() {
+    sentence = clean_text(input.value);
+    make_letters(letters, sentence);
+    steps.clear(0);
+  }
+  input.addEventListener("input", new_sentence);
+  new_sentence();
   //then a longer line that repeats itself, as a graph
   const fork_part = document.createElement("div");
   fork_part.className = "fork-part";
   area.appendChild(fork_part);
   show_fork_graph(fork_part);
   //finished: all three steps
-  return async () => {
-    await chop_step();
-    await grow_step();
-    await walk_step();
-  };
+  return () => steps.run(0, 2);
 }
 
 
@@ -4211,15 +4167,8 @@ function show_debruijn(area) {
   let fg = null;
   let nodes = new Map();
   let seed_km = null;
-  //bumped on every new run or slider change; a running step stops when it sees a different number
-  let run = 0;
-  //how many steps have run (0-4), whether Assemble has finished once (its button is then split in two), and how many
-  //times Assemble again has been pressed (it moves the random numbers on, so the reads and the seed are new)
-  let done = 0;
-  let split = false;
+  //how many times Assemble again has been pressed (it moves the random numbers on, so the reads and the seed are new)
   let again_count = 0;
-  //true once a step's run is over (a new run, or the stage rebuilt)
-  const stale = my_run => my_run !== run || !graph.isConnected;
   draw_marks(passage, null);
 
   //the reads of each copy, in order, as {text, truth} (the strings are what the counting uses)
@@ -4317,74 +4266,26 @@ function show_debruijn(area) {
     reads = make_dbg_reads(make_rand_int(make_random(source())), +cov_slider.value);
   };
 
-  //which buttons can be pressed: each step once the one before has run, none while a step runs
-  function set_buttons(busy) {
-    seq_button.disabled = busy;
-    chop_button.disabled = busy || done < 1;
-    assemble_button.disabled = busy || done < 2;
-    build_button.disabled = busy || done < 2;
-    walk_button.disabled = busy || done < 3;
-    again_button.disabled = busy;
-    assemble_button.hidden = split;
-    [build_button, walk_button, again_button].forEach(b => { b.hidden = !split; });
-  }
-
-  //empty what step number first (0 = sequence, 1 = count k-mers, 2 = build, 3 = walk) and every later step made;
-  //the steps before it stay as they are
-  function clear_from(first) {
-    run++;
-    done = Math.min(done, first);
-    let_go(area);
-    msg.innerHTML = "";
-    if (first <= 0) {
-      reads_box.innerHTML = "";
-      area.querySelector(".reads-label").innerHTML = "";
-    }
-    if (first <= 1) pile.innerHTML = "";
-    //the k-mers go back to the pool
-    pile.querySelectorAll(".placed, .flash").forEach(t => t.classList.remove("placed", "flash"));
-    if (first <= 2) {
-      make_force_graph(graph, graph_height);
-      fg = null;
-      area.querySelector(".arrow-legend").hidden = true;
-      area.querySelector(".note-slot").innerHTML = "";
-    }
-    //the walk's marks come off the boxes and arrows, which are then drawn again
-    if (first === 3 && fg) {
-      fg.nodes.forEach(n => { set_class(n, "once", false); set_class(n, "side", false); set_class(n, "here", false); });
-      fg.links.forEach(l => { l.cls = ""; });
-      fg.frame = null;
-      fg.update();
-    }
-    contig_kmers = new Map();
-    area.querySelector(".dbg-contigs").innerHTML = "";
-    area.querySelector(".contigs-part").hidden = true;
-    draw_marks(passage, null);
-  }
-
-  //a slider change: everything back to empty, only Sequence can be pressed
-  function clear_all() {
-    clear_from(0);
-    split = false;
-    area.querySelector(".cov-value").textContent = cov_slider.value + "×";
-    set_buttons(false);
+  //after the first Assemble its button is split into Build and Walk, with an Assemble again button
+  function split_buttons(on) {
+    assemble_button.hidden = on;
+    [build_button, walk_button, again_button].forEach(b => { b.hidden = !on; });
   }
 
   //1. sequence: the copies appear whole, are cut into reads and shuffled, as in stage 8
-  async function sequence_step(my_run) {
+  async function sequence_step(gone) {
     const cut = copies_of(reads);
     const rand_int = make_rand_int(make_random(source() + 1));
-    const in_order = await cut_and_shuffle(reads_box, cut, k, rand_int, () => !stale(my_run));
-    if (!in_order || stale(my_run)) return false;
+    const in_order = await cut_and_shuffle(reads_box, cut, k, rand_int, () => !gone());
+    if (!in_order || gone()) return;
     shuffled = in_order;
     area.querySelector(".reads-label").innerHTML = words("dbg-reads-label", { dbg_copies: cut.length, dbg_n_reads: reads.length });
     const n_wrong = reads.filter(r => fix_of(r, genome)).length;
     msg.innerHTML = words("dbg-seq-done", { copies: cut.length, n: reads.length, n_errors: n_wrong });
-    return true;
   }
 
   //2. chop: every read's k-mers go into the pool (a repeated k-mer gets a count), a read at a time, quickly
-  async function chop_step(my_run) {
+  async function chop_step(gone) {
     counts = count_kmers(reads, k);
     pair_counts = count_kmers(reads, k + 1);
     const pause = Math.min(60, 1000 / shuffled.length);
@@ -4398,16 +4299,15 @@ function show_debruijn(area) {
         if (fix) mark_error(t, fix);
       }
       await sleep(pause);
-      if (stale(my_run)) return false;
+      if (gone()) return;
       cells.forEach(c => c.classList.remove("sh"));
     }
     msg.innerHTML = words("dbg-chop-done", { kmers: pile.children.length, n: reads.length });
-    return true;
   }
 
   //3. build: the graph grows from a random seed with stage 8's physics, each k-mer added only when it joins: a few
   //joins zoomed in, then zoomed out with every open end growing at once
-  async function build_step(my_run) {
+  async function build_step(gone) {
     fg = make_force_graph(graph, graph_height);
     fg.heads = false;
     fg.error_of = km => fix_of(km, genome);
@@ -4418,7 +4318,7 @@ function show_debruijn(area) {
     fg.update = only_new => { update(only_new); restyle(); };
     area.querySelector(".note-slot").innerHTML = note_part("note-dbg-step3");
     const kms = [...counts.keys()];
-    if (!kms.length) return true;
+    if (!kms.length) return;
 
     //the arrows to come: wherever the end of one k-mer is the start of another, as thick as the reads holding both
     const outs = new Map(kms.map(km => [km, []]));
@@ -4471,10 +4371,10 @@ function show_debruijn(area) {
     //how much slower than the rest the seed and the first joins go
     const pace = 1.4;
     await sleep(300 * pace);
-    if (stale(my_run)) return false;
+    if (gone()) return;
     show(first);
     await sleep(600 * pace);
-    if (stale(my_run)) return false;
+    if (gone()) return;
 
     //the first joins, at a followable pace: forwards from the seed twice, then backwards once, then forwards again (the
     //other way when one way has nothing). A k-mer that does not overlap is tried first, then the one joined by the most
@@ -4500,13 +4400,13 @@ function show_debruijn(area) {
           await sleep(350 * pace);
         };
         fg.frame = [end, ...fg.nodes.slice(-3)];
-        if (!await try_wrong(fg, null, wrong, end.km, back, x, y, wait, () => stale(my_run))) return false;
+        if (!await try_wrong(fg, null, wrong, end.km, back, x, y, wait, gone)) return;
       }
       const next = place(o.km, x, y, true);
       fg.frame = back ? [next, end] : [end, next];
       fg.update();
       await sleep(300 * pace);
-      if (stale(my_run)) return false;
+      if (gone()) return;
       show(next);
       //the letters the two share: green on the end of the one before, orange on the start of the one after
       const [a, b] = back ? [next, end] : [end, next];
@@ -4516,7 +4416,7 @@ function show_debruijn(area) {
       fg.line(b, 0, k - 1, after_ink, false);
       msg.innerHTML = words("dbg-build-yes", { a: esc(dots(end.km)), b: esc(dots(o.km)) });
       await sleep(350 * pace);
-      if (stale(my_run)) return false;
+      if (gone()) return;
       //the redraw also clears the lines
       fg.update();
       if (back) back_end = next;
@@ -4553,7 +4453,7 @@ function show_debruijn(area) {
       for (let i = 0; i < slices; i++) {
         due += round_ms / slices;
         await sleep(Math.max(0, start + due - performance.now()));
-        if (stale(my_run)) return false;
+        if (gone()) return;
         pile.querySelectorAll(".flash").forEach(t => t.classList.remove("flash"));
         //a new seed goes beside the graph; it flashes in the pool
         if (round.new_seed) {
@@ -4579,7 +4479,6 @@ function show_debruijn(area) {
     fg.finish(true);
     area.querySelector(".arrow-legend").hidden = false;
     msg.innerHTML = words("dbg-build-done", { kmers: fg.nodes.length, pieces: pieces, forks: fg.nodes.filter(n => is_fork(n.km)).length });
-    return true;
   }
 
   //add or take off a class on a box or an arrow, keeping its cls in step so a redraw does not undo it
@@ -4592,7 +4491,7 @@ function show_debruijn(area) {
 
   //4. walk: k-mers seen once fade and are dropped; each unbranched run is walked in passage order (the box it is on
   //lit, the arrows it has crossed marked) and spelled into a chip; then the chips sort longest first
-  async function walk_step(my_run) {
+  async function walk_step(gone) {
     const found = contigs_of();
     const passage_at = c => [c.text, c.path[0]].map(t => genome.indexOf(t)).find(i => i >= 0) ?? genome.length;
     const contigs = found.contigs.slice().sort((a, b) => passage_at(a) - passage_at(b));
@@ -4606,7 +4505,7 @@ function show_debruijn(area) {
     fg.links.filter(l => counts.get(l.source.km) === 1 || counts.get(l.target.km) === 1).forEach(l => set_class(l, "side", true));
     msg.innerHTML = words("dbg-walk-drop", { n: found.hidden });
     await sleep(700);
-    if (stale(my_run)) return false;
+    if (gone()) return;
     msg.innerHTML = words("dbg-walk");
 
     //the camera stays on the whole graph and the green line grows along each contig in turn, about 3 s in all
@@ -4627,10 +4526,10 @@ function show_debruijn(area) {
         const wait = start + due - performance.now();
         if (wait < 30) continue;
         await sleep(wait);
-        if (stale(my_run)) return false;
+        if (gone()) return;
       }
     }
-    if (stale(my_run)) return false;
+    if (gone()) return;
 
     //the chips sort longest first, with the summary; the graph goes back to hover-zoom
     const sorted = contigs.slice().sort((a, b) => b.text.length - a.text.length);
@@ -4638,22 +4537,33 @@ function show_debruijn(area) {
     fg.frame = null;
     fg.hover_zoom = true;
     msg.innerHTML = words("dbg-step4-status", { contigs: sorted.length, longest: sorted.length ? sorted[0].text.length : 0, hidden: found.hidden });
-    return true;
+    split_buttons(true);
   }
 
-  //run the steps from first to last (numbered from 0) after clearing what they and later steps made; the buttons
-  //are off while they run
-  const steps = [sequence_step, chop_step, build_step, walk_step];
-  async function run_steps(first, last) {
-    clear_from(first);
-    const my_run = run;
-    set_buttons(true);
-    for (let at = first; at <= last; at++) {
-      if (!await steps[at](my_run)) return;
-      done = at + 1;
-    }
-    if (last === 3) split = true;
-    set_buttons(false);
+  const steps = make_steps(area, msg, [
+    { run: sequence_step, clear: () => { reads_box.innerHTML = ""; area.querySelector(".reads-label").innerHTML = ""; } },
+    { run: chop_step, clear: () => { pile.innerHTML = ""; } },
+    { run: build_step, clear: () => {
+      make_force_graph(graph, graph_height);
+      fg = null;
+      //the k-mers go back to the pool
+      pile.querySelectorAll(".placed, .flash").forEach(t => t.classList.remove("placed", "flash"));
+      area.querySelector(".arrow-legend").hidden = true;
+      area.querySelector(".note-slot").innerHTML = "";
+    } },
+    { run: walk_step, clear: () => {
+      if (fg) fg.clear_walk();
+      contig_kmers = new Map();
+      area.querySelector(".dbg-contigs").innerHTML = "";
+      area.querySelector(".contigs-part").hidden = true;
+      draw_marks(passage, null);
+    } }
+  ], [[seq_button, 0, 0], [chop_button, 1, 1], [assemble_button, 2, 3], [build_button, 2, 2], [walk_button, 3, 3]], [again_button]);
+  //a slider change: everything back to empty, only Sequence can be pressed
+  function clear_all() {
+    steps.clear(0);
+    split_buttons(false);
+    area.querySelector(".cov-value").textContent = cov_slider.value + "×";
   }
 
   //the k slider and box move together
@@ -4666,19 +4576,14 @@ function show_debruijn(area) {
   k_slider.addEventListener("input", () => set_k(k_slider.value));
   k_box.addEventListener("change", () => set_k(k_box.value));
   cov_slider.addEventListener("input", () => { new_reads(); clear_all(); });
-  seq_button.addEventListener("click", () => run_steps(0, 0));
-  chop_button.addEventListener("click", () => run_steps(1, 1));
-  assemble_button.addEventListener("click", () => run_steps(2, 3));
-  build_button.addEventListener("click", () => run_steps(2, 2));
-  walk_button.addEventListener("click", () => run_steps(3, 3));
   again_button.addEventListener("click", () => {
     again_count++;
     new_reads();
-    run_steps(0, 3);
+    steps.run(0, 3);
   });
   clear_all();
   //finished: all four steps
-  return () => run_steps(0, 3);
+  return () => steps.run(0, 3);
 }
 
 //the passage as plain text, with every place a piece of text occurs marked
