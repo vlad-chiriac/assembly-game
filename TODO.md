@@ -19,3 +19,4 @@
 - [ ] Scaffolds: contigs put in order, with gaps of unknown sequence between them
 - [ ] Checking an assembly is right, not just long (BUSCO)
 - [ ] Two copies of each chromosome: differences between them make bubbles in the graph
+- [ ] Show that a longer k isn't always best: too long, and the assembly breaks into lots of small contigs
