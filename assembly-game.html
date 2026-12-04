@@ -666,8 +666,9 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="repeats-looping">Going round the loop…</div>
   <div data-key="repeats-loop-note">We're stuck in a loop! The arrows have led back to a k-mer we've already visited, so
     the graph will spell "to be or not to be or not to be…" forever.</div>
-  <div data-key="repeats-k-note">The graph only knows which k-mer comes next, not how many times to go round the loop.
-    Longer k-mers can fix this: once they're longer than the repeat, each copy of "to be" gets its own boxes.</div>
+  <div data-key="repeats-k-note">The graph knows these sequences overlap, but it can't tell whether "to be" appears once,
+    twice, or more. If we use longer k-mers, the repeated copies become distinguishable. Once the k-mers are longer than
+    the repeat itself, each copy of "to be" gets its own boxes in the graph.</div>
   <div data-key="repeats-no-start">Every k-mer has an arrow coming in (a loop), so the start isn't clear. </div>
 
   <!-- stage: de bruijn graph, whole genome -->
@@ -2093,7 +2094,10 @@ function make_board(area, puzzle) {
       //press in the middle of the read (not near the board's edge, which would scroll it)
       const t = tiles[i].getBoundingClientRect();
       const dx = t.width / 2, dy = t.height / 2;
-      await glide(() => [t.left + dx, t.top + dy], 700);
+      await glide(() => {
+        const now = tiles[i].getBoundingClientRect();
+        return [now.left + dx, now.top + dy];
+      }, 700);
       await sleep(400);
       cursor.classList.add("down");
       tiles[i].dispatchEvent(new PointerEvent("pointerdown", { clientX: pos.x, clientY: pos.y, bubbles: true }));
@@ -2110,7 +2114,8 @@ function make_board(area, puzzle) {
     }
     try {
       await card("demo-1", () => tiles[first]);
-      area.scrollIntoView({ block: "nearest" });
+      //the read and the board it is carried to must both be in view
+      show_on_screen(null, [tiles[first], board]);
       const m = feedback.getBoundingClientRect();
       pos.x = m.left + m.width / 2;
       pos.y = m.top;
@@ -2550,20 +2555,25 @@ function explain(graph, html, target) {
     const targets = target ? [].concat(target) : [];
     targets.forEach(t => point_arrow(o.querySelector(".card"), t));
     o.querySelector("button").focus({ preventScroll: true });
-    show_on_screen([o.querySelector(".card"), ...targets.map(t => t())]);
+    show_on_screen(o.querySelector(".card"), targets.map(t => t()));
   });
 }
 
-//a tutorial card scrolls the page only when it, or what its arrows point at, is not already in the middle 80% of the
-//screen; then they are centred (or, if too tall for that, the top of them is put near the top of the screen)
-function show_on_screen(els) {
-  const rs = els.filter(e => e).map(e => e.getBoundingClientRect()).filter(r => r.width || r.height);
-  if (!rs.length) return;
-  const top = Math.min(...rs.map(r => r.top)), bottom = Math.max(...rs.map(r => r.bottom));
-  const h = window.innerHeight, lo = 0.1 * h, hi = 0.9 * h;
-  if (top >= lo && bottom <= hi) return;
-  const by = bottom - top <= hi - lo ? (top + bottom) / 2 - h / 2 : top - lo;
-  window.scrollBy({ top: by, behavior: "smooth" });
+//a tutorial card scrolls the page only when what it is about is outside the middle 80% of the screen (or the card
+//itself, if there is one, is off the screen), and only as far as needed
+function show_on_screen(card, targets) {
+  const h = window.innerHeight;
+  let by = 0;
+  const fit = (els, lo, hi) => {
+    const rs = els.filter(e => e).map(e => e.getBoundingClientRect()).filter(r => r.width || r.height);
+    if (!rs.length) return;
+    const top = Math.min(...rs.map(r => r.top)), bottom = Math.max(...rs.map(r => r.bottom));
+    if (bottom - by > hi) by = bottom - hi;
+    if (top - by < lo) by = top - lo;
+  };
+  fit(targets.length ? targets : [card], 0.1 * h, 0.9 * h);
+  fit([card], 8, h - 8);
+  if (by) window.scrollBy({ top: by, behavior: "smooth" });
 }
 
 //a note card with a continue button; done runs when it is closed
@@ -2608,7 +2618,7 @@ function spotlight(el, html) {
     card.className = "spot-card";
     card.innerHTML = `<div>${html}</div><div class="buttons"><button class="btn fill">${words("button-continue")}</button></div>`;
     el.appendChild(card);
-    show_on_screen([el, card]);
+    show_on_screen(card, [el]);
     card.querySelector("button").focus({ preventScroll: true });
     card.querySelector("button").addEventListener("click", () => {
       card.remove();
