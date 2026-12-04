@@ -2156,13 +2156,16 @@ function make_letters(box, read) {
   return (at, k) => [...box.children].forEach((s, i) => s.classList.toggle("win", i >= at && i < at + k));
 }
 
-//chop a read: the window sweeps along by itself, calling on_cut for each k-mer
+//a pause that gets shorter the longer something goes on (n = how many times it has happened), down to a fifth
+const faster = (ms, n) => Math.max(ms / 5, ms * Math.pow(0.95, n));
+
+//chop a read: the window sweeps along by itself, calling on_cut for each k-mer; pause(at) = how long it waits at each
 async function chop(box, read, k, on_cut, pause) {
   const move_window = make_letters(box, read);
   for (let at = 0; at + k <= read.length; at++) {
     move_window(at, k);
     on_cut(read.slice(at, at + k), at);
-    await sleep(pause);
+    await sleep(pause(at));
     //the stage was rebuilt meanwhile: stop
     if (!box.isConnected) return;
   }
@@ -3154,7 +3157,7 @@ function show_kmers(area) {
     await chop(r.querySelector(".letters"), read, k, (km, at) => {
       n++;
       stack(r, km, at, pitch, add_to_pile(pile, km));
-    }, 250);
+    }, () => 250);
     msg.innerHTML = words("kmers-one-done", { length: read.length, n: n, kmer_k: k });
   }
   //2. build: the k-mers fly from the pile onto the graph one by one
@@ -3514,6 +3517,8 @@ function show_build(area) {
   //2. chop: the window slides over each read; its k-mers stack up underneath it and in the pool
   async function chop_step(gone) {
     let short_explained = false;
+    //k-mers cut so far, over all the reads
+    let n_cut = 0;
     //in the order they are shown
     for (const p of shuffled) {
       //the first read shorter than k: point at it and explain
@@ -3529,7 +3534,7 @@ function show_build(area) {
           error_fix.set(km, fix);
           mark_error(t, fix);
         }
-      }, 70);
+      }, () => faster(120, n_cut++));
       if (gone()) return;
       mark_errors([...p.col.querySelectorAll(".letters span")], p.text, p.truth);
     }
@@ -3900,7 +3905,7 @@ function show_repeats(area) {
   async function chop_step() {
     //a sentence shorter than k has no k-mers at all
     if (sentence.length < k) return false;
-    await chop(letters, sentence, k, km => add_to_pile(pile, km, true), 300);
+    await chop(letters, sentence, k, km => add_to_pile(pile, km, true), at => faster(300, at));
   }
 
   //2. build: one box per different k-mer, in reading order, each in its own spot (same jiggly physics as "build a
