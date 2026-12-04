@@ -2191,7 +2191,7 @@ function make_letters(box, read) {
 }
 
 //a pause that gets shorter the longer something goes on (n = how many times it has happened), down to a fifth
-const faster = (ms, n) => Math.max(ms / 5, ms * Math.pow(0.95, n));
+const faster = (ms, n) => Math.max(ms / 5, ms * Math.pow(0.92, n));
 
 //chop a read: the window sweeps along by itself, calling on_cut for each k-mer; pause(at) = how long it waits at each
 async function chop(box, read, k, on_cut, pause) {
@@ -4031,12 +4031,13 @@ function show_repeats(area) {
     //the k-mer a loop comes back to, and how many times it has
     let back = null;
     let rounds = 0;
+    let n_steps = 0;
     while (true) {
       mark(cur, "done", true);
       mark(cur, "here", true);
       draw_spelled(spelled_box, spelled, sure || spelled.length);
       if (used.length === 1) await contig_note(graph, spelled_box);
-      await sleep(back ? 150 : 350);
+      await sleep(faster(350, n_steps++));
       if (gone()) return;
       mark(cur, "here", false);
       const ways = pairs_from(pairs, cur);
