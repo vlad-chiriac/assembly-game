@@ -608,9 +608,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="build-legend-label">Arrows:</div>
   <div data-key="build-legend-n">witnessed {n}×</div>
   <div data-key="build-legend-0">never witnessed</div>
-  <div data-key="build-multi-note">"<b>{b}</b>" follows "<b>{a}</b>" in <b>{w}</b> reads (highlighted in the pool and in
-    the reads above): witnessed {w}×, so its arrow is thick. The more reads hold two k-mers side by side, the surer we are
-    that they really sit together in the genome.</div>
+  <div data-key="build-multi-note">"<b>{b}</b>" follows "<b>{a}</b>" in <b>{w}</b> reads (highlighted in the pool and in the
+    reads above), so its arrow is thicker. When several reads agree, the connection is unlikely to be a sequencing error.</div>
   <div data-key="build-never-note">"<b>{b}</b>" overlaps "<b>{a}</b>", so the graph joins them, but no read has
     them side by side: <b>never witnessed</b>. That's because a De Bruijn graph is built in two steps. First, every
     k-mer is joined to every k-mer it overlaps. Then a path is walked through the graph, following the arrows the reads
@@ -660,6 +659,8 @@ body:not(.editing) .edit-only { display: none !important; }
     can't say how many times to go round it.</div>
   <div data-key="repeats-end">the path ran out.</div>
   <div data-key="repeats-looping">Going round the loop…</div>
+  <div data-key="repeats-thick-note">This arrow is thicker because "to be" appears twice, so we've seen these two k-mers next
+    to each other twice. The more often we see a connection, the more support it has.</div>
   <div data-key="repeats-loop-note">We're stuck in a loop! The arrows have led back to a k-mer we've already visited, so
     the graph will spell "to be or not to be or not to be…" forever.</div>
   <div data-key="repeats-k-note">The graph knows these sequences overlap, but it can't tell whether "to be" appears once,
@@ -4046,6 +4047,12 @@ function show_repeats(area) {
     if (gone()) return;
     fg.finish(false);
     msg.innerHTML = words("repeats-built");
+    //the first time: why an arrow is thicker than the rest
+    const thick = [...links.values()].find(l => l.weight > 1);
+    if (thick && first_time("thick-arrow")) {
+      await explain(graph, words("repeats-thick-note"), () => thick.el.node());
+      if (gone()) return;
+    }
     lock(false);
     chop_button.disabled = false;
     grow_button.disabled = false;
