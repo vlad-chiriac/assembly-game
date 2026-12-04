@@ -71,7 +71,7 @@ h1 { font-size: 22px; margin: 0; }
 /* letters that look like plain text (stage 8's sequence box), so they can still be marked one by one */
 .letters.plain { display: inline; }
 .letters.plain span { display: inline; width: auto; border: none; margin: 0; background: none; }
-.letters span.done { background: var(--path-bg); color: var(--path-ink); }
+.letters span.done, .consensus span.done { background: var(--path-bg); color: var(--path-ink); }
 .letters span.guess { background: var(--highlight); }
 .letters span.sel { background: var(--accent); color: #fff; }
 .letters.pickable span { cursor: pointer; }
@@ -1926,7 +1926,9 @@ function make_board(area, puzzle) {
       });
     });
 
-    consensus.innerHTML = majority.map(m => m === null ? `<span class="q">?</span>` : `<span>${esc(show(m))}</span>`).join("");
+    //the assembled letters are highlighted like the contigs in the k-mer stages; empty columns are not
+    consensus.innerHTML = majority.map(m => m === null ? `<span class="q">?</span>` :
+      `<span class="${m ? "done" : ""}">${esc(show(m))}</span>`).join("");
     //coverage: number of reads on each column, between the first and last placed letter
     const used = columns.map(c => c.length > 0);
     const first = used.indexOf(true);
