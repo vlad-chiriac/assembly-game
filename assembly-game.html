@@ -111,7 +111,11 @@ a { color: var(--accent); }
 .stage p { margin: 0 0 10px; }
 /* sub-sections: stage 4's puzzles, stage 7's second part, stage 9's step */
 .puzzle + .puzzle, .fork-part { margin-top: 26px; padding-top: 4px; border-top: 1px solid var(--line); }
-.keypoints { background: #f3eef7; border-radius: 8px; padding: 10px 14px; margin-top: 18px; }
+/* a coloured card, to stand apart from the rest of the stage: purple (the slideshow, key points) or yellow (stage 9's steps) */
+.tint-card { background: #f1eaf6; border: 1px solid #d9c8e4; border-radius: 10px; padding: 12px 16px; margin-top: 18px; }
+.tint-card.yellow { background: #fff1c9; border-color: #e6c872; }
+.tint-card:empty { display: none; }
+.next-up { margin-top: 12px; }
 .keypoints h3 { font-size: 14px; margin: 0 0 4px; color: var(--accent); }
 .keypoints ul { margin: 0; padding-left: 20px; }
 .nav { display: flex; justify-content: space-between; margin: 14px 0 24px; }
@@ -137,10 +141,6 @@ footer li { margin-bottom: 4px; }
 .piece { font-family: "Courier New", monospace; font-size: 12px; padding: 1px 0; white-space: pre; border-radius: 3px; transition: margin .5s; }
 .cut .piece { margin-right: 8px; outline: 1px solid #999; }
 .pile .piece { outline: 1px solid #999; padding: 2px 5px; border-radius: 4px; background: #fff; }
-/* the slideshow and stage 9's step text have their own background, to stand apart from the rest of the stage */
-.slideshow { background: #f1eaf6; border: 1px solid #d9c8e4; border-radius: 10px; padding: 4px 16px 16px; margin-top: 18px; }
-.step-card { background: #fff1c9; border: 1px solid #e6c872; border-radius: 10px; padding: 12px 16px; font-size: 16px; }
-.step-card:empty { display: none; }
 .slide-text { min-height: 48px; font-size: 16px; }
 .slide-panel { min-height: 120px; }
 .pile.faded { opacity: .4; }
@@ -489,17 +489,16 @@ body:not(.editing) .edit-only { display: none !important; }
 <li>The finished assembly should have roughly {copies}× coverage throughout.</li>
   </ul>
   <div data-key="whole-success">✔ You assembled the whole {genome_name} by hand. I respect the dedication/stubbornness. Now imagine 600 million reads.</div>
-  <div data-key="whole-after">
-    <div class="keypoints">
-<h3>Key points</h3>
+  <div data-key="whole-points">
 <ul>
 <li>Sequencers give us short, overlapping reads</li><li>Assembly puts them back together.</li>
 <li>Overlaps let us reconstruct the original sequence, and coverage lets the majority outvote sequencing errors.</li>
 <li>Low coverage leaves gaps and lets errors through.</li>
 <li>OLC compares reads in pairs, which works but scales poorly.</li>
 </ul>
-</div>
-<p style="margin-top:12px">Next: De Bruijn graphs, which avoid comparing every read against every other read.</p>
+  </div>
+  <div data-key="whole-next">
+<p>Next: De Bruijn graphs, which avoid comparing every read against every other read.</p>
   </div>
 
   <!-- stage: k-mers -->
@@ -529,6 +528,7 @@ body:not(.editing) .edit-only { display: none !important; }
 
   <!-- every k-mer puzzle: the labels over its boxes; the note-... texts are lines under each graph, empty (and not
        shown) until you write in them -->
+  <div data-key="label-points">Key points</div>
   <div data-key="label-sequence">Sequence</div>
   <div data-key="label-pool">k-mer pool (×n = seen n times)</div>
   <div data-key="label-pool-plain">k-mer pool</div>
@@ -700,13 +700,15 @@ body:not(.editing) .edit-only { display: none !important; }
     ({hidden} rare k-mers thrown away.)</div>
   <div data-key="note-dbg-step3"></div>
   <div data-key="dbg-contigs-label">Contigs, longest first (hover or click to find one in the {genome_name} and in the graph)</div>
-  <div data-key="dbg-after">
-    <div class="keypoints"><h3>Key points</h3><ul>
+  <div data-key="dbg-points">
+    <ul>
       <li>A De Bruijn graph never compares reads in pairs: it just counts k-mers and links the ones that overlap.</li>
       <li>Small k: repeats merge into forks and loops. Large k: the reads can't link everything, and the graph breaks.</li>
       <li>Sequencing errors make k-mers that are seen only once, which is why assemblers throw rare k-mers away.</li>
-    </ul></div>
-    <p style="margin-top:12px">To try real assemblers that work this way, see Galaxy's
+    </ul>
+  </div>
+  <div data-key="dbg-next">
+    <p>To try real assemblers that work this way, see Galaxy's
       <a href="{galaxy_dbg_url}" target="_blank" rel="noopener">De Bruijn Graph Assembly</a> tutorial.</p>
   </div>
 
@@ -889,6 +891,7 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   text      - key of its text in the TEXT section
 //   activity  - "passage", "sequencing", "olc" (drag-and-drop puzzles), "kmers" (with the one-read graphs), "build_graph",
 //               "repeats", "debruijn" (the whole-genome explorer) or "none"
+//   points    - (optional) key of the list in the key points box below the activity
 //   after     - (optional) key of text shown below the activity
 //   tutorial  - (optional) true for a stage with tutorial cards: adds a button that restarts them
 // the names, headings and texts can use {placeholders}, e.g. {genome_name}
@@ -971,7 +974,8 @@ const stages = [
       hints: "whole-hints",
       success: "whole-success"
     }],
-    after: "whole-after"
+    points: "whole-points",
+    after: "whole-next"
   },
 
   {
@@ -1001,7 +1005,8 @@ const stages = [
     tutorial: true,
     text: "dbg",
     activity: "debruijn",
-    after: "dbg-after"
+    points: "dbg-points",
+    after: "dbg-next"
   },
 
   {
@@ -1558,7 +1563,7 @@ function show_passage(area) {
   area.querySelector(".passage").remove();
   area.insertAdjacentHTML("afterbegin", `<p>${words("own-text-help")}</p>
     <textarea class="own-text" maxlength="${own_max}" aria-label="${words("own-text")}"></textarea>
-    <div class="buttons"><button class="btn fill">${words("own-text-button")}</button></div>
+    <div class="buttons">${text_button("own-text-button")}</div>
     <div class="msg ask" aria-live="polite"></div>`);
   const box = area.querySelector("textarea");
   const feedback = area.querySelector(".msg");
@@ -1591,10 +1596,10 @@ function show_passage(area) {
 //reads overlap. The text above the panel and the panel change together with each Continue
 function show_sequencing(area) {
   const n_slides = 8;
-  area.innerHTML = `<div class="slideshow"><p class="slide-text"></p>
+  area.innerHTML = `<div class="tint-card"><p class="slide-text"></p>
     <div class="slide-panel"><div class="copies"></div><div class="pile"></div></div>
     <div class="buttons">
-      <button class="btn slide-back">${words("nav-back")}</button>
+      ${text_button("nav-back", "slide-back")}
       <button class="btn fill slide-next"></button>
       <span class="small-note slide-count"></span>
     </div></div>`;
@@ -1728,11 +1733,11 @@ function make_board(area, puzzle) {
 
   //the same order as the k-mer puzzles: controls, sequence (not for the whole passage), reads, message, board,
   //consensus, note
-  const sequence = puzzle.assemble ? "" : `<div class="label">${words("label-sequence")}</div><div class="sentence"></div>`;
+  const sequence = puzzle.assemble ? "" : seq_part("", "");
   area.innerHTML = `
     <div class="buttons">
-      <button class="btn hint">${words("button-hint")}</button>
-      <button class="btn reset">${words("button-reset")}</button>
+      ${text_button("button-hint", "hint")}
+      ${text_button("button-reset", "reset")}
       <button class="btn edit-only solve">Solve</button>
       <span class="small-note">${words("keyboard-help")}</span>
     </div>
@@ -2029,8 +2034,8 @@ function make_board(area, puzzle) {
         <h3 style="margin-top:0">${words("compare-question")}</h3>
         ${words("compare-answer", { n: n, pairs: (n * (n - 1) / 2).toLocaleString() })}
         <div class="buttons">
-          <button class="btn fill give-up">${words("button-give-up")}</button>
-          <button class="btn keep-going">${words("button-keep-going")}</button>
+          ${text_button("button-give-up", "fill give-up")}
+          ${text_button("button-keep-going", "keep-going")}
         </div>
       </div>`);
     const clock = area.querySelector(".timer");
@@ -2299,9 +2304,21 @@ function k_buttons(box, ks, k, picked) {
   return buttons;
 }
 
+//a button whose label is a piece of the text (cls: "fill" for a solid one, and its own class names)
+const text_button = (key, cls = "fill", more = "", values) => `<button class="btn ${cls}" ${more}>${words(key, values)}</button>`;
+
+//the Continue button of a card: it calls go_on, and has the focus so Enter works too
+function set_continue(card, go_on) {
+  const next = card.querySelector(".fill");
+  next.addEventListener("click", go_on);
+  next.focus({ preventScroll: true });
+  return next;
+}
+
 //the parts every k-mer puzzle shares, always in this order: controls, sequence, pool, message, spelled, graph, note
-const seq_part = () => `<div class="label">${words("label-sequence")}</div>
-  <div class="sentence grid"><div class="letters seq"></div></div>`;
+//(the OLC stages show the sequence as plain text, so they give other class names and nothing inside)
+const seq_part = (cls = "grid", inside = `<div class="letters seq"></div>`) =>
+  `<div class="label">${words("label-sequence")}</div><div class="sentence ${cls}">${inside}</div>`;
 //(stage 6 has no counts in its pool, so it gives its own label)
 const pool_part = (key = "label-pool") => `<div class="label">${words(key)}</div><div class="kpile"></div>`;
 const spelled_part = (key = "label-spelled") => `<div class="label">${words(key)}</div>
@@ -2601,20 +2618,18 @@ function explain(box, html, target = [], dotted = []) {
       const o = document.createElement("div");
       o.className = "overlay";
       o.innerHTML = `<div class="card"><div>${c.html}</div>
-        <div class="buttons"><button class="btn card-back" ${at ? "" : "hidden"}>${words("button-card-back")}</button>
-          <button class="btn fill">${words("button-continue")}</button></div></div>`;
+        <div class="buttons">${text_button("button-card-back", "card-back", at ? "" : "hidden")}
+          ${text_button("button-continue")}</div></div>`;
       const card = o.querySelector(".card");
-      const next = o.querySelector(".fill");
       o.querySelector(".card-back").addEventListener("click", () => { o.remove(); show_card(at - 1); });
-      next.addEventListener("click", () => {
+      c.box.appendChild(o);
+      c.targets.forEach(t => point_arrow(card, t));
+      c.dotted.forEach(t => point_arrow(card, t, "dotted"));
+      set_continue(card, () => {
         o.remove();
         if (at === last) resolve();
         else show_card(at + 1);
       });
-      c.box.appendChild(o);
-      c.targets.forEach(t => point_arrow(card, t));
-      c.dotted.forEach(t => point_arrow(card, t, "dotted"));
-      next.focus({ preventScroll: true });
       show_on_screen(card, c.targets.map(t => t()));
     }
     show_card(last);
@@ -3157,7 +3172,7 @@ function show_kmers(area) {
     <div class="choice">${reads.map((r, i) => `<button class="btn" data-r="${i}"></button>`).join("")}</div>
     ${seq_part()}
     <div class="choice"><span class="k-pick"></span>
-      <button class="btn fill chop">${words("button-chop")}</button></div>
+      ${text_button("button-chop", "fill chop")}</div>
     ${pool_part("label-pool-plain")}<div class="msg"></div><div class="graph-part"></div>`;
   area.querySelectorAll("[data-r]").forEach(b => { b.textContent = dots(reads[+b.dataset.r]); });
   //the sequence box, with a row under its letters where each new k-mer appears
@@ -3235,7 +3250,7 @@ function show_kmers(area) {
 //returns clear(read, k), which empties the graph ready for that read and k-mer size, and build(gone), which flies the
 //k-mers in one by one (the first time with the overlap tutorial)
 function show_chain_graph(area, pile) {
-  area.innerHTML = `${words("graphs-chain")}<div class="choice"><button class="btn fill build" disabled>${words("kmers-walk")}</button></div>` +
+  area.innerHTML = `${words("graphs-chain")}<div class="choice">${text_button("kmers-walk", "fill build", "disabled")}</div>` +
     `<div class="fg chain"></div>${spelled_part()}${note_part("note-kmers-graph")}`;
   const box = area.querySelector(".chain");
   const spelled_box = area.querySelector(".spelled");
@@ -3401,12 +3416,12 @@ function show_build(area) {
   const k = build_k;
   const rand_int = make_rand_int(make_random(seed + build_seed_offset));
   area.innerHTML = `
-    <div class="label">${words("label-sequence")}</div><div class="sentence"><div class="letters seq plain"></div></div>
-    <div class="buttons"><button class="btn fill">${words("build-seq", { copies: build_copies })}</button></div>
+    ${seq_part("", `<div class="letters seq plain"></div>`)}
+    <div class="buttons">${text_button("build-seq", "fill", "", { copies: build_copies })}</div>
     <div class="reads-box"></div>
-    <div class="buttons"><button class="btn fill" disabled>${words("build-chop")}</button></div>
+    <div class="buttons">${text_button("build-chop", "fill", "disabled")}</div>
     ${pool_part()}
-    <div class="buttons"><button class="btn fill" disabled>${words("build-grow")}</button></div>
+    <div class="buttons">${text_button("build-grow", "fill", "disabled")}</div>
     ${legend_part()}
     <div class="fg"></div>
     <div class="msg ask"></div>${spelled_part()}${note_part("note-build-graph")}`;
@@ -3900,12 +3915,12 @@ function show_repeats(area) {
     <div class="more choice" hidden><input class="sentence-input" size="44" maxlength="80" hidden>
       <span class="k-pick"></span></div>
     <div class="buttons">
-      <button class="btn fill">${words("repeats-chop")}</button>
+      ${text_button("repeats-chop")}
     </div>
     ${pool_part()}
     <div class="buttons">
-      <button class="btn fill" disabled>${words("repeats-grow")}</button>
-      <button class="btn fill" disabled>${words("repeats-walk")}</button>
+      ${text_button("repeats-grow", "fill", "disabled")}
+      ${text_button("repeats-walk", "fill", "disabled")}
     </div>
     <div class="fg ring"></div>${spelled_part("label-contigs")}${note_part("note-repeats-graph")}`;
   const input = area.querySelector(".sentence-input");
@@ -4145,19 +4160,19 @@ function show_debruijn(area) {
         <span class="small-note">${words("dbg-help")}</span>
       </div>
     </div>
-    <div class="label">${words("label-sequence")}</div><div class="sentence passage-text"></div>
-    <div class="buttons"><button class="btn fill seq-button">${words("dbg-step-seq")}</button></div>
+    ${seq_part("passage-text", "")}
+    <div class="buttons">${text_button("dbg-step-seq", "fill seq-button")}</div>
     <div class="label reads-label"></div><div class="reads-box dbg-reads"></div>
-    <div class="buttons"><button class="btn fill chop-button">${words("dbg-step-chop")}</button></div>
+    <div class="buttons">${text_button("dbg-step-chop", "fill chop-button")}</div>
     ${pool_part()}
     <div class="buttons">
-      <button class="btn fill assemble">${words("dbg-assemble")}</button>
-      <button class="btn fill build-button" hidden>${words("dbg-step-build")}</button>
-      <button class="btn fill walk-button" hidden>${words("dbg-step-walk")}</button>
-      <button class="btn fill again-button" hidden>${words("dbg-again")}</button></div>
+      ${text_button("dbg-assemble", "fill assemble")}
+      ${text_button("dbg-step-build", "fill build-button", "hidden")}
+      ${text_button("dbg-step-walk", "fill walk-button", "hidden")}
+      ${text_button("dbg-again", "fill again-button", "hidden")}</div>
     ${legend_part("hidden")}
     <div class="fg"></div><div class="note-slot"></div>
-    <div class="msg ask step-card"></div>
+    <div class="msg ask tint-card yellow"></div>
     <div class="contigs-part" hidden><div class="label">${words("dbg-contigs-label")}</div><div class="dbg-contigs"></div></div>`;
   const pile = area.querySelector(".kpile");
   const msg = area.querySelector(".msg");
@@ -4252,13 +4267,11 @@ function show_debruijn(area) {
   async function say_and_wait(key, values) {
     say(key, values);
     if (fastforward || !first_time(key)) return;
-    msg.insertAdjacentHTML("beforeend", `<div class="buttons"><button class="btn fill">${words("button-continue")}</button></div>`);
-    const next = msg.querySelector("button");
-    next.focus({ preventScroll: true });
+    msg.insertAdjacentHTML("beforeend", `<div class="buttons">${text_button("button-continue")}</div>`);
     show_on_screen(msg, []);
-    await new Promise(resolve => next.addEventListener("click", resolve));
+    await new Promise(resolve => set_continue(msg, resolve));
     //left in place so the card keeps its height
-    next.disabled = true;
+    msg.querySelector("button").disabled = true;
   }
 
   //1. sequence: the copies appear whole, are cut into reads and shuffled, as in stage 8
@@ -5028,7 +5041,7 @@ const sections = stages.map((s, n) => {
   sec.className = "stage";
   sec.hidden = true;
   sec.innerHTML = `<h2></h2><div class="intro"></div><div class="activity"></div><div class="after"></div>
-    ${s.tutorial ? `<button class="btn restart">${words("restart-tutorial")}</button>` : ""}`;
+    ${s.tutorial ? text_button("restart-tutorial", "restart") : ""}`;
   if (s.tutorial) sec.querySelector(".restart").addEventListener("click", () => restart_tutorials([n]));
   stage_box.appendChild(sec);
   if (s.block || n === 0) {
@@ -5116,6 +5129,8 @@ progress.addEventListener("focusout", e => {
 //stages are built the first time they are shown, so graphs know how big their box is
 const builders = { passage: show_passage, kmers: show_kmers, build_graph: show_build,
                    repeats: show_repeats, debruijn: show_debruijn };
+//the key points box at the end of a stage (the text holds just the list)
+const key_points = key => `<div class="tint-card keypoints"><h3>${words("label-points")}</h3><div>${words(key)}</div></div>`;
 function build_stage(n) {
   const s = stages[n];
   const sec = sections[n];
@@ -5129,7 +5144,7 @@ function build_stage(n) {
   sec.cards = [];
   sec.querySelector("h2").innerHTML = `${n + 1}. ${words(s.name + "-title")}`;
   sec.querySelector(".intro").innerHTML = words(s.text);
-  sec.querySelector(".after").innerHTML = s.after ? words(s.after) : "";
+  sec.querySelector(".after").innerHTML = (s.points ? key_points(s.points) : "") + (s.after ? `<div class="next-up">${words(s.after)}</div>` : "");
   if (s.activity === "sequencing") return show_sequencing(area);
   if (s.activity === "olc") {
     const solvers = s.puzzles.map(layout => {
