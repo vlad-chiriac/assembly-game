@@ -407,7 +407,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="genome-short">Genome</div>
   <div data-key="genome-title">The genome</div>
   <div data-key="genome">
-    <p>A real genome uses only four letters (A, C, G and T); the human genome is about 3 billion (3,000,000,000) letters (bp, or base pairs) long. That's a lot, but it can get crazier. An onion, for example, has a genome size of ~16 Gbp (giga base pairs).</p><p>Imagine this {genome_name} as our genome: one long string of letters (in this case we're counting spaces and punctuation too for the sake of this analogy).</p>
+    A real genome is written using just four nucleotides, or "letters": A, C, G, and T. The human genome is approximately 3 billion base pairs (3,000,000,000 bp) long. That may sound huge, but some organisms have even larger genomes. For example, the onion genome is around 16 billion base pairs (16 Gbp), over five times larger than the human genome.<br><br>Imagine that {genome_name} represents our genome: one very long string of characters. For the purposes of this analogy, we're treating every character, including spaces and punctuation, as if it were a genetic "base".
   </div>
   <div data-key="genome-length">Genome length: {genome_length} letters (counting spaces and punctuation).</div>
   <div data-key="own-text-help">Type or paste your own text ({own_min}–{own_max} characters, at least {own_min_letters} of
@@ -423,20 +423,16 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="sequencing-short">Sequencing</div>
   <div data-key="sequencing-title">Illumina sequencing</div>
   <div data-key="sequencing-one">
-    <p>To study a genome we have to "sequence" it. Sequencers process the DNA in various ways to get at the underlying genetic code, the ATCGs. We're going to be using Illumina sequencing for these examples, read more about it <a href="https://en.wikipedia.org/wiki/Illumina_dye_sequencing" target="_blank" rel="noopener">here</a> (it's cool stuff, I promise). Illumina machines break the DNA into short pieces at
-       random and read each piece: a <b>read</b>. Real reads are 100–300 letters long; ours are about {read_mean}
-       so they fit on screen.</p>
+    <p>To study a genome, we first need to sequence it, meaning we determine the order of its A, C, G, and T bases. Sequencing machines use various biochemical and computational tricks to reveal this underlying genetic code.<br><br>For these examples, we'll be using Illumina sequencing <a href="https://en.wikipedia.org/wiki/Illumina_dye_sequencing" target="_blank" rel="noopener">here</a> (it's cool stuff, I promise). Illumina reads DNA one base at a time using fluorescent labels, allowing millions of DNA fragments to be sequenced in parallel.<br><br>Because of this, the DNA is first broken into lots of small, random pieces. Each piece is sequenced separately, producing a short sequence known as a read. Later, we'll try to reconstruct the original genome from this collection of reads.<br><br>Real Illumina reads are usually 100-300 bases long; ours are only about 24 {read_mean} letters so they fit on screen.</p><p><br></p><p><br></p>
   </div>
   <div data-key="seq-slide-1">The genome: one long string of letters.</div>
-  <div data-key="seq-slide-2">The sequencer cuts it at random into short pieces and reads each one: <b>reads</b>.</div>
-  <div data-key="seq-slide-3">The reads come out shuffled: {n} of them.</div>
-  <div data-key="seq-slide-4">No two reads share any letters, so nothing tells us which comes next.</div>
-  <div data-key="seq-slide-5">With no reference genome to compare against (<i>de novo</i> assembly), the reads are all we
-    have. Every letter was read once (<b>coverage 1</b>), and that isn't enough.</div>
-  <div data-key="seq-slide-6">So we sequence many copies of the genome, each cut in different places.</div>
-  <div data-key="seq-slide-7">Now reads from different copies <b>overlap</b>: the same letters, read twice.</div>
-  <div data-key="seq-slide-8">Overlaps are how we put the reads back together. Your reads: {n_reads} of them, from
-    {copies} copies. Next: OLC.</div>
+  <div data-key="seq-slide-2">The sequencer breaks the genome into short pieces at random and reads each one. The resulting short sequences are called <b>reads</b>.</div>
+  <div data-key="seq-slide-3">The reads come out shuffled: {n} fragments, with no information about their original order.</div>
+  <div data-key="seq-slide-4">With no overlapping sequence between reads, we can't work out how they fit together.</div>
+  <div data-key="seq-slide-5">The reads are all we have to work with. Every letter was read only once <b>(1× coverage)</b>, so there aren't any overlaps to guide us. Without a reference genome to compare against <b>(de novo assembly)</b>, we can't reconstruct the original sequence.</div>
+  <div data-key="seq-slide-6">Instead, we sequence many copies of the genome. Because each copy is broken up randomly, the fragments start and end in different places.</div>
+  <div data-key="seq-slide-7">Now reads from different copies <b>overlap</b>:</div>
+  <div data-key="seq-slide-8">Overlaps are the clues that let us reconstruct the original sequence. Your dataset contains {n_reads} reads from {copies} copies of the genome. Next: OLC assembly.</div>
   <div data-key="seq-continue">Continue ▶</div>
   <div data-key="seq-again">Start again</div>
   <div data-key="copy-label">copy {n}</div>
@@ -445,23 +441,21 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="olc-short">OLC</div>
   <div data-key="olc-title">Overlap, layout, consensus</div>
   <div data-key="olc">
-    <p>One sentence from the {genome_name}, sequenced into short reads.
-       Drag them onto the board so letters that overlap sit in the same columns.</p>
-    <p><b>Overlap:</b> find reads whose ends match. <b>Layout:</b> stack them.
-       <b>Consensus:</b> read down each column.</p>
+    <p>One sentence from the {genome_name} has been sequenced into short reads. Drag the reads onto the board so overlapping letters line up in the same columns.</p>
+<p><b>Overlap</b>: find reads that share matching sequence.<br><b>Layout</b>: arrange overlapping reads into their correct positions.<br><b>Consensus</b>: read down each column to reconstruct the original sequence.</p>
   </div>
   <ul data-key="olc-hints">
     <li>Find a read whose start matches the end of the last one you placed.</li>
   </ul>
-  <div data-key="olc-success">✔ You found the overlaps, laid the reads out and read off the consensus: that's OLC.</div>
+  <div data-key="olc-success">✔ Nice work! You found the overlaps, positioned the reads, and reconstructed the sequence. You're now an OLC assembler.</div>
 
   <!-- stage: coverage and errors, last puzzle -->
   <div data-key="errors">
     <h3>High coverage</h3>
-    <p>Here every letter is covered by several reads. Assemble the line and see what happens where reads disagree.</p>
+<p>Here every letter is covered by several reads. Even when some reads contain mistakes, the correct sequence can still be recovered.</p>
   </div>
   <ul data-key="errors-hints">
-    <li>{n_errors} reads have a wrong letter. Place them anyway: the other reads outvote them.</li>
+    <li>{n_errors} reads contain an error. Place them anyway: the other reads will outvote it via consensus.</li>
   </ul>
   <div data-key="errors-success">✔ Assembled! The red letters are sequencing errors, outvoted by the other reads covering the same spot.</div>
 
@@ -469,59 +463,57 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="coverage-short">Coverage &amp; errors</div>
   <div data-key="coverage-title">Coverage and errors</div>
   <div data-key="coverage">
-    <p><b>Coverage</b> is how many reads land on each letter. The numbers under the consensus show it.
-       Sequencers also sometimes misread a letter. When coverage is low, two things go wrong.</p>
+    <p><b>Coverage</b> is how many times each letter has been read (covered). Sequencers can also occasionally misread a letter. When coverage is low, two problems can arise.</p>
   </div>
   <div data-key="coverage-gap">
     <h3>Not enough reads</h3>
   </div>
   <ul data-key="coverage-gap-hints">
-    <li>Build as much as you can. Not every read has a partner.</li>
-    <li>You should end up with two separate pieces.</li>
+    Build as much as you can. You won't be able to connect all the reads into a single sequence.<br> You should end up with two separate pieces.
   </ul>
   <div data-key="coverage-gap-wrong">Do any of these reads really join those two pieces? Look for a true overlap.</div>
-  <div data-key="coverage-gap-success">✔ That's as far as these reads go. No read covers the gap, so we're left with two
-    separate pieces (contigs), and we can't even tell how far apart they are or which comes first. More coverage would fill the gap.</div>
+  <div data-key="coverage-gap-success">✔ That's as far as these reads go. No reads span the gap, so we're left with two separate pieces called <b>contigs</b>. Without overlapping reads to connect them, we can't tell what sequence lies between them. More coverage would help bridge the gap.</div>
   <div data-key="coverage-single">
     <h3>Only one read</h3>
   </div>
   <ul data-key="coverage-single-hints">
     <li>Look at the coverage numbers under the consensus. Where do they drop to 1?</li>
   </ul>
-  <div data-key="coverage-single-success">✔ Assembled, but read it again: <b>{wrong_word}</b>, not {right_word}. Only one read covered
-    that spot, so nothing could outvote the error, and nothing turned red. With low coverage, errors slip into the assembly unnoticed.</div>
+  <div data-key="coverage-single-success">✔ The reads assembled successfully, but there's a mistake: {wrong_word}, not {right_word}. Only one read covered that position, so there was no way to detect or outvote the sequencing error. With low coverage, errors can slip into the assembly unnoticed.</div>
 
   <!-- stage: whole passage -->
   <div data-key="whole-short">Whole passage</div>
   <div data-key="whole-title">The whole passage</div>
   <div data-key="whole">
-    <p>Same job, whole {genome_name}: {whole_n_reads} reads. Every letter is covered by {whole_copies} reads, and a few reads have errors.</p>
+    <p>Now assemble the whole {genome_name}: {whole_n_reads} reads. Every letter is covered by {whole_copies} reads, and a few reads contain errors.</p>
   </div>
   <ul data-key="whole-hints">
     <li>Find a read whose start matches the end of one you've placed.</li>
-    <li>Spread the copies over different rows: each letter should end up under {copies} reads.</li>
+<li>The finished assembly should have roughly {copies}× coverage throughout.</li>
   </ul>
-  <div data-key="whole-success">✔ You assembled the whole {genome_name} by hand. Now imagine 600 million reads.</div>
+  <div data-key="whole-success">✔ You assembled the whole {genome_name} by hand. I respect the dedication/stubbornness. Now imagine 600 million reads.</div>
   <div data-key="whole-after">
-    <div class="keypoints"><h3>Key points</h3><ul>
-      <li>Sequencers give us short, overlapping reads; assembly puts them back together.</li>
-      <li>Overlaps tell us the order, and coverage lets the majority outvote sequencing errors.</li>
-      <li>Low coverage leaves gaps and lets errors through.</li>
-      <li>OLC compares reads in pairs. It's intuitive, but the work explodes as the number of reads grows.</li>
-    </ul></div>
-    <p style="margin-top:12px">Next: De Bruijn graphs, which never compare reads in pairs.</p>
+    <div class="keypoints">
+<h3>Key points</h3>
+<ul>
+<li>Sequencers give us short, overlapping reads</li><li>Assembly puts them back together.</li>
+<li>Overlaps let us reconstruct the original sequence, and coverage lets the majority outvote sequencing errors.</li>
+<li>Low coverage leaves gaps and lets errors through.</li>
+<li>OLC compares reads in pairs, which works but scales poorly.</li>
+</ul>
+</div>
+<p style="margin-top:12px">Next: De Bruijn graphs, which avoid comparing every read against every other read.</p>
   </div>
 
   <!-- stage: k-mers -->
   <div data-key="kmers-short">K-mers</div>
   <div data-key="kmers-title">K-mers</div>
   <div data-key="kmers">
-    <p>A <b>k-mer</b> is a run of <b>k</b> letters in a row. In "{kmer_example}", <b>{kmer_4}</b> is a 4-mer and
-       <b>{kmer_3}</b> is a 3-mer.</p>
-    <p>Slide a window k letters wide along a read, one letter at a time, and each stop gives one k-mer. Each k-mer
-       overlaps the next by k − 1 letters. De Bruijn assemblers chop every read into k-mers instead of comparing
-       whole reads.</p>
-  </div>
+    <p>A <b>k-mer</b> is a fragment of sequence that is <b>k</b> letters long. The <b>k</b> is the length, and <b>mer</b> simply means a sequence fragment. In <code>"caesar"</code>, <b>caes</b> and <b>esar</b> are both 4-mers, and <b>aes</b> is a 3-mer.</p>
+&nbsp;
+<p>Rather than comparing entire reads with one another, De Bruijn assemblers break reads into k-mers. This lets them capture the overlap information needed for assembly much more efficiently because they allow us to keep track of overlaps without having to compare every read against every other read.</p>
+&nbsp;
+<p>To get k-mers, we slide a window k letters wide along a read, one letter at a time, and each stop gives one k-mer. Each k-mer overlaps the next by <code>k − 1</code> letters.</p></div>
   <div data-key="kmers-one"><h3>Chop a read into k-mers</h3></div>
   <div data-key="kmers-one-done">✔ A read of {length} letters gives {n} {kmer_k}-mers.</div>
   <div data-key="button-chop">Chop ▶</div>
@@ -555,9 +547,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- stage: graphs -->
 
   <div data-key="graphs-chain"><h3>From k-mers to a graph</h3>
-    <p>Each k-mer points to the next: the last k − 1 letters of one are the first k − 1 letters of the next.
-       Hover over a k-mer to see its overlaps: <b style="color:var(--agree-ink)">green</b> with the one before,
-       <b style="color:var(--highlight-ink)">orange</b> with the one after. Click one to find it in the reads.</p></div>
+<p>Each unique k-mer becomes a box in the graph. Arrows connect k-mers whose sequences overlap. We're still using overlaps to assemble the sequence, but now we're looking for overlaps between k-mers rather than whole reads.</p><p>Hover over a k-mer to see its overlaps: <b style="color:var(--agree-ink)">green</b> with a k-mer that can come before it, <b style="color:var(--highlight-ink)">orange</b> with one that can come after it. Click one to find it in the reads.</p></div>
   <div data-key="graphs-fork"><h3>A line that repeats itself</h3>
     <p>{fork_quote}. Each different k-mer is
        drawn once, so repeated stretches make the graph fork and loop. Thicker arrows are joins that happen more than
@@ -753,13 +743,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="button-give-up">Give up: solve it for me</div>
   <div data-key="button-keep-going">Keep going</div>
   <div data-key="compare-answer">
-    <p>A computer doing OLC checks every read against every other read.
-       For these {n} reads that's <b>{pairs} pairs</b>.</p>
-    <p>A human genome sequenced to 30× coverage with 150-letter reads gives about 600 million reads:
-       roughly <b>180,000,000,000,000,000 pairs</b>. Even checking a billion pairs every second,
-       that would take about <b>6 years</b>.</p>
-    <p style="margin:0">Real OLC assemblers use shortcuts, but the work still grows fast.
-       De Bruijn graphs avoid comparing reads in pairs altogether.</p>
+    <p>In a simple OLC approach, every read has to be compared with many other reads to find overlaps. For these {n} reads, that's <b>{pairs} possible pairs</b>.</p>
+<p>A human genome sequenced to 30× coverage with 150-base reads produces roughly 600 million reads: about <b>180,000,000,000,000,000 possible pairs</b>. Even checking a billion pairs every second, that would still take around <b>6 years</b>.</p><p style="margin:0">Real OLC assemblers use clever shortcuts, but the number of potential comparisons still grows rapidly as datasets get larger. OLC works, but doesn't scale great.</p>
   </div>
 
   <!-- board labels and messages (all puzzles) -->
