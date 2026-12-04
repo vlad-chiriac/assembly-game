@@ -4479,10 +4479,10 @@ function show_debruijn(area) {
       await sleep(300 * pace);
       if (gone()) return;
       show(next);
-      //the letters the two share: match colour on the end of the one before, look colour on the start of the one after
+      //the letters the two share, the same on both (as in stage 6)
       const [a, b] = back ? [next, end] : [end, next];
       fg.mark(a, 1, k, before_ink, true);
-      fg.mark(b, 0, k - 1, after_ink, false);
+      fg.mark(b, 0, k - 1, before_ink, true);
       await say_and_wait("dbg-build-yes", { a: esc(dots(end.km)), b: esc(dots(o.km)) });
       await sleep(350 * pace);
       if (gone()) return;
