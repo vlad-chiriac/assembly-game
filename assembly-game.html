@@ -647,6 +647,11 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="repeats-k-note">The graph knows these sequences overlap, but it can't tell whether "to be" appears once,
     twice, or more. If we use longer k-mers, the repeated copies become distinguishable. Once the k-mers are longer than
     the repeat itself, each copy of "to be" gets its own boxes in the graph.</div>
+  <div data-key="repeats-longer-note"><p>No loop this time! These k-mers are {k} letters long and "to be" is only 5, so no
+    k-mer appears twice and there's only one way through.</p>
+    <p>So why not always use long k-mers? <b>A k-mer can't be longer than a read</b>, and real repeats often are. Longer
+    k-mers also mean fewer from each read, so each connection has less support, and each sequencing error ruins more of
+    them.</p></div>
 
   <!-- stage: de bruijn graph, whole genome -->
   <div data-key="dbg-short">Whole passage</div>
@@ -4033,7 +4038,14 @@ function show_repeats(area) {
       spelled += cur.slice(-1);
     }
     //the first time the line is rebuilt, students can type their own
-    if (spelled === sentence) input.hidden = false;
+    if (spelled === sentence) {
+      //...and why longer k-mers worked, and why they can't always be used
+      if (first_time("longer-k")) {
+        await explain(graph, words("repeats-longer-note", { k: k }), () => spelled_box);
+        if (gone()) return;
+      }
+      input.hidden = false;
+    }
     const first = first_run;
     first_run = false;
     if (back) {
