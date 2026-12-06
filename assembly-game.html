@@ -70,7 +70,10 @@ h1 { font-size: 22px; margin: 0; }
 .palette button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 6px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
 .palette button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
 /* the sequence box: the same in every puzzle (plain text in the OLC stages, one cell per letter in the k-mer stages) */
-.sentence { font-family: "Courier New", monospace; font-weight: bold; font-size: 16px; background: var(--soft); border-left: 3px solid var(--accent); padding: 6px 10px; margin: 0 0 10px; white-space: pre-wrap; }
+/* its box (soft background, 3px left edge, same padding) is reused for solved text, in the "correct" colour, without its font */
+.sentence, .solved { background: var(--box-bg, var(--soft)); border-left: 3px solid var(--box-edge, var(--accent)); padding: 6px 10px; margin: 0 0 10px; white-space: pre-wrap; }
+.sentence { font-family: "Courier New", monospace; font-weight: bold; font-size: 16px; }
+.solved { display: block; --box-bg: var(--match-bg); --box-edge: var(--match-ink); }
 .sentence.grid { white-space: normal; padding: 8px 10px; container-type: inline-size; }
 .sentence.grid .letters { display: flex; flex-wrap: wrap; row-gap: 6px; min-height: 26px; }
 /* the letters shrink to fit the text on one line (--n: its number of letters; each cell adds its 1px borders and
@@ -137,6 +140,7 @@ input { accent-color: var(--accent); }
 .btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); background: var(--card); font-size: 14px; cursor: pointer; }
 .btn.fill { background: var(--accent); color: #fff; }
 .btn:disabled { opacity: .35; cursor: default; }
+.btn.solve { background: var(--soft); color: var(--ink); border-color: var(--accent); }
 /* active recall: one button per answer; once answered, the one picked and the right one say why */
 .answer { display: block; width: 100%; margin-top: 8px; padding: 8px 14px; font: var(--text)/1.5 system-ui, sans-serif; text-align: left; color: var(--ink); border-color: var(--edge); }
 .answer:hover:enabled { border-color: var(--accent); background: var(--soft); }
@@ -230,7 +234,7 @@ footer li { margin-bottom: 4px; }
   border-radius: 8px; padding: 6px 10px; font-size: var(--small); line-height: 1.4; box-shadow: 0 3px 10px rgba(0,0,0,.15);
   z-index: 4; pointer-events: none; }
 .graph-msg:empty { display: none; }
-.graph-msg.good { border-color: var(--match-ink); } .graph-msg.bad { border-color: var(--error-line); }
+.graph-msg.good { border-color: var(--match-ink); background: var(--match-bg); } .graph-msg.bad { border-color: var(--error-line); }
 .graph-msg .tick { display: block; color: var(--match-ink); font: bold 36px/1 system-ui, sans-serif; margin-bottom: 2px; }
 .tip { position: fixed; z-index: 60; max-width: 300px; background: var(--ink); color: #fff; font-size: var(--small); line-height: 1.4;
   padding: 6px 10px; border-radius: 6px; box-shadow: 0 3px 10px rgba(0,0,0,.25); pointer-events: none; }
@@ -878,6 +882,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="label-depth-note">how many reads cover each letter</div>
   <div data-key="button-hint">Hint</div>
   <div data-key="button-reset">Reset</div>
+  <div data-key="solve edit-only">Solve</div>
   <div data-key="keyboard-help">Keyboard: Tab to a read, Enter to pick up, arrows to move, Enter to drop, Esc to cancel, Delete to remove.</div>
   <div data-key="msg-tie">Some columns are a tie (?). Check those overlaps.</div>
   <div data-key="msg-gap">There's a gap: no read covers part of the line.</div>
@@ -1201,7 +1206,8 @@ function words(key, values) {
   const out = fill(el.innerHTML.trim(), values);
   if (!shown.has(key)) shown.set(key, new Map());
   shown.get(key).set(out, values);
-  return out;
+  //solved text (starting with a tick) sits on a soft card, everywhere it is shown
+  return out.startsWith("✔") ? `<span class="solved">${out}</span>` : out;
 }
 
 //a list of texts (e.g. hints) from a <ul> in the TEXT section
@@ -1773,7 +1779,8 @@ function show_recall(area, stage) {
         <p><b>${text.querySelector("p").innerHTML}</b></p>
         ${answers.map(li => `<button class="btn answer">${li.innerHTML.replace("✔", "")}</button>`).join("")}
         <div class="msg"></div></div>
-      <div class="buttons">${text_button("button-continue", "fill", "disabled")}</div></div>`;
+      <div class="buttons">${text_button("button-continue", "fill", "disabled")}
+        ${text_button("button-solve", "", "edit-only")}</div></div>`;
     const next = area.querySelector(".fill");
     next.addEventListener("click", () => ask(at + 1));
     const buttons = [...area.querySelectorAll(".answer")];
@@ -1792,6 +1799,18 @@ function show_recall(area, stage) {
       next.disabled = false;
       next.focus({ preventScroll: true });
     }));
+    //shared solve callback for the active recall stage
+    solve_stage_cb = () => {
+      buttons[right].classList.add("right");
+      buttons.forEach(other => { other.disabled = true; });
+      const msg = area.querySelector(".msg");
+      msg.className = "msg good";
+      msg.innerHTML = words("recall-right");
+      next.disabled = false;
+      next.focus({ preventScroll: true });
+    };
+    //Solve button: reveal the correct answer and show the explanation
+    area.querySelector(".solve").addEventListener("click", solve_stage);
   }
 
   function finish() {
@@ -3434,7 +3453,8 @@ function show_kmers(area) {
     <div class="choice">${reads.map((r, i) => `<button class="btn" data-r="${i}"></button>`).join("")}</div>
     ${seq_part()}
     <div class="choice"><span class="k-pick"></span>
-      ${text_button("button-chop", "fill chop")}</div>
+      ${text_button("button-chop", "fill chop")}
+      ${text_button("button-solve", "", "edit-only")}</div>
     ${pool_part("label-pool-plain")}<div class="msg"></div><div class="graph-part"></div>`;
   area.querySelectorAll("[data-r]").forEach(b => { b.textContent = dots(reads[+b.dataset.r]); });
   //the sequence box, with a row under its letters where each new k-mer appears
@@ -3486,13 +3506,52 @@ function show_kmers(area) {
     await chain.build(gone);
     if (!gone()) msg.innerHTML = words("kmers-walk-done");
   }
+  //3. solve: skip the walk and show the result immediately
+  async function solve_step(gone) {
+    //add all k-mers to the graph without animation
+    for (let i = 0; i < kms.length; i++) {
+      const at = spot(i);
+      nodes.push(fg.add_node(kms[i], at.x, at.y, "unseen"));
+      if (i) fg.add_link(nodes[i - 1], nodes[i], 1, "unseen");
+      fg.update();
+    }
+    //reveal all nodes and links
+    fg.revealAll();
+    //build colours
+    for (let i = 1; i < nodes.length; i++) build_colours(fg, nodes[i - 1], nodes[i]);
+    //spelled sentence
+    draw_spelled(spelled_box, spell(kms), kms.length + k);
+    fg.finish(true);
+    if (!gone()) msg.innerHTML = words("kmers-walk-done");
+  }
+
+  //shared solve handler: runs the stage-specific solve callback and shows the success message
+  async function solve_stage() {
+    const callback = solve_stage_cb;
+    if (callback) await callback(gone);
+    if (!gone()) msg.innerHTML = words("kmers-walk-done");
+  }
 
   const read_buttons = [...area.querySelectorAll("[data-r]")];
   const k_choice = k_buttons(area.querySelector(".k-pick"), [4, 5], k, new_k => { k = new_k; steps.clear(0); });
+  //shared solve callback for the k-mer stage
+  solve_stage_cb = async (gone) => {
+    for (let i = 0; i < kms.length; i++) {
+      const at = spot(i);
+      nodes.push(fg.add_node(kms[i], at.x, at.y, "unseen"));
+      if (i) fg.add_link(nodes[i - 1], nodes[i], 1, "unseen");
+      fg.update();
+    }
+    fg.revealAll();
+    for (let i = 1; i < nodes.length; i++) build_colours(fg, nodes[i - 1], nodes[i]);
+    draw_spelled(spelled_box, spell(kms), kms.length + k);
+    fg.finish(true);
+  };
   const steps = make_steps(area, msg, [
     { run: chop_step, clear: () => { pile.innerHTML = ""; r.querySelector(".klist").innerHTML = ""; } },
-    { run: build_step, clear: () => chain.clear(reads[picked], k) }
-  ], [[area.querySelector(".chop"), 0, 0], [area.querySelector(".build"), 1, 1]], [...read_buttons, ...k_choice]);
+    { run: build_step, clear: () => chain.clear(reads[picked], k) },
+    { run: solve_stage, clear: () => chain.clear(reads[picked], k) }
+  ], [[area.querySelector(".chop"), 0, 0], [area.querySelector(".build"), 1, 1], [area.querySelector(".solve"), 1, 1]], [...read_buttons, ...k_choice]);
 
   //pick a read: show its letters, an empty pile and an empty graph
   function pick_read(i) {
@@ -3503,6 +3562,8 @@ function show_kmers(area) {
   }
   read_buttons.forEach((b, i) => b.addEventListener("click", () => pick_read(i)));
   pick_read(0);
+  //Solve button: solve the walk immediately
+  area.querySelector(".solve").addEventListener("click", () => steps.run(1, 1));
   //finished: the first read chopped and its graph built
   return () => steps.run(0, 1);
 }
@@ -3517,6 +3578,9 @@ function show_chain_graph(area, pile) {
   const box = area.querySelector(".chain");
   const spelled_box = area.querySelector(".spelled");
   let fg, nodes, kms, k;
+
+  //the spot for k-mer i: one step down and right from the one before, as in stage 9
+  const spot = i => i ? next_spot(nodes[i - 1], 1) : { x: 0, y: 0 };
 
   function clear(read, k_new) {
     k = k_new;
@@ -3540,8 +3604,6 @@ function show_chain_graph(area, pile) {
   async function build(gone) {
     //a k-mer's chip in the pool
     const chip = km => [...pile.children].find(t => t.km === km);
-    //the spot for k-mer i: one step down and right from the one before, as in stage 9
-    const spot = i => i ? next_spot(nodes[i - 1], 1) : { x: 0, y: 0 };
     //add k-mer i (and the arrow into it) hidden at its spot, ready for its copy to fly there
     const add = i => {
       const at = spot(i);
