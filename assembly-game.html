@@ -408,7 +408,7 @@ body:not(.editing) .edit-only { display: none !important; }
 
   <!-- page -->
   <div data-key="page-title">Assembling Shakespeare</div>
-  <div data-key="page-sub">How a sequencer's short reads are put back together into a genome.</div>
+  <div data-key="page-sub">Short-read genomic assembly with Shakespeare</div>
   <div data-key="reading-label">Text:</div>
   <div data-key="reading-standard">Standard</div>
   <div data-key="reading-easier">Easier reading</div>
@@ -444,7 +444,7 @@ body:not(.editing) .edit-only { display: none !important; }
     them letters a–z), then press the button. It is turned into lower case with single spaces, and every stage is made
     again from it.</div>
   <div data-key="own-text-button">Use this text</div>
-  <div data-key="own-text-used">✔ Every stage now uses your text.</div>
+  <div data-key="own-text-used">✔ Your custom text is now used across the game</div>
   <div data-key="own-text-short">Too short: after tidying it up it has {n} characters and {letters} letters a–z.
     It needs at least {own_min} characters and {own_min_letters} letters.</div>
   <div data-key="own-text-long">Too long: after tidying it up it has {n} characters; the most is {own_max}.</div>
@@ -487,7 +487,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <ul data-key="errors-hints">
     <li>{n_errors} reads contain an error. Place them anyway: the other reads will outvote it via consensus.</li>
   </ul>
-  <div data-key="errors-success">✔ Assembled! The letters with a wavy line are sequencing errors, outvoted by the other reads covering the same spot.</div>
+  <div data-key="errors-success">✔ You've assembled the sequence! The wavy lines mark sequencing errors in individual reads. Other reads cover the same positions, so the correct letters outvote the errors in the consensus.</div>
 
   <!-- stage: coverage and errors -->
   <div data-key="coverage-short">Coverage &amp; errors</div>
@@ -501,13 +501,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <ul data-key="coverage-gap-hints">
     Build as much as you can. You won't be able to connect all the reads into a single sequence.<br> You should end up with two separate pieces.
   </ul>
-  <div data-key="coverage-gap-wrong">Do any of these reads really join those two pieces? Look for a true overlap.</div>
+  <div data-key="coverage-gap-wrong">Look at the join between the two pieces. Can you find a read that actually covers it?</div>
   <div data-key="coverage-gap-success">✔ That's as far as these reads go. No reads span the gap, so we're left with two separate pieces called <b>contigs</b>. Without overlapping reads to connect them, we can't tell what sequence lies between them. More coverage would help bridge the gap.</div>
   <div data-key="coverage-single">
     <h3>Only one read</h3>
   </div>
   <ul data-key="coverage-single-hints">
-    <li>Look at the coverage numbers under the consensus. Where do they drop to 1?</li>
+    <li>Look below the consensus. Where does the coverage drop to 1 read?</li>
   </ul>
   <div data-key="coverage-single-success">✔ The reads assembled successfully, but there's a mistake: {wrong_word}, not {right_word}. Only one read covered that position, so there was no way to detect or outvote the sequencing error. With low coverage, errors can slip into the assembly unnoticed.</div>
 
@@ -863,12 +863,9 @@ body:not(.editing) .edit-only { display: none !important; }
     the sentence.</div>
   <div data-key="demo-2">Now a read that overlaps it: its first letters should sit under the last letters of the
     first read.</div>
-  <div data-key="demo-3">That's one column out. Where reads overlap, the letters in each column must be the same:
-    these ones <b style="background:var(--error-bg);color:var(--error-ink);padding:0 4px">don't agree</b>. (If only some
-    reads agree, the letters are <b style="background:var(--repeat-bg);color:var(--repeat-ink);padding:0 4px">this colour</b>.)</div>
+  <div data-key="demo-3">Completely mismatched letters are <b style="background:var(--error-bg);color:var(--error-ink);padding:0 4px">this colour</b>. Partial agreements are <b style="background:var(--repeat-bg);color:var(--repeat-ink);padding:0 4px">this colour</b>.</div>
   <div data-key="demo-4">One column over, every letter in the overlap <b style="background:var(--match-bg);color:var(--match-ink);padding:0 4px">agrees</b>.</div>
-  <div data-key="demo-5">The consensus reads down each column of the board and keeps the letter most reads agree
-    on, so it spells the sentence as far as the reads reach. Your turn: place the rest of the reads.</div>
+  <div data-key="demo-5">The consensus reads down each column of the board and keeps the letter most reads agree on, so it spells the sentence as far as the reads reach.<br><br>Your turn: place the remaining reads.</div>
   <div data-key="note-board-olc"></div>
   <div data-key="note-board-gap"></div>
   <div data-key="note-board-single"></div>
