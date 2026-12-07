@@ -161,7 +161,7 @@ html[data-palette="by"] .strand-film { --prep-adapter:#008778; --prep-index:#d95
   background: var(--soft); border-block: 1px solid var(--edge); }
 .strand-bases .called { background: var(--accent); color: white; }
 .strand-bases .shared { background: var(--match-bg); color: var(--match-ink); text-decoration: overline; }
-.strand-bases .cycle-base { outline: 2px solid var(--look-line); outline-offset: -2px; text-decoration: underline; }
+.strand-bases .cycle-base { outline: 2px solid var(--match-ink); outline-offset: -2px; text-decoration: underline; }
 .strand-cycles { margin-top: 14px; }
 .strand-cycles input { max-width: 100%; vertical-align: middle; }
 .prep-scene { display:block; width:min(100%,588px); height:auto; margin:auto; }
@@ -172,6 +172,7 @@ html[data-palette="by"] .strand-film { --prep-adapter:#008778; --prep-index:#d95
 @media (max-width: 640px) { .flow-note { position:static; max-width:none; margin-bottom:8px; } }
 .strand-arrow path { stroke:var(--accent); fill:var(--accent); }
 .strand-arrow text { fill:var(--card); font-weight:bold; letter-spacing:.12em; text-anchor:middle; }
+.flow-light { fill: var(--match-bg); stroke: var(--match-ink); filter: drop-shadow(0 0 3px var(--match-ink)); }
 .flow-picked { filter: drop-shadow(0 0 2px var(--look-line)) drop-shadow(0 0 1px var(--look-line)); }
 .slide-scale-note { position:absolute; top:8px; right:12px; font-size:11px; font-weight:600; letter-spacing:.04em; color:var(--muted); pointer-events:none; }
 .prep-scene .prep-base { fill:currentColor; font:bold 8px monospace; text-anchor:middle; }
@@ -977,10 +978,10 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-copy">To copy the DNA in the bridge, DNA polymerase extends the second surface strand. As the enzyme moves along the bridge, it adds one base at a time, pairing A with T and C with G.</div>
   <div data-key="pair-step-split">When the two strands separate, each stays attached to the surface by one end. Each can now bend over to form another bridge, so the next round of copying can start from both strands.</div>
   <div data-key="pair-step-cluster">As copying repeats, the DNA from one fragment forms a small patch called a <b>cluster</b>. The copies stay close together, so when they are sequenced, their signals add up to a bright spot the camera can detect.</div>
-  <div data-key="pair-step-pick">Before reading, the reverse strands are cut off and washed away, so every strand left in the cluster is a forward strand. We zoom in on one of them.</div>
-  <div data-key="pair-step-r1">A <b>primer</b>, a short DNA strand, binds to the primer-binding site near the free end of the forward strand, and copying grows down towards the glass. Each cycle, the camera identifies one newly added base by its fluorescent label, building the sequence called <b>Read 1</b>. The sequencer also reads the indexes to sort reads by sample.</div>
+  <div data-key="pair-step-pick">Before reading, the reverse strands are cut off and washed away, so every strand left in the cluster is a forward strand.</div>
+  <div data-key="pair-step-r1">A <b>primer</b>, a short DNA strand, binds to the primer-binding site near the free end of every forward strand in the cluster, and copying grows down towards the glass. Each cycle, every strand adds the same base, and their fluorescent labels light up together as one bright spot the camera can see, building the sequence called <b>Read 1</b>. The sequencer also reads the indexes to sort reads by sample.</div>
   <div data-key="pair-step-turn">Read 1 is washed off. Each forward strand bends over and is copied again, as in the bridge, and the forward strands are then cut away, leaving reverse strands.</div>
-  <div data-key="pair-step-r2">A primer binds near the free end of the reverse strand so the sequencer can record <b>Read 2</b> one base at a time from the fragment’s other end. The reads appear one below the other, but their letters differ because they come from complementary strands read in opposite directions.</div>
+  <div data-key="pair-step-r2">A primer binds near the free end of every reverse strand so the sequencer can record <b>Read 2</b> one base at a time from the fragment’s other end. The reads appear one below the other, but their letters differ because they come from complementary strands read in opposite directions.</div>
   <div data-key="pair-film-flip">To put Read 2 in the same orientation as Read 1, we first reverse the order of its bases. We then replace each base with its partner, swapping A with T and C with G. The resulting sequence is called the <b>reverse complement</b>.</div>
   <div data-key="pair-film-8">Both rows now show <code>ACTGA</code> in the same five columns. As on the Shakespeare board, that overlap tells us how the reads fit together. Counting the five shared bases only once, the two 12-base reads give us the whole 19-base insert.</div>
   <div data-key="pair-upper">Upper strand · 5′ → 3′</div>
@@ -6150,7 +6151,7 @@ function make_strand(group, bases, cfg) {
       if (i < from || i >= to) return;
       tile.style.opacity = (squeezable(bases[i]) ? detail : 1) * shade * (1 - arrow);
       //glow: the base just added, lit as the sequencer's camera sees it
-      tile.firstElementChild.setAttribute("fill", i === glow ? "var(--look-bg)" : "var(--soft)");
+      tile.firstElementChild.setAttribute("fill", i === glow ? "var(--match-bg)" : "var(--soft)");
       const p = pose((at[i] + at[i + 1]) / 2);
       const x = p.x + p.dy * gap, y = p.y - p.dx * gap;
       tile.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) `
@@ -6307,7 +6308,10 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         const points = Object.values(placed).flat().filter(p => p).map(p => [p.x, p.y])
           .concat((scene.enzymes || []).flatMap(e => [[e.x - reach, e.y - reach], [e.x + reach, e.y + reach]]));
         //an enzyme sits across both strands where it works, turned to the way it moves
-        enzymes.innerHTML = (scene.enzymes || []).map(e => `<ellipse transform="translate(${e.x} ${e.y})
+        //lights: the newest base of each read, glowing as its fluorescent label does
+        enzymes.innerHTML = (scene.lights || []).map(l => `<circle class="flow-light" cx="${l.x.toFixed(2)}"
+          cy="${l.y.toFixed(2)}" r="${(geo.off * .45).toFixed(2)}" stroke-width="${k}"/>`).join("")
+          + (scene.enzymes || []).map(e => `<ellipse transform="translate(${e.x} ${e.y})
           rotate(${Math.atan2(e.dy, e.dx) * 180 / Math.PI})" rx="${16 * k}" ry="${(cfg.rail_bottom - cfg.rail_top) * k}"
           fill="var(--look-bg)" stroke="var(--look-line)" stroke-width="${1.5 * k}" opacity=".85"/>`).join("");
         rungs.style.color = cfg.colours.ink;
@@ -6475,35 +6479,38 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
   plate.half = 1.5 * geo.lawn_step + Math.max(...standing.map(st =>
     Math.abs(spot_x(st.g) - plate.x) + Math.abs(st.gz * geo.lawn_step - plate.z)));
 
-  //the reads: Read 1 on the forward strand, Read 2 on the reverse strand made from it after Read 1
-  const r1 = read_on(geo, geo.forward, geo.xb, reads.r1.length);
-  //the turnaround: the forward strand bridges on to the next free surface strand, as the first bridge did
-  const xc = 2 * geo.xb - geo.xa;
-  const back = bridge_poses(geo.xb, xc, geo.length, geo.off, geo.foot, -1);
-  const r2 = read_on(geo, geo.reverse, xc, reads.r2.length);
-  const read_strand = (product, to, extra = {}) => ({ key: "read", bases: product.bases, pose: product.pose,
-    pitch: geo.pitch, squeeze: geo.squeeze, detail: 1, side: -1, to, ...extra });
+  //the reads, on every strand of the cluster seen side on (strands one behind the other look like one). Forward
+  //strands stand on every other surface strand and reverse strands between them, so once the reverse strands are cut,
+  //each forward strand has a free surface strand beside it to bridge to for the turnaround
+  const forward_x = [...new Set(standing.filter(st => st.forward).map(st => spot_x(st.g)))].sort((a, b) => a - b);
+  const reverse_x = forward_x.map(x => x + geo.lawn_step);
+  const turnarounds = forward_x.map(x => bridge_poses(x, x + geo.lawn_step, geo.length, gap, geo.foot, -1));
+  const plain = { ...settled, tiles: 0 };
+  //the reads on strands standing at xs: each with its read growing beside it (made: how many bases)
+  const reads_at = (xs, bases, read_length) => xs.map(x => read_on(geo, bases, x, read_length));
+  const read_strand = (product, i, made, extra = {}) => ({ key: "read" + i, bases: product.bases, pose: product.pose,
+    ...plain, side: -1, fixed: false, to: made, ...extra });
 
-  //a read slide: the primer pairs, then each cycle adds one base, lit as the camera sees it
-  function read_slide(id, key, bases, x, product, read, label, above) {
+  //a read slide: on every strand of the cluster the primer pairs, then each cycle adds one base, lit as the camera
+  //sees it
+  function read_slide(id, prefix, bases, xs, read, label, above) {
+    const products = reads_at(xs, bases, read.seq.length);
     return flow_slide(id, cfg, geo, 1400, (t, _, state) => {
       const n = state.cycle ?? read.seq.length;
-      const top = product.pose(0);
+      const made = products[0].primer + (t < 1 ? 0 : n);
+      const shown = Math.round(products[0].primer * t) + (t < 1 ? 0 : n);
       return {
-        strands: [{ key, bases, pose: up_at(x), ...settled },
-                  read_strand(product, Math.round(product.primer * t) + (t < 1 ? 0 : n),
-                              { glow: t < 1 ? -1 : product.primer + n - 1 })],
-        pairs: [[key, "read", product.match]],
-        //the camera frames the stretch the whole read will cover, so it stays still as the read grows
-        focus: [[x - geo.off, top.y - 2 * geo.pitch], [x + geo.off * 1.6, product.pose(product.length).y + 2 * geo.pitch]],
-        //(coming in from the whole strand, as the slide before left it)
-        focus_t: ease(t, 0, .8), focus_glass: false,
-        labels: t < 1 ? [] : [{ ...product.pose(geo.middle_of(product.bases, 1)), dx: 0, dy: -1, key: "pair-primer" }]
+        strands: xs.map((x, i) => ({ key: prefix + i, bases, pose: up_at(x), ...plain }))
+          .concat(products.map((product, i) => read_strand(product, i, shown))),
+        pairs: [],
+        lights: t < 1 ? [] : products.map(product => product.pose(geo.middle_of(product.bases, made - 1))),
+        //the primer named on the left of the first read, clear of the other strands
+        labels: t < 1 ? [] : [{ ...products[0].pose(geo.middle_of(products[0].bases, 1)), dx: 0, dy: 1, key: "pair-primer" }]
       };
     }, null, {
       below: () => above + strand_row(label, read.seq, 0, { ...reads.row_opts, called: true }),
       mount: (panel, repaint, state, motion) => {
-        //the cycles start once the primer has paired
+        //the cycles start once the primers have paired
         let pause = null;
         const begin = () => { pause = cycle_controls(panel, panel.closest(".tint-card"), read, n => { state.cycle = n; repaint(); }, motion); };
         const wait = motion ? setTimeout(begin, 1450) : (begin(), null);
@@ -6607,39 +6614,34 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
       }));
       return { strands: Object.values(drawn), tilt: f.tilt * angle, plate };
     }),
-    //7. the reverse strands are cut away, and the camera comes in on one forward strand, showing its bases again
-    flow_slide("pick", cfg, geo, 2600, t => {
-      const cut = ease(t, 0, .35), zoom = ease(t, .35, 1);
-      return {
-        strands: standing.map(st => {
-          const look = { ...settled, key: st.key, bases: st.bases, tiles: 0 };
-          if (!st.forward) return { ...look, pose: up_at(spot_x(st.g), 30 * cut), fixed: cut === 0, opacity: 1 - cut };
-          if (st.key !== "forward") return { ...look, pose: up_at(spot_x(st.g)), opacity: 1 - zoom };
-          return { ...look, pose: up_at(geo.xb), tiles: zoom };
-        }),
-        focus: ["forward"], focus_t: zoom
-      };
-    }),
-    //8. Read 1 on the forward strand
-    read_slide("r1", "forward", geo.forward, geo.xb, r1, { name: "R1", seq: reads.r1 }, "pair-r1", ""),
-    //9. Read 1 is washed off; the forward strand bridges, is copied, and is cut away, leaving a reverse strand
+    //7. the reverse strands are cut away, leaving the forward strands
+    flow_slide("pick", cfg, geo, 1600, t => ({
+      strands: standing.map(st => ({ ...plain, key: st.key, bases: st.bases,
+        ...(st.forward ? { pose: up_at(spot_x(st.g)) }
+                       : { pose: up_at(spot_x(st.g), 30 * t), fixed: t === 0, opacity: 1 - t }) }))
+    })),
+    //8. Read 1 on every forward strand
+    read_slide("r1", "f", geo.forward, forward_x, { name: "R1", seq: reads.r1 }, "pair-r1", ""),
+    //9. Read 1 is washed off; every forward strand bridges to the surface strand beside it, is copied, and is cut
+    //away, leaving reverse strands
     flow_slide("turn", cfg, geo, 4400, t => {
       const wash = ease(t, 0, .12), bend = ease(t, .14, .34), grow = ease(t, .36, .68);
       const part = ease(t, .7, .84), cut = ease(t, .86, 1);
       const turn = Math.PI * (bend - part);
       const made = Math.round(mix(geo.tip, geo.n, grow));
+      const r1s = reads_at(forward_x, geo.forward, reads.r1.length);
       return {
-        strands: [{ key: "forward", bases: geo.forward, ...settled, opacity: 1 - cut, fixed: cut === 0,
-                    pose: cut > 0 ? up_at(geo.xb, 30 * cut) : back.parent(turn) },
-                  { key: "reverse", bases: geo.reverse, pose: back.child(turn), to: made, ...settled,
-                    opacity: mix(.3, 1, bend) },
-                  read_strand(r1, r1.bases.length, { opacity: 1 - wash, pose: s => ({ ...r1.pose(s), y: r1.pose(s).y - 30 * wash }) })],
-        pairs: [["forward", "reverse", i => geo.n - 1 - i], ["forward", "read", r1.match]],
-        ...(grow > 0 && grow < 1 ? polymerase(geo, back.child(turn), geo.reverse, made, 1) : {})
+        strands: turnarounds.flatMap((bridge, i) => [
+          { ...plain, key: "f" + i, bases: geo.forward, opacity: 1 - cut, fixed: cut === 0,
+            pose: cut > 0 ? up_at(forward_x[i], 30 * cut) : bridge.parent(turn) },
+          { ...plain, key: "r" + i, bases: geo.reverse, pose: bridge.child(turn), to: made, opacity: mix(.3, 1, bend) },
+          read_strand(r1s[i], i, r1s[i].bases.length,
+                      { opacity: 1 - wash, pose: s => ({ ...r1s[i].pose(s), y: r1s[i].pose(s).y - 30 * wash }) })]),
+        pairs: []
       };
     }),
-    //10. Read 2 on the reverse strand
-    read_slide("r2", "reverse", geo.reverse, xc, r2, { name: "R2", seq: reads.r2 }, "pair-raw",
+    //10. Read 2 on every reverse strand
+    read_slide("r2", "r", geo.reverse, reverse_x, { name: "R2", seq: reads.r2 }, "pair-raw",
                strand_row("pair-r1", reads.r1, 0, reads.row_opts))
   ];
 }
