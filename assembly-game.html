@@ -167,7 +167,11 @@ html[data-palette="by"] .strand-film { --prep-adapter:#008778; --prep-index:#d95
 .prep-scene { display:block; width:min(100%,588px); height:auto; margin:auto; }
 .prep-scene text { fill:var(--ink); font:13px system-ui; }
 .strand-film .slide-panel { position:relative; }
-.strand-film .slide-panel > .overlay { align-items:flex-end; padding:0 8px 8px; }
+.flow-note { position:absolute; top:8px; left:8px; max-width:min(300px, 48%); z-index:6; font-size:var(--small); }
+/* on a narrow screen the note sits above the picture instead of over it */
+@media (max-width: 640px) { .flow-note { position:static; max-width:none; margin-bottom:8px; } }
+.strand-arrow path { stroke:var(--accent); fill:var(--accent); }
+.strand-arrow text { fill:var(--card); font-weight:bold; letter-spacing:.12em; text-anchor:middle; }
 .flow-picked { filter: drop-shadow(0 0 2px var(--look-line)) drop-shadow(0 0 1px var(--look-line)); }
 .slide-scale-note { position:absolute; top:8px; right:12px; font-size:11px; font-weight:600; letter-spacing:.04em; color:var(--muted); pointer-events:none; }
 .prep-scene .prep-base { fill:currentColor; font:bold 8px monospace; text-anchor:middle; }
@@ -987,8 +991,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-index">Index</div>
   <div data-key="pair-polymerase">DNA polymerase</div>
   <div data-key="pair-primer">Primer</div>
-  <div data-key="pair-forward-strand">Forward</div>
-  <div data-key="pair-reverse-strand">Reverse</div>
+  <div data-key="pair-forward-strand">FORWARD</div>
+  <div data-key="pair-reverse-strand">REVERSE</div>
   <div data-key="pair-card-strands">These two strands are partners. The <b>forward</b> strand carries the same sequence as our fragment, and the <b>reverse</b> strand is its <b>reverse complement</b>: each base swapped for its partner, read the other way. Read 1 will come from a forward strand, and Read 2 from a reverse strand.</div>
   <div data-key="pair-site">Primer-binding site</div>
   <div data-key="pair-insert">DNA insert</div>
@@ -5817,7 +5821,7 @@ const PREP_CONFIG = {
   // closest: how far the camera may zoom in; stalk: the gap between the glass and the first base of a strand fixed to
   // it; lawn: the spacing of the unused surface strands, in strand widths
   flow: { surface: 170, headroom: 10, squeeze: .35, closest: .55, stalk: 4, lawn: 3,
-          rounds: 3, cluster_scale: .85 },   //the cluster: rounds of bridging, with the strands drawn this small
+          rounds: 3 },   //the cluster: rounds of bridging
   tile_gap: 8   // backbone to the middle of its base tiles, as in the ladder (rail 89, tiles at 81)
 };
 
@@ -6071,16 +6075,38 @@ function make_strand(group, bases, cfg) {
   const tiles = [...group.querySelectorAll("g")];
   group.insertAdjacentHTML("afterbegin", `<path fill="none" stroke="${cfg.colours.muted}"/>`);
   const stalk = group.firstElementChild;
+  //the arrow that can stand in for the tiles: a shaft, a head, and a name written along the shaft
+  const arrow_id = "arrow-" + Math.random().toString(36).slice(2);
+  group.insertAdjacentHTML("beforeend", `<g class="strand-arrow"><path id="${arrow_id}" fill="none"/><path/>
+    <text dy=".35em"><textPath href="#${arrow_id}" startOffset="30%"></textPath></text></g>`);
+  const [shaft, head] = group.querySelectorAll(".strand-arrow path");
+  const arrow_text = group.querySelector(".strand-arrow textPath");
     //pitch: room per base; squeeze: how much room an index or primer-binding-site base gets (1: the same); detail: how
   //clearly those bases show; from, to: the bases shown; side: tiles to the left of travel (1) or the right (-1); fixed: the strand
   //is joined to the glass (a stalk down to it)
-  //tiles: how clearly any tile shows (0: a plain coloured strand)
+  //tiles: how clearly any tile shows (0: a plain coloured strand); arrow: how clearly the arrow shows, pointing the way
+  //the strand is read (from its free end down to the glass), with the words arrow_key along it
   return ({ pose, pitch, squeeze = 1, detail = 1, from = 0, to = bases.length, side = 1, opacity = 1, fixed = false,
-            tiles: shade = 1, glow = -1 }) => {
+            tiles: shade = 1, glow = -1, arrow = 0, arrow_key = "" }) => {
     const k = pitch / cfg.pitch;
     const gap = cfg.tile_gap * k * side;
     const at = strand_positions(bases, pitch, squeeze);
     group.style.opacity = opacity;
+    //the arrow runs where the tiles are, from near the free end to near the glass
+    const apart = 13 * k * side;
+    const beside = s => { const p = pose(s); return { ...p, x: p.x + p.dy * apart, y: p.y - p.dx * apart }; };
+    const top = at[to] - 2 * pitch, tip_s = at[from] + 2 * pitch, head_len = 20 * k;
+    const line = [];
+    for (let s = top; s > tip_s + head_len; s -= pitch) line.push(beside(s));
+    line.push(beside(tip_s + head_len));
+    const end = beside(tip_s), back = beside(tip_s + head_len);
+    const wide = 16 * k, nx = -(end.y - back.y) / head_len, ny = (end.x - back.x) / head_len;
+    shaft.setAttribute("d", "M" + line.map(q => `${q.x.toFixed(2)} ${q.y.toFixed(2)}`).join("L"));
+    shaft.setAttribute("stroke-width", (19 * k).toFixed(2));
+    head.setAttribute("d", `M${end.x} ${end.y}L${back.x + nx * wide} ${back.y + ny * wide}L${back.x - nx * wide} ${back.y - ny * wide}z`);
+    arrow_text.textContent = arrow_key ? words(arrow_key) : "";
+    arrow_text.parentNode.style.fontSize = (13 * k).toFixed(2) + "px";
+    group.querySelector(".strand-arrow").style.opacity = arrow;
     const foot = pose(0);
     stalk.setAttribute("d", fixed && to > 0 ? `M${foot.x} ${foot.y}V${cfg.flow.surface}` : "");
     stalk.setAttribute("stroke-width", (2 * k).toFixed(2));
@@ -6099,7 +6125,7 @@ function make_strand(group, bases, cfg) {
     tiles.forEach((tile, i) => {
       tile.style.display = i >= from && i < to ? "" : "none";
       if (i < from || i >= to) return;
-      tile.style.opacity = (squeezable(bases[i]) ? detail : 1) * shade;
+      tile.style.opacity = (squeezable(bases[i]) ? detail : 1) * shade * (1 - arrow);
       //glow: the base just added, lit as the sequencer's camera sees it
       tile.firstElementChild.setAttribute("fill", i === glow ? "var(--look-bg)" : "var(--soft)");
       const p = pose((at[i] + at[i + 1]) / 2);
@@ -6273,7 +6299,7 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         //the glass: a band 24 pixels deep, with a lawn of unused surface strands on it, drawn the size the strands are,
         //except where a strand already stands (each new strand grows from one)
         const bottom = cfg.flow.surface + 24 * zoom;
-        const lawn_k = (scene.lawn_pitch ?? geo.pitch) / cfg.pitch;
+        const lawn_k = geo.pitch / cfg.pitch;
         const stub = geo.tip * lawn_k * cfg.pitch;
         const taken = scene.strands.filter(st => st.opacity !== 0 && st.pose(0).y > geo.foot - stub).map(st => st.pose(0).x);
         const step = geo.lawn_step;
@@ -6328,11 +6354,11 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     return { x: p.x, y: p.y, angle: Math.atan2(local.b, local.a), pitch: cfg.pitch * Math.hypot(local.a, local.b) };
   };
 
-  //the cluster: each round, every strand bridges to the nearest free surface strand it can reach (facing out from the
-  //middle of the cluster if it can), which is copied, so the cluster fills in and spreads. Strands are drawn a little smaller and plain
-  //here: the copying matters, not the letters
-  const small = f.cluster_scale;
-  const c = { pitch: geo.pitch * small, off: geo.off * small, length: geo.length * small };
+  //the cluster: each round, every strand bridges to the nearest free surface strand (facing out from the middle of
+  //the cluster if it can), which is copied, so the strands double. Strands are plain here, so a bridge's free end
+  //lands right beside its surface strand (gap), and a strand stretches if the surface strand is beyond its reach
+  const gap = geo.off * .3;
+  const stretch_for = r => Math.max(1, (Math.PI + .8) * r / geo.length);
   const spot_x = g => geo.xa + g * geo.lawn_step;
   let standing = [{ key: "reverse", g: 0, bases: geo.reverse, forward: false },
                   { key: "forward", g: f.lawn, bases: geo.forward, forward: true }];
@@ -6348,14 +6374,14 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
       let best = null;
       for (let g = parent.g - 12; g <= parent.g + 12; g++) {
         if (taken.has(g)) continue;
-        const bridge = bridge_poses(spot_x(parent.g), spot_x(g), c.length, c.off, geo.foot, -1);
-        //an arch the strand can make, with room for the copy inside it
-        if (bridge.r > c.length / Math.PI * .95 || bridge.r < 1.1 * c.off) continue;
-        if (!best || cost(g) < cost(best.g)) best = { g, bridge };
+        //an arch with room for the copy inside it
+        if (bridge_poses(spot_x(parent.g), spot_x(g), geo.length, gap, geo.foot, -1).r < 1.1 * gap) continue;
+        if (!best || cost(g) < cost(best.g)) best = { g };
       }
       if (!best) return;
       taken.add(best.g);
-      pairs.push({ parent, bridge: best.bridge, child: { key: `c${k}-${pairs.length}`, g: best.g,
+      const r = bridge_poses(spot_x(parent.g), spot_x(best.g), geo.length, gap, geo.foot, -1).r;
+      pairs.push({ parent, stretch: stretch_for(r), child: { key: `c${k}-${pairs.length}`, g: best.g,
                                                          bases: geo.partner(parent.bases), forward: !parent.forward } });
     });
     rounds.push(pairs);
@@ -6399,16 +6425,17 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     });
   }
 
-  //the card that points out the forward and reverse strands, shown once
-  let told = false;
+  //a note in the panel's corner (above the panel on a narrow screen), with an arrow to each strand's arrow, while the
+  //slide shows; returns what removes it
   const tell_strands = panel => {
-    if (told) return;
-    told = true;
-    //the arrows point to a base high up each strand, above the card
-    const strand = key => () => panel.querySelectorAll(`.flow-strands [data-key="${key}"] > g`)[Math.round(geo.n * .8)];
+    const note = document.createElement("div");
+    note.className = "card flow-note";
+    note.innerHTML = words("pair-card-strands");
+    if (matchMedia("(max-width: 640px)").matches) panel.before(note);
+    else panel.append(note);
+    ["reverse", "forward"].forEach(key => point_arrow(note, () => panel.querySelector(`.flow-strands [data-key="${key}"] .strand-arrow`)));
     panel.querySelectorAll(".flow-strands g[data-key]").forEach(g => g.classList.add("flow-picked"));
-    explain(panel, words("pair-card-strands"), [strand("reverse"), strand("forward")])
-      .then(() => panel.querySelectorAll(".flow-picked").forEach(g => g.classList.remove("flow-picked")));
+    return () => note.remove();
   };
 
   return [
@@ -6451,50 +6478,56 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
       };
     }),
     //5. the two strands come apart and stand up side by side; a card points them out
-    flow_slide("split", cfg, geo, 1800, t => ({
-      strands: [{ key: "reverse", bases: geo.reverse, pose: geo.reverse_at(Math.PI * (1 - t)), ...settled },
-                { key: "forward", bases: geo.forward, pose: geo.forward_at(Math.PI * (1 - t)), ...settled }],
-      labels: t < 1 ? [] : [{ ...geo.reverse_at(0)(geo.length - 6), dx: 0, dy: 1, key: "pair-reverse-strand" },
-                            { ...geo.forward_at(0)(geo.length - 6), key: "pair-forward-strand" }]
-    }), null, {
+    flow_slide("split", cfg, geo, 1800, t => {
+      const arrow = ease(t, 0, .3);
+      return {
+        strands: [{ key: "reverse", bases: geo.reverse, pose: geo.reverse_at(Math.PI * (1 - t)), ...settled,
+                    arrow, arrow_key: "pair-reverse-strand" },
+                  { key: "forward", bases: geo.forward, pose: geo.forward_at(Math.PI * (1 - t)), ...settled,
+                    arrow, arrow_key: "pair-forward-strand" }]
+      };
+    }, null, {
       mount: (panel, repaint, state, motion) => {
-        const wait = setTimeout(() => tell_strands(panel), motion ? 1900 : 0);
-        return () => clearTimeout(wait);
+        let untell = null;
+        const wait = setTimeout(() => { untell = tell_strands(panel); }, motion ? 1900 : 0);
+        return () => { clearTimeout(wait); untell?.(); };
       }
     }),
-    //6. the two shrink to plain strands, then bridge, copy and let go, round after round
+    //6. the arrows fade, then the strands bridge, copy and let go, round after round
     flow_slide("cluster", cfg, geo, 1000 + 2400 * f.rounds, t => {
-      const shrink = ease(t, 0, .1);
+      const fade = ease(t, 0, .1);
       const u = Math.min(f.rounds - 1e-9, Math.max(0, (t - .1) / .9 * f.rounds));
       const now = Math.floor(u), p = u - now;
       const bend = ease(p, 0, .3), grow = ease(p, .32, .68), part = ease(p, .7, 1);
-      const pitch = mix(geo.pitch, c.pitch, shrink);
-      const look = { ...settled, pitch, tiles: 1 - shrink };
+      const look = { ...settled, tiles: 0, arrow: 1 - fade };
       const drawn = {};
-      standing.slice(0, 2).forEach(st => { drawn[st.key] = { ...st, ...look, pose: up_at(spot_x(st.g)) }; });
+      [["reverse", "pair-reverse-strand"], ["forward", "pair-forward-strand"]].forEach(([key, arrow_key], i) => {
+        drawn[key] = { ...standing[i], ...look, arrow_key, pose: up_at(spot_x(standing[i].g)) };
+      });
       //each round's copies: standing once made, growing in this round, not there yet after (the lawn shows their
-      //surface strands)
-      rounds.forEach((pairs, k) => pairs.forEach(({ parent, bridge, child }) => {
+      //surface strands). A strand stretches as it bends to a far surface strand, and relaxes as it lets go
+      rounds.forEach((pairs, k) => pairs.forEach(({ parent, stretch, child }) => {
         if (k > now) return;
         if (k < now) { drawn[child.key] = { ...child, ...look, pose: up_at(spot_x(child.g)) }; return; }
         const turn = Math.PI * (bend - part);
-        drawn[parent.key] = { ...drawn[parent.key], pose: bridge.parent(turn) };
-        drawn[child.key] = { ...child, ...look, pose: bridge.child(turn), opacity: mix(.3, 1, bend),
-                             to: Math.round(mix(geo.tip, geo.n, grow)) };
+        const longer = mix(1, stretch, turn / Math.PI);
+        const bridge = bridge_poses(spot_x(parent.g), spot_x(child.g), geo.length * longer, gap, geo.foot, -1);
+        drawn[parent.key] = { ...drawn[parent.key], pose: bridge.parent(turn), pitch: geo.pitch * longer };
+        drawn[child.key] = { ...child, ...look, pose: bridge.child(turn), pitch: geo.pitch * longer,
+                             opacity: mix(.3, 1, bend), to: Math.round(mix(geo.tip, geo.n, grow)) };
       }));
-      return { strands: Object.values(drawn), lawn_pitch: pitch };
+      return { strands: Object.values(drawn) };
     }),
-    //7. the reverse strands are cut away, and the camera comes in on one forward strand, back to full size
+    //7. the reverse strands are cut away, and the camera comes in on one forward strand, showing its bases again
     flow_slide("pick", cfg, geo, 2600, t => {
       const cut = ease(t, 0, .35), zoom = ease(t, .35, 1);
       return {
         strands: standing.map(st => {
-          const look = { ...settled, key: st.key, bases: st.bases, pitch: c.pitch, tiles: 0 };
+          const look = { ...settled, key: st.key, bases: st.bases, tiles: 0 };
           if (!st.forward) return { ...look, pose: up_at(spot_x(st.g), 30 * cut), fixed: cut === 0, opacity: 1 - cut };
           if (st.key !== "forward") return { ...look, pose: up_at(spot_x(st.g)), opacity: 1 - zoom };
-          return { ...look, pose: up_at(geo.xb), pitch: mix(c.pitch, geo.pitch, zoom), tiles: zoom };
+          return { ...look, pose: up_at(geo.xb), tiles: zoom };
         }),
-        lawn_pitch: mix(c.pitch, geo.pitch, zoom),
         focus: ["forward"], focus_t: zoom
       };
     }),
