@@ -5821,7 +5821,9 @@ const PREP_CONFIG = {
   // closest: how far the camera may zoom in; stalk: the gap between the glass and the first base of a strand fixed to
   // it; lawn: the spacing of the unused surface strands, in strand widths
   flow: { surface: 170, headroom: 10, squeeze: .35, closest: .55, stalk: 4, lawn: 3,
-          rounds: 3, arch: 2 },   //the cluster: rounds of bridging, each arch spanning arch surface strands
+          rounds: 3, arch: 2,   //the cluster: rounds of bridging, each arch spanning arch surface strands
+          tilt: .75, yaw: Math.PI / 4,   //how far the camera tips down over the glass and turns round it for the cluster (radians)
+          upright: .8 },   //strands look this much as tipped as the glass (1: as they would; less keeps them tall)
   tile_gap: 8   // backbone to the middle of its base tiles, as in the ladder (rail 89, tiles at 81)
 };
 
@@ -6022,6 +6024,29 @@ function bend_pose(x, y, dir, leg, r, turn, draw_r = r) {
 // the same path moved d to the left of the direction of travel, where a paired strand runs
 const offset_pose = (pose, d) => s => { const p = pose(s); return { ...p, x: p.x + p.dy * d, y: p.y - p.dx * d }; };
 
+// the flow cell seen from an angle: a point (x along the glass, y up the picture as on screen, z back into the
+// picture) is turned by yaw about the upright through the middle, then tipped by tilt so the glass is seen from
+// above. Not to scale, as in textbook drawings: heights shrink only as if tipped by tilt * flow.upright, so strands
+// stay tall over a glass seen from high up. tilt and yaw 0: side on, as on the other slides. depth: how far back the
+// point is
+function flow_camera(tilt, yaw, cfg) {
+  const surface = cfg.flow.surface, cx = cfg.center_x, tall = Math.cos(tilt * cfg.flow.upright);
+  return (x, y, z) => {
+    const back = (x - cx) * Math.sin(yaw) + z * Math.cos(yaw);
+    return { x: cx + (x - cx) * Math.cos(yaw) - z * Math.sin(yaw),
+             y: surface + (y - surface) * tall - back * Math.sin(tilt), depth: back };
+  };
+}
+
+// a pose stood on the glass at (x0, z0) and turned to heading h on it, as the camera sees it
+const placed_pose = (pose, place, camera) => s => {
+  const world = q => camera(place.x0 + q.x * Math.cos(place.h), q.y, place.z0 + q.x * Math.sin(place.h));
+  const p = pose(s), a = world(p), b = world({ x: p.x + p.dx, y: p.y + p.dy });
+  const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  return { x: a.x, y: a.y, dx: (b.x - a.x) / d, dy: (b.y - a.y) / d, depth: a.depth };
+};
+const no_place = { x0: 0, z0: 0, h: 0 };
+
 // a bridge from a strand standing at x_from to the surface strand at spot, which is then copied along it: the
 // strand's pose as it bends over (turn: 0 straight up, PI the full arch) and the pose of the copy. side: the side of
 // travel the strand's tiles are on (1 left, -1 right); the copy runs on that side, so inside the arch or outside it.
@@ -6108,7 +6133,8 @@ function make_strand(group, bases, cfg) {
     arrow_text.parentNode.style.fontSize = (13 * k).toFixed(2) + "px";
     group.querySelector(".strand-arrow").style.opacity = arrow;
     const foot = pose(0);
-    stalk.setAttribute("d", fixed && to > 0 ? `M${foot.x} ${foot.y}V${cfg.flow.surface}` : "");
+    const glass_at = pose(-cfg.flow.stalk);
+    stalk.setAttribute("d", fixed && to > 0 ? `M${foot.x} ${foot.y}L${glass_at.x} ${glass_at.y}` : "");
     stalk.setAttribute("stroke-width", (2 * k).toFixed(2));
     runs.forEach((run, j) => {
       const a = Math.max(run.start, from), b = Math.min(run.end, to);
@@ -6263,6 +6289,9 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         const aspect = aspect_now();
         const scene = frame(t, start, state);
         const placed = {};
+        //camera: the glass seen from an angle (scene.angle: tilt and yaw), with each strand placed on it
+        const camera = scene.angle ? flow_camera(scene.angle.tilt, scene.angle.yaw, cfg) : null;
+        const depth = {};
         scene.strands.forEach(strand => {
           if (!drawn.has(strand.key)) {
             const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
@@ -6270,8 +6299,13 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
             box.appendChild(g);
             drawn.set(strand.key, make_strand(g, strand.bases, cfg));
           }
-          placed[strand.key] = drawn.get(strand.key)(strand);
+          const pose = camera ? placed_pose(strand.pose, strand.place || no_place, camera) : strand.pose;
+          depth[strand.key] = camera ? pose(0).depth : 0;
+          placed[strand.key] = drawn.get(strand.key)({ ...strand, pose });
         });
+        //nearer strands in front of further ones
+        if (camera) Object.keys(depth).sort((a, b) => depth[b] - depth[a])
+          .forEach(key => box.appendChild(box.querySelector(`[data-key="${key}"]`)));
         const reach = (cfg.rail_bottom - cfg.rail_top) * k;
         const points = Object.values(placed).flat().filter(p => p).map(p => [p.x, p.y])
           .concat((scene.enzymes || []).flatMap(e => [[e.x - reach, e.y - reach], [e.x + reach, e.y + reach]]));
@@ -6282,6 +6316,17 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         rungs.style.color = cfg.colours.ink;
         rungs.innerHTML = draw_bonds((scene.pairs || flow_pairs(geo)).map(([a, b, match]) =>
           placed[a] && placed[b] ? pair_rungs(placed[a], placed[b], match, cfg) : "").join(""), k);
+        //the plate of glass under the camera: its corners (top, then underneath) and its lawn of surface strands
+        const step = geo.lawn_step;
+        const plate = camera ? [[0, 0], [1, 0], [1, 1], [0, 1]].map(([i, j]) => [
+          scene.plate.x[i], scene.plate.z[j]]) : [];
+        const thick = 24 * (cfg.views.flow[2] / (svg.getBoundingClientRect().width || cfg.views.flow[2]));
+        const top = plate.map(([x, z]) => camera(x, cfg.flow.surface, z));
+        const under = plate.map(([x, z]) => camera(x, cfg.flow.surface + thick, z));
+        top.concat(under).forEach(q => points.push([q.x, q.y]));
+        //room for the glass's name under its nearest corner
+        const front = under.reduce((a, b) => (b.y > a.y ? b : a), { y: -Infinity });
+        if (camera) points.push([front.x, front.y + 1.2 * thick]);
         let view = fit_view(points, cfg, aspect);
         //focus: the camera moves from everything to just these strands as focus_t goes from 0 to 1
         //(focus: strand keys, or points to frame)
@@ -6302,8 +6347,31 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         const lawn_k = geo.pitch / cfg.pitch;
         const stub = geo.tip * lawn_k * cfg.pitch;
         const taken = scene.strands.filter(st => st.opacity !== 0 && st.pose(0).y > geo.foot - stub).map(st => st.pose(0).x);
-        const step = geo.lawn_step;
         let lawn = "", stalks = "";
+        if (camera) {
+          //the plate: underneath, its sides, then its top, so the near sides show below the top
+          const face = qs => "M" + qs.map(q => `${q.x.toFixed(2)} ${q.y.toFixed(2)}`).join("L") + "z";
+          const sides = top.map((q, i) => face([q, top[(i + 1) % 4], under[(i + 1) % 4], under[i]])).join("");
+          //where strands stand on the glass, so the lawn leaves those spots free
+          const feet = scene.strands.filter(st => st.opacity !== 0 && st.pose(0).y > geo.foot - stub).map(st => {
+            const pl = st.place || no_place, x = st.pose(0).x;
+            return [pl.x0 + x * Math.cos(pl.h), pl.z0 + x * Math.sin(pl.h)];
+          });
+          const seg = (a, b) => `M${a.x.toFixed(2)} ${a.y.toFixed(2)}L${b.x.toFixed(2)} ${b.y.toFixed(2)}`;
+          for (let x = geo.xa + Math.ceil((scene.plate.x[0] - geo.xa) / step) * step; x < scene.plate.x[1]; x += step) {
+            for (let z = Math.ceil(scene.plate.z[0] / step) * step; z < scene.plate.z[1]; z += step) {
+              if (feet.some(([fx, fz]) => Math.hypot(fx - x, fz - z) < geo.off * .6)) continue;
+              lawn += seg(camera(x, geo.foot, z), camera(x, geo.foot - stub, z));
+              stalks += seg(camera(x, cfg.flow.surface, z), camera(x, geo.foot, z));
+            }
+          }
+          glass.innerHTML = `<g fill="color-mix(in srgb, var(--muted) 13%, var(--card))" stroke="${cfg.colours.muted}"
+              stroke-width="${1.5 * zoom}" stroke-linejoin="round"><path d="${face(under)}"/><path d="${sides}"/>
+              <path d="${face(top)}"/></g>`
+            + `<g opacity=".3"><path d="${stalks}" stroke="${cfg.colours.muted}" stroke-width="${2 * lawn_k}"/>`
+            + `<path d="${lawn}" stroke="${cfg.colours.adapter}" stroke-width="${4 * lawn_k}"/></g>`;
+          labels.innerHTML = text(front.x, front.y + 16 * zoom, "pair-surface");
+        } else {
         for (let x = geo.xa + Math.ceil((view[0] - geo.xa) / step) * step; x < view[0] + view[2]; x += step) {
           if (taken.some(f => Math.abs(f - x) < geo.off * .6)) continue;
           lawn += `M${x} ${geo.foot}v${-stub}`;
@@ -6314,7 +6382,9 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
           + `<g opacity=".3"><path d="${stalks}" stroke="${cfg.colours.muted}" stroke-width="${2 * lawn_k}"/>`
           + `<path d="${lawn}" stroke="${cfg.colours.adapter}" stroke-width="${4 * lawn_k}"/></g>`
           + svg_path(`M${view[0]} ${cfg.flow.surface}h${view[2]}`, cfg.colours.muted).replace('stroke-width="4"', `stroke-width="${1.5 * zoom}"`);
-        labels.innerHTML = text(view[0] + view[2] / 2, (cfg.flow.surface + bottom) / 2 + 4.5 * zoom, "pair-surface")
+        labels.innerHTML = text(view[0] + view[2] / 2, (cfg.flow.surface + bottom) / 2 + 4.5 * zoom, "pair-surface");
+        }
+        labels.innerHTML += ""
           + (scene.labels || []).map(l => {
             const reach = 18 * zoom, dx = -l.dy, dy = l.dx;   //to the right of travel: away from the tiles
             return `<path d="M${l.x + dx * 4 * zoom} ${l.y + dy * 4 * zoom}l${dx * reach} ${dy * reach}"
@@ -6354,32 +6424,43 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     return { x: p.x, y: p.y, angle: Math.atan2(local.b, local.a), pitch: cfg.pitch * Math.hypot(local.a, local.b) };
   };
 
-  //the cluster: each round, every strand bridges to the surface strand flow.arch along, outward from the middle of
-  //the cluster if that one is free, otherwise inward, so every arch is the same size and arches overlap little.
-  //The copy grows inside each arch, and as strands are plain here, the free end lands right beside its surface
-  //strand (gap)
+  //the cluster: the surface strands make a grid on the glass (g along it, gz back into it). Each round, every strand
+  //bridges to the surface strand flow.arch along in one of the four directions on the glass: never back towards the
+  //middle of the cluster if it can help it, and otherwise to the free spot nearest the middle, so the cluster stays
+  //a small patch, every arch is the same size and none cross. The copy grows inside each arch, and
+  //as strands are plain here, the free end lands right beside its surface strand (gap)
   const gap = geo.off * .3;
   const spot_x = g => geo.xa + g * geo.lawn_step;
-  let standing = [{ key: "reverse", g: 0, bases: geo.reverse, forward: false },
-                  { key: "forward", g: f.lawn, bases: geo.forward, forward: true }];
-  const taken = new Set(standing.map(st => st.g));
+  const spot_at = st => ({ x0: spot_x(st.g), z0: st.gz * geo.lawn_step, h: 0 });
+  let standing = [{ key: "reverse", g: 0, gz: 0, bases: geo.reverse, forward: false },
+                  { key: "forward", g: f.lawn, gz: 0, bases: geo.forward, forward: true }];
+  const taken = new Set(standing.map(st => st.g + "," + st.gz));
+  const arch = bridge_poses(0, f.arch * geo.lawn_step, geo.length, gap, geo.foot, -1);
   const rounds = [];
   for (let k = 0; k < f.rounds; k++) {
-    const centre = standing.reduce((sum, st) => sum + st.g, 0) / standing.length;
+    const mid = [0, 1].map(i => standing.reduce((sum, st) => sum + [st.g, st.gz][i], 0) / standing.length);
     const pairs = [];
-    //the strands furthest out choose first
-    [...standing].sort((a, b) => Math.abs(b.g - centre) - Math.abs(a.g - centre)).forEach(parent => {
-      const out = Math.sign(parent.g - centre) || 1;
-      const dir = [out, -out].find(d => !taken.has(parent.g + d * f.arch));
+    standing.forEach(parent => {
+      const inward = ([dg, dz]) => dg * (parent.g - mid[0]) + dz * (parent.gz - mid[1]) < 0;
+      const far = ([dg, dz]) => Math.hypot(parent.g + dg * f.arch - mid[0], parent.gz + dz * f.arch - mid[1]);
+      const dir = [[1, 0], [-1, 0], [0, 1], [0, -1]].sort((a, b) => inward(a) - inward(b) || far(a) - far(b))
+        .find(([dg, dz]) => !taken.has((parent.g + dg * f.arch) + "," + (parent.gz + dz * f.arch)));
       if (!dir) return;
-      const g = parent.g + dir * f.arch;
-      taken.add(g);
-      pairs.push({ parent, bridge: bridge_poses(spot_x(parent.g), spot_x(g), geo.length, gap, geo.foot, -dir),
-                   child: { key: `c${k}-${pairs.length}`, g, bases: geo.partner(parent.bases), forward: !parent.forward } });
+      const child = { key: `c${k}-${pairs.length}`, g: parent.g + dir[0] * f.arch, gz: parent.gz + dir[1] * f.arch,
+                      bases: geo.partner(parent.bases), forward: !parent.forward };
+      taken.add(child.g + "," + child.gz);
+      pairs.push({ parent, child, place: { ...spot_at(parent), h: Math.atan2(dir[1], dir[0]) } });
     });
     rounds.push(pairs);
     standing = standing.concat(pairs.map(pr => pr.child));
   }
+  //the plate of glass the cluster is seen on: a square round the cluster, with a strand's room to spare
+  const plate_mid = [0, 1].map(i => standing.reduce((sum, st) => sum + [spot_x(st.g), st.gz * geo.lawn_step][i], 0)
+                                     / standing.length);
+  const plate_half = 1.5 * geo.lawn_step + Math.max(...standing.map(st => Math.max(
+    Math.abs(spot_x(st.g) - plate_mid[0]), Math.abs(st.gz * geo.lawn_step - plate_mid[1]))));
+  const plate = { x: [plate_mid[0] - plate_half, plate_mid[0] + plate_half],
+                  z: [plate_mid[1] - plate_half, plate_mid[1] + plate_half] };
 
   //the reads: Read 1 on the forward strand, Read 2 on the reverse strand made from it after Read 1
   const r1 = read_on(geo, geo.forward, geo.xb, reads.r1.length);
@@ -6487,27 +6568,31 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
       }
     }),
     //6. the arrows fade, then the strands bridge, copy and let go, round after round
-    flow_slide("cluster", cfg, geo, 1000 + 2400 * f.rounds, t => {
-      const fade = ease(t, 0, .1);
-      const u = Math.min(f.rounds - 1e-9, Math.max(0, (t - .1) / .9 * f.rounds));
+    flow_slide("cluster", cfg, geo, 3000 + 2400 * f.rounds, t => {
+      //in ms: the arrows fade, the camera turns, the rounds, the camera turns back
+      const total = 3000 + 2400 * f.rounds;
+      const fade = ease(t, 0, 500 / total);
+      const angle = ease(t, 400 / total, 1600 / total) * (1 - ease(t, 1 - 1300 / total, 1 - 100 / total));
+      const u = Math.min(f.rounds - 1e-9, Math.max(0, (t - 1600 / total) / (2400 * f.rounds / total) * f.rounds));
       const now = Math.floor(u), p = u - now;
       const bend = ease(p, 0, .3), grow = ease(p, .32, .68), part = ease(p, .7, 1);
       const look = { ...settled, tiles: 0, arrow: 1 - fade };
+      const upright = st => ({ ...st, ...look, pose: line_pose(0, geo.foot, up), place: spot_at(st) });
       const drawn = {};
       [["reverse", "pair-reverse-strand"], ["forward", "pair-forward-strand"]].forEach(([key, arrow_key], i) => {
-        drawn[key] = { ...standing[i], ...look, arrow_key, pose: up_at(spot_x(standing[i].g)) };
+        drawn[key] = { ...upright(standing[i]), arrow_key };
       });
       //each round's copies: standing once made, growing in this round, not there yet after (the lawn shows their
       //surface strands)
-      rounds.forEach((pairs, k) => pairs.forEach(({ parent, bridge, child }) => {
+      rounds.forEach((pairs, k) => pairs.forEach(({ parent, child, place }) => {
         if (k > now) return;
-        if (k < now) { drawn[child.key] = { ...child, ...look, pose: up_at(spot_x(child.g)) }; return; }
+        if (k < now) { drawn[child.key] = upright(child); return; }
         const turn = Math.PI * (bend - part);
-        drawn[parent.key] = { ...drawn[parent.key], pose: bridge.parent(turn) };
-        drawn[child.key] = { ...child, ...look, pose: bridge.child(turn), opacity: mix(.3, 1, bend),
+        drawn[parent.key] = { ...drawn[parent.key], pose: arch.parent(turn), place };
+        drawn[child.key] = { ...child, ...look, pose: arch.child(turn), place, opacity: mix(.3, 1, bend),
                              to: Math.round(mix(geo.tip, geo.n, grow)) };
       }));
-      return { strands: Object.values(drawn) };
+      return { strands: Object.values(drawn), angle: { tilt: f.tilt * angle, yaw: f.yaw * angle }, plate };
     }),
     //7. the reverse strands are cut away, and the camera comes in on one forward strand, showing its bases again
     flow_slide("pick", cfg, geo, 2600, t => {
