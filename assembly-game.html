@@ -5821,8 +5821,10 @@ const PREP_CONFIG = {
   // closest: how far the camera may zoom in; stalk: the gap between the glass and the first base of a strand fixed to
   // it; lawn: the spacing of the unused surface strands, in strand widths
   flow: { surface: 170, headroom: 10, squeeze: .35, closest: .55, stalk: 4, lawn: 3,
-          rounds: 3, arch: 2,   //the cluster: rounds of bridging, each arch spanning arch surface strands
-          tilt: .75, yaw: Math.PI / 4,   //how far the camera tips down over the glass and turns round it for the cluster (radians)
+          rounds: 3, arch: 1,   //the cluster: rounds of bridging, each arch reaching arch surface strands along and arch back
+          //the cluster seen from above: how far the camera tips down over the glass (radians), and how much of the
+          //room between rows of surface strands each one fills then (so they don't run into each other)
+          tilt: .6, short: .6,
           upright: .8 },   //strands look this much as tipped as the glass (1: as they would; less keeps them tall)
   tile_gap: 8   // backbone to the middle of its base tiles, as in the ladder (rail 89, tiles at 81)
 };
@@ -6024,18 +6026,13 @@ function bend_pose(x, y, dir, leg, r, turn, draw_r = r) {
 // the same path moved d to the left of the direction of travel, where a paired strand runs
 const offset_pose = (pose, d) => s => { const p = pose(s); return { ...p, x: p.x + p.dy * d, y: p.y - p.dx * d }; };
 
-// the flow cell seen from an angle: a point (x along the glass, y up the picture as on screen, z back into the
-// picture) is turned by yaw about the upright through the middle, then tipped by tilt so the glass is seen from
-// above. Not to scale, as in textbook drawings: heights shrink only as if tipped by tilt * flow.upright, so strands
-// stay tall over a glass seen from high up. tilt and yaw 0: side on, as on the other slides. depth: how far back the
-// point is
-function flow_camera(tilt, yaw, cfg) {
-  const surface = cfg.flow.surface, cx = cfg.center_x, tall = Math.cos(tilt * cfg.flow.upright);
-  return (x, y, z) => {
-    const back = (x - cx) * Math.sin(yaw) + z * Math.cos(yaw);
-    return { x: cx + (x - cx) * Math.cos(yaw) - z * Math.sin(yaw),
-             y: surface + (y - surface) * tall - back * Math.sin(tilt), depth: back };
-  };
+// the flow cell seen from above: a point (x along the glass, y up the picture as on screen, z back into the picture)
+// is tipped by tilt so the glass is seen from above. Not to scale, as in textbook drawings: heights shrink only as if
+// tipped by tilt * flow.upright, so strands stay tall over a glass seen from high up. tilt 0: side on, as on the
+// other slides. depth: how far back the point is
+function flow_camera(tilt, cfg) {
+  const surface = cfg.flow.surface, tall = Math.cos(tilt * cfg.flow.upright);
+  return (x, y, z) => ({ x, y: surface + (y - surface) * tall - z * Math.sin(tilt), depth: z });
 }
 
 // a pose stood on the glass at (x0, z0) and turned to heading h on it, as the camera sees it
@@ -6289,8 +6286,8 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         const aspect = aspect_now();
         const scene = frame(t, start, state);
         const placed = {};
-        //camera: the glass seen from an angle (scene.angle: tilt and yaw), with each strand placed on it
-        const camera = scene.angle ? flow_camera(scene.angle.tilt, scene.angle.yaw, cfg) : null;
+        //camera: the glass seen from above (scene.tilt), with each strand placed on it
+        const camera = scene.tilt !== undefined ? flow_camera(scene.tilt, cfg) : null;
         const depth = {};
         scene.strands.forEach(strand => {
           if (!drawn.has(strand.key)) {
@@ -6316,18 +6313,22 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         rungs.style.color = cfg.colours.ink;
         rungs.innerHTML = draw_bonds((scene.pairs || flow_pairs(geo)).map(([a, b, match]) =>
           placed[a] && placed[b] ? pair_rungs(placed[a], placed[b], match, cfg) : "").join(""), k);
-        //the plate of glass under the camera: its corners (top, then underneath) and its lawn of surface strands
+        //the plate of glass under the camera, a flat square (its corners): it fades in as the camera turns (seen: 0 side
+        //on, 1 turned all the way), over the band of glass the other slides have, and the camera moves from framing the
+        //strands to framing the plate, the room an upright strand takes over it, and the glass's name under its nearest
+        //corner, which stays still while strands come and go
         const step = geo.lawn_step;
-        const plate = camera ? [[0, 0], [1, 0], [1, 1], [0, 1]].map(([i, j]) => [
-          scene.plate.x[i], scene.plate.z[j]]) : [];
-        const thick = 24 * (cfg.views.flow[2] / (svg.getBoundingClientRect().width || cfg.views.flow[2]));
-        const top = plate.map(([x, z]) => camera(x, cfg.flow.surface, z));
-        const under = plate.map(([x, z]) => camera(x, cfg.flow.surface + thick, z));
-        top.concat(under).forEach(q => points.push([q.x, q.y]));
-        //room for the glass's name under its nearest corner
-        const front = under.reduce((a, b) => (b.y > a.y ? b : a), { y: -Infinity });
-        if (camera) points.push([front.x, front.y + 1.2 * thick]);
+        const seen = camera ? scene.tilt / cfg.flow.tilt : 0;
+        const plate = camera ? [[-1, 0], [0, -1], [1, 0], [0, 1]].map(([i, j]) => [
+          scene.plate.x + i * scene.plate.half, scene.plate.z + j * scene.plate.half]) : [];
+        const corners = plate.map(([x, z]) => camera(x, cfg.flow.surface, z));
+        const front = corners.reduce((a, b) => (b.y > a.y ? b : a), { y: -Infinity });
         let view = fit_view(points, cfg, aspect);
+        if (seen > 0) {
+          const tall = plate.map(([x, z]) => camera(x, geo.foot - geo.length, z));
+          const whole = fit_view(corners.concat(tall).map(q => [q.x, q.y]).concat([[front.x, front.y + 20]]), cfg, aspect);
+          view = view.map((v, i) => v + (whole[i] - v) * seen);
+        }
         //focus: the camera moves from everything to just these strands as focus_t goes from 0 to 1
         //(focus: strand keys, or points to frame)
         if (scene.focus) {
@@ -6346,44 +6347,57 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         const bottom = cfg.flow.surface + 24 * zoom;
         const lawn_k = geo.pitch / cfg.pitch;
         const stub = geo.tip * lawn_k * cfg.pitch;
-        const taken = scene.strands.filter(st => st.opacity !== 0 && st.pose(0).y > geo.foot - stub).map(st => st.pose(0).x);
-        let lawn = "", stalks = "";
-        if (camera) {
-          //the plate: underneath, its sides, then its top, so the near sides show below the top
+        //where strands stand on the glass (along it, and back into it), so the lawn leaves those spots free
+        const feet = scene.strands.filter(st => st.opacity !== 0 && st.pose(0).y > geo.foot - stub).map(st => {
+          const pl = st.place || no_place, x = st.pose(0).x;
+          return [pl.x0 + x * Math.cos(pl.h), pl.z0 + x * Math.sin(pl.h)];
+        });
+        const fill = "color-mix(in srgb, var(--muted) 13%, var(--card))";
+        const lawn_svg = (lawn, stalks, opacity) => `<g opacity="${(.3 * opacity).toFixed(3)}">`
+          + `<path d="${stalks}" stroke="${cfg.colours.muted}" stroke-width="${2 * lawn_k}"/>`
+          + `<path d="${lawn}" stroke="${cfg.colours.adapter}" stroke-width="${4 * lawn_k}"/></g>`;
+        let band = "", sheet = "";
+        if (seen < 1) {
+          let lawn = "", stalks = "";
+          for (let x = geo.xa + Math.ceil((view[0] - geo.xa) / step) * step; x < view[0] + view[2]; x += step) {
+            if (feet.some(([fx]) => Math.abs(fx - x) < geo.off * .6)) continue;
+            lawn += `M${x} ${geo.foot}v${-stub}`;
+            stalks += `M${x} ${cfg.flow.surface}V${geo.foot}`;
+          }
+          band = `<g opacity="${1 - seen}"><rect x="${view[0]}" y="${cfg.flow.surface}" width="${view[2]}"
+              height="${bottom - cfg.flow.surface}" fill="${fill}"/>`
+            + svg_path(`M${view[0]} ${cfg.flow.surface}h${view[2]}`, cfg.colours.muted).replace('stroke-width="4"', `stroke-width="${1.5 * zoom}"`)
+            + "</g>" + lawn_svg(lawn, stalks, 1 - seen);
+        }
+        if (seen > 0) {
+          //the plate, with its lawn in a grid. Rows of the lawn stand one behind the other, so the further the camera
+          //tips the shorter the surface strands are drawn, down to flow.short of the room between rows on screen
           const face = qs => "M" + qs.map(q => `${q.x.toFixed(2)} ${q.y.toFixed(2)}`).join("L") + "z";
-          const sides = top.map((q, i) => face([q, top[(i + 1) % 4], under[(i + 1) % 4], under[i]])).join("");
-          //where strands stand on the glass, so the lawn leaves those spots free
-          const feet = scene.strands.filter(st => st.opacity !== 0 && st.pose(0).y > geo.foot - stub).map(st => {
-            const pl = st.place || no_place, x = st.pose(0).x;
-            return [pl.x0 + x * Math.cos(pl.h), pl.z0 + x * Math.sin(pl.h)];
-          });
+          const room = (camera(0, cfg.flow.surface, 0).y - camera(0, cfg.flow.surface, step).y)
+                       / (camera(0, cfg.flow.surface, 0).y - camera(0, cfg.flow.surface - 1, 0).y);
+          const short = stub + (Math.min(stub, room * cfg.flow.short - cfg.flow.stalk) - stub) * seen;
           const seg = (a, b) => `M${a.x.toFixed(2)} ${a.y.toFixed(2)}L${b.x.toFixed(2)} ${b.y.toFixed(2)}`;
-          for (let x = geo.xa + Math.ceil((scene.plate.x[0] - geo.xa) / step) * step; x < scene.plate.x[1]; x += step) {
-            for (let z = Math.ceil(scene.plate.z[0] / step) * step; z < scene.plate.z[1]; z += step) {
+          let lawn = "", stalks = "";
+          const { x: mx, z: mz, half } = scene.plate;
+          for (let x = geo.xa + Math.ceil((mx - half - geo.xa) / step) * step; x < mx + half; x += step) {
+            for (let z = Math.ceil((mz - half) / step) * step; z < mz + half; z += step) {
+              if (Math.abs(x - mx) + Math.abs(z - mz) > half - step / 2) continue;
               if (feet.some(([fx, fz]) => Math.hypot(fx - x, fz - z) < geo.off * .6)) continue;
-              lawn += seg(camera(x, geo.foot, z), camera(x, geo.foot - stub, z));
+              lawn += seg(camera(x, geo.foot, z), camera(x, geo.foot - short, z));
               stalks += seg(camera(x, cfg.flow.surface, z), camera(x, geo.foot, z));
             }
           }
-          glass.innerHTML = `<g fill="color-mix(in srgb, var(--muted) 13%, var(--card))" stroke="${cfg.colours.muted}"
-              stroke-width="${1.5 * zoom}" stroke-linejoin="round"><path d="${face(under)}"/><path d="${sides}"/>
-              <path d="${face(top)}"/></g>`
-            + `<g opacity=".3"><path d="${stalks}" stroke="${cfg.colours.muted}" stroke-width="${2 * lawn_k}"/>`
-            + `<path d="${lawn}" stroke="${cfg.colours.adapter}" stroke-width="${4 * lawn_k}"/></g>`;
-          labels.innerHTML = text(front.x, front.y + 16 * zoom, "pair-surface");
-        } else {
-        for (let x = geo.xa + Math.ceil((view[0] - geo.xa) / step) * step; x < view[0] + view[2]; x += step) {
-          if (taken.some(f => Math.abs(f - x) < geo.off * .6)) continue;
-          lawn += `M${x} ${geo.foot}v${-stub}`;
-          stalks += `M${x} ${cfg.flow.surface}V${geo.foot}`;
+          sheet = `<path d="${face(corners)}" opacity="${seen}" fill="${fill}" stroke="${cfg.colours.muted}"
+              stroke-width="${1.5 * zoom}" stroke-linejoin="round"/>`
+            + lawn_svg(lawn, stalks, seen);
         }
-        glass.innerHTML = `<rect x="${view[0]}" y="${cfg.flow.surface}" width="${view[2]}" height="${bottom - cfg.flow.surface}"
-            fill="color-mix(in srgb, var(--muted) 13%, var(--card))"/>`
-          + `<g opacity=".3"><path d="${stalks}" stroke="${cfg.colours.muted}" stroke-width="${2 * lawn_k}"/>`
-          + `<path d="${lawn}" stroke="${cfg.colours.adapter}" stroke-width="${4 * lawn_k}"/></g>`
-          + svg_path(`M${view[0]} ${cfg.flow.surface}h${view[2]}`, cfg.colours.muted).replace('stroke-width="4"', `stroke-width="${1.5 * zoom}"`);
-        labels.innerHTML = text(view[0] + view[2] / 2, (cfg.flow.surface + bottom) / 2 + 4.5 * zoom, "pair-surface");
-        }
+        glass.innerHTML = band + sheet;
+        //the glass's name: in the band side on, under the slab's nearest corner when turned
+        const blend = (a, b) => a + (b - a) * seen;
+        labels.innerHTML = seen > 0
+          ? text(blend(view[0] + view[2] / 2, front.x), blend((cfg.flow.surface + bottom) / 2, front.y + 14 * zoom) + 4.5 * zoom,
+                 "pair-surface")
+          : text(view[0] + view[2] / 2, (cfg.flow.surface + bottom) / 2 + 4.5 * zoom, "pair-surface");
         labels.innerHTML += ""
           + (scene.labels || []).map(l => {
             const reach = 18 * zoom, dx = -l.dy, dy = l.dx;   //to the right of travel: away from the tiles
@@ -6425,9 +6439,9 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
   };
 
   //the cluster: the surface strands make a grid on the glass (g along it, gz back into it). Each round, every strand
-  //bridges to the surface strand flow.arch along in one of the four directions on the glass: never back towards the
-  //middle of the cluster if it can help it, and otherwise to the free spot nearest the middle, so the cluster stays
-  //a small patch, every arch is the same size and none cross. The copy grows inside each arch, and
+  //bridges to a surface strand on the diagonal, flow.arch along and flow.arch back or forward: never back towards the
+  //middle of the cluster if it can help it, and otherwise to the free spot nearest the middle. So the cluster stays a
+  //small patch, every arch is the same size, and seen side on again every surface strand in it has a strand on it. The copy grows inside each arch, and
   //as strands are plain here, the free end lands right beside its surface strand (gap)
   const gap = geo.off * .3;
   const spot_x = g => geo.xa + g * geo.lawn_step;
@@ -6435,7 +6449,7 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
   let standing = [{ key: "reverse", g: 0, gz: 0, bases: geo.reverse, forward: false },
                   { key: "forward", g: f.lawn, gz: 0, bases: geo.forward, forward: true }];
   const taken = new Set(standing.map(st => st.g + "," + st.gz));
-  const arch = bridge_poses(0, f.arch * geo.lawn_step, geo.length, gap, geo.foot, -1);
+  const arch = bridge_poses(0, f.arch * Math.SQRT2 * geo.lawn_step, geo.length, gap, geo.foot, -1);
   const rounds = [];
   for (let k = 0; k < f.rounds; k++) {
     const mid = [0, 1].map(i => standing.reduce((sum, st) => sum + [st.g, st.gz][i], 0) / standing.length);
@@ -6443,7 +6457,7 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     standing.forEach(parent => {
       const inward = ([dg, dz]) => dg * (parent.g - mid[0]) + dz * (parent.gz - mid[1]) < 0;
       const far = ([dg, dz]) => Math.hypot(parent.g + dg * f.arch - mid[0], parent.gz + dz * f.arch - mid[1]);
-      const dir = [[1, 0], [-1, 0], [0, 1], [0, -1]].sort((a, b) => inward(a) - inward(b) || far(a) - far(b))
+      const dir = [[1, 1], [-1, 1], [1, -1], [-1, -1]].sort((a, b) => inward(a) - inward(b) || far(a) - far(b))
         .find(([dg, dz]) => !taken.has((parent.g + dg * f.arch) + "," + (parent.gz + dz * f.arch)));
       if (!dir) return;
       const child = { key: `c${k}-${pairs.length}`, g: parent.g + dir[0] * f.arch, gz: parent.gz + dir[1] * f.arch,
@@ -6454,13 +6468,12 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     rounds.push(pairs);
     standing = standing.concat(pairs.map(pr => pr.child));
   }
-  //the plate of glass the cluster is seen on: a square round the cluster, with a strand's room to spare
-  const plate_mid = [0, 1].map(i => standing.reduce((sum, st) => sum + [spot_x(st.g), st.gz * geo.lawn_step][i], 0)
-                                     / standing.length);
-  const plate_half = 1.5 * geo.lawn_step + Math.max(...standing.map(st => Math.max(
-    Math.abs(spot_x(st.g) - plate_mid[0]), Math.abs(st.gz * geo.lawn_step - plate_mid[1]))));
-  const plate = { x: [plate_mid[0] - plate_half, plate_mid[0] + plate_half],
-                  z: [plate_mid[1] - plate_half, plate_mid[1] + plate_half] };
+  //the plate of glass the cluster is seen on: a diamond round the middle of the cluster (half: from the middle to a
+  //corner), with room for a surface strand or two round the cluster
+  const plate = { x: standing.reduce((sum, st) => sum + spot_x(st.g), 0) / standing.length,
+                  z: standing.reduce((sum, st) => sum + st.gz, 0) / standing.length * geo.lawn_step };
+  plate.half = 1.5 * geo.lawn_step + Math.max(...standing.map(st =>
+    Math.abs(spot_x(st.g) - plate.x) + Math.abs(st.gz * geo.lawn_step - plate.z)));
 
   //the reads: Read 1 on the forward strand, Read 2 on the reverse strand made from it after Read 1
   const r1 = read_on(geo, geo.forward, geo.xb, reads.r1.length);
@@ -6592,7 +6605,7 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         drawn[child.key] = { ...child, ...look, pose: arch.child(turn), place, opacity: mix(.3, 1, bend),
                              to: Math.round(mix(geo.tip, geo.n, grow)) };
       }));
-      return { strands: Object.values(drawn), angle: { tilt: f.tilt * angle, yaw: f.yaw * angle }, plate };
+      return { strands: Object.values(drawn), tilt: f.tilt * angle, plate };
     }),
     //7. the reverse strands are cut away, and the camera comes in on one forward strand, showing its bases again
     flow_slide("pick", cfg, geo, 2600, t => {
