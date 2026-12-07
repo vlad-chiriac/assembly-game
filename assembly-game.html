@@ -133,6 +133,112 @@ input { accent-color: var(--accent); }
 .tint-card.keypoints { border: 1px solid var(--line); }
 .tint-card .slide-panel { background: var(--card); border-radius: 6px; padding: 8px; }
 .tint-card:empty { display: none; }
+.strand-film {
+  container-type:inline-size;
+  --prep-adapter:#008a4b; --prep-index:#ca6500; --prep-primer:#db3430;
+}
+html[data-palette="rg"] .strand-film { --prep-adapter:#267dd0; --prep-index:#b58000; --prep-primer:#b94b21; }
+html[data-palette="by"] .strand-film { --prep-adapter:#008778; --prep-index:#d95789; --prep-primer:#be2454; }
+.strand-film .slide-panel {
+  --panel-pad:clamp(10px, 3vw, 24px);
+  /* As tall as the flow-cell diagram likes (190:344), plus a legend row and the padding, but never more than 55% of
+     the window, so the text above stays in view. The diagrams shrink to fit (the flow cell's camera refits). */
+  box-sizing:border-box;
+  height:clamp(21rem, calc(100cqi * 190 / 344 + var(--small) * 1.8 + 2 * var(--panel-pad)), 55svh);
+  padding:var(--panel-pad);
+  display:flex; flex-direction:column; justify-content:safe center;
+  overflow:auto;
+}
+.strand-film .slide-panel > * { flex:none; }
+.strand-film .slide-panel > .prep-scene { flex:1 1 0; min-height:0; }
+.strand-film .slide-panel > .flow-scene { width:100%; }
+/* the read diagram takes the room the rows, legend and slider leave */
+.strand-film .slide-text { min-height: 3lh; }
+.strand-row + .strand-row { margin-top: 12px; }
+.strand-row .label { margin: 0 0 3px; }
+.strand-bases { display: grid; grid-template-columns: repeat(19,minmax(0,1fr)); }
+.strand-bases b { grid-row: 1; position: relative; text-align: center; padding: 5px 0; font: bold clamp(12px,2.5vw,18px)/1.3 monospace;
+  background: var(--soft); border-block: 1px solid var(--edge); }
+.strand-bases .called { background: var(--accent); color: white; }
+.strand-bases .shared { background: var(--match-bg); color: var(--match-ink); text-decoration: overline; }
+.strand-bases .cycle-base { outline: 2px solid var(--look-line); outline-offset: -2px; text-decoration: underline; }
+.strand-cycles { margin-top: 14px; }
+.strand-cycles input { max-width: 100%; vertical-align: middle; }
+.prep-scene { display:block; width:min(100%,588px); height:auto; margin:auto; }
+.prep-scene text { fill:var(--ink); font:13px system-ui; }
+.strand-film .slide-panel { position:relative; }
+.strand-film .slide-panel > .overlay { align-items:flex-end; padding:0 8px 8px; }
+.flow-picked { filter: drop-shadow(0 0 2px var(--look-line)) drop-shadow(0 0 1px var(--look-line)); }
+.slide-scale-note { position:absolute; top:8px; right:12px; font-size:11px; font-weight:600; letter-spacing:.04em; color:var(--muted); pointer-events:none; }
+.prep-scene .prep-base { fill:currentColor; font:bold 8px monospace; text-anchor:middle; }
+.prep-scene .prep-label { font:600 11px system-ui; text-anchor:middle; }
+.prep-camera { transform-origin:172px 73px; }
+.strand-film .slide-panel:has(.prep-camera) { padding-inline:0; }
+.prep-scene:has(.prep-camera) { width:100%; }
+.prep-piece { transform:translate(var(--piece-x), var(--piece-y)); }
+.prep-scene:has(.prep-camera) { overflow:hidden; }
+.prep-denature .prep-strand { transform:translateY(var(--lift)); }
+.prep-denature .prep-strand:not(.prep-strand-top) { transform:translateY(var(--recenter)); }
+.prep-denature .prep-bonds, .prep-denature .prep-strand-top, .prep-focus .prep-other { opacity:0; }
+.prep-legend { display:flex; justify-content:center; flex-wrap:wrap; gap:6px 18px; font-size:calc(var(--small) * 1.2); }
+.prep-legend span::before { content:""; display:inline-block; width:1em; margin-right:.35em;
+  vertical-align:middle; border-top:3px solid var(--key); }
+@media (prefers-reduced-motion: no-preference) {
+  .strand-motion .prep-focus .prep-other { animation: prep-fade-out .55s ease-out both; }
+  .strand-motion .prep-cut .prep-piece { animation: prep-cut 1.6s ease-in-out both; }
+  .strand-motion .prep-tag { animation: prep-dock .85s ease-in-out both; }
+  .strand-motion .prep-fade-in { animation: prep-fade-in .6s ease-out both; }
+  .strand-motion .prep-denature .prep-strand { animation: prep-lift 1.15s ease-in-out backwards; }
+  .strand-motion .prep-denature .prep-strand-top {
+    animation: prep-lift 1.15s ease-in-out backwards, prep-unpair .65s ease-in-out .5s backwards;
+  }
+  .strand-motion .prep-denature .prep-bonds { animation: prep-unpair .3s ease-out backwards; }
+  .strand-motion .prep-new { animation: incorporate-base .55s ease-out var(--delay,0ms) backwards; }
+}
+@keyframes prep-cut {
+  from { transform:translate(0,0); }
+  35% { transform:translate(var(--part-x), var(--part-y)); }
+}
+@keyframes prep-fade-out { from { opacity:1; } to { opacity:0; } }
+@keyframes prep-fade-in { from { opacity:0; } }
+@keyframes prep-dock { from { transform:translateX(var(--approach)); opacity:0; } }
+@keyframes prep-lift { from { transform:translateY(0); } }
+@keyframes prep-unpair { from { opacity:1; } }
+@media (prefers-reduced-motion: no-preference) {
+}
+.strand-bases small { display: block; font: 10px/1 system-ui; }
+.strand-board .tray { padding-bottom: 22px; row-gap: 22px; }
+.tile[data-read]::after { content: attr(data-read); position: absolute; top: 100%; left: 0;
+  font: bold 12px/16px system-ui; color: var(--ink); white-space: nowrap; pointer-events: none; }
+.strand-board .tray .tile { position: relative; }
+.tile.strand-selected { outline: 2px solid var(--accent); }
+.strand-controls select { font: inherit; color: var(--ink); background: var(--card); }
+@media (prefers-reduced-motion: no-preference) {
+  .strand-motion .reverse b { animation: reverse-base 1s ease-in-out backwards; }
+  .strand-motion .flip b { animation: reverse-base 1s ease-in-out backwards; }
+  .strand-motion .flip b::before { content: attr(data-was); position: absolute; inset: 0; padding-top: 5px;
+    color: var(--ink); background: var(--soft); animation: replace-base .45s ease-in calc(1.3s + var(--delay)) both; }
+  .strand-motion .complement b::before { content: attr(data-was); position: absolute; inset: 0; padding-top: 5px;
+    color: var(--ink); background: var(--soft); animation: replace-base .45s ease-in var(--delay) both; }
+}
+@keyframes incorporate-base { from { opacity: 0; transform: translateY(-5px); } }
+@keyframes reverse-base { from { transform: translateX(var(--travel)); } }
+@keyframes replace-base { to { opacity: 0; } }
+.practice-fastq { display: block; width: 100%; box-sizing: border-box; font: inherit; }
+.pair-figure { margin: 0 0 16px; }
+.pair-figure figcaption { margin-top: 6px; }
+.pair-diagram { display: grid; grid-template-columns: repeat(var(--bases), minmax(0, 1fr)); gap: 4px 0; text-align: center; }
+.pair-diagram span { padding: 3px 0; }
+.pair-diagram .fragment { grid-column: 1 / -1; background: var(--card); border: 1px solid var(--edge); }
+.pair-diagram .r1 { grid-column: 1 / span var(--read); grid-row: 2; }
+.pair-diagram .r2 { grid-column: span var(--read) / -1; grid-row: 3; }
+.pair-diagram :is(.r1, .r2) { background: var(--accent); color: #fff; }
+.pair-diagram .gap { grid-column: calc(var(--read) + 1) / calc(var(--bases) - var(--read) + 1); grid-row: 2 / 4;
+  align-content: center; background: var(--card); border: 1px dashed var(--edge); font-size: var(--small); }
+.phred-bases .btn { padding: 4px 8px; }
+.phred-bases .btn[aria-pressed="true"] { background: var(--match-bg); color: var(--match-ink); }
+.practice-bar { display: block; min-width: 7rem; margin: 6px 0; text-align: left; }
+.practice-bar[aria-pressed="true"] { background: var(--match-bg); color: var(--match-ink); }
 .next-up { margin-top: 12px; }
 .keypoints h3 { font-size: var(--text); margin: 0 0 4px; color: var(--accent); }
 .keypoints ul { margin: 0; padding-left: 20px; }
@@ -140,7 +246,6 @@ input { accent-color: var(--accent); }
 .btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); background: var(--card); font-size: 14px; cursor: pointer; }
 .btn.fill { background: var(--accent); color: #fff; }
 .btn:disabled { opacity: .35; cursor: default; }
-.btn.solve { background: var(--soft); color: var(--ink); border-color: var(--accent); }
 /* active recall: one button per answer; once answered, the one picked and the right one say why */
 .answer { display: block; width: 100%; margin-top: 8px; padding: 8px 14px; font: var(--text)/1.5 system-ui, sans-serif; text-align: left; color: var(--ink); border-color: var(--edge); }
 .answer:hover:enabled { border-color: var(--accent); background: var(--soft); }
@@ -429,7 +534,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="block-intro">Introduction</div>
   <div data-key="block-olc">OLC</div>
   <div data-key="block-dbg">De Bruijn graphs</div>
-  <div data-key="block-stats">Stats</div>
+  <div data-key="block-stats">Assembly in practice</div>
   <div data-key="unsupported">Not available with your own text</div>
   <div data-key="fastforward">Fastforward</div>
   <div data-key="own-text">Use your own text</div>
@@ -846,10 +951,106 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>A rare gene. <i>A gene found once in the genome is still read many times.</i></li>
     </ul></div>
 
-  <!-- stage: n50 (empty for now) -->
-  <div data-key="n50-short">N50</div>
-  <div data-key="n50-title">N50</div>
-  <div data-key="n50"></div>
+  <!-- assembly in practice prototype -->
+  <div data-key="paired-short">Paired reads</div>
+  <div data-key="paired-title">Paired-end sequencing</div>
+  <div data-key="paired"><p>In the Shakespeare assembly, every read faced the same way. With <b>paired-end sequencing</b>, we read a DNA fragment from both ends. To look for an overlap on the board, we first need to put the two reads in the same orientation.</p></div>
+  <div data-key="pair-step-overview">In the first game, you started with a whole speech. Here we start with a long DNA molecule. As you zoom in, you can see its two strands and the pairs of bases that form the rungs of the ladder.</div>
+  <div data-key="pair-zoom">Zoom in</div>
+  <div data-key="pair-step-whole">If you pick an A on either strand and look across the ladder, you’ll find a T. In the same way, C pairs with G. These pairing rules mean that knowing the sequence of one strand tells us the sequence of the other.</div>
+  <div data-key="pair-step-cut">To prepare the DNA for sequencing, we break the long molecule into shorter pieces called <b>fragments</b>. The breaks occur at different positions, so the fragments vary in length. We’ll follow the darker fragment in the middle.</div>
+  <div data-key="pair-step-focus">The darker fragment contains the DNA we want to read. We call this part the <b>insert</b> because it will sit between two short pieces of DNA that we attach to its ends.</div>
+  <div data-key="pair-step-index">To sequence several samples together and still tell them apart, we give each sample its own combination of short DNA barcodes called <b>indexes</b>. The orange stretch in each adapter shows where an index sits.</div>
+  <div data-key="pair-step-tip">We’ll call the outer end of each adapter its <b>tip</b>. The bases in the tip can pair with bases on a short DNA strand on the sequencer’s surface. This pairing helps hold the fragment in place.</div>
+  <div data-key="pair-step-sites">The red stretch of each adapter is where a short piece of DNA called a <b>sequencing primer</b> binds. The primer sits beside the insert so that the first base added to the primer pairs with the first base of the insert at that end.</div>
+  <div data-key="pair-step-library">To give the sequencer a known starting point at each end of the insert, we attach short pieces of DNA called <b>adapters</b>. We know the sequences of the adapters before we know the sequence of the insert.</div>
+  <div data-key="pair-step-denature">To let the adapter bases pair with DNA on the sequencer’s surface, we separate the fragment’s two strands. This separation is called <b>denaturation</b>. Each strand keeps its adapters, and we’ll follow the lower strand.</div>
+  <div data-key="pair-surface">Flow-cell surface</div>
+  <div data-key="pair-capture">Flow-cell binding region</div>
+  <div data-key="pair-step-attach">Inside the sequencer, short DNA strands are attached to the glass surface of the <b>flow cell</b>, the chamber where sequencing takes place. Bases in one adapter tip pair with their partners on a surface strand, holding our DNA strand by one end.</div>
+  <div data-key="pair-step-extend">An enzyme called <b>DNA polymerase</b> extends the surface strand along our strand, adding one base at a time, so the surface now holds a copy of it. The two strands are then separated and our original strand is washed away.</div>
+  <div data-key="pair-step-bend">The free end of the copy bends towards the surface. Its adapter tip pairs with a second surface strand nearby, so the DNA forms an arch called a <b>bridge</b>.</div>
+  <div data-key="pair-step-copy">To copy the DNA in the bridge, DNA polymerase extends the second surface strand. As the enzyme moves along the bridge, it adds one base at a time, pairing A with T and C with G.</div>
+  <div data-key="pair-step-split">When the two strands separate, each stays attached to the surface by one end. Each can now bend over to form another bridge, so the next round of copying can start from both strands.</div>
+  <div data-key="pair-step-cluster">As copying repeats, the DNA from one fragment forms a small patch called a <b>cluster</b>. The copies stay close together, so when they are sequenced, their signals add up to a bright spot the camera can detect.</div>
+  <div data-key="pair-step-pick">Before reading, the reverse strands are cut off and washed away, so every strand left in the cluster is a forward strand. We zoom in on one of them.</div>
+  <div data-key="pair-step-r1">A <b>primer</b>, a short DNA strand, binds to the primer-binding site near the free end of the forward strand, and copying grows down towards the glass. Each cycle, the camera identifies one newly added base by its fluorescent label, building the sequence called <b>Read 1</b>. The sequencer also reads the indexes to sort reads by sample.</div>
+  <div data-key="pair-step-turn">Read 1 is washed off. Each forward strand bends over and is copied again, as in the bridge, and the forward strands are then cut away, leaving reverse strands.</div>
+  <div data-key="pair-step-r2">A primer binds near the free end of the reverse strand so the sequencer can record <b>Read 2</b> one base at a time from the fragment’s other end. The reads appear one below the other, but their letters differ because they come from complementary strands read in opposite directions.</div>
+  <div data-key="pair-film-flip">To put Read 2 in the same orientation as Read 1, we first reverse the order of its bases. We then replace each base with its partner, swapping A with T and C with G. The resulting sequence is called the <b>reverse complement</b>.</div>
+  <div data-key="pair-film-8">Both rows now show <code>ACTGA</code> in the same five columns. As on the Shakespeare board, that overlap tells us how the reads fit together. Counting the five shared bases only once, the two 12-base reads give us the whole 19-base insert.</div>
+  <div data-key="pair-upper">Upper strand · 5′ → 3′</div>
+  <div data-key="pair-lower">Lower strand · 3′ → 5′</div>
+  <div data-key="pair-cluster">Copies of one strand on the flow cell</div>
+  <div data-key="pair-adapter">Adapter</div>
+  <div data-key="pair-adapter-tip">Adapter tip</div>
+  <div data-key="pair-index">Index</div>
+  <div data-key="pair-polymerase">DNA polymerase</div>
+  <div data-key="pair-primer">Primer</div>
+  <div data-key="pair-forward-strand">Forward</div>
+  <div data-key="pair-reverse-strand">Reverse</div>
+  <div data-key="pair-card-strands">These two strands are partners. The <b>forward</b> strand carries the same sequence as our fragment, and the <b>reverse</b> strand is its <b>reverse complement</b>: each base swapped for its partner, read the other way. Read 1 will come from a forward strand, and Read 2 from a reverse strand.</div>
+  <div data-key="pair-site">Primer-binding site</div>
+  <div data-key="pair-insert">DNA insert</div>
+  <div data-key="pair-cycle-label">Sequencing cycle</div>
+  <div data-key="pair-cycle">Cycle {n} of {total} · {read} adds <b>{base}</b></div>
+  <div data-key="pair-play">Play cycles</div>
+  <div data-key="pair-pause">Pause</div>
+  <div data-key="pair-r1">R1 · read from the left →</div>
+  <div data-key="pair-r2">R2 · read from the right ←</div>
+  <div data-key="pair-raw">R2 as recorded · 5′ → 3′</div>
+  <div data-key="pair-reversed">R2 in reverse order · 3′ → 5′</div>
+  <div data-key="pair-aligned">Reverse complement of R2 · 5′ → 3′</div>
+  <div data-key="pair-assembled">Assembled fragment · 19 bp</div>
+  <div data-key="pair-board-title">Try it on the overlap board</div>
+  <div data-key="pair-board-open">Assemble the reads ▶</div>
+  <div data-key="paired-fragment">{n} bp fragment</div>
+  <div data-key="paired-bridge">What if the mates don't overlap?</div>
+  <div data-key="paired-gap">Gap</div>
+  <div data-key="paired-gap-caption">On this 32-base fragment, two 12-base reads leave eight bases in the middle unread. Mates that land uniquely on opposite sides of a repeat can support a scaffold linking the two sides.</div>
+  <div data-key="pair-board-intro"><p>Your turn. Fragments A and B each gave you a pair of reads. Assemble them into one sequence by lining up the overlapping letters.</p><p>If a read faces the wrong way, select it and press <b>R</b> or use the reverse-complement control. Then try the overlap again.</p></div>
+  <div data-key="pair-board-start">Find an overlap. Try both orientations when the letters clash.</div>
+  <div data-key="pair-board-read">Read to turn</div>
+  <div data-key="pair-board-flip">Reverse-complement read</div>
+  <div data-key="pair-board-rc">reverse complement</div>
+  <div data-key="pair-board-as-read">as sequenced</div>
+  <div data-key="pair-board-success">✔ All four reads agree. Either strand can describe this contig. Assemblers consider each read and its reverse complement when looking for overlaps.</div>
+  <div data-key="pair-board-wrong">Check both the offset and the strand. Every letter in a shared column should agree.</div>
+  <ul data-key="pair-board-hints"><li>With A R1 as your starting read, try the reverse complement of A R2. Look for ACTGA.</li><li>B came from a fragment facing the other way. Try B R2 as sequenced and turn B R1.</li></ul>
+  <div data-key="note-board-paired"></div>
+  <div data-key="phred-short">Phred scores</div>
+  <div data-key="phred-title">Phred scores</div>
+  <div data-key="phred"><p>How sure was the sequencer about each letter? A <b>Phred score</b> gives the estimated chance that a base call is wrong. Every increase of 10 means a tenfold drop in that chance. Click a base in R2 to see its score.</p></div>
+  <div data-key="phred-fastq">Show original FASTQ</div>
+  <div data-key="phred-format"><p>In each FASTQ record, the first line names the read and the second gives its sequence. The <code>+</code> line separates the sequence from the fourth line, which gives one quality character per base in the same order.</p></div>
+  <div data-key="phred-base">Base {position}: {base}, quality character {quality}</div>
+  <div data-key="phred-score">Base <b>{position} ({base})</b>: <code>{quality}</code> encodes <b>Q{score}</b>, an estimated <b>{chance}%</b> chance that this base call is wrong.</div>
+  <div data-key="n50-short">Assembly stats</div>
+  <div data-key="n50-title">Assembly stats</div>
+  <div data-key="n50"><p>Start with the longest contig. Which bar takes the running total to at least half of all the assembled bases?</p></div>
+  <div data-key="n50-fasta">Show assembly FASTA</div>
+  <div data-key="n50-join">Try an unsupported join</div>
+  <div data-key="n50-summary">{n} contigs · {total} bp total · longest {longest} bp · halfway {half} bp</div>
+  <div data-key="n50-bar">Contig {id} · {length} bp</div>
+  <div data-key="n50-yes">✔ The total reaches {sum} bp here. N50 is <b>{length} bp</b>, the length of this contig.</div>
+  <div data-key="n50-no">The total reaches {sum} bp here. Which contig first takes you to {half} bp?</div>
+  <div data-key="n50-joined"><p>We joined two contigs without evidence. What happens to N50?</p></div>
+  <div data-key="recall-practice-1"><p>Two mates land uniquely on either side of a repeat, with the expected orientation and distance. What do they tell you?</p>
+    <ul><li>✔ The flanks are likely linked. <i>The pair supports the join even if its reads don't cover the middle.</i></li>
+    <li>Every base in the gap is known. <i>The mates only give the sequence at their ends.</i></li></ul></div>
+  <div data-key="recall-practice-2"><p>An unsupported join raises N50. What improved?</p>
+    <ul><li>✔ The measured contiguity. <i>N50 measures lengths. Check read support to assess the join.</i></li>
+    <li>The evidence that the assembly is correct. <i>A longer contig can contain a wrong join.</i></li></ul></div>
+  <div data-key="recall-practice-3"><p>In RNA sequencing, two versions of a transcript can take different paths: <code>A–B–C</code> and <code>A–C</code>. Could the branch through B be real even if it has fewer reads?</p>
+    <ul><li>✔ Yes. <i>A less abundant version can have fewer supporting reads.</i></li>
+    <li>No. <i>Low support alone can't tell you whether the branch is an error.</i></li></ul></div>
+  <div data-key="recall-practice-4"><p>Which reads distinguish <code>A–B–C</code> from <code>A–C</code>?</p>
+    <ul><li>Reads wholly inside A. <i>Both versions contain A.</i></li>
+    <li>✔ Reads crossing the A–B or A–C join. <i>Those reads support different paths.</i></li></ul></div>
+  <div data-key="recall-practice-5"><p>One base has Q20 and another has Q30. Which has the smaller estimated chance of being wrong?</p>
+    <ul><li>Q20. <i>A score of Q20 means an estimated 1% chance of error.</i></li>
+    <li>✔ Q30. <i>A score of Q30 means an estimated 0.1% chance of error.</i></li></ul></div>
+  <div data-key="practice-points"><ul><li>Read pairs can link contigs across a gap.</li><li>Phred scores estimate the chance a base call is wrong.</li><li>N50 measures contiguity. Check read support for joins.</li><li>A real transcript can have low coverage.</li></ul></div>
 
   <!-- the comparisons line (whole passage) -->
   <div data-key="compare-question">How many comparisons would a computer make?</div>
@@ -882,7 +1083,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="label-depth-note">how many reads cover each letter</div>
   <div data-key="button-hint">Hint</div>
   <div data-key="button-reset">Reset</div>
-  <div data-key="solve edit-only">Solve</div>
+  <div data-key="button-solve">Solve</div>
   <div data-key="keyboard-help">Keyboard: Tab to a read, Enter to pick up, arrows to move, Enter to drop, Esc to cancel, Delete to remove.</div>
   <div data-key="msg-tie">Some columns are a tie (?). Check those overlaps.</div>
   <div data-key="msg-gap">There's a gap: no read covers part of the line.</div>
@@ -1171,9 +1372,26 @@ const stages = [
 
   {
     block: "block-stats",
+    name: "paired",
+    text: "paired",
+    activity: "paired"
+  },
+  {
+    name: "phred",
+    text: "phred",
+    activity: "phred"
+  },
+  {
     name: "n50",
     text: "n50",
-    activity: "none"
+    activity: "n50"
+  },
+  {
+    name: "recall",
+    text: "recall",
+    activity: "recall",
+    questions: "recall-practice",
+    points: "practice-points"
   }
 ];
 
@@ -1780,16 +1998,17 @@ function show_recall(area, stage) {
         ${answers.map(li => `<button class="btn answer">${li.innerHTML.replace("✔", "")}</button>`).join("")}
         <div class="msg"></div></div>
       <div class="buttons">${text_button("button-continue", "fill", "disabled")}
-        ${text_button("button-solve", "", "edit-only")}</div></div>`;
+        ${solve_button()}</div></div>`;
     const next = area.querySelector(".fill");
+    const solve = area.querySelector(".solve");
     next.addEventListener("click", () => ask(at + 1));
     const buttons = [...area.querySelectorAll(".answer")];
     const right = answers.findIndex(li => li.textContent.includes("✔"));
-    buttons.forEach((b, i) => b.addEventListener("click", () => {
-      b.classList.add("wrong");
-      buttons[right].classList.remove("wrong");
+    function answer(i) {
+      if (i !== right) buttons[i].classList.add("wrong");
       buttons[right].classList.add("right");
       buttons.forEach(other => { other.disabled = true; });
+      solve.disabled = true;
       //a missed question is asked once more
       const again = i !== right && at < keys.length;
       if (again) to_ask.push(to_ask[at]);
@@ -1798,19 +2017,9 @@ function show_recall(area, stage) {
       msg.innerHTML = words(i === right ? "recall-right" : again ? "recall-wrong" : "recall-wrong-again");
       next.disabled = false;
       next.focus({ preventScroll: true });
-    }));
-    //shared solve callback for the active recall stage
-    solve_stage_cb = () => {
-      buttons[right].classList.add("right");
-      buttons.forEach(other => { other.disabled = true; });
-      const msg = area.querySelector(".msg");
-      msg.className = "msg good";
-      msg.innerHTML = words("recall-right");
-      next.disabled = false;
-      next.focus({ preventScroll: true });
-    };
-    //Solve button: reveal the correct answer and show the explanation
-    area.querySelector(".solve").addEventListener("click", solve_stage);
+    }
+    buttons.forEach((b, i) => b.addEventListener("click", () => answer(i)));
+    solve.addEventListener("click", () => answer(right));
   }
 
   function finish() {
@@ -1954,13 +2163,14 @@ function vote(column) {
 //olc board: drag (or use the keyboard) to stack reads, coloured by agreement, with a majority-vote consensus
 //puzzle.target is a list of the pieces the reads should assemble into (more than one if there is a gap)
 function make_board(area, puzzle) {
-  const reads = puzzle.reads;
+  const reads = puzzle.reads.slice();
+  const strand_names = puzzle.strand_names;
   const nrow = puzzle.rows;
   //spare columns on each side, as many as the pieces take, so a wrong first read still leaves room before it
   const margin = puzzle.target.join(" ").length;
   const ncol = margin + margin + margin;
   const cell = 17;
-  const rowh = 36;
+  const rowh = strand_names ? 50 : 36;
   //the sentence students are told to build (the true one, without the puzzle's errors or gaps)
   const sentence = puzzle.sentence || puzzle.target.join(" ");
 
@@ -1975,6 +2185,8 @@ function make_board(area, puzzle) {
       <span class="small-note">${words("keyboard-help")}</span>
     </div>
     ${sequence}
+    ${strand_names ? `<div class="buttons strand-controls"><label>${words("pair-board-read")} <select></select></label>
+      ${text_button("pair-board-flip", "flip-read")}</div>` : ""}
     <div class="label">${words("label-reads")}</div>
     <div class="tray"></div>
     <div class="msg ask" aria-live="polite"></div>
@@ -1997,6 +2209,7 @@ function make_board(area, puzzle) {
   if (!puzzle.assemble) area.querySelector(".sentence").textContent = dots(sentence);
   board.style.width = ncol * cell + "px";
   board.style.height = nrow * rowh + "px";
+  board.style.backgroundSize = "100% " + rowh + "px";
   depth.hidden = !puzzle.show_depth;
   area.querySelector(".depth-label").hidden = !puzzle.show_depth;
   //open scrolled halfway, the first time the board is on screen (it has no width while its stage is hidden)
@@ -2014,6 +2227,11 @@ function make_board(area, puzzle) {
   let solved = false;
   let drag = null;     //mouse and touch: the read being dragged
   let demo_on = false; //true while the demo's pretend cursor drives the board (real pointer and keys are ignored)
+  const selector = area.querySelector(".strand-controls select");
+  if (selector) {
+    area.classList.add("strand-board");
+    strand_names.forEach((name, i) => selector.add(new Option(name, String(i))));
+  }
 
   const say = (html, kind) => { feedback.innerHTML = html || start_text; feedback.className = "msg " + (kind || "ask"); };
 
@@ -2027,11 +2245,38 @@ function make_board(area, puzzle) {
     //wrong letters, found from where the read belongs, get the wavy underline and a tooltip
     const col = puzzle.solution ? puzzle.solution[i].col : best_fit(r, sentence);
     t.innerHTML = [...r].map(ch => `<span>${esc(show(ch))}</span>`).join("");
-    mark_errors([...t.children], r, sentence.slice(col));
+    if (!strand_names) mark_errors([...t.children], r, sentence.slice(col));
+    if (selector) t.addEventListener("focus", () => select_read(i));
     t.addEventListener("pointerdown", e => start_drag(e, i));
     t.addEventListener("keydown", e => key_move(e, i));
     return t;
   });
+
+  function select_read(i) {
+    selector.selectedIndex = i;
+    tiles.forEach((tile, j) => tile.classList.toggle("strand-selected", j === i));
+  }
+  function set_orientation(i, sequence) {
+    reads[i] = sequence;
+    const turned = sequence !== puzzle.reads[i];
+    const label = strand_names[i] + " · " + words(turned ? "pair-board-rc" : "pair-board-as-read");
+    tiles[i].dataset.read = strand_names[i] + (turned ? " ↶" : "");
+    tiles[i].setAttribute("aria-label", label + " " + sequence);
+    selector.options[i].textContent = label;
+    [...tiles[i].children].forEach((base, j) => { base.textContent = sequence[j]; });
+  }
+  function turn_read(i) {
+    if (drag) return;
+    select_read(i);
+    set_orientation(i, reverse_complement(reads[i]));
+    render();
+  }
+  if (selector) {
+    reads.forEach((seq, i) => set_orientation(i, seq));
+    select_read(0);
+    selector.addEventListener("change", () => select_read(selector.selectedIndex));
+    area.querySelector(".flip-read").addEventListener("click", () => turn_read(selector.selectedIndex));
+  }
 
   //true if read i at (row, col) would overlap another read in that row
   function collides(i, row, col) {
@@ -2049,6 +2294,7 @@ function make_board(area, puzzle) {
   function start_drag(e, i) {
     //one drag at a time (a second finger is ignored)
     if (drag || (demo_on && e.isTrusted)) return;
+    if (selector) select_read(i);
     put_back();
     const t = tiles[i];
     const box = t.getBoundingClientRect();
@@ -2104,6 +2350,11 @@ function make_board(area, puzzle) {
   //keyboard: enter picks up and drops, arrows move, escape cancels, delete sends back to the tray
   function key_move(e, i) {
     if (demo_on) return;
+    if (selector && e.key.toLowerCase() === "r" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      turn_read(i);
+      return;
+    }
     const p = placed[i];
     const moves = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] };
     if (e.key === "Enter" || e.key === " ") {
@@ -2194,7 +2445,13 @@ function make_board(area, puzzle) {
     });
     got_pieces.sort();
     const want_pieces = puzzle.target.slice().sort();
-    const same = got_pieces.length === want_pieces.length && got_pieces.every((g, k) => g === want_pieces[k]);
+    let same = got_pieces.length === want_pieces.length && got_pieces.every((g, k) => g === want_pieces[k]);
+    if (strand_names) {
+      const contig = shown.join("");
+      const right_strand = contig === sentence || contig === reverse_complement(sentence);
+      same = right_strand && shown.length === sentence.length &&
+        reads.every((read, i) => contig.startsWith(read, placed[i].col - first));
+    }
     if (shown.includes(null)) say(words("msg-tie"), "bad");
     else if (same) {
       say(words(puzzle.success, puzzle.values), "good");
@@ -2225,6 +2482,7 @@ function make_board(area, puzzle) {
   area.querySelector(".hint").addEventListener("click", () => {
     put_back();
     if (nhint === 0) {
+      if (selector) set_orientation(0, puzzle.reads[0]);
       const start = start_read();
       //line it up with reads already on the board, if any of them sit in a known place
       let offset = null;
@@ -2248,6 +2506,10 @@ function make_board(area, puzzle) {
   //text editor open: solve the board at once
   area.querySelector(".solve").addEventListener("click", () => solve());
   area.querySelector(".reset").addEventListener("click", () => {
+    if (selector) {
+      puzzle.reads.forEach((seq, i) => set_orientation(i, seq));
+      select_read(0);
+    }
     placed = reads.map(() => null);
     lifted = null;
     nhint = 0;
@@ -2301,6 +2563,7 @@ function make_board(area, puzzle) {
 
   //solve: every read in its place (the puzzle's solution, or where it best matches the sentence), in free rows
   function solve() {
+    if (selector) puzzle.solution.forEach((p, i) => set_orientation(i, sentence.slice(p.col, p.col + reads[i].length)));
     placed = reads.map(() => null);
     reads.forEach((r, i) => {
       if (puzzle.solution) { placed[i] = { row: puzzle.solution[i].row, col: margin + puzzle.solution[i].col }; return; }
@@ -2539,6 +2802,7 @@ function k_buttons(box, ks, k, picked) {
 
 //a button whose label is a piece of the text (cls: "fill" for a solid one, and its own class names)
 const text_button = (key, cls = "fill", more = "", values) => `<button class="btn ${cls}" ${more}>${words(key, values)}</button>`;
+const solve_button = () => text_button("button-solve", "solve edit-only");
 
 //a button that reads text aloud with the browser's own voice (none if the browser has no voice)
 const listen_button = () => window.speechSynthesis ?
@@ -3454,7 +3718,7 @@ function show_kmers(area) {
     ${seq_part()}
     <div class="choice"><span class="k-pick"></span>
       ${text_button("button-chop", "fill chop")}
-      ${text_button("button-solve", "", "edit-only")}</div>
+      ${solve_button()}</div>
     ${pool_part("label-pool-plain")}<div class="msg"></div><div class="graph-part"></div>`;
   area.querySelectorAll("[data-r]").forEach(b => { b.textContent = dots(reads[+b.dataset.r]); });
   //the sequence box, with a row under its letters where each new k-mer appears
@@ -3506,52 +3770,18 @@ function show_kmers(area) {
     await chain.build(gone);
     if (!gone()) msg.innerHTML = words("kmers-walk-done");
   }
-  //3. solve: skip the walk and show the result immediately
-  async function solve_step(gone) {
-    //add all k-mers to the graph without animation
-    for (let i = 0; i < kms.length; i++) {
-      const at = spot(i);
-      nodes.push(fg.add_node(kms[i], at.x, at.y, "unseen"));
-      if (i) fg.add_link(nodes[i - 1], nodes[i], 1, "unseen");
-      fg.update();
-    }
-    //reveal all nodes and links
-    fg.revealAll();
-    //build colours
-    for (let i = 1; i < nodes.length; i++) build_colours(fg, nodes[i - 1], nodes[i]);
-    //spelled sentence
-    draw_spelled(spelled_box, spell(kms), kms.length + k);
-    fg.finish(true);
-    if (!gone()) msg.innerHTML = words("kmers-walk-done");
-  }
-
-  //shared solve handler: runs the stage-specific solve callback and shows the success message
-  async function solve_stage() {
-    const callback = solve_stage_cb;
-    if (callback) await callback(gone);
-    if (!gone()) msg.innerHTML = words("kmers-walk-done");
-  }
-
   const read_buttons = [...area.querySelectorAll("[data-r]")];
   const k_choice = k_buttons(area.querySelector(".k-pick"), [4, 5], k, new_k => { k = new_k; steps.clear(0); });
-  //shared solve callback for the k-mer stage
-  solve_stage_cb = async (gone) => {
-    for (let i = 0; i < kms.length; i++) {
-      const at = spot(i);
-      nodes.push(fg.add_node(kms[i], at.x, at.y, "unseen"));
-      if (i) fg.add_link(nodes[i - 1], nodes[i], 1, "unseen");
-      fg.update();
-    }
-    fg.revealAll();
-    for (let i = 1; i < nodes.length; i++) build_colours(fg, nodes[i - 1], nodes[i]);
-    draw_spelled(spelled_box, spell(kms), kms.length + k);
-    fg.finish(true);
-  };
+  const solve = area.querySelector(".solve");
   const steps = make_steps(area, msg, [
     { run: chop_step, clear: () => { pile.innerHTML = ""; r.querySelector(".klist").innerHTML = ""; } },
-    { run: build_step, clear: () => chain.clear(reads[picked], k) },
-    { run: solve_stage, clear: () => chain.clear(reads[picked], k) }
-  ], [[area.querySelector(".chop"), 0, 0], [area.querySelector(".build"), 1, 1], [area.querySelector(".solve"), 1, 1]], [...read_buttons, ...k_choice]);
+    { run: build_step, clear: () => chain.clear(reads[picked], k) }
+  ], [[area.querySelector(".chop"), 0, 0], [area.querySelector(".build"), 1, 1]], [...read_buttons, ...k_choice, solve]);
+  solve.addEventListener("click", () => {
+    steps.clear(1);
+    chain.solve();
+    msg.innerHTML = words("kmers-walk-done");
+  });
 
   //pick a read: show its letters, an empty pile and an empty graph
   function pick_read(i) {
@@ -3562,16 +3792,14 @@ function show_kmers(area) {
   }
   read_buttons.forEach((b, i) => b.addEventListener("click", () => pick_read(i)));
   pick_read(0);
-  //Solve button: solve the walk immediately
-  area.querySelector(".solve").addEventListener("click", () => steps.run(1, 1));
   //finished: the first read chopped and its graph built
   return () => steps.run(0, 1);
 }
 
 
 //one read's k-mers as a graph: the chain on a diagonal (part of the k-mers stage), with the pile its k-mers fly from;
-//returns clear(read, k), which empties the graph ready for that read and k-mer size, and build(gone), which flies the
-//k-mers in one by one (the first time with the overlap tutorial)
+//clear(read, k) prepares a new graph, build(gone) flies in the k-mers with a first-time tutorial, and solve() shows
+//the completed path immediately
 function show_chain_graph(area, pile) {
   area.innerHTML = `${words("graphs-chain")}<div class="choice">${text_button("kmers-walk", "fill build", "disabled")}</div>` +
     `<div class="fg chain"></div>${spelled_part()}${note_part("note-kmers-graph")}`;
@@ -3601,16 +3829,22 @@ function show_chain_graph(area, pile) {
     draw_spelled(spelled_box, "", 0);
   }
 
+  function add(i, cls) {
+    const at = spot(i);
+    nodes.push(fg.add_node(kms[i], at.x, at.y, cls));
+    if (i) fg.add_link(nodes[i - 1], nodes[i], 1, cls);
+  }
+
+  function solve() {
+    kms.forEach((_, i) => add(i));
+    fg.links.forEach(fg.walk_link);
+    fg.finish(true);
+    draw_spelled(spelled_box, spell(kms), kms.length + k - 1);
+  }
+
   async function build(gone) {
     //a k-mer's chip in the pool
     const chip = km => [...pile.children].find(t => t.km === km);
-    //add k-mer i (and the arrow into it) hidden at its spot, ready for its copy to fly there
-    const add = i => {
-      const at = spot(i);
-      nodes.push(fg.add_node(kms[i], at.x, at.y, "unseen"));
-      if (i) fg.add_link(nodes[i - 1], nodes[i], 1, "unseen");
-      fg.update();
-    };
     //while walking the camera follows the new k-mers, not the cursor
     fg.hover_zoom = false;
     //the first walk only: what a k-mer graph is, pointing at the first k-mer in the pool
@@ -3631,7 +3865,8 @@ function show_chain_graph(area, pile) {
           if (!await try_wrong(fg, chip(wrong), wrong, kms[0], false, spot(1).x, spot(1).y, wait, gone)) return;
         }
       }
-      add(i);
+      add(i, "unseen");
+      fg.update();
       //frame the k-mers so far, with the new one
       fg.frame = nodes.slice();
       //nothing new happens after the first few, so each k-mer flies in a little faster than the one before
@@ -3660,7 +3895,7 @@ function show_chain_graph(area, pile) {
     //the first time: what a contig is
     await contig_note(box, spelled_box);
   }
-  return { clear: clear, build: build };
+  return { clear, build, solve };
 }
 
 //a line that repeats itself as a graph, with a k picker and the sentence the arrows spell (part of the repeats stage)
@@ -5482,10 +5717,1042 @@ progress.addEventListener("focusout", e => {
   if (!progress.contains(e.relatedTarget) && !pointer_at) open_stages(null);
 });
 
+const practice_r1 = "ACGTTGCACTGA";
+const practice_r2 = "TACGGACTCAGT";
+
+function pair_diagram(bases, read, caption, gap = "") {
+  return `<figure class="pair-figure">
+    <div class="pair-diagram" style="--bases:${bases}; --read:${read}" aria-hidden="true">
+      <span class="fragment">${words("paired-fragment", { n: bases })}</span>
+      <span class="r1">R1 →</span><span class="r2">← R2</span>${gap}
+    </div>
+    <figcaption>${caption}</figcaption></figure>`;
+}
+
+const dna_partner = { A: "T", T: "A", C: "G", G: "C" };
+const reverse_complement = sequence => [...sequence].reverse().map(base => dna_partner[base]).join("");
+const should_animate = (animate = true) => animate && !reduced_motion && !fastforward;
+
+// All frame-based slide transitions share timing, easing and cancellation.
+function animate_progress(duration, paint) {
+  let raf;
+  const start = performance.now();
+  paint(0);
+  function tick(now) {
+    const p = Math.min(1, Math.max(0, (now - start) / duration));
+    paint(p * p * (3 - 2 * p));
+    if (p < 1) raf = requestAnimationFrame(tick);
+  }
+  raf = requestAnimationFrame(tick);
+  return () => cancelAnimationFrame(raf);
+}
+
+function animate_viewbox(svg, from_box, to_box, duration = 1500) {
+  return animate_progress(duration, t => {
+    const box = from_box.map((v, i) => v + (to_box[i] - v) * t);
+    svg.setAttribute("viewBox", box.map(n => +n.toFixed(2)).join(" "));
+  });
+}
+
+// Reusable slideshow controller for .tint-card slide decks.
+function make_slides(area, slides, options = {}) {
+  const card_cls = options.card_class ? ` ${options.card_class}` : "";
+  const replay_btn = options.replay ? text_button("seq-again", "film-replay", "hidden") : "";
+  area.insertAdjacentHTML("afterbegin", `<div class="tint-card${card_cls}">
+    <div class="slide-text" aria-live="polite"></div>
+    <div class="slide-panel"></div>
+    <div class="buttons">${text_button("nav-back", "slide-back")}
+      ${text_button("seq-continue", "fill slide-next")}${replay_btn}${listen_button()}
+      <span class="small-note slide-count"></span></div></div>`);
+  const panel = area.querySelector(".slide-panel");
+  const text = area.querySelector(".slide-text");
+  const back = area.querySelector(".slide-back");
+  const next = area.querySelector(".slide-next");
+  const count = area.querySelector(".slide-count");
+  const replay = area.querySelector(".film-replay");
+  let frame = 0;
+  let cleanup = null;
+
+  function draw(at, animate) {
+    if (cleanup) { cleanup(); cleanup = null; }
+    frame = at;
+    const slide = slides[at];
+    const motion = should_animate(animate);
+    panel.classList.toggle("strand-motion", motion);
+    panel.innerHTML = slide.render();
+    if (options.scale_note) panel.insertAdjacentHTML("beforeend", `<div class="slide-scale-note">${options.scale_note}</div>`);
+    text.innerHTML = words(slide.text_key);
+    if (slide.on_mount) cleanup = slide.on_mount(panel, motion) || null;
+    count.textContent = `${at + 1} / ${slides.length}`;
+    back.disabled = at === 0;
+    const last = at === slides.length - 1;
+    next.innerHTML = words(slide.next_key || (last ? "seq-again" : "seq-continue"));
+    if (replay) replay.hidden = !last;
+    options.on_draw?.(slide, at, last);
+  }
+
+  back.addEventListener("click", () => draw(frame - 1, false));
+  next.addEventListener("click", () => {
+    if (frame < slides.length - 1) draw(frame + 1, true);
+    else if (options.on_finish) options.on_finish();
+    else draw(0, false);
+  });
+  if (replay) replay.addEventListener("click", () => draw(0, false));
+  draw(0, false);
+  return { draw, finish: () => draw(slides.length - 1, false) };
+}
+
+const PREP_STAGES = ["overview", "whole", "cut", "focus", "library", "sites", "index", "tip", "denature"];
+const PREP_STRAND_LIFT = 14;
+const PREP_CONFIG = {
+  pitch: 9, gap: 28, cols: 5, center_x: 172, center_y: 73, row_gap: 78,
+  rail_top: 57, rail_bottom: 89, ends: [
+    { side:-1, capture:"ATGCAGGAT", index:"CTAGAC", site:"CGG" },
+    { side:1, capture:"TCGGCTAGT", index:"GACTGA", site:"AGA" }
+  ],
+  colours: { ink: "var(--ink)", muted: "var(--muted)", adapter: "var(--prep-adapter)", index: "var(--prep-index)", primer: "var(--prep-primer)" },
+  views: { wide: [0, 21, 344, 104], flow: [0, 0, 344, 190] },   //flow: the width the camera starts from, and its centre
+  // flow cell: where the surface is, the room above an upright strand, and how short the indexes and primer-binding
+  // sites get once the strand is on the surface (not to scale: the tips and the insert keep their full size)
+  // closest: how far the camera may zoom in; stalk: the gap between the glass and the first base of a strand fixed to
+  // it; lawn: the spacing of the unused surface strands, in strand widths
+  flow: { surface: 170, headroom: 10, squeeze: .35, closest: .55, stalk: 4, lawn: 3,
+          rounds: 3, cluster_scale: .85 },   //the cluster: rounds of bridging, with the strands drawn this small
+  tile_gap: 8   // backbone to the middle of its base tiles, as in the ladder (rail 89, tiles at 81)
+};
+
+function scaled_view(box, scale, cx, cy) {
+  const w = box[2] / scale, h = box[3] / scale;
+  return [cx - w / 2, cy - h / 2, w, h];
+}
+
+function svg_path(d, stroke = "var(--ink)", cls = "", extra = "") {
+  return `<path d="${d}" stroke="${stroke}" class="${cls}" fill="none" stroke-width="4" ${extra}/>`;
+}
+
+// the dashed rungs between paired bases (d: the path of the rungs; k: the strands' scale)
+const draw_bonds = (d, k = 1) => `<path class="prep-bonds" d="${d}" stroke="currentColor" fill="none"
+  stroke-dasharray="${2 * k} ${k}" stroke-width="${k}"/>`;
+
+function draw_base_boxes(seq, start_x, y, pitch, complement) {
+  return [...seq].map((base, j) => {
+    const bx = start_x + (j + .5) * pitch;
+    const letter = complement ? dna_partner[base] : base;
+    return `<rect x="${bx - 4.2}" y="${y - 5}" width="8.4" height="10" rx="2" fill="var(--soft)"/>`
+      + `<text class="prep-base" x="${bx}" y="${y + 3}">${letter}</text>`;
+  }).join("");
+}
+
+function prep_layout(pieces, prep_fragment, cfg) {
+  const focus = Math.floor(pieces.length / 2);
+  const middle_x = (cfg.views.wide[2] - prep_fragment.length * cfg.pitch) / 2;
+  const left = middle_x - pieces.slice(0, focus).join("").length * cfg.pitch;
+  const row_targets = [];
+  for (let r = 0; r < pieces.length; r += cfg.cols) {
+    const row_items = pieces.slice(r, r + cfg.cols);
+    const total_w = row_items.reduce((s, p) => s + p.length * cfg.pitch, 0) + cfg.gap * (row_items.length - 1);
+    let rx = cfg.center_x - total_w / 2;
+    row_items.forEach(p => {
+      const w = p.length * cfg.pitch;
+      row_targets.push(rx + w / 2);
+      rx += w + cfg.gap;
+    });
+  }
+  let cursor = left;
+  const items = pieces.map((seq, i) => {
+    const width = seq.length * cfg.pitch;
+    const x = cursor;
+    cursor += width;
+    const dy = (Math.floor(i / cfg.cols) - 1) * cfg.row_gap;
+    return {
+      seq, x, width, is_focus: i === focus,
+      dx: row_targets[i] - (x + width / 2), dy,
+      part_x: (i - focus) * 10, part_y: dy / 2
+    };
+  });
+  return { items, left, right: cursor };
+}
+
+// Walk outwards from the insert. Sequences are written left to right on the upper strand.
+function adapter_layout(x, width, cfg) {
+  return cfg.ends.map(end => {
+    const junction = end.side < 0 ? x : x + width;
+    let cursor = junction;
+    const regions = ["site", "index", "capture"].map(kind => {
+      const seq = end[kind];
+      const length = seq.length * cfg.pitch;
+      const next = cursor + end.side * length;
+      const start = Math.min(cursor, next);
+      cursor = next;
+      return { kind, seq, start, length, centre:start + length / 2 };
+    });
+    return { ...end, regions, start:Math.min(junction,cursor), length:Math.abs(cursor-junction) };
+  });
+}
+
+function draw_fragment_tags(x, width, rail, top, flags, cfg) {
+  const colours = { site:cfg.colours.primer, index:cfg.colours.index, capture:cfg.colours.adapter };
+  const visible = { site:flags.sites, index:flags.index, capture:flags.tip };
+  const steps = { site:"sites", index:"index", capture:"tip" };
+  return adapter_layout(x, width, cfg).map(end => {
+    const regions = end.regions.map(({kind, seq, start, length, centre}) => {
+      const path = `M${start} ${rail}h${length}`;
+      const accent = visible[kind] ? svg_path(path, colours[kind],
+        flags.step === steps[kind] ? "prep-fade-in" : "") : "";
+      let label = "";
+      if (!top && visible[kind]) {
+        const caption = words(kind === "capture" ? "pair-adapter-tip" : kind === "index" ? "pair-index" : "pair-site");
+        if (kind !== "site" || end.side === 1) {
+          const y = kind === "site" ? 126 : 109;
+          label = `<g class="dock-detail"><path d="M${centre} 93V${y-11}" stroke="${cfg.colours.muted}"/>
+            <text class="prep-label" x="${centre}" y="${y}">${caption}</text></g>`;
+        }
+      }
+      const base_path = kind === "site" && flags.sites ? "" : svg_path(path, cfg.colours.adapter);
+      return base_path + accent
+        + draw_base_boxes(seq, start, top ? 65 : 81, cfg.pitch, !top) + label;
+    }).join("");
+    const bracket = top || end.side > 0 ? "" : `<g class="dock-detail">
+      <path d="M${end.start} 118v4h${end.length}v-4" fill="none" stroke="${cfg.colours.muted}"/>
+      <text class="prep-label" x="${end.start+end.length/2}" y="135">${words("pair-adapter")}</text></g>`;
+    return `<g class="${flags.step === "library" ? "prep-tag" : ""}" style="--approach:${end.side*16}px">${regions}${bracket}</g>`;
+  }).join("");
+}
+
+function prep_viewbox(step, layout, flags, cfg) {
+  if (step === "overview") return scaled_view(cfg.views.wide, .045, cfg.center_x, cfg.center_y);
+  if (step === "whole") return cfg.views.wide;
+  if (step === "cut") {
+    const pad_x = 24, pad_y = 14;
+    const min_x = Math.min(...layout.items.map(it => it.x + it.dx));
+    const max_x = Math.max(...layout.items.map(it => it.x + it.dx + it.width));
+    const top_y = cfg.rail_top - cfg.row_gap - 12;
+    const bot_y = cfg.rail_bottom + cfg.row_gap + 12;
+    return [min_x - pad_x, top_y - pad_y, (max_x - min_x) + 2 * pad_x, (bot_y - top_y) + 2 * pad_y];
+  }
+  const focus_item = layout.items.find(item => item.is_focus);
+  const ends = adapter_layout(focus_item.x, focus_item.width, cfg);
+  const [left, right] = ends.map(end => flags.library ? end.length : 0);
+  const pad_x = 32, pad_y = 12;
+  const w = focus_item.width + left + right + 2 * pad_x;
+  const x = focus_item.x - left - pad_x;
+  const lift = step === "denature" ? PREP_STRAND_LIFT : 0;
+  const top_y = 45 - lift;
+  const bot_y = (flags.library ? 139 : 101) + lift;
+  return [x, top_y - pad_y, w, (bot_y - top_y) + 2 * pad_y];
+}
+
+function library_insert(fragment) {
+  return fragment;
+}
+
+function draw_prep_strand(item, top, ink, flags, cfg) {
+  const rail = top ? cfg.rail_top : cfg.rail_bottom;
+  const letters = draw_base_boxes(item.seq, item.x, top ? 65 : 81, cfg.pitch, !top);
+  const tags = flags.library && item.is_focus ? draw_fragment_tags(item.x, item.width, rail, top, flags, cfg) : "";
+  return `<g class="prep-strand${top ? " prep-strand-top" : ""}" style="--lift:${top ? -PREP_STRAND_LIFT : PREP_STRAND_LIFT}px">`
+    + svg_path(`M${item.x} ${rail}h${item.width}`, ink) + letters + tags + "</g>";
+}
+
+function draw_prep_scene(step, fragment, cfg = PREP_CONFIG) {
+  const stage_idx = PREP_STAGES.indexOf(step);
+  const intact = stage_idx <= PREP_STAGES.indexOf("whole");
+  const focus_only = stage_idx >= PREP_STAGES.indexOf("library");
+  const flags = {
+    step,
+    library: focus_only,
+    sites: stage_idx >= PREP_STAGES.indexOf("sites"),
+    index: stage_idx >= PREP_STAGES.indexOf("index"),
+    tip: stage_idx >= PREP_STAGES.indexOf("tip")
+  };
+  const prep_fragment = library_insert(fragment);
+  const pieces = ["GTCAGCTTGACATAGATC", "CCGTAGATCCATG", "TGAACCGTACGTAGCTA", "AGTCTCGATGAC", "TCAGCTAGTCGATAGC",
+    "GCTATCGCATGAC", "TTGACATAGCCGTAGCT", prep_fragment, "TGACCGATGTCAAGTCAT", "TCTGCATCGAACTG",
+    "AGTCACGTTGCATGA", "GCAATCGTAGC", "CAGTTCGACGATCGAT", "TAGCATCGGTGAC", "GCATCAGTACGCTAGCT"];
+  const layout = prep_layout(pieces, prep_fragment, cfg);
+
+  const pieces_svg = layout.items.map(item => {
+    if (focus_only && !item.is_focus) return "";
+    const ink = item.is_focus || intact ? cfg.colours.ink : cfg.colours.muted;
+    const bonds = [...item.seq].map((_, j) => `M${item.x + (j + .5) * cfg.pitch} 68v10`).join(" ");
+    const dx = intact ? 0 : item.dx;
+    const dy = intact ? 0 : item.dy;
+    return `<g class="prep-piece${item.is_focus ? "" : " prep-other"}" style="color:${ink};--piece-x:${dx}px;--piece-y:${dy}px;--part-x:${item.part_x}px;--part-y:${item.part_y}px">`
+      + draw_bonds(bonds)
+      + `${draw_prep_strand(item, true, ink, flags, cfg)}${draw_prep_strand(item, false, ink, flags, cfg)}</g>`;
+  }).join("");
+
+  // Distant stretches merge into a single line at the overview scale.
+  const extensions = !intact ? "" : svg_path(`M-4200 ${cfg.rail_top}H${layout.left} M-4200 ${cfg.rail_bottom}H${layout.left} M${layout.right} ${cfg.rail_top}H4500 M${layout.right} ${cfg.rail_bottom}H4500`)
+    + `<path d="M-4200 ${cfg.center_y}H${layout.left} M${layout.right} ${cfg.center_y}H4500" fill="none" stroke="${cfg.colours.ink}" stroke-width="30" stroke-dasharray="4 5"/>`;
+
+  const view = prep_viewbox(step, layout, flags, cfg);
+  const recenter = step === "denature"
+    ? ` style="--recenter:${view[1] + view[3] / 2 - cfg.rail_bottom}px"` : "";
+  return `<svg class="prep-scene prep-${step}" viewBox="${view.map(n => +n.toFixed(2)).join(" ")}" data-view="${view.join(",")}"${recenter} aria-hidden="true">`
+    + `<g class="prep-camera">${extensions}${pieces_svg}</g></svg>`;
+}
+
+// ---------- the flow-cell slides ----------
+// Every strand on the flow cell is drawn by one renderer along a pose: pose(s) gives the backbone point at distance s
+// from the strand's first base, and the direction it runs (dx, dy). The slides differ only in which poses they use and
+// how those change with time, so the strand from slide 9 keeps its bases and colours all the way to the cluster.
+
+const line_pose = (x, y, angle) => s => ({ x: x + s * Math.cos(angle), y: y + s * Math.sin(angle),
+  dx: Math.cos(angle), dy: Math.sin(angle) });
+
+// straight up from (x, y) for `leg`, then round an arc of radius r through `turn` radians towards dir (+1 right,
+// -1 left), then straight on. The arc is drawn at radius draw_r, so a strand on the outside of a bridge keeps step,
+// base for base, with the one inside it
+function bend_pose(x, y, dir, leg, r, turn, draw_r = r) {
+  return s => {
+    if (s <= leg) return { x, y: y - s, dx: 0, dy: -1 };
+    const th = Math.min(turn, (s - leg) / r);
+    const dx = dir * Math.sin(th), dy = -Math.cos(th);
+    const rest = s - leg - th * r;
+    return { x: x + dir * draw_r * (1 - Math.cos(th)) + dx * rest,
+             y: y - leg - draw_r * Math.sin(th) + dy * rest, dx, dy };
+  };
+}
+
+// the same path moved d to the left of the direction of travel, where a paired strand runs
+const offset_pose = (pose, d) => s => { const p = pose(s); return { ...p, x: p.x + p.dy * d, y: p.y - p.dx * d }; };
+
+// a bridge from a strand standing at x_from to the surface strand at spot, which is then copied along it: the
+// strand's pose as it bends over (turn: 0 straight up, PI the full arch) and the pose of the copy. side: the side of
+// travel the strand's tiles are on (1 left, -1 right); the copy runs on that side, so inside the arch or outside it.
+// The bend starts at the free end and works down, so the end folds over and comes down to the surface
+function bridge_poses(x_from, spot, length, off, foot, side) {
+  const dir = Math.sign(spot - x_from);
+  const inside = side * dir < 0;
+  const x_to = spot + (inside ? dir : -dir) * off;
+  const r = Math.abs(x_to - x_from) / 2;
+  const leg = (length - Math.PI * r) / 2;
+  const straight = turn => length - (length - leg) * turn / Math.PI;
+  return {
+    r,
+    parent: turn => bend_pose(x_from, foot, dir, straight(turn), r, turn),
+    child: turn => bend_pose(spot, foot, -dir, straight(turn), r, turn, inside ? r - off : r + off)
+  };
+}
+
+// the lower library strand base by base, left to right, with the region each base belongs to
+function library_bases(fragment, cfg) {
+  const [left, right] = cfg.ends;
+  const parts = [["capture", left.capture], ["index", left.index], ["site", left.site], ["insert", library_insert(fragment)],
+                 ["site", right.site], ["index", right.index], ["capture", right.capture]];
+  return parts.flatMap(([kind, seq]) => [...seq].map(base => ({ kind, letter: dna_partner[base] })));
+}
+
+// whether a base can be squeezed (not to scale): the index and primer-binding site. The tips, which pair with the
+// surface, and the insert keep their size
+const squeezable = base => base.kind === "index" || base.kind === "site";
+
+// where each base of a strand starts, and where the last one ends, with squeezable bases given less room
+function strand_positions(bases, pitch, squeeze = 1) {
+  const at = [0];
+  bases.forEach(base => at.push(at.at(-1) + pitch * (squeezable(base) ? squeeze : 1)));
+  return at;
+}
+
+// a strand: a backbone path for each region, in its colour, and a tile for each base. Returns draw(), which poses it
+// and gives back where its tiles are (for the camera)
+function make_strand(group, bases, cfg) {
+  const colours = { insert: cfg.colours.ink, site: cfg.colours.primer, index: cfg.colours.index, capture: cfg.colours.adapter };
+  const runs = [];
+  bases.forEach((base, i) => {
+    if (runs.length && runs.at(-1).kind === base.kind) runs.at(-1).end = i + 1;
+    else runs.push({ kind: base.kind, start: i, end: i + 1 });
+  });
+  group.innerHTML = runs.map(run => `<path fill="none" stroke="${colours[run.kind]}"/>`).join("")
+    + bases.map(base => `<g><rect x="-4.2" y="-5" width="8.4" height="10" rx="2"/>`
+      + `<text class="prep-base" y="3">${base.letter}</text></g>`).join("");
+  const paths = [...group.querySelectorAll("path")];
+  const tiles = [...group.querySelectorAll("g")];
+  group.insertAdjacentHTML("afterbegin", `<path fill="none" stroke="${cfg.colours.muted}"/>`);
+  const stalk = group.firstElementChild;
+    //pitch: room per base; squeeze: how much room an index or primer-binding-site base gets (1: the same); detail: how
+  //clearly those bases show; from, to: the bases shown; side: tiles to the left of travel (1) or the right (-1); fixed: the strand
+  //is joined to the glass (a stalk down to it)
+  //tiles: how clearly any tile shows (0: a plain coloured strand)
+  return ({ pose, pitch, squeeze = 1, detail = 1, from = 0, to = bases.length, side = 1, opacity = 1, fixed = false,
+            tiles: shade = 1, glow = -1 }) => {
+    const k = pitch / cfg.pitch;
+    const gap = cfg.tile_gap * k * side;
+    const at = strand_positions(bases, pitch, squeeze);
+    group.style.opacity = opacity;
+    const foot = pose(0);
+    stalk.setAttribute("d", fixed && to > 0 ? `M${foot.x} ${foot.y}V${cfg.flow.surface}` : "");
+    stalk.setAttribute("stroke-width", (2 * k).toFixed(2));
+    runs.forEach((run, j) => {
+      const a = Math.max(run.start, from), b = Math.min(run.end, to);
+      const points = [];
+      for (let i = a; a < b && i <= b; i++) {
+        const p = pose(at[i]);
+        points.push(`${p.x.toFixed(2)} ${p.y.toFixed(2)}`);
+      }
+      paths[j].setAttribute("d", points.length ? "M" + points.join("L") : "");
+      paths[j].setAttribute("stroke-width", (4 * k).toFixed(2));
+    });
+    //where each base's tile is (null where hidden)
+    const centres = tiles.map(() => null);
+    tiles.forEach((tile, i) => {
+      tile.style.display = i >= from && i < to ? "" : "none";
+      if (i < from || i >= to) return;
+      tile.style.opacity = (squeezable(bases[i]) ? detail : 1) * shade;
+      //glow: the base just added, lit as the sequencer's camera sees it
+      tile.firstElementChild.setAttribute("fill", i === glow ? "var(--look-bg)" : "var(--soft)");
+      const p = pose((at[i] + at[i + 1]) / 2);
+      const x = p.x + p.dy * gap, y = p.y - p.dx * gap;
+      tile.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) `
+        + `rotate(${(Math.atan2(p.dy, p.dx) * 180 / Math.PI).toFixed(1)}) scale(${k.toFixed(3)})`);
+      //a plain strand still counts for the camera, but has no bases to pair
+      if (opacity > 0) centres[i] = { x, y, k, bare: shade === 0 };
+    });
+    return centres;
+  };
+}
+
+// rungs between two strands' paired bases (match: base i of a pairs with base match(i) of b), wherever the two sit at
+// pairing distance, as on the ladder: so the rungs appear as strands come together and go as they part
+function pair_rungs(a, b, match, cfg) {
+  return a.map((p, i) => {
+    const q = b[match(i)];
+    if (!p || !q || p.bare || q.bare) return "";
+    const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy);
+    const paired = (cfg.rail_bottom - cfg.rail_top - 2 * cfg.tile_gap) * p.k;
+    if (d > paired * 1.5 || d < 1e-6) return "";
+    const ux = dx / d * 3 * p.k, uy = dy / d * 3 * p.k;
+    return `M${(p.x + ux).toFixed(2)} ${(p.y + uy).toFixed(2)}L${(q.x - ux).toFixed(2)} ${(q.y - uy).toFixed(2)}`;
+  }).join("");
+}
+
+// everything the flow-cell slides share: the strand from slide 9 (the template), the copies made on the glass, and the
+// sizes that make an upright strand (indexes and primer-binding sites squeezed) just fit under the headroom
+function flow_geometry(fragment, cfg = PREP_CONFIG) {
+  const f = cfg.flow;
+  const template = library_bases(fragment, cfg);
+  const n = template.length, tip = cfg.ends[0].capture.length;
+  const n_squeezable = template.filter(squeezable).length;
+  const length_of = (pitch, squeeze) => pitch * (n - n_squeezable * (1 - squeeze));
+  const foot = f.surface - f.stalk;
+  const pitch = Math.min(cfg.pitch, (foot - f.headroom) / length_of(1, f.squeeze));
+  const length = length_of(pitch, f.squeeze);
+  const off = (cfg.rail_bottom - cfg.rail_top) * pitch / cfg.pitch;
+  const pair = base => ({ ...base, letter: dna_partner[base.letter] });
+  const partner = bases => bases.map(pair).reverse();
+  //the template lands on the surface strand at xa, which is copied along it (the reverse strand); the reverse strand
+  //then bridges to the surface strand at xb, which is copied along it (the forward strand). The bridge is two short
+  //legs (0.4 of the radius) and a half circle, centred
+  const r = length / (Math.PI + .8);
+  const xa = cfg.center_x - r, xb = xa + 2 * r - off;
+  const bridge = bridge_poses(xa, xb, length, off, foot, -1);
+  const reverse = template.map(pair);
+  return {
+    n, tip, pitch, off, foot, length, surface: f.surface, squeeze: f.squeeze, xa, xb, x_template: xa + off,
+    template, reverse, forward: partner(reverse), partner,
+    //the lawn: unused surface strands, lawn of them from xa to xb
+    lawn_step: (xb - xa) / f.lawn,
+    //where the middle of base i of a strand is, with the squeezable bases squeezed
+    middle_of: (bases, i) => { const at = strand_positions(bases, pitch, f.squeeze); return (at[i] + at[i + 1]) / 2; },
+    reverse_at: bridge.parent,
+    forward_at: bridge.child
+  };
+}
+
+// the strands that pair on the flow cell, base for base (the forward strand runs the other way to the reverse one)
+const flow_pairs = geo => [["template", "reverse", i => i], ["reverse", "forward", i => geo.n - 1 - i]];
+
+// DNA polymerase at the newest base of a strand being made along pose (made: how many bases so far), across it and the
+// strand it copies (on the side its tiles face), with its label pointing to away (1: left of travel, -1: right)
+function polymerase(geo, pose, bases, made, away) {
+  const at = offset_pose(pose, -geo.off / 2)(geo.middle_of(bases, made - 1));
+  return { enzymes: [at], labels: [{ x: at.x + at.dy * geo.off * away, y: at.y - at.dx * geo.off * away,
+                                     dx: -away * at.dx, dy: -away * at.dy, key: "pair-polymerase" }] };
+}
+
+// a read on a strand standing at x: the primer pairs with the primer-binding site nearest the strand's free end and
+// the read grows from it down towards the glass, beside the strand. Gives its bases (primer, then read), its pose, and
+// which of its bases each strand base pairs with
+function read_on(geo, bases, x, read_length) {
+  const end = bases.findLastIndex(b => b.kind === "site") + 1;
+  const site = end - bases.slice(0, end).reverse().findIndex(b => b.kind !== "site");
+  const count = end - site + read_length;
+  const top = strand_positions(bases, geo.pitch, geo.squeeze)[end];
+  return {
+    bases: bases.slice(end - count, end).reverse().map(b => ({ ...b, letter: dna_partner[b.letter] })),
+    primer: end - site,
+    length: top - strand_positions(bases, geo.pitch, geo.squeeze)[end - count],
+    pose: s => ({ x: x + geo.off, y: geo.foot - top + s, dx: 0, dy: 1 }),
+    match: i => end - 1 - i
+  };
+}
+
+// a viewBox around the given points, in the shape the picture has on screen (aspect: height / width), zoomed in no
+// further than flow.closest of the starting width; glass: keep the glass in view
+function fit_view(points, cfg, aspect, glass = true) {
+  const W = cfg.views.flow[2], H = W * aspect;
+  const pad = 10;
+  const xs = points.map(p => p[0]), ys = [...points.map(p => p[1]), ...(glass ? [cfg.flow.surface + 22] : [])];
+  const left = Math.min(...xs) - pad, right = Math.max(...xs) + pad;
+  const top = Math.min(...ys) - pad, bottom = Math.max(...ys) + pad;
+  const scale = Math.max(cfg.flow.closest, (right - left) / W, (bottom - top) / H);
+  return [(left + right - W * scale) / 2, (top + bottom - H * scale) / 2, W * scale, H * scale];
+}
+
+// a flow-cell slide. frame(t, before) poses its strands at time t (0 to 1); with motion the slide plays t from 0 to 1
+// over `duration`, otherwise it shows t = 1. before(svg), if given, reads where the strand was on the slide before
+// extra: below (html under the picture) and mount(panel, repaint, state, motion), for a slide's own controls; frame
+// gets the same state, so the controls can change what it draws
+function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
+  const k = geo.pitch / cfg.pitch;
+  return {
+    id, text_key: "pair-step-" + id,
+    render: () => `<svg class="prep-scene flow-scene" viewBox="${cfg.views.flow.join(" ")}" aria-hidden="true">
+      <g class="flow-glass"></g><g class="flow-rungs"></g><g class="flow-strands"></g><g class="flow-enzymes"></g>
+      <g class="flow-labels"></g></svg>${extra.below ? extra.below() : ""}`,
+    on_mount(panel, motion) {
+      mount_prep_legend(panel, true, "flow");
+      const svg = panel.querySelector("svg");
+      const box = svg.querySelector(".flow-strands");
+      const glass = svg.querySelector(".flow-glass");
+      const rungs = svg.querySelector(".flow-rungs");
+      const enzymes = svg.querySelector(".flow-enzymes");
+      const labels = svg.querySelector(".flow-labels");
+      const drawn = new Map();
+      //the picture's shape on screen (height / width), and the view the slide opens on: the starting width and
+      //centre, in that shape
+      const aspect_now = () => {
+        const shape = svg.getBoundingClientRect();
+        return shape.height / shape.width || cfg.views.flow[3] / cfg.views.flow[2];
+      };
+      const [fx, fy, fw, fh] = cfg.views.flow;
+      const opening_in = aspect => [fx, fy + fh / 2 - fw * aspect / 2, fw, fw * aspect];
+      svg.setAttribute("viewBox", opening_in(aspect_now()).join(" "));
+      const start = motion && before ? before(svg) : null;
+      const state = {};
+      let shown_t = 1;
+      const paint = t => {
+        shown_t = t;
+        const aspect = aspect_now();
+        const scene = frame(t, start, state);
+        const placed = {};
+        scene.strands.forEach(strand => {
+          if (!drawn.has(strand.key)) {
+            const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            g.dataset.key = strand.key;
+            box.appendChild(g);
+            drawn.set(strand.key, make_strand(g, strand.bases, cfg));
+          }
+          placed[strand.key] = drawn.get(strand.key)(strand);
+        });
+        const reach = (cfg.rail_bottom - cfg.rail_top) * k;
+        const points = Object.values(placed).flat().filter(p => p).map(p => [p.x, p.y])
+          .concat((scene.enzymes || []).flatMap(e => [[e.x - reach, e.y - reach], [e.x + reach, e.y + reach]]));
+        //an enzyme sits across both strands where it works, turned to the way it moves
+        enzymes.innerHTML = (scene.enzymes || []).map(e => `<ellipse transform="translate(${e.x} ${e.y})
+          rotate(${Math.atan2(e.dy, e.dx) * 180 / Math.PI})" rx="${16 * k}" ry="${(cfg.rail_bottom - cfg.rail_top) * k}"
+          fill="var(--look-bg)" stroke="var(--look-line)" stroke-width="${1.5 * k}" opacity=".85"/>`).join("");
+        rungs.style.color = cfg.colours.ink;
+        rungs.innerHTML = draw_bonds((scene.pairs || flow_pairs(geo)).map(([a, b, match]) =>
+          placed[a] && placed[b] ? pair_rungs(placed[a], placed[b], match, cfg) : "").join(""), k);
+        let view = fit_view(points, cfg, aspect);
+        //focus: the camera moves from everything to just these strands as focus_t goes from 0 to 1
+        //(focus: strand keys, or points to frame)
+        if (scene.focus) {
+          const near = fit_view(scene.focus.flatMap(f => typeof f === "string"
+            ? (placed[f] || []).filter(p => p).map(p => [p.x, p.y]) : [f]), cfg, aspect, scene.focus_glass ?? true);
+          view = view.map((v, i) => v + (near[i] - v) * scene.focus_t);
+        }
+        if (scene.camera) view = scene.camera(view, opening_in(aspect));
+        svg.setAttribute("viewBox", view.map(v => +v.toFixed(2)).join(" "));
+        //labels keep their size on screen however far the camera pulls back: zoom is view units per screen pixel
+        const zoom = view[2] / (svg.getBoundingClientRect().width || cfg.views.flow[2]);
+        const text = (x, y, words_key, anchor = "middle") => `<text class="prep-label" x="${x}" y="${y}"
+          style="font-size:${13 * zoom}px;text-anchor:${anchor}">${words(words_key)}</text>`;
+        //the glass: a band 24 pixels deep, with a lawn of unused surface strands on it, drawn the size the strands are,
+        //except where a strand already stands (each new strand grows from one)
+        const bottom = cfg.flow.surface + 24 * zoom;
+        const lawn_k = (scene.lawn_pitch ?? geo.pitch) / cfg.pitch;
+        const stub = geo.tip * lawn_k * cfg.pitch;
+        const taken = scene.strands.filter(st => st.opacity !== 0 && st.pose(0).y > geo.foot - stub).map(st => st.pose(0).x);
+        const step = geo.lawn_step;
+        let lawn = "", stalks = "";
+        for (let x = geo.xa + Math.ceil((view[0] - geo.xa) / step) * step; x < view[0] + view[2]; x += step) {
+          if (taken.some(f => Math.abs(f - x) < geo.off * .6)) continue;
+          lawn += `M${x} ${geo.foot}v${-stub}`;
+          stalks += `M${x} ${cfg.flow.surface}V${geo.foot}`;
+        }
+        glass.innerHTML = `<rect x="${view[0]}" y="${cfg.flow.surface}" width="${view[2]}" height="${bottom - cfg.flow.surface}"
+            fill="color-mix(in srgb, var(--muted) 13%, var(--card))"/>`
+          + `<g opacity=".3"><path d="${stalks}" stroke="${cfg.colours.muted}" stroke-width="${2 * lawn_k}"/>`
+          + `<path d="${lawn}" stroke="${cfg.colours.adapter}" stroke-width="${4 * lawn_k}"/></g>`
+          + svg_path(`M${view[0]} ${cfg.flow.surface}h${view[2]}`, cfg.colours.muted).replace('stroke-width="4"', `stroke-width="${1.5 * zoom}"`);
+        labels.innerHTML = text(view[0] + view[2] / 2, (cfg.flow.surface + bottom) / 2 + 4.5 * zoom, "pair-surface")
+          + (scene.labels || []).map(l => {
+            const reach = 18 * zoom, dx = -l.dy, dy = l.dx;   //to the right of travel: away from the tiles
+            return `<path d="M${l.x + dx * 4 * zoom} ${l.y + dy * 4 * zoom}l${dx * reach} ${dy * reach}"
+              stroke="${cfg.colours.muted}" stroke-width="${zoom}"/>`
+              + text(l.x + dx * (reach + 7 * zoom), l.y + dy * (reach + 7 * zoom) + 4.5 * zoom, l.key, dx >= 0 ? "start" : "end");
+          }).join("");
+      };
+      //the panel can change shape (a resized window): the camera refits
+      const watcher = new ResizeObserver(() => paint(shown_t));
+      watcher.observe(svg);
+      const stop = motion ? animate_progress(duration, paint) : (paint(1), null);
+      const own = extra.mount ? extra.mount(panel, () => paint(shown_t), state, motion) : null;
+      return () => { stop?.(); own?.(); watcher.disconnect(); };
+    }
+  };
+}
+
+// the flow-cell slides: the strand docking, the first copy, the bridges that make a cluster, then each read
+function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
+  const geo = flow_geometry(fragment, cfg);
+  const f = cfg.flow;
+  const ease = (t, a, b) => { const p = Math.min(1, Math.max(0, (t - a) / (b - a))); return p * p * (3 - 2 * p); };
+  const mix = (a, b, t) => a + (b - a) * t;
+  const up = -Math.PI / 2;
+  const up_at = (x, lift = 0) => line_pose(x, geo.foot - lift, up);
+  const contact = { x: geo.x_template, y: geo.foot, angle: up, pitch: geo.pitch };
+  //strands joined to the glass, with their tiles facing the strand they pair with
+  const settled = { pitch: geo.pitch, squeeze: geo.squeeze, detail: 0, fixed: true, side: -1 };
+  //where the strand's first base sat on slide 9, in this slide's coordinates
+  const before = svg => {
+    const from = previous_matrix();
+    if (!from) return null;
+    const local = svg.getScreenCTM().inverse().multiply(from);
+    const width = library_insert(fragment).length * cfg.pitch;
+    const left = adapter_layout(cfg.center_x - width / 2, width, cfg)[0].start;
+    const p = new DOMPoint(left, cfg.rail_bottom).matrixTransform(local);
+    return { x: p.x, y: p.y, angle: Math.atan2(local.b, local.a), pitch: cfg.pitch * Math.hypot(local.a, local.b) };
+  };
+
+  //the cluster: each round, every strand bridges to the nearest free surface strand it can reach (facing out from the
+  //middle of the cluster if it can), which is copied, so the cluster fills in and spreads. Strands are drawn a little smaller and plain
+  //here: the copying matters, not the letters
+  const small = f.cluster_scale;
+  const c = { pitch: geo.pitch * small, off: geo.off * small, length: geo.length * small };
+  const spot_x = g => geo.xa + g * geo.lawn_step;
+  let standing = [{ key: "reverse", g: 0, bases: geo.reverse, forward: false },
+                  { key: "forward", g: f.lawn, bases: geo.forward, forward: true }];
+  const taken = new Set(standing.map(st => st.g));
+  const rounds = [];
+  for (let k = 0; k < f.rounds; k++) {
+    const centre = standing.reduce((sum, st) => sum + st.g, 0) / standing.length;
+    const pairs = [];
+    //the strands furthest out choose first
+    [...standing].sort((a, b) => Math.abs(b.g - centre) - Math.abs(a.g - centre)).forEach(parent => {
+      const out = Math.sign(parent.g - centre) || 1;
+      const cost = g => Math.abs(g - parent.g) + (Math.sign(g - parent.g) === out ? 0 : .5);
+      let best = null;
+      for (let g = parent.g - 12; g <= parent.g + 12; g++) {
+        if (taken.has(g)) continue;
+        const bridge = bridge_poses(spot_x(parent.g), spot_x(g), c.length, c.off, geo.foot, -1);
+        //an arch the strand can make, with room for the copy inside it
+        if (bridge.r > c.length / Math.PI * .95 || bridge.r < 1.1 * c.off) continue;
+        if (!best || cost(g) < cost(best.g)) best = { g, bridge };
+      }
+      if (!best) return;
+      taken.add(best.g);
+      pairs.push({ parent, bridge: best.bridge, child: { key: `c${k}-${pairs.length}`, g: best.g,
+                                                         bases: geo.partner(parent.bases), forward: !parent.forward } });
+    });
+    rounds.push(pairs);
+    standing = standing.concat(pairs.map(pr => pr.child));
+  }
+
+  //the reads: Read 1 on the forward strand, Read 2 on the reverse strand made from it after Read 1
+  const r1 = read_on(geo, geo.forward, geo.xb, reads.r1.length);
+  //the turnaround: the forward strand bridges on to the next free surface strand, as the first bridge did
+  const xc = 2 * geo.xb - geo.xa;
+  const back = bridge_poses(geo.xb, xc, geo.length, geo.off, geo.foot, -1);
+  const r2 = read_on(geo, geo.reverse, xc, reads.r2.length);
+  const read_strand = (product, to, extra = {}) => ({ key: "read", bases: product.bases, pose: product.pose,
+    pitch: geo.pitch, squeeze: geo.squeeze, detail: 1, side: -1, to, ...extra });
+
+  //a read slide: the primer pairs, then each cycle adds one base, lit as the camera sees it
+  function read_slide(id, key, bases, x, product, read, label, above) {
+    return flow_slide(id, cfg, geo, 1400, (t, _, state) => {
+      const n = state.cycle ?? read.seq.length;
+      const top = product.pose(0);
+      return {
+        strands: [{ key, bases, pose: up_at(x), ...settled },
+                  read_strand(product, Math.round(product.primer * t) + (t < 1 ? 0 : n),
+                              { glow: t < 1 ? -1 : product.primer + n - 1 })],
+        pairs: [[key, "read", product.match]],
+        //the camera frames the stretch the whole read will cover, so it stays still as the read grows
+        focus: [[x - geo.off, top.y - 2 * geo.pitch], [x + geo.off * 1.6, product.pose(product.length).y + 2 * geo.pitch]],
+        //(coming in from the whole strand, as the slide before left it)
+        focus_t: ease(t, 0, .8), focus_glass: false,
+        labels: t < 1 ? [] : [{ ...product.pose(geo.middle_of(product.bases, 1)), dx: 0, dy: -1, key: "pair-primer" }]
+      };
+    }, null, {
+      below: () => above + strand_row(label, read.seq, 0, { ...reads.row_opts, called: true }),
+      mount: (panel, repaint, state, motion) => {
+        //the cycles start once the primer has paired
+        let pause = null;
+        const begin = () => { pause = cycle_controls(panel, panel.closest(".tint-card"), read, n => { state.cycle = n; repaint(); }, motion); };
+        const wait = motion ? setTimeout(begin, 1450) : (begin(), null);
+        return () => { clearTimeout(wait); pause?.(); };
+      }
+    });
+  }
+
+  //the card that points out the forward and reverse strands, shown once
+  let told = false;
+  const tell_strands = panel => {
+    if (told) return;
+    told = true;
+    //the arrows point to a base high up each strand, above the card
+    const strand = key => () => panel.querySelectorAll(`.flow-strands [data-key="${key}"] > g`)[Math.round(geo.n * .8)];
+    panel.querySelectorAll(".flow-strands g[data-key]").forEach(g => g.classList.add("flow-picked"));
+    explain(panel, words("pair-card-strands"), [strand("reverse"), strand("forward")])
+      .then(() => panel.querySelectorAll(".flow-picked").forEach(g => g.classList.remove("flow-picked")));
+  };
+
+  return [
+    //1. in one movement the strand swings up from where it lay on slide 9, its first tip landing on a surface strand
+    //(the adapters shorten as it does: not to scale)
+    flow_slide("attach", cfg, geo, 2200, (t, start) => {
+      const from = start || contact;
+      return {
+        strands: [{ key: "template", bases: geo.template, side: 1,
+                    pose: line_pose(mix(from.x, contact.x, t), mix(from.y, contact.y, t), mix(from.angle, up, t)),
+                    pitch: mix(from.pitch, geo.pitch, t), squeeze: mix(1, geo.squeeze, t), detail: 1 - t },
+                  { key: "reverse", bases: geo.reverse, pose: geo.reverse_at(0), to: geo.tip, ...settled }],
+        camera: start ? (view, opening) => opening.map((v, i) => mix(v, view[i], t)) : null
+      };
+    }, before),
+    //2. the surface strand is extended along the template, then the template is washed away
+    flow_slide("extend", cfg, geo, 3400, t => {
+      const grow = ease(t, 0, .62), wash = ease(t, .7, 1);
+      const made = Math.round(mix(geo.tip, geo.n, grow));
+      return {
+        strands: [{ key: "template", bases: geo.template, side: 1, pose: up_at(geo.x_template, 40 * wash),
+                    pitch: geo.pitch, squeeze: geo.squeeze, detail: 0, opacity: 1 - wash },
+                  { key: "reverse", bases: geo.reverse, pose: geo.reverse_at(0), to: made, ...settled }],
+        ...(grow > 0 && grow < 1 ? polymerase(geo, geo.reverse_at(0), geo.reverse, made, 1) : {})
+      };
+    }),
+    //3. its free end bends over and down to a second surface strand
+    flow_slide("bend", cfg, geo, 2200, t => ({
+      strands: [{ key: "reverse", bases: geo.reverse, pose: geo.reverse_at(Math.PI * t), ...settled },
+                { key: "forward", bases: geo.forward, pose: geo.forward_at(Math.PI * t), to: geo.tip, ...settled,
+                  opacity: mix(.3, 1, ease(t, 0, .5)) }]
+    })),
+    //4. the second surface strand is extended along the bridge
+    flow_slide("copy", cfg, geo, 2400, t => {
+      const made = Math.round(mix(geo.tip, geo.n, t));
+      return {
+        strands: [{ key: "reverse", bases: geo.reverse, pose: geo.reverse_at(Math.PI), ...settled },
+                  { key: "forward", bases: geo.forward, pose: geo.forward_at(Math.PI), to: made, ...settled }],
+        ...(t < 1 ? polymerase(geo, geo.forward_at(Math.PI), geo.forward, made, 1) : {})
+      };
+    }),
+    //5. the two strands come apart and stand up side by side; a card points them out
+    flow_slide("split", cfg, geo, 1800, t => ({
+      strands: [{ key: "reverse", bases: geo.reverse, pose: geo.reverse_at(Math.PI * (1 - t)), ...settled },
+                { key: "forward", bases: geo.forward, pose: geo.forward_at(Math.PI * (1 - t)), ...settled }],
+      labels: t < 1 ? [] : [{ ...geo.reverse_at(0)(geo.length - 6), dx: 0, dy: 1, key: "pair-reverse-strand" },
+                            { ...geo.forward_at(0)(geo.length - 6), key: "pair-forward-strand" }]
+    }), null, {
+      mount: (panel, repaint, state, motion) => {
+        const wait = setTimeout(() => tell_strands(panel), motion ? 1900 : 0);
+        return () => clearTimeout(wait);
+      }
+    }),
+    //6. the two shrink to plain strands, then bridge, copy and let go, round after round
+    flow_slide("cluster", cfg, geo, 1000 + 2400 * f.rounds, t => {
+      const shrink = ease(t, 0, .1);
+      const u = Math.min(f.rounds - 1e-9, Math.max(0, (t - .1) / .9 * f.rounds));
+      const now = Math.floor(u), p = u - now;
+      const bend = ease(p, 0, .3), grow = ease(p, .32, .68), part = ease(p, .7, 1);
+      const pitch = mix(geo.pitch, c.pitch, shrink);
+      const look = { ...settled, pitch, tiles: 1 - shrink };
+      const drawn = {};
+      standing.slice(0, 2).forEach(st => { drawn[st.key] = { ...st, ...look, pose: up_at(spot_x(st.g)) }; });
+      //each round's copies: standing once made, growing in this round, not there yet after (the lawn shows their
+      //surface strands)
+      rounds.forEach((pairs, k) => pairs.forEach(({ parent, bridge, child }) => {
+        if (k > now) return;
+        if (k < now) { drawn[child.key] = { ...child, ...look, pose: up_at(spot_x(child.g)) }; return; }
+        const turn = Math.PI * (bend - part);
+        drawn[parent.key] = { ...drawn[parent.key], pose: bridge.parent(turn) };
+        drawn[child.key] = { ...child, ...look, pose: bridge.child(turn), opacity: mix(.3, 1, bend),
+                             to: Math.round(mix(geo.tip, geo.n, grow)) };
+      }));
+      return { strands: Object.values(drawn), lawn_pitch: pitch };
+    }),
+    //7. the reverse strands are cut away, and the camera comes in on one forward strand, back to full size
+    flow_slide("pick", cfg, geo, 2600, t => {
+      const cut = ease(t, 0, .35), zoom = ease(t, .35, 1);
+      return {
+        strands: standing.map(st => {
+          const look = { ...settled, key: st.key, bases: st.bases, pitch: c.pitch, tiles: 0 };
+          if (!st.forward) return { ...look, pose: up_at(spot_x(st.g), 30 * cut), fixed: cut === 0, opacity: 1 - cut };
+          if (st.key !== "forward") return { ...look, pose: up_at(spot_x(st.g)), opacity: 1 - zoom };
+          return { ...look, pose: up_at(geo.xb), pitch: mix(c.pitch, geo.pitch, zoom), tiles: zoom };
+        }),
+        lawn_pitch: mix(c.pitch, geo.pitch, zoom),
+        focus: ["forward"], focus_t: zoom
+      };
+    }),
+    //8. Read 1 on the forward strand
+    read_slide("r1", "forward", geo.forward, geo.xb, r1, { name: "R1", seq: reads.r1 }, "pair-r1", ""),
+    //9. Read 1 is washed off; the forward strand bridges, is copied, and is cut away, leaving a reverse strand
+    flow_slide("turn", cfg, geo, 4400, t => {
+      const wash = ease(t, 0, .12), bend = ease(t, .14, .34), grow = ease(t, .36, .68);
+      const part = ease(t, .7, .84), cut = ease(t, .86, 1);
+      const turn = Math.PI * (bend - part);
+      const made = Math.round(mix(geo.tip, geo.n, grow));
+      return {
+        strands: [{ key: "forward", bases: geo.forward, ...settled, opacity: 1 - cut, fixed: cut === 0,
+                    pose: cut > 0 ? up_at(geo.xb, 30 * cut) : back.parent(turn) },
+                  { key: "reverse", bases: geo.reverse, pose: back.child(turn), to: made, ...settled,
+                    opacity: mix(.3, 1, bend) },
+                  read_strand(r1, r1.bases.length, { opacity: 1 - wash, pose: s => ({ ...r1.pose(s), y: r1.pose(s).y - 30 * wash }) })],
+        pairs: [["forward", "reverse", i => geo.n - 1 - i], ["forward", "read", r1.match]],
+        ...(grow > 0 && grow < 1 ? polymerase(geo, back.child(turn), geo.reverse, made, 1) : {})
+      };
+    }),
+    //10. Read 2 on the reverse strand
+    read_slide("r2", "reverse", geo.reverse, xc, r2, { name: "R2", seq: reads.r2 }, "pair-raw",
+               strand_row("pair-r1", reads.r1, 0, reads.row_opts))
+  ];
+}
+
+function strand_row(label, seq, start = 0, options = {}) {
+  const cells = [...seq].map((base, i) => {
+    const shared = options.mark && start + i >= options.offset && start + i < options.r1_len;
+    const style = `grid-column:${1 + start + i};--delay:${i * 95}ms;--travel:${(seq.length - 1 - 2 * i) * 100}%`;
+    const number = options.ends && (i === 0 || i === seq.length - 1)
+      ? `<small>${options.ends === "raw" ? i + 1 : seq.length - i}</small>` : "";
+    const was = options.reversed ? options.reversed[i] || "" : "";
+    return `<b class="${shared ? "shared" : options.called ? "called" : ""}" style="${style}" data-was="${was}">${base}${number}</b>`;
+  }).join("");
+  return `<div class="strand-row ${options.motion || ""}"><div class="label">${words(label)}</div><div class="strand-bases">${cells}</div></div>`;
+}
+
+// a slider and Play button that add a read's bases one cycle at a time: the row's .called cells show them, left to
+// right, as the sequencer records them, and on_cycle(n) redraws the picture
+function cycle_controls(panel, area, read, on_cycle, motion) {
+  const track = [...panel.querySelectorAll(".called")];
+  const total = read.seq.length;
+  panel.insertAdjacentHTML("beforeend", `<div class="strand-cycles">
+    <label>${words("pair-cycle-label")} <input type="range" min="1" max="${total}"></label>
+    ${text_button("pair-play", "play-cycles")} <output></output></div>`);
+  const slider = panel.querySelector(".strand-cycles input");
+  const play = panel.querySelector(".play-cycles");
+  const output = panel.querySelector(".strand-cycles output");
+  let clock = null;
+  function show_cycle(n) {
+    slider.value = n;
+    track.forEach((cell, i) => {
+      cell.hidden = i >= n;
+      cell.classList.toggle("cycle-base", i === n - 1);
+    });
+    output.innerHTML = words("pair-cycle", { n, total, read: read.name, base: read.seq[n - 1] });
+    on_cycle(n);
+  }
+  function pause() {
+    clearInterval(clock);
+    clock = null;
+    play.innerHTML = words("pair-play");
+  }
+  function run() {
+    if (+slider.value === total) show_cycle(1);
+    play.innerHTML = words("pair-pause");
+    clock = setInterval(() => {
+      if (!area.isConnected || area.offsetParent === null || document.hidden) { pause(); return; }
+      show_cycle(+slider.value + 1);
+      if (+slider.value === total) pause();
+    }, 420);
+  }
+  slider.addEventListener("input", () => { pause(); show_cycle(+slider.value); });
+  play.addEventListener("click", () => (clock === null ? run() : pause()));
+  show_cycle(motion ? 1 : total);
+  if (motion) run();
+  return pause;
+}
+
+function mount_prep_legend(panel, site_mode, prep_step) {
+  const legend = [["insert", "ink"], [prep_step ? "adapter" : "capture", "prep-adapter"]];
+  if (prep_step !== "library" && prep_step !== "sites") legend.push(["index", "prep-index"]);
+  if (prep_step !== "library") legend.push([site_mode ? "site" : "primer", "prep-primer"]);
+  const items = legend.map(([name, token]) =>
+    `<span class="${name}" style="--key:var(--${token})">${words("pair-" + name)}</span>`).join("");
+  panel.insertAdjacentHTML("beforeend", `<div class="prep-legend">${items}</div>`);
+}
+
+function build_paired_slides(area, r1, r2, fragment, reversed, oriented, offset) {
+  const row_opts = { reversed, offset, r1_len: r1.length };
+  const legend_site = new Set(["library", "sites", "index", "tip", "denature"]);
+  const flow_steps = ["attach", "extend", "bend", "copy", "split", "cluster", "pick", "r1", "turn", "r2"];
+
+  let last_prep_view = null;
+  let last_prep_idx = -1;
+  let last_strand_matrix;
+  const prep_slides = PREP_STAGES.map((step, idx) => ({
+    id: step,
+    text_key: "pair-step-" + step,
+    next_key: step === "overview" ? "pair-zoom" : undefined,
+    render: () => draw_prep_scene(step, fragment),
+    on_mount: panel => {
+      if (legend_site.has(step)) mount_prep_legend(panel, true, step);
+      const svg = panel.querySelector(".prep-scene");
+      const target_view = svg.dataset.view.split(",").map(Number);
+      const from_view = Math.abs(idx - last_prep_idx) === 1 ? last_prep_view : null;
+      last_prep_view = target_view;
+      last_prep_idx = idx;
+      let cancel;
+      if (from_view && should_animate(true) && from_view.some((v, i) => Math.abs(v - target_view[i]) > 0.5)) {
+        svg.setAttribute("viewBox", from_view.map(n => +n.toFixed(2)).join(" "));
+        const duration = step === "whole" || step === "overview" ? 1500 : step === "cut" || step === "focus" ? 900 : 650;
+        cancel = animate_viewbox(svg, from_view, target_view, duration);
+      }
+      return () => {
+        cancel?.();
+        if (step === "denature") {
+          const strand = svg.querySelector(".prep-strand:not(.prep-strand-top)");
+          last_strand_matrix = strand.getScreenCTM();
+        }
+      };
+    }
+  }));
+
+  const on_flow_cell = flow_slides(fragment, () => last_strand_matrix, { r1, r2, row_opts });
+  const flow_deck = flow_steps.map(step => {
+    const drawn = on_flow_cell.find(slide => slide.id === step);
+    return { ...drawn, on_mount: (panel, motion) => { last_prep_view = null; return drawn.on_mount(panel, motion); } };
+  });
+
+  const compare_slides = [
+    {
+      //Read 2 turns round (each base slides to the mirror place), then each base becomes its partner
+      id: "compare-flip",
+      text_key: "pair-film-flip",
+      render: () => strand_row("pair-r1", r1, 0, row_opts)
+        + strand_row("pair-aligned", oriented, 0, { ...row_opts, reversed, motion: "flip", called: true })
+    },
+    {
+      id: "compare-assembled",
+      text_key: "pair-film-8",
+      next_key: "pair-board-open",
+      render: () => strand_row("pair-r1", r1, 0, { ...row_opts, mark: true })
+        + strand_row("pair-aligned", oriented, offset, { ...row_opts, mark: true })
+        + strand_row("pair-assembled", fragment, 0, { ...row_opts, mark: true })
+        + `<details><summary>${words("paired-bridge")}</summary>${pair_diagram(32, r1.length, words("paired-gap-caption"), `<span class="gap">${words("paired-gap")}</span>`)}</details>`
+    }
+  ];
+
+  return [...prep_slides, ...flow_deck, ...compare_slides];
+}
+
+function show_paired(area) {
+  const r1 = practice_r1, r2 = practice_r2;
+  const oriented = reverse_complement(r2);
+  const overlap = 5;
+  const offset = r1.length - overlap;
+  const fragment = r1 + oriented.slice(overlap);
+  const reversed = [...r2].reverse().join("");
+
+  area.innerHTML = `<div class="paired-exercise" hidden><h3 tabindex="-1">${words("pair-board-title")}</h3>
+    ${words("pair-board-intro")}<div class="board-area"></div></div>`;
+  const exercise = area.querySelector(".paired-exercise");
+  // Same fragment A in the film and on the board. Fragment B was sequenced in the opposite orientation.
+  const target = fragment + "CCTAGGA";
+  const puzzle = {
+    content: "paired", rows: 4, target: [target], assemble: "pair-board-start",
+    reads: [r1, reverse_complement(target.slice(14)), r2, target.slice(10, 22)],
+    strand_names: ["A R1", "B R1", "A R2", "B R2"],
+    solution: [0, 14, offset, 10].map((col, row) => ({ col, row })),
+    hints: "pair-board-hints", success: "pair-board-success", wrong: "pair-board-wrong"
+  };
+  const solve = make_board(exercise.querySelector(".board-area"), puzzle);
+  const slides = build_paired_slides(area, r1, r2, fragment, reversed, oriented, offset);
+  const deck = make_slides(area, slides, {
+    card_class: "strand-film",
+    replay: true,
+    scale_note: "*NOT TO SCALE",
+    on_draw: (_, __, last) => { exercise.hidden = !last; },
+    on_finish: () => {
+      exercise.scrollIntoView({ block: "start" });
+      exercise.querySelector("h3").focus({ preventScroll: true });
+    }
+  });
+  return () => { deck.finish(); solve(); };
+}
+
+function show_phred(area) {
+  const quality = "IIIIII?5?I++";
+  area.innerHTML = `<div class="tint-card">
+    <div class="buttons phred-bases">${[...practice_r2].map((base, i) => `<button class="btn" aria-pressed="false"
+      aria-label="${esc(words("phred-base", { position: i + 1, base, quality: quality[i] }))}">
+      <code>${base}<br>${quality[i]}</code></button>`).join("")}</div>
+    <p class="msg" aria-live="polite"></p>
+    <details><summary>${words("phred-fastq")}</summary>
+      <textarea class="practice-fastq" rows="8" readonly aria-label="${esc(words("phred-fastq"))}"></textarea>
+      ${words("phred-format")}</details></div>`;
+  area.querySelector("textarea").value = `@fragment/1\n${practice_r1}\n+\n${"I".repeat(practice_r1.length)}\n@fragment/2\n${practice_r2}\n+\n${quality}`;
+  const bases = [...area.querySelectorAll(".phred-bases button")];
+  const msg = area.querySelector(".msg");
+  bases.forEach((button, i) => button.addEventListener("click", () => {
+    for (const other of bases) other.setAttribute("aria-pressed", String(other === button));
+    const score = quality.charCodeAt(i) - 33;
+    const chance = (100 * 10 ** (-score / 10)).toFixed(2).replace(/\.?0+$/, "");
+    msg.innerHTML = words("phred-score", { position: i + 1, base: practice_r2[i], quality: quality[i], score, chance });
+  }));
+}
+
+function show_n50(area) {
+  const first = { A: "ACTGACCT", B: "TTGCAAG", C: "CGTAA" };
+  area.innerHTML = `<div class="tint-card">
+    ${text_button("n50-join", "join", 'aria-pressed="false"')}
+    <p class="summary"></p><div class="bars"></div>
+    <p class="msg" aria-live="polite"></p>
+    <details><summary>${words("n50-fasta")}</summary><pre></pre></details></div>`;
+  const join = area.querySelector(".join");
+  const bars = area.querySelector(".bars");
+  const msg = area.querySelector(".msg");
+
+  function draw(joined) {
+    const contigs = Object.entries(joined ? { AB: first.A + first.B, C: first.C } : first)
+      .sort((a, b) => b[1].length - a[1].length);
+    const total = contigs.reduce((sum, [, seq]) => sum + seq.length, 0);
+    const half = total / 2;
+    const longest = contigs[0][1].length;
+    area.querySelector(".summary").innerHTML = words("n50-summary", { n: contigs.length, total, longest, half });
+    area.querySelector("pre").textContent = contigs.map(([id, seq]) => `>contig_${id}\n${seq}`).join("\n");
+    msg.innerHTML = joined ? words("n50-joined") : "";
+    bars.innerHTML = "";
+    let sum = 0;
+    for (const [id, seq] of contigs) {
+      const length = seq.length;
+      const correct = sum < half && sum + length >= half;
+      sum += length;
+      const running = sum;
+      bars.insertAdjacentHTML("beforeend", text_button("n50-bar", "practice-bar",
+        `aria-pressed="false" style="width:${100 * length / longest}%"`, { id, length }));
+      bars.lastElementChild.addEventListener("click", event => {
+        for (const bar of bars.children) bar.setAttribute("aria-pressed", String(bar === event.currentTarget));
+        msg.innerHTML = words(correct ? "n50-yes" : "n50-no", { sum: running, length, half });
+      });
+    }
+  }
+  join.addEventListener("click", () => {
+    const joined = join.getAttribute("aria-pressed") === "false";
+    join.setAttribute("aria-pressed", String(joined));
+    draw(joined);
+  });
+  draw(false);
+}
+
 //build (or rebuild) stage n: its text and its activity; returns a function that shows it finished, if it has one
 //stages are built the first time they are shown, so graphs know how big their box is
 const builders = { passage: show_passage, kmers: show_kmers, build_graph: show_build,
-                   repeats: show_repeats, debruijn: show_debruijn, recall: show_recall };
+                   repeats: show_repeats, debruijn: show_debruijn, recall: show_recall,
+                   paired: show_paired, phred: show_phred, n50: show_n50 };
 //the key points box at the end of a stage (the text holds just the list)
 const key_points = key => `<div class="tint-card keypoints"><h3>${words("label-points")}</h3><div>${words(key)}</div></div>`;
 function build_stage(n) {
