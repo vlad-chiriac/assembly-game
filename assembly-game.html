@@ -5821,7 +5821,7 @@ const PREP_CONFIG = {
   // closest: how far the camera may zoom in; stalk: the gap between the glass and the first base of a strand fixed to
   // it; lawn: the spacing of the unused surface strands, in strand widths
   flow: { surface: 170, headroom: 10, squeeze: .35, closest: .55, stalk: 4, lawn: 3,
-          rounds: 3 },   //the cluster: rounds of bridging
+          rounds: 3, arch: 2 },   //the cluster: rounds of bridging, each arch spanning arch surface strands
   tile_gap: 8   // backbone to the middle of its base tiles, as in the ladder (rail 89, tiles at 81)
 };
 
@@ -6354,11 +6354,11 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     return { x: p.x, y: p.y, angle: Math.atan2(local.b, local.a), pitch: cfg.pitch * Math.hypot(local.a, local.b) };
   };
 
-  //the cluster: each round, every strand bridges to the nearest free surface strand (facing out from the middle of
-  //the cluster if it can), which is copied, so the strands double. Strands are plain here, so a bridge's free end
-  //lands right beside its surface strand (gap), and a strand stretches if the surface strand is beyond its reach
+  //the cluster: each round, every strand bridges to the surface strand flow.arch along, outward from the middle of
+  //the cluster if that one is free, otherwise inward, so every arch is the same size and arches overlap little.
+  //The copy grows inside each arch, and as strands are plain here, the free end lands right beside its surface
+  //strand (gap)
   const gap = geo.off * .3;
-  const stretch_for = r => Math.max(1, (Math.PI + .8) * r / geo.length);
   const spot_x = g => geo.xa + g * geo.lawn_step;
   let standing = [{ key: "reverse", g: 0, bases: geo.reverse, forward: false },
                   { key: "forward", g: f.lawn, bases: geo.forward, forward: true }];
@@ -6370,19 +6370,12 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     //the strands furthest out choose first
     [...standing].sort((a, b) => Math.abs(b.g - centre) - Math.abs(a.g - centre)).forEach(parent => {
       const out = Math.sign(parent.g - centre) || 1;
-      const cost = g => Math.abs(g - parent.g) + (Math.sign(g - parent.g) === out ? 0 : .5);
-      let best = null;
-      for (let g = parent.g - 12; g <= parent.g + 12; g++) {
-        if (taken.has(g)) continue;
-        //an arch with room for the copy inside it
-        if (bridge_poses(spot_x(parent.g), spot_x(g), geo.length, gap, geo.foot, -1).r < 1.1 * gap) continue;
-        if (!best || cost(g) < cost(best.g)) best = { g };
-      }
-      if (!best) return;
-      taken.add(best.g);
-      const r = bridge_poses(spot_x(parent.g), spot_x(best.g), geo.length, gap, geo.foot, -1).r;
-      pairs.push({ parent, stretch: stretch_for(r), child: { key: `c${k}-${pairs.length}`, g: best.g,
-                                                         bases: geo.partner(parent.bases), forward: !parent.forward } });
+      const dir = [out, -out].find(d => !taken.has(parent.g + d * f.arch));
+      if (!dir) return;
+      const g = parent.g + dir * f.arch;
+      taken.add(g);
+      pairs.push({ parent, bridge: bridge_poses(spot_x(parent.g), spot_x(g), geo.length, gap, geo.foot, -dir),
+                   child: { key: `c${k}-${pairs.length}`, g, bases: geo.partner(parent.bases), forward: !parent.forward } });
     });
     rounds.push(pairs);
     standing = standing.concat(pairs.map(pr => pr.child));
@@ -6479,7 +6472,7 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     }),
     //5. the two strands come apart and stand up side by side; a card points them out
     flow_slide("split", cfg, geo, 1800, t => {
-      const arrow = ease(t, 0, .3);
+      const arrow = ease(t, .8, 1);
       return {
         strands: [{ key: "reverse", bases: geo.reverse, pose: geo.reverse_at(Math.PI * (1 - t)), ...settled,
                     arrow, arrow_key: "pair-reverse-strand" },
@@ -6505,16 +6498,14 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         drawn[key] = { ...standing[i], ...look, arrow_key, pose: up_at(spot_x(standing[i].g)) };
       });
       //each round's copies: standing once made, growing in this round, not there yet after (the lawn shows their
-      //surface strands). A strand stretches as it bends to a far surface strand, and relaxes as it lets go
-      rounds.forEach((pairs, k) => pairs.forEach(({ parent, stretch, child }) => {
+      //surface strands)
+      rounds.forEach((pairs, k) => pairs.forEach(({ parent, bridge, child }) => {
         if (k > now) return;
         if (k < now) { drawn[child.key] = { ...child, ...look, pose: up_at(spot_x(child.g)) }; return; }
         const turn = Math.PI * (bend - part);
-        const longer = mix(1, stretch, turn / Math.PI);
-        const bridge = bridge_poses(spot_x(parent.g), spot_x(child.g), geo.length * longer, gap, geo.foot, -1);
-        drawn[parent.key] = { ...drawn[parent.key], pose: bridge.parent(turn), pitch: geo.pitch * longer };
-        drawn[child.key] = { ...child, ...look, pose: bridge.child(turn), pitch: geo.pitch * longer,
-                             opacity: mix(.3, 1, bend), to: Math.round(mix(geo.tip, geo.n, grow)) };
+        drawn[parent.key] = { ...drawn[parent.key], pose: bridge.parent(turn) };
+        drawn[child.key] = { ...child, ...look, pose: bridge.child(turn), opacity: mix(.3, 1, bend),
+                             to: Math.round(mix(geo.tip, geo.n, grow)) };
       }));
       return { strands: Object.values(drawn) };
     }),
