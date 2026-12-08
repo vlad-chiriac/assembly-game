@@ -623,7 +623,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <h3>Not enough reads</h3>
   </div>
   <ul data-key="coverage-gap-hints">
-    Build as much as you can. You won't be able to connect all the reads into a single sequence.<br> You should end up with two separate pieces.
+    <li>Build as much as you can. You won't be able to connect all the reads into a single sequence. You should end up with two separate pieces.</li>
   </ul>
   <div data-key="coverage-gap-wrong">Look at the join between the two pieces. Can you find a read that actually covers it?</div>
   <div data-key="coverage-gap-success">✔ That's as far as these reads go. No reads span the gap, so we're left with two separate pieces called <b>contigs</b>. Without overlapping reads to connect them, we can't tell what sequence lies between them. More coverage would help bridge the gap.</div>
@@ -3289,8 +3289,8 @@ function explain(box, html, target = [], dotted = []) {
   });
 }
 
-//a tutorial card scrolls the page only when what it is about is outside the middle 80% of the screen (or the card
-//itself, if there is one, is off the screen), and only as far as needed
+//a tutorial card scrolls the page only when what it is about (or the card itself, if there is one) is off the screen,
+//and then only as far as needed to bring it into the middle 80% of the screen
 function show_on_screen(card, targets) {
   const h = window.innerHeight;
   let by = 0;
@@ -3298,6 +3298,8 @@ function show_on_screen(card, targets) {
     const rs = els.filter(e => e).map(e => e.getBoundingClientRect()).filter(r => r.width || r.height);
     if (!rs.length) return;
     const top = Math.min(...rs.map(r => r.top)), bottom = Math.max(...rs.map(r => r.bottom));
+    //already on the screen: leave the page where it is
+    if (top - by >= 0 && bottom - by <= h) return;
     if (bottom - by > hi) by = bottom - hi;
     if (top - by < lo) by = top - lo;
   };
