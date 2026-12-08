@@ -1041,6 +1041,22 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dna-success">[stand-in] ✔ All six reads agree. Look at the coverage: one base was read only once, so an error there could not be outvoted.</div>
   <div data-key="dna-wrong">[stand-in] Check each read's strand and its place: every letter in a column should agree.</div>
   <div data-key="note-board-dna"></div>
+
+  <!-- stage: dna k-mers (the repeats activity on a stretch of phix174) -->
+  <div data-key="dna-kmers-short">DNA k-mers</div>
+  <div data-key="dna-kmers-title">K-mers in real DNA</div>
+  <div data-key="dna-kmers"><p>[stand-in] DNA has only four letters, so short stretches turn up again by chance. Chop these 24 bases of phiX174 into k-mers and see what happens to the graph.</p></div>
+  <div data-key="dna-kmers-more"><p>[stand-in] With only four letters, a short k-mer such as TTTC can appear twice just by chance. Both copies share one box, so the graph loops. Real assemblers use k-mers of 21 letters or more, so that most of them are found only once in a genome.</p></div>
+  <div data-key="dna-kmers-chop">1. Chop into k-mers ▶</div>
+  <div data-key="dna-kmers-grow">2. Build the graph ▶</div>
+  <div data-key="dna-kmers-walk">3. Walk the graph ▶</div>
+  <div data-key="note-dna-kmers-graph"></div>
+  <div data-key="dna-kmers-thick-note">[stand-in] This arrow is thicker: TTTC is followed by the same letter in both places it appears.</div>
+  <div data-key="dna-kmers-loop-note">[stand-in] A loop! TTTC appears twice, so the walk comes back to a box it has already visited.</div>
+  <div data-key="dna-kmers-contigs-note">[stand-in] So the assembler stops at the repeat and reports separate contigs.</div>
+  <div data-key="dna-kmers-k-note">[stand-in] In English, a repeat is usually a word or phrase. In DNA, short k-mers repeat just by chance, because there are only 4 letters to choose from.</div>
+  <div data-key="dna-kmers-rerun-note">[stand-in] Try k = 6, then run the three steps again.</div>
+  <div data-key="dna-kmers-longer-note">[stand-in] No loop: with {k}-letter k-mers, nothing in this stretch appears twice.</div>
   <div data-key="phred-short">Phred scores</div>
   <div data-key="phred-title">Phred scores</div>
   <div data-key="phred"><p>How sure was the sequencer about each letter? A <b>Phred score</b> gives the estimated chance that a base call is wrong. Every increase of 10 means a tenfold drop in that chance. Click a base in R2 to see its score.</p></div>
@@ -1083,7 +1099,10 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="recall-practice-6"><p>[stand-in] A read's letters clash with every other read wherever you put it. What could be wrong?</p>
     <ul><li>✔ It came off the other strand. <i>Turn it round (reverse complement) and it may fit.</i></li>
     <li>It is from a different genome. <i>Possible, but first check the other strand: reads come from both.</i></li></ul></div>
-  <div data-key="practice-points"><ul><li>Read pairs can link contigs across a gap.</li><li>Phred scores estimate the chance a base call is wrong.</li><li>N50 measures contiguity. Check read support for joins.</li><li>A real transcript can have low coverage.</li><li>[stand-in] DNA reads come from both strands, so an assembler checks each read and its reverse complement.</li></ul></div>
+  <div data-key="recall-practice-7"><p>[stand-in] Why do real assemblers use k-mers of 21 letters or more, not 4?</p>
+    <ul><li>✔ Short k-mers turn up many times in DNA by chance. <i>With only four letters, a 4-mer is found every few hundred bases.</i></li>
+    <li>Longer k-mers are faster to count. <i>Speed isn't the reason: short k-mers aren't unique, so the graph tangles.</i></li></ul></div>
+  <div data-key="practice-points"><ul><li>Read pairs can link contigs across a gap.</li><li>Phred scores estimate the chance a base call is wrong.</li><li>N50 measures contiguity. Check read support for joins.</li><li>A real transcript can have low coverage.</li><li>[stand-in] DNA reads come from both strands, so an assembler checks each read and its reverse complement.</li><li>[stand-in] With four letters, short k-mers repeat by chance: real k is 21 or more.</li></ul></div>
 
   <!-- the comparisons line (whole passage) -->
   <div data-key="compare-question">How many comparisons would a computer make?</div>
@@ -1242,8 +1261,12 @@ const default_kmer_reads = ["i come to bury caesar", "so let it be with caesar"]
 const default_fork_line = "double, double toil and trouble; fire burn and cauldron bubble";   //macbeth
 const default_build_line = "though this be madness, yet there is method in't";                 //hamlet
 const repeats_line = "to be or not to be, that is the question";
-//real dna: the first 30 bases of phix174 (NCBI J02482), the virus every illumina run adds as a control
-const phix_stretch = "GAGTTTTATCGCTTCCATGACGCAGAAGTT";
+//real dna: the first 54 bases of phix174 (NCBI J02482), the virus every illumina run adds as a control
+const phix_bases = "GAGTTTTATCGCTTCCATGACGCAGAAGTTAACACTTTCGGATATTTCTGATGA";
+//the dna overlap board uses bases 1-30
+const phix_stretch = phix_bases.slice(0, 30);
+//the dna k-mer stage uses bases 25-48: "TTTC" turns up twice, so at k = 4 the graph loops; at k = 6 nothing repeats
+const phix_kmer_line = phix_bases.slice(24, 48);
 //the dna overlap board's reads: where each starts, how long it is, and whether it came off the other strand
 //(base 18 is covered by one read only)
 const dna_reads = [
@@ -1281,6 +1304,10 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   points    - (optional) key of the list in the key points box below the activity
 //   after     - (optional) key of text shown below the activity
 //   tutorial  - (optional) true for a stage with tutorial cards: adds a button that restarts them
+// a "repeats" stage can also have (the shakespeare one uses the defaults):
+//   line      - a fixed sequence to chop (no box to type your own, no second graph below)
+//   ks        - the k buttons (default 4 and 6)
+//   keys      - what its texts' keys start with instead of "repeats" (e.g. "dna-kmers-chop")
 // the names, headings and texts can use {placeholders}, e.g. {genome_name}
 // an "olc" stage has a list of puzzles, each with:
 //   content   - which puzzle: "olc", "gap", "single", "errors" (hand-made for the passage, made from your own text
@@ -1434,6 +1461,15 @@ const stages = [
       wrong: "dna-wrong",
       show_depth: true
     }]
+  },
+  {
+    name: "dna-kmers",
+    tutorial: true,
+    text: "dna-kmers",
+    activity: "repeats",
+    keys: "dna-kmers",
+    line: phix_kmer_line,
+    ks: [4, 6]
   },
   {
     name: "phred",
@@ -4537,21 +4573,25 @@ function show_build(area) {
 
 
 //repeats: chop a sentence into k-mers, build the graph from them (identical k-mers glued into one box), then walk it
-function show_repeats(area) {
+function show_repeats(area, stage) {
+  //the stage's own texts and tutorial cards (the shakespeare stage keeps the plain "repeats" ones)
+  const key = name => (stage.keys || "repeats") + "-" + name;
+  const card = name => stage.keys ? stage.keys + "-" + name : name;
+  const ks = stage.ks || [4, 6];
   area.innerHTML = `
-    <div class="more" hidden>${words("repeats")}</div>
+    <div class="more" hidden>${words(stage.keys ? key("more") : "repeats")}</div>
     ${seq_part()}
     <div class="more choice" hidden><input class="sentence-input" size="44" maxlength="80" hidden>
       <span class="k-pick"></span></div>
     <div class="buttons">
-      ${text_button("repeats-chop")}
+      ${text_button(key("chop"))}
     </div>
     ${pool_part()}
     <div class="buttons">
-      ${text_button("repeats-grow", "fill", "disabled")}
-      ${text_button("repeats-walk", "fill", "disabled")}
+      ${text_button(key("grow"), "fill", "disabled")}
+      ${text_button(key("walk"), "fill", "disabled")}
     </div>
-    <div class="fg ring"></div>${spelled_part("label-contigs")}${note_part("note-repeats-graph")}`;
+    <div class="fg ring"></div>${spelled_part("label-contigs")}${note_part("note-" + key("graph"))}`;
   const input = area.querySelector(".sentence-input");
   input.value = repeats_line;
   const [chop_button, grow_button, walk_button] = area.querySelectorAll(".buttons button");
@@ -4563,7 +4603,7 @@ function show_repeats(area) {
   //the sentence and k the steps work on; the graph, its boxes, and its arrows (each pair of neighbouring k-mers is
   //a (k+1)-mer) with how often each occurs, left by the build step for the walk
   let sentence = "";
-  let k = 4;
+  let k = ks[0];
   let fg = null;
   let nodes = new Map();
   let links = new Map();
@@ -4644,8 +4684,8 @@ function show_repeats(area) {
     fg.finish(false);
     //the first time: why an arrow is thicker than the rest
     const thick = [...links.values()].find(l => l.weight > 1);
-    if (thick && first_time("thick-arrow")) {
-      await explain(graph, words("repeats-thick-note"), () => thick.el.node());
+    if (thick && first_time(card("thick-arrow"))) {
+      await explain(graph, words(key("thick-note")), () => thick.el.node());
       if (gone()) return;
     }
   }
@@ -4691,11 +4731,11 @@ function show_repeats(area) {
     //the first time the line is rebuilt, students can type their own
     if (spelled === sentence) {
       //...and why longer k-mers worked, and why they can't always be used
-      if (first_time("longer-k")) {
-        await explain(graph, words("repeats-longer-note", { k: k }), () => spelled_box);
+      if (first_time(card("longer-k"))) {
+        await explain(graph, words(key("longer-note"), { k: k }), () => spelled_box);
         if (gone()) return;
       }
-      input.hidden = false;
+      input.hidden = !!stage.line;
     }
     const first = first_run;
     first_run = false;
@@ -4703,19 +4743,19 @@ function show_repeats(area) {
       if (first) {
         //the arrow points at the k-mer the loop comes back to
         const box = nodes.get(back);
-        await explain(graph, words("repeats-loop-note"), () => box.el && box.el.node());
+        await explain(graph, words(key("loop-note")), () => box.el && box.el.node());
         if (gone()) return;
       }
       await show_contigs(pairs, mark, gone);
       if (gone()) return;
       if (first) {
-        await explain(graph, words("repeats-contigs-note"), [...spelled_box.parentElement.children].map(row => () => row.lastElementChild));
+        await explain(graph, words(key("contigs-note")), [...spelled_box.parentElement.children].map(row => () => row.lastElementChild));
         if (gone()) return;
-        await explain(graph, words("repeats-k-note"));
+        await explain(graph, words(key("k-note")));
         if (gone()) return;
-        //the buttons that change k appear, with the arrow on 6
+        //the buttons that change k appear, with the arrow on the largest k
         area.querySelectorAll(".more").forEach(m => { m.hidden = false; });
-        await explain(graph, words("repeats-rerun-note"), () => k_choice.find(b => b.dataset.k === "6"));
+        await explain(graph, words(key("rerun-note")), () => k_choice.find(b => b.dataset.k === String(Math.max(...ks))));
         if (gone()) return;
       }
     }
@@ -4749,7 +4789,7 @@ function show_repeats(area) {
     }
   }
 
-  const k_choice = k_buttons(area.querySelector(".k-pick"), [4, 6], k, new_k => { k = new_k; steps.clear(0); });
+  const k_choice = k_buttons(area.querySelector(".k-pick"), ks, k, new_k => { k = new_k; steps.clear(0); });
   const steps = make_steps(area, null, [
     { run: chop_step, clear: () => { pile.innerHTML = ""; } },
     { run: grow_step, clear: () => { make_force_graph(graph, graph_height); fg = null; } },
@@ -4761,17 +4801,19 @@ function show_repeats(area) {
   ], [[chop_button, 0, 0], [grow_button, 1, 1], [walk_button, 2, 2]], [input, ...k_choice]);
   //a new sentence: start again from the first step
   function new_sentence() {
-    sentence = clean_text(input.value);
+    sentence = stage.line || clean_text(input.value);
     make_letters(letters, sentence);
     steps.clear(0);
   }
   input.addEventListener("input", new_sentence);
   new_sentence();
-  //then a longer line that repeats itself, as a graph
-  const fork_part = document.createElement("div");
-  fork_part.className = "fork-part";
-  area.appendChild(fork_part);
-  show_fork_graph(fork_part);
+  //then a longer line that repeats itself, as a graph (not for a fixed line)
+  if (!stage.line) {
+    const fork_part = document.createElement("div");
+    fork_part.className = "fork-part";
+    area.appendChild(fork_part);
+    show_fork_graph(fork_part);
+  }
   //finished: all three steps
   return () => steps.run(0, 2);
 }
