@@ -28,6 +28,8 @@
   --look-bg: #ffc04d; --look-line: #a85400;
   --repeat-bg: #fff1b0; --repeat-ink: #665000;
   --error-bg: #f6bdb5; --error-ink: #8f1d10; --error-line: #b3261a;
+  /* the sequencer's dyes: the colour each base lights up as it is added (as genome browsers colour bases) */
+  --dye-A: #2fa84f; --dye-C: #2b6fd6; --dye-G: #f0a400; --dye-T: #e0332b;
   /* size of the main text, and of labels and small notes */
   --text: 16px; --small: 13px;
 }
@@ -39,6 +41,7 @@ html[data-palette="rg"] {
   --look-bg: #ffcb2e; --look-line: #946200;
   --repeat-bg: #b9bcc0; --repeat-ink: #222;
   --error-bg: #8a2f00; --error-ink: #fff; --error-line: #6e2000;
+  --dye-A: #56b4e9; --dye-C: #0b3d91; --dye-G: #f0e442; --dye-T: #9a5a00;
 }
 html[data-palette="by"] {
   --c0: #ffd3fa; --c1: #f3ee6e; --c2: #dcebae; --c3: #c3c0f7;
@@ -46,6 +49,7 @@ html[data-palette="by"] {
   --look-bg: #f797b4; --look-line: #bf3a72;
   --repeat-bg: #c4bdbd; --repeat-ink: #222;
   --error-bg: #8a0f32; --error-ink: #fff; --error-line: #6e0a26;
+  --dye-A: #7fd6d6; --dye-C: #006666; --dye-G: #f6a3c0; --dye-T: #b3003c;
 }
 /* purple buttons (a redder, darker purple in the red-green safe palette, where this one looks like the blue for matches) */
 html[data-accent="purple"] { --accent: #6b3591; }
@@ -133,6 +137,9 @@ input { accent-color: var(--accent); }
 .tint-card.keypoints { border: 1px solid var(--line); }
 .tint-card .slide-panel { background: var(--card); border-radius: 6px; padding: 8px; }
 .tint-card:empty { display: none; }
+/* what a slide shows under its panel (the read rows and the cycle slider) */
+.slide-below { margin-top: 12px; }
+.slide-below:empty { display: none; }
 .strand-film {
   container-type:inline-size;
   --prep-adapter:#008a4b; --prep-index:#ca6500; --prep-primer:#db3430;
@@ -152,7 +159,7 @@ html[data-palette="by"] .strand-film { --prep-adapter:#008778; --prep-index:#d95
 .strand-film .slide-panel > * { flex:none; }
 .strand-film .slide-panel > .prep-scene { flex:1 1 0; min-height:0; }
 .strand-film .slide-panel > .flow-scene { width:100%; }
-/* the read diagram takes the room the rows, legend and slider leave */
+/* the read diagram takes the room the legend leaves (the rows and slider sit under the panel) */
 .strand-film .slide-text { min-height: 3lh; }
 .strand-row + .strand-row { margin-top: 12px; }
 .strand-row .label { margin: 0 0 3px; }
@@ -161,7 +168,8 @@ html[data-palette="by"] .strand-film { --prep-adapter:#008778; --prep-index:#d95
   background: var(--soft); border-block: 1px solid var(--edge); }
 .strand-bases .called { background: var(--accent); color: white; }
 .strand-bases .shared { background: var(--match-bg); color: var(--match-ink); text-decoration: overline; }
-.strand-bases .cycle-base { outline: 2px solid var(--match-ink); outline-offset: -2px; text-decoration: underline; }
+.strand-bases .cycle-base { outline: 4px solid var(--dye); outline-offset: -4px; text-decoration: underline; }
+.strand-cycles output b { border-bottom: 4px solid var(--dye); padding: 0 2px; }
 .strand-cycles { margin-top: 14px; }
 .strand-cycles input { max-width: 100%; vertical-align: middle; }
 .prep-scene { display:block; width:min(100%,588px); height:auto; margin:auto; }
@@ -172,7 +180,7 @@ html[data-palette="by"] .strand-film { --prep-adapter:#008778; --prep-index:#d95
 @media (max-width: 640px) { .flow-note { position:static; max-width:none; margin-bottom:8px; } }
 .strand-arrow path { stroke:var(--accent); fill:var(--accent); }
 .strand-arrow text { fill:var(--card); font-weight:bold; letter-spacing:.12em; text-anchor:middle; }
-.flow-light { fill: var(--match-bg); stroke: var(--match-ink); filter: drop-shadow(0 0 3px var(--match-ink)); }
+.flow-light { fill: var(--dye); stroke: var(--ink); filter: drop-shadow(0 0 4px var(--dye)); }
 .flow-picked { filter: drop-shadow(0 0 2px var(--look-line)) drop-shadow(0 0 1px var(--look-line)); }
 .slide-scale-note { position:absolute; top:8px; right:12px; font-size:11px; font-weight:600; letter-spacing:.04em; color:var(--muted); pointer-events:none; }
 .prep-scene .prep-base { fill:currentColor; font:bold 8px monospace; text-anchor:middle; }
@@ -5873,10 +5881,12 @@ function make_slides(area, slides, options = {}) {
   area.insertAdjacentHTML("afterbegin", `<div class="tint-card${card_cls}">
     <div class="slide-text" aria-live="polite"></div>
     <div class="slide-panel"></div>
+    <div class="slide-below"></div>
     <div class="buttons">${text_button("nav-back", "slide-back")}
       ${text_button("seq-continue", "fill slide-next")}${replay_btn}${listen_button()}
       <span class="small-note slide-count"></span></div></div>`);
   const panel = area.querySelector(".slide-panel");
+  const below = area.querySelector(".slide-below");
   const text = area.querySelector(".slide-text");
   const back = area.querySelector(".slide-back");
   const next = area.querySelector(".slide-next");
@@ -5892,6 +5902,7 @@ function make_slides(area, slides, options = {}) {
     const motion = should_animate(animate);
     panel.classList.toggle("strand-motion", motion);
     panel.innerHTML = slide.render();
+    below.innerHTML = slide.below ? slide.below() : "";
     if (options.scale_note) panel.insertAdjacentHTML("beforeend", `<div class="slide-scale-note">${options.scale_note}</div>`);
     text.innerHTML = words(slide.text_key);
     if (slide.on_mount) cleanup = slide.on_mount(panel, motion) || null;
@@ -6359,7 +6370,7 @@ function fit_view(points, cfg, aspect, glass = true) {
 
 // a flow-cell slide. frame(t, before) poses its strands at time t (0 to 1); with motion the slide plays t from 0 to 1
 // over `duration`, otherwise it shows t = 1. before(svg), if given, reads where the strand was on the slide before
-// extra: below (html under the picture) and mount(panel, repaint, state, motion), for a slide's own controls; frame
+// extra: below (html under the panel) and mount(panel, repaint, state, motion), for a slide's own controls; frame
 // gets the same state, so the controls can change what it draws
 function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
   const k = geo.pitch / cfg.pitch;
@@ -6367,7 +6378,8 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
     id, text_key: "pair-step-" + id,
     render: () => `<svg class="prep-scene flow-scene" viewBox="${cfg.views.flow.join(" ")}" aria-hidden="true">
       <g class="flow-glass"></g><g class="flow-rungs"></g><g class="flow-strands"></g><g class="flow-enzymes"></g>
-      <g class="flow-labels"></g></svg>${extra.below ? extra.below() : ""}`,
+      <g class="flow-labels"></g></svg>`,
+    below: extra.below,
     on_mount(panel, motion) {
       mount_prep_legend(panel, true, "flow");
       const svg = panel.querySelector("svg");
@@ -6415,9 +6427,9 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         const points = Object.values(placed).flat().filter(p => p).map(p => [p.x, p.y])
           .concat((scene.enzymes || []).flatMap(e => [[e.x - reach, e.y - reach], [e.x + reach, e.y + reach]]));
         //an enzyme sits across both strands where it works, turned to the way it moves
-        //lights: the newest base of each read, glowing as its fluorescent label does
-        enzymes.innerHTML = (scene.lights || []).map(l => `<circle class="flow-light" cx="${l.x.toFixed(2)}"
-          cy="${l.y.toFixed(2)}" r="${(geo.off * .45).toFixed(2)}" stroke-width="${k}"/>`).join("")
+        //lights: the newest base of each read, glowing in the colour of its base's dye
+        enzymes.innerHTML = (scene.lights || []).map(l => `<circle class="flow-light" style="--dye:var(--dye-${l.base})"
+          cx="${l.x.toFixed(2)}" cy="${l.y.toFixed(2)}" r="${(geo.off * .45).toFixed(2)}" stroke-width="${k}"/>`).join("")
           + (scene.enzymes || []).map(e => `<ellipse transform="translate(${e.x} ${e.y})
           rotate(${Math.atan2(e.dy, e.dx) * 180 / Math.PI})" rx="${16 * k}" ry="${(cfg.rail_bottom - cfg.rail_top) * k}"
           fill="var(--look-bg)" stroke="var(--look-line)" stroke-width="${1.5 * k}" opacity=".85"/>`).join("");
@@ -6610,7 +6622,8 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         strands: xs.map((x, i) => ({ key: prefix + i, bases, pose: up_at(x), ...plain }))
           .concat(products.map((product, i) => read_strand(product, i, shown))),
         pairs: [],
-        lights: t < 1 ? [] : products.map(product => product.pose(geo.middle_of(product.bases, made - 1))),
+        lights: t < 1 ? [] : products.map(product => ({ ...product.pose(geo.middle_of(product.bases, made - 1)),
+          base: read.seq[n - 1] })),
         //the primer named on the left of the first read, clear of the other strands
         labels: t < 1 ? [] : [{ ...products[0].pose(geo.middle_of(products[0].bases, 1)), dx: 0, dy: 1, key: "pair-primer" }]
       };
@@ -6619,7 +6632,8 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
       mount: (panel, repaint, state, motion) => {
         //the cycles start once the primers have paired
         let pause = null;
-        const begin = () => { pause = cycle_controls(panel, panel.closest(".tint-card"), read, n => { state.cycle = n; repaint(); }, motion); };
+        const card = panel.closest(".tint-card");
+        const begin = () => { pause = cycle_controls(card.querySelector(".slide-below"), card, read, n => { state.cycle = n; repaint(); }, motion); };
         const wait = motion ? setTimeout(begin, 1450) : (begin(), null);
         return () => { clearTimeout(wait); pause?.(); };
       }
@@ -6782,7 +6796,9 @@ function cycle_controls(panel, area, read, on_cycle, motion) {
     track.forEach((cell, i) => {
       cell.hidden = i >= n;
       cell.classList.toggle("cycle-base", i === n - 1);
+      cell.style.setProperty("--dye", `var(--dye-${read.seq[i]})`);
     });
+    output.style.setProperty("--dye", `var(--dye-${read.seq[n - 1]})`);
     output.innerHTML = words("pair-cycle", { n, total, read: read.name, base: read.seq[n - 1] });
     on_cycle(n);
   }
@@ -6894,7 +6910,7 @@ function compare_slides({ r1, oriented, fragment, reversed, offset, row_opts }) 
 
 //the illumina film stage
 function show_film(area) {
-  const deck = make_slides(area, film_slides(practice_pair()), { card_class: "strand-film", replay: true, scale_note: "*NOT TO SCALE" });
+  const deck = make_slides(area, film_slides(practice_pair()), { card_class: "strand-film", scale_note: "*NOT TO SCALE" });
   return () => deck.finish();
 }
 
