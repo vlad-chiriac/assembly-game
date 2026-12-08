@@ -249,6 +249,7 @@ html[data-palette="by"] .strand-film { --prep-adapter:#008778; --prep-index:#d95
   align-content: center; background: var(--card); border: 1px dashed var(--edge); font-size: var(--small); }
 .phred-bases .btn { padding: 4px 8px; }
 .phred-table { border-collapse: collapse; margin: 8px 0; }
+.phred-scale tr.picked td { background: var(--look-bg); }
 .phred-table th, .phred-table td { padding: 2px 12px; text-align: center; border-bottom: 1px solid var(--line); }
 .phred-bases .btn[aria-pressed="true"] { background: var(--match-bg); color: var(--match-ink); }
 .practice-bar { display: block; min-width: 7rem; margin: 6px 0; text-align: left; }
@@ -1075,6 +1076,9 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="phred-table-char">Character</div>
   <div data-key="phred-table-score">Score</div>
   <div data-key="phred-table-chance">Chance wrong</div>
+  <div data-key="phred-scale"><p>Phred scores on Illumina reads run from 0 up to about 40. Each step of 10 makes an error ten times less likely, so a Q30 base is wrong about once in every 1,000 calls. Bases of Q30 and above are usually counted as good quality.</p></div>
+  <div data-key="phred-scale-chance">Chance the base is wrong</div>
+  <div data-key="phred-scale-accuracy">Base call accuracy</div>
   <div data-key="phred-score">Base <b>{position} ({base})</b>: <code>{quality}</code> encodes <b>Q{score}</b>, an estimated <b>{chance}%</b> chance that this base call is wrong.</div>
   <div data-key="n50-short">Assembly stats</div>
   <div data-key="n50-title">Assembly stats</div>
@@ -6976,12 +6980,20 @@ function show_phred(area) {
   //phred+33: a character's code minus 33 is its score; the score gives the chance the base is wrong
   const score_of = ch => ch.charCodeAt(0) - 33;
   const chance_of = score => (100 * 10 ** (-score / 10)).toFixed(2).replace(/\.?0+$/, "");
+  //the scale, one row per 10: the chance a base is wrong (1 in 10, 1 in 100...) and how often it is right
+  const scale = [10, 20, 30, 40];
+  const scale_rows = scale.map(score => `<tr data-score="${score}"><td>Q${score}</td>
+    <td>1 in ${(10 ** (score / 10)).toLocaleString("en-GB")}</td>
+    <td>${(100 - 100 * 10 ** (-score / 10)).toFixed(2).replace(/\.?0+$/, "")}%</td></tr>`).join("");
   const table_rows = [...new Set(quality)].sort((a, b) => score_of(a) - score_of(b)).map(ch =>
     `<tr><td><code>${esc(ch)}</code></td><td>Q${score_of(ch)}</td><td>${chance_of(score_of(ch))}%</td></tr>`).join("");
   area.innerHTML = `<div class="tint-card">
     <div class="buttons phred-bases">${[...practice_r2].map(base => `<button class="btn" aria-pressed="false">
       <code>${base}<br><span class="phred-label"></span></code></button>`).join("")}</div>
     <p class="msg" aria-live="polite"></p>
+    ${words("phred-scale")}
+    <table class="phred-table phred-scale"><tr><th>${words("phred-table-score")}</th><th>${words("phred-scale-chance")}</th>
+      <th>${words("phred-scale-accuracy")}</th></tr>${scale_rows}</table>
     <div class="buttons">${text_button("phred-show-chars", "fill show-chars")}</div>
     <div class="phred-chars" hidden>${words("phred-chars")}
       <table class="phred-table"><tr><th>${words("phred-table-char")}</th><th>${words("phred-table-score")}</th>
@@ -7007,6 +7019,8 @@ function show_phred(area) {
   bases.forEach((button, i) => button.addEventListener("click", () => {
     for (const other of bases) other.setAttribute("aria-pressed", String(other === button));
     const score = score_of(quality[i]);
+    //light up the base's row in the scale
+    area.querySelectorAll(".phred-scale tr").forEach(row => row.classList.toggle("picked", +row.dataset.score === score));
     msg.innerHTML = words(as_chars ? "phred-score" : "phred-score-number",
                           { position: i + 1, base: practice_r2[i], quality: quality[i], score, chance: chance_of(score) });
   }));
