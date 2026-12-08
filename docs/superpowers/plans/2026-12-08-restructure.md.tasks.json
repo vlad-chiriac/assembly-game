@@ -1,0 +1,67 @@
+{
+ "planPath": "docs/superpowers/plans/2026-12-08-restructure.md",
+ "tasks": [
+  {
+   "id": 0,
+   "subject": "Task 1: Split the paired stage and reorder",
+   "status": "pending",
+   "blockedBy": [],
+   "description": "**Goal:** The film opens the game, paired reads open a new Real DNA block, everything else keeps its order.\n\n**Files:** Modify `assembly-game.html` (`const stages`, `build_paired_slides`, `show_paired`, `builders`, own-text\nhandler, TEXT block)\n\n**Acceptance Criteria:**\n- [ ] `stages` order: film, genome, sequencing | OLC block as now | De Bruijn block as now | paired, phred, n50,\n  recall (block key `block-dna`, text \"Real DNA\" stand-in).\n- [ ] `film` stage (activity `film`) shows the prep slides + flow-cell deck ending on the `r2` slide; `paired` stage\n  shows the two compare slides then the four-read board.\n- [ ] `build_paired_slides` is split into two functions used by the two stages (no duplicated slide code).\n- [ ] Own-text checkbox opens the `genome` stage by name, not `go(0)` / `built[0]`.\n- [ ] New keys `film-short`, `film-title`, `film` (stand-ins); `block-stats` replaced by `block-dna`.\n\n**Verify:** chk.py → ok; preview: stages 1→last with Next, no console errors; own-text tick lands on the passage;\nfastforward on shows every stage.\n\n```json:metadata\n{\"files\": [\"assembly-game.html\"], \"modelTier\": \"standard\"}\n```"
+  },
+  {
+   "id": 1,
+   "subject": "Task 2: Genomics text above the film",
+   "status": "pending",
+   "blockedBy": [
+    0
+   ],
+   "description": "**Goal:** The genomics half of `genome` opens the film stage; the analogy half stays with the passage.\n\n**Files:** Modify `assembly-game.html` (TEXT keys `genome`, `film`, `assemble-whole`)\n\n**Acceptance Criteria:**\n- [ ] `film` text = the first paragraph of today's `genome` (four letters, human/onion genome sizes) + one stand-in\n  line introducing the film.\n- [ ] `genome` text = the analogy paragraph only.\n- [ ] `assemble-whole` no longer says \"from stage 1\" (stand-in: \"from the start of the game\").\n\n**Verify:** chk.py → ok; preview: stage 1 shows genomics text above the film; stage 2 shows the analogy.\n\n```json:metadata\n{\"files\": [\"assembly-game.html\"], \"modelTier\": \"standard\"}\n```"
+  },
+  {
+   "id": 2,
+   "subject": "Task 3: Phred as numbers, then characters",
+   "status": "pending",
+   "blockedBy": [
+    1
+   ],
+   "description": "**Goal:** Students first meet quality as Q numbers and chances, then see the same bases as FASTQ characters.\n\n**Files:** Modify `assembly-game.html` (`show_phred`, TEXT keys `phred*`)\n\n**Acceptance Criteria:**\n- [ ] Step 1: R2's bases each show their Q number (from the same `quality` string, `charCodeAt - 33`); clicking a\n  base gives \"Q{score}: {chance}% chance this base is wrong\".\n- [ ] A button (`phred-show-chars`) reveals step 2: the same bases now show their quality character, with a small\n  Phred+33 table of the characters used (`+`, `5`, `?`, `I` → 10, 20, 30, 40).\n- [ ] Step 3 is the existing FASTQ `<details>`.\n- [ ] Same quality string and reads as now (`IIIIII?5?I++`, `practice_r2`).\n\n**Verify:** chk.py → ok; preview: Q numbers first, button reveals characters + table, FASTQ still opens.\n\n```json:metadata\n{\"files\": [\"assembly-game.html\"], \"modelTier\": \"standard\"}\n```"
+  },
+  {
+   "id": 3,
+   "subject": "Task 4: DNA k-mers stage",
+   "status": "pending",
+   "blockedBy": [
+    2
+   ],
+   "description": "**Goal:** A short phiX174 stretch shows that with four letters short k-mers repeat (loop, several contigs) and a\nlarger k gives one path.\n\n**Files:** Modify `assembly-game.html` (`show_repeats`, `stages`, TEXT keys, recall)\n\n**Acceptance Criteria:**\n- [ ] phiX174 fetched once (NCBI efetch J02482, fasta); the chosen stretch (≤ 30 bases) is pasted as a constant\n  with a comment naming its position.\n- [ ] At the smaller k the stretch has at least one repeated k-mer (loop/forks); at the larger k it has none\n  (checked with `kmers_of` in node and printed).\n- [ ] `show_repeats(area, stage)` takes its line, k buttons and text-key prefix from stage settings\n  (`line`, `ks`, `keys`), defaulting to today's values, so the Shakespeare stage is unchanged.\n- [ ] Spaces-as-dots and the editable sentence input are off for the DNA stage.\n- [ ] New stage `dna-kmers` after `dna-overlaps` (or after `paired` until Task 5 lands); recall question\n  `recall-practice-6` (stand-in) on why short k-mers aren't unique in DNA; a matching `practice-points` item.\n\n**Verify:** chk.py → ok; node prints repeated k-mers at small k and none at large k; preview: chop/build/walk at\nboth k, 492 px width, red–green palette.\n\n```json:metadata\n{\"files\": [\"assembly-game.html\"], \"modelTier\": \"standard\"}\n```"
+  },
+  {
+   "id": 4,
+   "subject": "Task 5: DNA overlaps stage",
+   "status": "pending",
+   "blockedBy": [
+    3
+   ],
+   "description": "**Goal:** A small OLC board on a phiX174 stretch with reads from both strands and one single-coverage spot.\n\n**Files:** Modify `assembly-game.html` (`stages`, puzzle data near `practice_r1`, TEXT keys, recall)\n\n**Acceptance Criteria:**\n- [ ] One phiX174 stretch (≈ 30 bases), 5–6 reads of 10–12 bases; one or two stored as reverse complements (named\n  \"… (other strand)\"); exactly one position covered by a single read; every other position by ≥ 2.\n- [ ] Uses `make_board` with `strand_names` (the flip control) and `show_depth`, like the four-read board; no new\n  board code.\n- [ ] Stage `dna-overlaps` sits after `paired`; recall question `recall-practice-7` (stand-in) on a read from the\n  other strand; a matching `practice-points` item; RNA-seq questions stay.\n\n**Verify:** chk.py → ok; node check of coverage (one position = 1, rest ≥ 2); preview: solve by hand with flips,\n492 px width, blue–yellow palette.\n\n```json:metadata\n{\"files\": [\"assembly-game.html\"], \"modelTier\": \"standard\"}\n```"
+  },
+  {
+   "id": 5,
+   "subject": "Task 6: Prose brief for Astra Sol",
+   "status": "pending",
+   "blockedBy": [
+    4
+   ],
+   "description": "**Goal:** Sol drafts every new or stand-in caption in the teacher's style.\n\n**Files:** Create in scratchpad: `style-examples.md`, `prose-brief.md`; Sol returns `captions.md`.\n\n**Acceptance Criteria:**\n- [ ] `style-examples.md`: before → after pairs for every text key the teacher changed, from Downloads exports\n  (`assembly-game.html` → `(1)` → `(2)`) and commits `781426b`, `c004df8`, `f9c46ee`, `aa6825f`, `b174b17`,\n  `304e80c`.\n- [ ] `prose-brief.md`: audience, the keys to write (all stand-ins from Tasks 1–5, plus `sequencing-one` only if\n  it now contradicts the film — otherwise leave it), what each screen shows, length limits, `{placeholders}` to keep.\n- [ ] Sol (codex `gpt-6.2-sol`, reasoningEffort `medium`, prose only) writes `captions.md` as `key: text`.\n- [ ] Teacher reads `captions.md` before anything is applied.\n\n**Verify:** `captions.md` has every key from the brief and keeps every `{placeholder}`.\n\n```json:metadata\n{\"files\": [\"assembly-game.html\"], \"modelTier\": \"standard\"}\n```"
+  },
+  {
+   "id": 6,
+   "subject": "Task 7: Apply the prose",
+   "status": "pending",
+   "blockedBy": [
+    5
+   ],
+   "description": "**Goal:** The approved captions replace the stand-ins.\n\n**Files:** Modify `assembly-game.html` (TEXT block)\n\n**Acceptance Criteria:**\n- [ ] Every key in the approved `captions.md` replaced, nothing else touched.\n- [ ] Full play-through with no console errors; every new caption seen on screen.\n\n**Verify:** chk.py → ok; preview play-through.\n\n```json:metadata\n{\"files\": [\"assembly-game.html\"], \"modelTier\": \"standard\"}\n```"
+  }
+ ],
+ "lastUpdated": "2026-12-08"
+}

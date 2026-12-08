@@ -70,8 +70,8 @@ teacher reads it in one place, then it is applied to the TEXT block. (B) Sol edi
    The film's last slide hands the same R1/R2 forward: the paired stage opens on them. Reorder `stages`; rename the
    last block (my call: "Real DNA"). Look stages up by name wherever code used an index. Stand-in text for new keys.
 2. **Text moves.** Split today's `genome` text: the genomics half (four letters, genome sizes) goes above the film;
-   the "imagine this speech is our genome" half stays with the passage. Fix "from stage 1". Replace the two RNA-seq
-   recall questions (`recall-practice-3/4`) with DNA ones (stand-in wording until the prose step).
+   the "imagine this speech is our genome" half stays with the passage. Fix "from stage 1". The RNA-seq recall questions stay;
+   DNA questions are added with the DNA stages (stand-in wording until the prose step).
 3. **Phred: numbers, then characters.** First the scores as numbers under R2's bases (Q20 → 1 in 100 wrong, Q30 →
    1 in 1,000), clicking a base gives its number and chance; then a step reveals the same bases as their FASTQ
    characters, with the Phred+33 lookup table; then the FASTQ record (as now).
@@ -107,8 +107,9 @@ teacher reads it in one place, then it is applied to the TEXT block. (B) Sol edi
 - **Sequences must be real** (the teacher asked for real DNA): fetch phiX174 (NCBI J02482) once and pick stretches
   from it. With four letters, a real ~30-letter stretch already repeats short k-mers at k = 3, so the k-mer stage
   needs no invented sequence; pick a stretch that loops at small k and gives one path at a larger k.
-- **Recall** (my call): the two RNA-seq questions become one on DNA overlaps (a read from the other strand) and one
-  on DNA k-mers (why short k-mers are not unique with four letters); `practice-points` gets a matching point.
+- **Recall** (teacher, after review): the two RNA-seq questions stay ("let them think"); one question on DNA
+  overlaps (a read from the other strand) and one on DNA k-mers (why short k-mers are not unique) are added;
+  `practice-points` gets matching points.
 - **Stage lookup** (my call): stages that must be found in code are found by `name` (unique apart from the three
   `recall` stages, which code never needs to find).
 
