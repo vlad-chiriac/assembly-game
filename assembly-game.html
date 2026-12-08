@@ -241,6 +241,8 @@ html[data-palette="by"] .strand-film { --prep-adapter:#008778; --prep-index:#d95
 .pair-diagram .gap { grid-column: calc(var(--read) + 1) / calc(var(--bases) - var(--read) + 1); grid-row: 2 / 4;
   align-content: center; background: var(--card); border: 1px dashed var(--edge); font-size: var(--small); }
 .phred-bases .btn { padding: 4px 8px; }
+.phred-table { border-collapse: collapse; margin: 8px 0; }
+.phred-table th, .phred-table td { padding: 2px 12px; text-align: center; border-bottom: 1px solid var(--line); }
 .phred-bases .btn[aria-pressed="true"] { background: var(--match-bg); color: var(--match-ink); }
 .practice-bar { display: block; min-width: 7rem; margin: 6px 0; text-align: left; }
 .practice-bar[aria-pressed="true"] { background: var(--match-bg); color: var(--match-ink); }
@@ -1034,6 +1036,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="phred-fastq">Show original FASTQ</div>
   <div data-key="phred-format"><p>In each FASTQ record, the first line names the read and the second gives its sequence. The <code>+</code> line separates the sequence from the fourth line, which gives one quality character per base in the same order.</p></div>
   <div data-key="phred-base">Base {position}: {base}, quality character {quality}</div>
+  <div data-key="phred-base-number">Base {position}: {base}, Q{score}</div>
+  <div data-key="phred-score-number">Base <b>{position} ({base})</b>: <b>Q{score}</b>, an estimated <b>{chance}%</b> chance that this base call is wrong.</div>
+  <div data-key="phred-show-chars">[stand-in] Show them as a FASTQ file does ▶</div>
+  <div data-key="phred-chars"><p>[stand-in] A FASTQ file doesn't store these numbers. It stores one character per base instead, from a fixed table: the score plus 33 gives the character's code. The same bases now show their characters.</p></div>
+  <div data-key="phred-table-char">Character</div>
+  <div data-key="phred-table-score">Score</div>
+  <div data-key="phred-table-chance">Chance wrong</div>
   <div data-key="phred-score">Base <b>{position} ({base})</b>: <code>{quality}</code> encodes <b>Q{score}</b>, an estimated <b>{chance}%</b> chance that this base call is wrong.</div>
   <div data-key="n50-short">Assembly stats</div>
   <div data-key="n50-title">Assembly stats</div>
@@ -6834,23 +6843,54 @@ function show_paired(area) {
 
 function show_phred(area) {
   const quality = "IIIIII?5?I++";
+  //phred+33: a character's code minus 33 is its score; the score gives the chance the base is wrong
+  const score_of = ch => ch.charCodeAt(0) - 33;
+  const chance_of = score => (100 * 10 ** (-score / 10)).toFixed(2).replace(/\.?0+$/, "");
+  const table_rows = [...new Set(quality)].sort((a, b) => score_of(a) - score_of(b)).map(ch =>
+    `<tr><td><code>${esc(ch)}</code></td><td>Q${score_of(ch)}</td><td>${chance_of(score_of(ch))}%</td></tr>`).join("");
   area.innerHTML = `<div class="tint-card">
-    <div class="buttons phred-bases">${[...practice_r2].map((base, i) => `<button class="btn" aria-pressed="false"
-      aria-label="${esc(words("phred-base", { position: i + 1, base, quality: quality[i] }))}">
-      <code>${base}<br>${quality[i]}</code></button>`).join("")}</div>
+    <div class="buttons phred-bases">${[...practice_r2].map(base => `<button class="btn" aria-pressed="false">
+      <code>${base}<br><span class="phred-label"></span></code></button>`).join("")}</div>
     <p class="msg" aria-live="polite"></p>
-    <details><summary>${words("phred-fastq")}</summary>
-      <textarea class="practice-fastq" rows="8" readonly aria-label="${esc(words("phred-fastq"))}"></textarea>
-      ${words("phred-format")}</details></div>`;
+    <div class="buttons">${text_button("phred-show-chars", "fill show-chars")}</div>
+    <div class="phred-chars" hidden>${words("phred-chars")}
+      <table class="phred-table"><tr><th>${words("phred-table-char")}</th><th>${words("phred-table-score")}</th>
+        <th>${words("phred-table-chance")}</th></tr>${table_rows}</table>
+      <details><summary>${words("phred-fastq")}</summary>
+        <textarea class="practice-fastq" rows="8" readonly aria-label="${esc(words("phred-fastq"))}"></textarea>
+        ${words("phred-format")}</details></div></div>`;
   area.querySelector("textarea").value = `@fragment/1\n${practice_r1}\n+\n${"I".repeat(practice_r1.length)}\n@fragment/2\n${practice_r2}\n+\n${quality}`;
   const bases = [...area.querySelectorAll(".phred-bases button")];
   const msg = area.querySelector(".msg");
+  const show_button = area.querySelector(".show-chars");
+  const chars_part = area.querySelector(".phred-chars");
+  let as_chars = false;
+
+  //each base shows its score (Q30) or, once revealed, its character
+  function label() {
+    bases.forEach((button, i) => {
+      const values = { position: i + 1, base: practice_r2[i], quality: quality[i], score: score_of(quality[i]) };
+      button.querySelector(".phred-label").textContent = as_chars ? quality[i] : "Q" + values.score;
+      button.setAttribute("aria-label", words(as_chars ? "phred-base" : "phred-base-number", values).replace(/<[^>]*>/g, ""));
+    });
+  }
   bases.forEach((button, i) => button.addEventListener("click", () => {
     for (const other of bases) other.setAttribute("aria-pressed", String(other === button));
-    const score = quality.charCodeAt(i) - 33;
-    const chance = (100 * 10 ** (-score / 10)).toFixed(2).replace(/\.?0+$/, "");
-    msg.innerHTML = words("phred-score", { position: i + 1, base: practice_r2[i], quality: quality[i], score, chance });
+    const score = score_of(quality[i]);
+    msg.innerHTML = words(as_chars ? "phred-score" : "phred-score-number",
+                          { position: i + 1, base: practice_r2[i], quality: quality[i], score, chance: chance_of(score) });
   }));
+  function reveal() {
+    as_chars = true;
+    show_button.hidden = true;
+    chars_part.hidden = false;
+    msg.innerHTML = "";
+    bases.forEach(b => b.setAttribute("aria-pressed", "false"));
+    label();
+  }
+  show_button.addEventListener("click", reveal);
+  label();
+  return reveal;
 }
 
 function show_n50(area) {
