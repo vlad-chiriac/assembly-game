@@ -539,7 +539,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="block-intro">Introduction</div>
   <div data-key="block-olc">OLC</div>
   <div data-key="block-dbg">De Bruijn graphs</div>
-  <div data-key="block-stats">Assembly in practice</div>
+  <div data-key="block-dna">Real DNA</div>
   <div data-key="unsupported">Not available with your own text</div>
   <div data-key="fastforward">Fastforward</div>
   <div data-key="own-text">Use your own text</div>
@@ -956,7 +956,12 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>A rare gene. <i>A gene found once in the genome is still read many times.</i></li>
     </ul></div>
 
-  <!-- assembly in practice prototype -->
+  <!-- illumina film (stage 1) -->
+  <div data-key="film-short">Illumina</div>
+  <div data-key="film-title">Illumina sequencing</div>
+  <div data-key="film"><p>[stand-in] Before we put a genome back together, see how a sequencer reads DNA. Press Continue to step through it.</p></div>
+
+  <!-- real dna block -->
   <div data-key="paired-short">Paired reads</div>
   <div data-key="paired-title">Paired-end sequencing</div>
   <div data-key="paired"><p>In the Shakespeare assembly, every read faced the same way. With <b>paired-end sequencing</b>, we read a DNA fragment from both ends. To look for an overlap on the board, we first need to put the two reads in the same orientation.</p></div>
@@ -1240,7 +1245,7 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 // each stage has:
 //   name      - its name and heading are the texts "name-short" (progress bar) and "name-title" in the TEXT section
 //   text      - key of its text in the TEXT section
-//   activity  - "passage", "sequencing", "olc" (drag-and-drop puzzles), "kmers" (with the one-read graphs), "build_graph",
+//   activity  - "film" (the illumina slides), "paired", "passage", "sequencing", "olc" (drag-and-drop puzzles), "kmers" (with the one-read graphs), "build_graph",
 //               "repeats", "debruijn" (the whole-genome explorer) or "none"
 //   points    - (optional) key of the list in the key points box below the activity
 //   after     - (optional) key of text shown below the activity
@@ -1261,6 +1266,12 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 const stages = [
   {
     block: "block-intro",
+    name: "film",
+    text: "film",
+    activity: "film"
+  },
+
+  {
     name: "genome",
     text: "genome",
     activity: "passage"
@@ -1376,7 +1387,7 @@ const stages = [
   },
 
   {
-    block: "block-stats",
+    block: "block-dna",
     name: "paired",
     text: "paired",
     activity: "paired"
@@ -6709,8 +6720,18 @@ function mount_prep_legend(panel, site_mode, prep_step) {
   panel.insertAdjacentHTML("beforeend", `<div class="prep-legend">${items}</div>`);
 }
 
-function build_paired_slides(area, r1, r2, fragment, reversed, oriented, offset) {
-  const row_opts = { reversed, offset, r1_len: r1.length };
+//the practice fragment both stages follow: read 1, read 2, read 2 turned round, and where they overlap
+function practice_pair() {
+  const r1 = practice_r1, r2 = practice_r2;
+  const oriented = reverse_complement(r2);
+  const overlap = 5;
+  const offset = r1.length - overlap;
+  return { r1, r2, oriented, offset, fragment: r1 + oriented.slice(overlap), reversed: [...r2].reverse().join(""),
+           row_opts: { reversed: [...r2].reverse().join(""), offset, r1_len: r1.length } };
+}
+
+//the film: the fragment is prepared, then copied and read on the flow cell, up to read 2
+function film_slides({ r1, r2, fragment, row_opts }) {
   const legend_site = new Set(["library", "sites", "index", "tip", "denature"]);
   const flow_steps = ["attach", "extend", "bend", "copy", "split", "cluster", "pick", "r1", "turn", "r2"];
 
@@ -6750,8 +6771,12 @@ function build_paired_slides(area, r1, r2, fragment, reversed, oriented, offset)
     const drawn = on_flow_cell.find(slide => slide.id === step);
     return { ...drawn, on_mount: (panel, motion) => { last_prep_view = null; return drawn.on_mount(panel, motion); } };
   });
+  return [...prep_slides, ...flow_deck];
+}
 
-  const compare_slides = [
+//read 2 is turned round to match read 1, and the two overlap into the fragment
+function compare_slides({ r1, oriented, fragment, reversed, offset, row_opts }) {
+  return [
     {
       //Read 2 turns round (each base slides to the mirror place), then each base becomes its partner
       id: "compare-flip",
@@ -6769,17 +6794,17 @@ function build_paired_slides(area, r1, r2, fragment, reversed, oriented, offset)
         + `<details><summary>${words("paired-bridge")}</summary>${pair_diagram(32, r1.length, words("paired-gap-caption"), `<span class="gap">${words("paired-gap")}</span>`)}</details>`
     }
   ];
+}
 
-  return [...prep_slides, ...flow_deck, ...compare_slides];
+//the illumina film stage
+function show_film(area) {
+  const deck = make_slides(area, film_slides(practice_pair()), { card_class: "strand-film", replay: true, scale_note: "*NOT TO SCALE" });
+  return () => deck.finish();
 }
 
 function show_paired(area) {
-  const r1 = practice_r1, r2 = practice_r2;
-  const oriented = reverse_complement(r2);
-  const overlap = 5;
-  const offset = r1.length - overlap;
-  const fragment = r1 + oriented.slice(overlap);
-  const reversed = [...r2].reverse().join("");
+  const pair = practice_pair();
+  const { r1, r2, oriented, offset, fragment } = pair;
 
   area.innerHTML = `<div class="paired-exercise" hidden><h3 tabindex="-1">${words("pair-board-title")}</h3>
     ${words("pair-board-intro")}<div class="board-area"></div></div>`;
@@ -6794,8 +6819,7 @@ function show_paired(area) {
     hints: "pair-board-hints", success: "pair-board-success", wrong: "pair-board-wrong"
   };
   const solve = make_board(exercise.querySelector(".board-area"), puzzle);
-  const slides = build_paired_slides(area, r1, r2, fragment, reversed, oriented, offset);
-  const deck = make_slides(area, slides, {
+  const deck = make_slides(area, compare_slides(pair), {
     card_class: "strand-film",
     replay: true,
     scale_note: "*NOT TO SCALE",
@@ -6876,7 +6900,7 @@ function show_n50(area) {
 //stages are built the first time they are shown, so graphs know how big their box is
 const builders = { passage: show_passage, kmers: show_kmers, build_graph: show_build,
                    repeats: show_repeats, debruijn: show_debruijn, recall: show_recall,
-                   paired: show_paired, phred: show_phred, n50: show_n50 };
+                   film: show_film, paired: show_paired, phred: show_phred, n50: show_n50 };
 //the key points box at the end of a stage (the text holds just the list)
 const key_points = key => `<div class="tint-card keypoints"><h3>${words("label-points")}</h3><div>${words(key)}</div></div>`;
 function build_stage(n) {
@@ -6970,20 +6994,21 @@ fastforward_box.addEventListener("change", () => {
   go(current);
 });
 
-//your own text: ticking shows the box in stage 1; unticking goes back to the Shakespeare passage
+//your own text: ticking shows the box in the passage stage; unticking goes back to the Shakespeare passage
 const own_box = document.querySelector("#own-text input");
 own_box.checked = false;
 document.querySelector("#own-text span").innerHTML = words("own-text");
+const passage_stage = stages.findIndex(s => s.name === "genome");
 own_box.addEventListener("change", () => {
-  current = 0;
+  current = passage_stage;
   if (!own_box.checked && own_text) {
     genome = clean_text(passage);
     own_text = false;
     remake();
     return;
   }
-  built[0] = false;
-  go(0);
+  built[passage_stage] = false;
+  go(passage_stage);
 });
 
 //restart every tutorial
