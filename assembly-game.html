@@ -169,9 +169,8 @@ html[data-palette="by"] .strand-film { --prep-adapter:#008778; --prep-index:#d95
 .strand-bases .called { background: var(--accent); color: white; }
 .strand-bases .shared { background: var(--match-bg); color: var(--match-ink); text-decoration: overline; }
 .strand-bases .cycle-base { outline: 4px solid var(--dye); outline-offset: -4px; text-decoration: underline; }
-.strand-cycles output b { border-bottom: 4px solid var(--dye); padding: 0 2px; }
-.strand-cycles { margin-top: 14px; }
-.strand-cycles input { max-width: 100%; vertical-align: middle; }
+/* a note under the read rows, in the same style as the slide text */
+.read-note { margin: 12px 0 0; font-size: var(--text); }
 .prep-scene { display:block; width:min(100%,588px); height:auto; margin:auto; }
 .prep-scene text { fill:var(--ink); font:13px system-ui; }
 .strand-film .slide-panel { position:relative; }
@@ -996,6 +995,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-pick">Before reading, the reverse strands are cut off and washed away, so every strand left in the cluster is a forward strand.</div>
   <div data-key="pair-step-r1">A <b>primer</b>, a short DNA strand, binds to the primer-binding site near the free end of every forward strand in the cluster, and copying grows down towards the glass. Each cycle, every strand adds the same base, and their fluorescent labels light up together as one bright spot the camera can see, building the sequence called <b>Read 1</b>. The sequencer also reads the indexes to sort reads by sample.</div>
   <div data-key="pair-step-turn">Read 1 is washed off. Each forward strand bends over and is copied again, as in the bridge, and the forward strands are then cut away, leaving reverse strands.</div>
+  <div data-key="pair-step-reads">These are the two reads from one fragment: <b>Read 1</b> from one end and <b>Read 2</b> from the other. Every cluster on the flow cell gives a pair like this, so one run gives millions of read pairs, saved in FASTQ files. Assembly puts these short reads back together into the genome they came from. Next, we try it ourselves: first with a speech, then with real DNA.</div>
+  <div data-key="pair-r1-note">A single read is usually shorter than the fragment it comes from, so it can't cover the whole fragment. That's why the sequencer also reads the fragment from its other end: <b>Read 2</b>.</div>
   <div data-key="pair-step-r2">A primer binds near the free end of every reverse strand so the sequencer can record <b>Read 2</b> one base at a time from the fragment’s other end. The reads appear one below the other, but their letters differ because they come from complementary strands read in opposite directions.</div>
   <div data-key="pair-film-flip">To put Read 2 in the same orientation as Read 1, we first reverse the order of its bases. We then replace each base with its partner, swapping A with T and C with G. The resulting sequence is called the <b>reverse complement</b>.</div>
   <div data-key="pair-film-8">Both rows now show <code>ACTGA</code> in the same five columns. As on the Shakespeare board, that overlap tells us how the reads fit together. Counting the five shared bases only once, the two 12-base reads give us the whole 19-base insert.</div>
@@ -1012,10 +1013,6 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-card-strands">These two strands are partners. The <b>forward</b> strand carries the same sequence as our fragment, and the <b>reverse</b> strand is its <b>reverse complement</b>: each base swapped for its partner, read the other way. Read 1 will come from a forward strand, and Read 2 from a reverse strand.</div>
   <div data-key="pair-site">Primer-binding site</div>
   <div data-key="pair-insert">DNA insert</div>
-  <div data-key="pair-cycle-label">Sequencing cycle</div>
-  <div data-key="pair-cycle">Cycle {n} of {total} · {read} adds <b>{base}</b></div>
-  <div data-key="pair-play">Play cycles</div>
-  <div data-key="pair-pause">Pause</div>
   <div data-key="pair-r1">R1 · read from the left →</div>
   <div data-key="pair-r2">R2 · read from the right ←</div>
   <div data-key="pair-raw">R2 as recorded · 5′ → 3′</div>
@@ -5906,6 +5903,8 @@ function make_slides(area, slides, options = {}) {
     if (options.scale_note) panel.insertAdjacentHTML("beforeend", `<div class="slide-scale-note">${options.scale_note}</div>`);
     text.innerHTML = words(slide.text_key);
     if (slide.on_mount) cleanup = slide.on_mount(panel, motion) || null;
+    //the view the slide before ended on (panel.dataset.view) is kept for this slide only
+    delete panel.dataset.view;
     count.textContent = `${at + 1} / ${slides.length}`;
     back.disabled = at === 0;
     const last = at === slides.length - 1;
@@ -5939,7 +5938,8 @@ const PREP_CONFIG = {
   // sites get once the strand is on the surface (not to scale: the tips and the insert keep their full size)
   // closest: how far the camera may zoom in; stalk: the gap between the glass and the first base of a strand fixed to
   // it; lawn: the spacing of the unused surface strands, in strand widths
-  flow: { surface: 170, headroom: 10, squeeze: .35, closest: .55, stalk: 4, lawn: 3,
+  //glide: how long (ms) the camera takes to move from one slide's last view to the next slide's first view
+  flow: { surface: 170, headroom: 10, squeeze: .35, closest: .55, stalk: 4, lawn: 3, glide: 700,
           rounds: 3, arch: 1,   //the cluster: rounds of bridging, each arch reaching arch surface strands along and arch back
           //the cluster seen from above: how far the camera tips down over the glass (radians), and how much of the
           //room between rows of surface strands each one fills then (so they don't run into each other)
@@ -6370,7 +6370,8 @@ function fit_view(points, cfg, aspect, glass = true) {
 
 // a flow-cell slide. frame(t, before) poses its strands at time t (0 to 1); with motion the slide plays t from 0 to 1
 // over `duration`, otherwise it shows t = 1. before(svg), if given, reads where the strand was on the slide before
-// extra: below (html under the panel) and mount(panel, repaint, state, motion), for a slide's own controls; frame
+// extra: below (html under the panel) and mount(panel, repaint, state, motion, glide_ms), for a slide's own controls
+// (glide_ms: how long the camera glides before the slide plays); frame
 // gets the same state, so the controls can change what it draws
 function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
   const k = geo.pitch / cfg.pitch;
@@ -6401,6 +6402,8 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
       const start = motion && before ? before(svg) : null;
       const state = {};
       let shown_t = 1;
+      //glide: the camera moves from the view the slide before ended on (glide_from) to this slide's first view
+      let glide_from = null, glide_t = 1;
       const paint = t => {
         shown_t = t;
         const aspect = aspect_now();
@@ -6424,7 +6427,9 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         if (camera) Object.keys(depth).sort((a, b) => depth[b] - depth[a])
           .forEach(key => box.appendChild(box.querySelector(`[data-key="${key}"]`)));
         const reach = (cfg.rail_bottom - cfg.rail_top) * k;
-        const points = Object.values(placed).flat().filter(p => p).map(p => [p.x, p.y])
+        //away: how far up a strand being removed has moved; the camera frames it where it was, so it never follows
+        //what is leaving
+        const points = scene.strands.flatMap(st => (placed[st.key] || []).filter(p => p).map(p => [p.x, p.y + (st.away || 0)]))
           .concat((scene.enzymes || []).flatMap(e => [[e.x - reach, e.y - reach], [e.x + reach, e.y + reach]]));
         //an enzyme sits across both strands where it works, turned to the way it moves
         //lights: the newest base of each read, glowing in the colour of its base's dye
@@ -6460,6 +6465,7 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
           view = view.map((v, i) => v + (near[i] - v) * scene.focus_t);
         }
         if (scene.camera) view = scene.camera(view, opening_in(aspect));
+        if (glide_from) view = view.map((v, i) => glide_from[i] + (v - glide_from[i]) * glide_t);
         svg.setAttribute("viewBox", view.map(v => +v.toFixed(2)).join(" "));
         //labels keep their size on screen however far the camera pulls back: zoom is view units per screen pixel
         const zoom = view[2] / (svg.getBoundingClientRect().width || cfg.views.flow[2]);
@@ -6532,9 +6538,23 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
       //the panel can change shape (a resized window): the camera refits
       const watcher = new ResizeObserver(() => paint(shown_t));
       watcher.observe(svg);
-      const stop = motion ? animate_progress(duration, paint) : (paint(1), null);
-      const own = extra.mount ? extra.mount(panel, () => paint(shown_t), state, motion) : null;
-      return () => { stop?.(); own?.(); watcher.disconnect(); };
+      let stop = null, glide_ms = 0;
+      const play = () => { glide_from = null; stop = animate_progress(duration, paint); };
+      if (!motion) paint(1);
+      else {
+        //glide first if the camera would otherwise jump (more than 2% of the width)
+        paint(0);
+        const first = svg.getAttribute("viewBox").split(" ").map(Number);
+        const last = panel.dataset.view ? panel.dataset.view.split(" ").map(Number) : null;
+        if (last && last.some((v, i) => Math.abs(v - first[i]) > .02 * first[2])) {
+          glide_from = last;
+          glide_ms = cfg.flow.glide;
+          stop = animate_progress(cfg.flow.glide, g => { glide_t = g; paint(0); if (g === 1) play(); });
+        } else play();
+      }
+      const own = extra.mount ? extra.mount(panel, () => paint(shown_t), state, motion, glide_ms) : null;
+      //leave the view this slide ends on for the next slide
+      return () => { stop?.(); own?.(); watcher.disconnect(); panel.dataset.view = svg.getAttribute("viewBox"); };
     }
   };
 }
@@ -6610,11 +6630,19 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
   const read_strand = (product, i, made, extra = {}) => ({ key: "read" + i, bases: product.bases, pose: product.pose,
     ...plain, side: -1, fixed: false, to: made, ...extra });
 
+  //read 2's slide, with read 1 above it (the finale shows the same)
+  //read 1's row, kept under the slides after it
+  const r1_row = strand_row("pair-r1", reads.r1, 0, reads.row_opts);
+  const read_2 = ["r", geo.reverse, reverse_x, { name: "R2", seq: reads.r2 }, "pair-raw", r1_row];
+
   //a read slide: on every strand of the cluster the primer pairs, then each cycle adds one base, lit as the camera
-  //sees it
-  function read_slide(id, prefix, bases, xs, read, label, above) {
+  //sees it. more.note: key of a note under the cycle controls; more.finale: the last slide, where the picture fades
+  //out and the read rows move up into the middle of the panel
+  function read_slide(id, prefix, bases, xs, read, label, above, more = {}) {
     const products = reads_at(xs, bases, read.seq.length);
-    return flow_slide(id, cfg, geo, 1400, (t, _, state) => {
+    return flow_slide(id, cfg, geo, 1400, (time, _, state) => {
+      //the finale opens on the reads as they ended
+      const t = more.finale ? 1 : time;
       const n = state.cycle ?? read.seq.length;
       const made = products[0].primer + (t < 1 ? 0 : n);
       const shown = Math.round(products[0].primer * t) + (t < 1 ? 0 : n);
@@ -6628,14 +6656,32 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         labels: t < 1 ? [] : [{ ...products[0].pose(geo.middle_of(products[0].bases, 1)), dx: 0, dy: 1, key: "pair-primer" }]
       };
     }, null, {
-      below: () => above + strand_row(label, read.seq, 0, { ...reads.row_opts, called: true }),
-      mount: (panel, repaint, state, motion) => {
-        //the cycles start once the primers have paired
-        let pause = null;
+      below: () => above + strand_row(label, read.seq, 0, { ...reads.row_opts, called: true })
+        + (more.note ? `<p class="read-note">${words(more.note)}</p>` : ""),
+      mount: more.finale ? (panel, _, __, motion) => {
+        const below = panel.closest(".tint-card").querySelector(".slide-below");
+        const settle = () => {
+          //move the rows into the panel, in place of the picture, then slide them from where they were
+          const rows = [...below.children];
+          const was = rows.map(row => row.getBoundingClientRect());
+          panel.replaceChildren(...rows);
+          if (motion) rows.forEach((row, i) => {
+            const now = row.getBoundingClientRect();
+            row.animate([{ transform: `translate(${was[i].left - now.left}px, ${was[i].top - now.top}px)` },
+                         { transform: "none" }], { duration: 900, easing: "ease-in-out" });
+          });
+        };
+        if (!motion) { settle(); return null; }
+        [...panel.children].forEach(el => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: "forwards" }));
+        const wait = setTimeout(settle, 750);
+        return () => clearTimeout(wait);
+      } : (panel, repaint, state, motion, glide_ms) => {
+        //the cycles start once the camera has glided and the primers have paired
+        let stop = null;
         const card = panel.closest(".tint-card");
-        const begin = () => { pause = cycle_controls(card.querySelector(".slide-below"), card, read, n => { state.cycle = n; repaint(); }, motion); };
-        const wait = motion ? setTimeout(begin, 1450) : (begin(), null);
-        return () => { clearTimeout(wait); pause?.(); };
+        const begin = () => { stop = play_cycles(card.querySelector(".slide-below"), read, n => { state.cycle = n; repaint(); }, motion); };
+        const wait = motion ? setTimeout(begin, glide_ms + 1450) : (begin(), null);
+        return () => { clearTimeout(wait); stop?.(); };
       }
     });
   }
@@ -6672,7 +6718,7 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
       const made = Math.round(mix(geo.tip, geo.n, grow));
       return {
         strands: [{ key: "template", bases: geo.template, side: 1, pose: up_at(geo.x_template, 40 * wash),
-                    pitch: geo.pitch, squeeze: geo.squeeze, detail: 0, opacity: 1 - wash },
+                    away: 40 * wash, pitch: geo.pitch, squeeze: geo.squeeze, detail: 0, opacity: 1 - wash },
                   { key: "reverse", bases: geo.reverse, pose: geo.reverse_at(0), to: made, ...settled }],
         ...(grow > 0 && grow < 1 ? polymerase(geo, geo.reverse_at(0), geo.reverse, made, 1) : {})
       };
@@ -6739,10 +6785,10 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     flow_slide("pick", cfg, geo, 1600, t => ({
       strands: standing.map(st => ({ ...plain, key: st.key, bases: st.bases,
         ...(st.forward ? { pose: up_at(spot_x(st.g)) }
-                       : { pose: up_at(spot_x(st.g), 30 * t), fixed: t === 0, opacity: 1 - t }) }))
+                       : { pose: up_at(spot_x(st.g), 30 * t), away: 30 * t, fixed: t === 0, opacity: 1 - t }) }))
     })),
     //8. Read 1 on every forward strand
-    read_slide("r1", "f", geo.forward, forward_x, { name: "R1", seq: reads.r1 }, "pair-r1", ""),
+    read_slide("r1", "f", geo.forward, forward_x, { name: "R1", seq: reads.r1 }, "pair-r1", "", { note: "pair-r1-note" }),
     //9. Read 1 is washed off; every forward strand bridges to the surface strand beside it, is copied, and is cut
     //away, leaving reverse strands
     flow_slide("turn", cfg, geo, 4400, t => {
@@ -6753,17 +6799,18 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
       const r1s = reads_at(forward_x, geo.forward, reads.r1.length);
       return {
         strands: turnarounds.flatMap((bridge, i) => [
-          { ...plain, key: "f" + i, bases: geo.forward, opacity: 1 - cut, fixed: cut === 0,
+          { ...plain, key: "f" + i, bases: geo.forward, opacity: 1 - cut, fixed: cut === 0, away: 30 * cut,
             pose: cut > 0 ? up_at(forward_x[i], 30 * cut) : bridge.parent(turn) },
           { ...plain, key: "r" + i, bases: geo.reverse, pose: bridge.child(turn), to: made, opacity: mix(.3, 1, bend) },
           read_strand(r1s[i], i, r1s[i].bases.length,
-                      { opacity: 1 - wash, pose: s => ({ ...r1s[i].pose(s), y: r1s[i].pose(s).y - 30 * wash }) })]),
+                      { opacity: 1 - wash, away: 30 * wash, pose: s => ({ ...r1s[i].pose(s), y: r1s[i].pose(s).y - 30 * wash }) })]),
         pairs: []
       };
-    }),
+    }, null, { below: () => r1_row }),
     //10. Read 2 on every reverse strand
-    read_slide("r2", "r", geo.reverse, reverse_x, { name: "R2", seq: reads.r2 }, "pair-raw",
-               strand_row("pair-r1", reads.r1, 0, reads.row_opts))
+    read_slide("r2", ...read_2),
+    //11. the two reads of the fragment, on their own
+    read_slide("reads", ...read_2, { finale: true })
   ];
 }
 
@@ -6779,48 +6826,28 @@ function strand_row(label, seq, start = 0, options = {}) {
   return `<div class="strand-row ${options.motion || ""}"><div class="label">${words(label)}</div><div class="strand-bases">${cells}</div></div>`;
 }
 
-// a slider and Play button that add a read's bases one cycle at a time: the row's .called cells show them, left to
-// right, as the sequencer records them, and on_cycle(n) redraws the picture
-function cycle_controls(panel, area, read, on_cycle, motion) {
+// adds a read's bases one cycle at a time, once: the row's .called cells show them, left to right, as the sequencer
+// records them (the newest outlined in its dye), and on_cycle(n) redraws the picture; returns what stops it
+function play_cycles(panel, read, on_cycle, motion) {
   const track = [...panel.querySelectorAll(".called")];
   const total = read.seq.length;
-  panel.insertAdjacentHTML("beforeend", `<div class="strand-cycles">
-    <label>${words("pair-cycle-label")} <input type="range" min="1" max="${total}"></label>
-    ${text_button("pair-play", "play-cycles")} <output></output></div>`);
-  const slider = panel.querySelector(".strand-cycles input");
-  const play = panel.querySelector(".play-cycles");
-  const output = panel.querySelector(".strand-cycles output");
-  let clock = null;
   function show_cycle(n) {
-    slider.value = n;
     track.forEach((cell, i) => {
       cell.hidden = i >= n;
       cell.classList.toggle("cycle-base", i === n - 1);
       cell.style.setProperty("--dye", `var(--dye-${read.seq[i]})`);
     });
-    output.style.setProperty("--dye", `var(--dye-${read.seq[n - 1]})`);
-    output.innerHTML = words("pair-cycle", { n, total, read: read.name, base: read.seq[n - 1] });
     on_cycle(n);
   }
-  function pause() {
-    clearInterval(clock);
-    clock = null;
-    play.innerHTML = words("pair-play");
-  }
-  function run() {
-    if (+slider.value === total) show_cycle(1);
-    play.innerHTML = words("pair-pause");
-    clock = setInterval(() => {
-      if (!area.isConnected || area.offsetParent === null || document.hidden) { pause(); return; }
-      show_cycle(+slider.value + 1);
-      if (+slider.value === total) pause();
-    }, 420);
-  }
-  slider.addEventListener("input", () => { pause(); show_cycle(+slider.value); });
-  play.addEventListener("click", () => (clock === null ? run() : pause()));
-  show_cycle(motion ? 1 : total);
-  if (motion) run();
-  return pause;
+  if (!motion) { show_cycle(total); return () => {}; }
+  let n = 1;
+  show_cycle(n);
+  const clock = setInterval(() => {
+    n += 1;
+    show_cycle(n);
+    if (n === total) clearInterval(clock);
+  }, 420);
+  return () => clearInterval(clock);
 }
 
 function mount_prep_legend(panel, site_mode, prep_step) {
@@ -6845,7 +6872,7 @@ function practice_pair() {
 //the film: the fragment is prepared, then copied and read on the flow cell, up to read 2
 function film_slides({ r1, r2, fragment, row_opts }) {
   const legend_site = new Set(["library", "sites", "index", "tip", "denature"]);
-  const flow_steps = ["attach", "extend", "bend", "copy", "split", "cluster", "pick", "r1", "turn", "r2"];
+  const flow_steps = ["attach", "extend", "bend", "copy", "split", "cluster", "pick", "r1", "turn", "r2", "reads"];
 
   let last_prep_view = null;
   let last_prep_idx = -1;
