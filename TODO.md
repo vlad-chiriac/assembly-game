@@ -9,6 +9,7 @@
 
 **Restructure (Illumina film first, then Shakespeare, then real DNA)**
 - [ ] The Shakespeare sequencing slideshow may repeat what the Illumina film now shows before it: rework it once the new order has been test-run
+- [ ] Reconsider the stage 1 Illumina slideshow: how long it is (20 slides, ~8 min), how accurate it is (the text review flags simplified chemistry: primers, bridge amplification, what Read 1 and Read 2 copy) and how in-depth it needs to be for this session
 - [ ] Cut stages down to fit ~30 min for the Shakespeare part, after a test run
 
 **Later topics**

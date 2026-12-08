@@ -95,6 +95,11 @@ Recommendation: keep the teacher's `seq-slide-5`, `build-fork-note` and `compare
 1. Layout fixes 1, 3 and 5 (biggest wins), then the rest.
 2. Text: the error-only fixes above.
 3. Task 7: Sol's captions, taking Astra's verdicts in section 3 of `astra-text-review.md`.
+4. Reconsider the stage 1 Illumina slideshow as a whole: how long it is (20 slides, ~8 min, the biggest single
+   block before the Shakespeare part), how accurate it is (Astra's text finding 4: primers, bridge amplification,
+   what is copied and what is recorded in Read 1 and Read 2; the flow cell shown is one family of instruments) and
+   how in-depth it needs to be for these learners (Astra's layout finding 2 suggests a short route with the adapter
+   and amplification slides optional). Also in TODO.
 
 ## How to work on it
 
