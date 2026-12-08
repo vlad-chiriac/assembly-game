@@ -7,6 +7,10 @@
 - [ ] Have a dyslexic student try the game, and note where they slow down: the text or comparing reads
 - [ ] Only if comparing reads is the problem: a coloured shape for each base in the DNA stages, with its letter inside
 
+**Restructure (Illumina film first, then Shakespeare, then real DNA)**
+- [ ] The Shakespeare sequencing slideshow may repeat what the Illumina film now shows before it: rework it once the new order has been test-run
+- [ ] Cut stages down to fit ~30 min for the Shakespeare part, after a test run
+
 **Later topics**
 - [ ] Forward and reverse reads (paired-end reads, spanning repeats in stage 8)
 - [ ] Phred scores (per-letter quality, FASTQ / FastQC)
