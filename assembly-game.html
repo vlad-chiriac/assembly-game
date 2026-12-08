@@ -1030,6 +1030,17 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-board-wrong">Check both the offset and the strand. Every letter in a shared column should agree.</div>
   <ul data-key="pair-board-hints"><li>With A R1 as your starting read, try the reverse complement of A R2. Look for ACTGA.</li><li>B came from a fragment facing the other way. Try B R2 as sequenced and turn B R1.</li></ul>
   <div data-key="note-board-paired"></div>
+
+  <!-- stage: dna overlaps -->
+  <div data-key="dna-overlaps-short">DNA overlaps</div>
+  <div data-key="dna-overlaps-title">Overlaps in real DNA</div>
+  <div data-key="dna-overlaps"><p>[stand-in] These six reads come from the first 30 bases of phiX174, a small virus that Illumina adds to every run as a check. Some reads came off the other strand: turn them round before they will fit.</p></div>
+  <div data-key="dna-assemble">[stand-in] Line the reads up so every column agrees. Turn a read round if its letters clash everywhere.</div>
+  <div data-key="dna-read-name">read {n}</div>
+  <div data-key="dna-hints"><ul><li>[stand-in] Start with read 1. Find a read whose start matches its end.</li><li>[stand-in] Reads 2 and 5 came off the other strand: turn them round first.</li></ul></div>
+  <div data-key="dna-success">[stand-in] ✔ All six reads agree. Look at the coverage: one base was read only once, so an error there could not be outvoted.</div>
+  <div data-key="dna-wrong">[stand-in] Check each read's strand and its place: every letter in a column should agree.</div>
+  <div data-key="note-board-dna"></div>
   <div data-key="phred-short">Phred scores</div>
   <div data-key="phred-title">Phred scores</div>
   <div data-key="phred"><p>How sure was the sequencer about each letter? A <b>Phred score</b> gives the estimated chance that a base call is wrong. Every increase of 10 means a tenfold drop in that chance. Click a base in R2 to see its score.</p></div>
@@ -1069,7 +1080,10 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="recall-practice-5"><p>One base has Q20 and another has Q30. Which has the smaller estimated chance of being wrong?</p>
     <ul><li>Q20. <i>A score of Q20 means an estimated 1% chance of error.</i></li>
     <li>✔ Q30. <i>A score of Q30 means an estimated 0.1% chance of error.</i></li></ul></div>
-  <div data-key="practice-points"><ul><li>Read pairs can link contigs across a gap.</li><li>Phred scores estimate the chance a base call is wrong.</li><li>N50 measures contiguity. Check read support for joins.</li><li>A real transcript can have low coverage.</li></ul></div>
+  <div data-key="recall-practice-6"><p>[stand-in] A read's letters clash with every other read wherever you put it. What could be wrong?</p>
+    <ul><li>✔ It came off the other strand. <i>Turn it round (reverse complement) and it may fit.</i></li>
+    <li>It is from a different genome. <i>Possible, but first check the other strand: reads come from both.</i></li></ul></div>
+  <div data-key="practice-points"><ul><li>Read pairs can link contigs across a gap.</li><li>Phred scores estimate the chance a base call is wrong.</li><li>N50 measures contiguity. Check read support for joins.</li><li>A real transcript can have low coverage.</li><li>[stand-in] DNA reads come from both strands, so an assembler checks each read and its reverse complement.</li></ul></div>
 
   <!-- the comparisons line (whole passage) -->
   <div data-key="compare-question">How many comparisons would a computer make?</div>
@@ -1227,7 +1241,15 @@ const build_errors = 2;   //reads that get a sequencing error
 const default_kmer_reads = ["i come to bury caesar", "so let it be with caesar"];
 const default_fork_line = "double, double toil and trouble; fire burn and cauldron bubble";   //macbeth
 const default_build_line = "though this be madness, yet there is method in't";                 //hamlet
-const repeats_line = "to be or not to be, that is the question";   //the repeats stage starts with this line (students can type their own)
+const repeats_line = "to be or not to be, that is the question";
+//real dna: the first 30 bases of phix174 (NCBI J02482), the virus every illumina run adds as a control
+const phix_stretch = "GAGTTTTATCGCTTCCATGACGCAGAAGTT";
+//the dna overlap board's reads: where each starts, how long it is, and whether it came off the other strand
+//(base 18 is covered by one read only)
+const dna_reads = [
+  { at: 0, length: 11 }, { at: 0, length: 12, other_strand: true }, { at: 6, length: 11 },
+  { at: 12, length: 11 }, { at: 18, length: 12, other_strand: true }, { at: 20, length: 10 }
+];   //the repeats stage starts with this line (students can type their own)
 
 //lines the puzzles use when they are in the genome (the Shakespeare passage); the seed decides where the reads are
 //cut and where errors go. With your own text, each puzzle picks a stretch of it instead.
@@ -1400,6 +1422,18 @@ const stages = [
     name: "paired",
     text: "paired",
     activity: "paired"
+  },
+  {
+    name: "dna-overlaps",
+    text: "dna-overlaps",
+    activity: "olc",
+    puzzles: [{
+      content: "dna",
+      hints: "dna-hints",
+      success: "dna-success",
+      wrong: "dna-wrong",
+      show_depth: true
+    }]
   },
   {
     name: "phred",
@@ -1876,6 +1910,17 @@ let unsupported = new Set();        //stages (by number) that can't be made from
 
 //(re)make everything that depends on the genome and the seed; every random stream starts afresh from the seed,
 //so the same text and seed always give the same game
+//the dna overlap board: each read is the stretch from its start, turned round if it came off the other strand
+function dna_puzzle() {
+  const pieces = dna_reads.map(r => phix_stretch.slice(r.at, r.at + r.length));
+  return {
+    rows: dna_reads.length, target: [phix_stretch], assemble: "dna-assemble",
+    reads: pieces.map((piece, i) => dna_reads[i].other_strand ? reverse_complement(piece) : piece),
+    strand_names: dna_reads.map((_, i) => words("dna-read-name", { n: i + 1 })),
+    solution: dna_reads.map((r, i) => ({ col: r.at, row: i }))
+  };
+}
+
 function make_game() {
   passage_reads = make_passage_reads(make_rand_int(make_random(seed)), copies);
   const whole_copies = copies;
@@ -1883,7 +1928,7 @@ function make_game() {
   dbg_reads = make_dbg_reads(make_rand_int(make_random(seed + dbg_seed_offset)), dbg_copies);
   const rand_int = make_rand_int(make_random(seed + puzzle_seed_offset));
   puzzles = { olc: olc_puzzle(rand_int), gap: gap_puzzle(rand_int), single: single_puzzle(rand_int),
-              errors: errors_puzzle(rand_int) };
+              errors: errors_puzzle(rand_int), dna: dna_puzzle() };
   if (own_text) {
     kmer_reads = pick_kmer_reads();
     fork_line = repeat_chunk();
