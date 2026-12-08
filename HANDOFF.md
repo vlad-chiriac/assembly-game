@@ -1,8 +1,123 @@
-# Handoff: secret Solve buttons (k-mer and active recall)
+# Handoff: text, pacing and layout review (2026-12-08)
 
-**Status: work in progress, broken at runtime. This commit is a checkpoint for the next session; do not ship it as-is.**
+**Status:** reviews done, nothing from them applied yet except two bug fixes. Waiting on the teacher to pick what to
+apply. Branch `restructure`; never push or merge. Every review file is in `docs/2026-12-08-review/` (copied from the
+session scratchpad, which can be cleared).
 
-Line numbers below refer to `assembly-game.html` in this commit (as of `f9c46ee` + the WIP commit that added this file).
+## Where things stand
+
+- Recent commits on `restructure`: `96d7791` (film: dye colours, read rows under the panel), `dd46072` (camera glide,
+  no following removed strands, closing slide), `e05f8b0` (Phred Q10–Q40 table), `09afc74` (review fixes below).
+- Fixed during the review (`09afc74`):
+  - Tutorial cards scrolled the page whenever their target sat outside the middle 80% of the screen, even when fully
+    visible (seen on the stage 4 OLC demo: card 2 moved the page up 32 px). `show_on_screen` now scrolls only when the
+    target or the card is off the screen. If the teacher still sees a jump, ask which stage.
+  - Stage 5's first board ("Not enough reads"): Hint showed nothing after the first read, because
+    `coverage-gap-hints` had no `<li>`. Wrapped in `<li>`, words unchanged.
+- Still pending from before: **Task 7**, apply Sol's captions (`docs/2026-12-08-review/sol-captions.md`, 31 keys) once
+  the teacher approves them. Astra's verdict per key is in section 3 of `astra-text-review.md`.
+
+## Review files (`docs/2026-12-08-review/`)
+
+| File | What |
+|---|---|
+| `claude-layout-review.md` | my layout and pacing review (measured at 1366×768 and 500 px) |
+| `astra-layout-review.md` | Astra 6.2 high, layout and pacing, with `screenshots/` |
+| `astra-text-review.md` | Astra 6.2 high, every text key: findings, consistency, Sol's captions, ~110 rewrites |
+| `sol-captions.md` | Sol's proposed captions (Task 7), not yet approved |
+| `style-examples.md` | the teacher's before → after rewrites (the style guide given to Sol and Astra) |
+| `prose-brief.md`, `text-review-brief.md`, `layout-review-brief.md` | the briefs sent to Sol and Astra |
+| `current-captions.md` | the page text of Sol's keys when Sol wrote them |
+
+## Timing (typical novice)
+
+About 60–65 min before the break (film 8, genome 1, sequencing 4, OLC 5, coverage 9–10, whole passage 3, recall 3–4,
+k-mers 5, repeats 5–6, build 7–8, whole-passage graph 6–7, recall 3–4) and about 20–22 min for Real DNA after it.
+Easiest savings: stage 3's intro (~2 min), stage 5 (~3 min), the film (~2 min).
+
+## Layout and pacing: proposed fixes (both reviews agree), most important first
+
+1. **Continue buttons below the fold, and moving.** Film: y=909 on a 768 px screen; slides 17–20 jump to 1053, 979,
+   1049 as the read rows change height. Stage 3 slideshow: 775, then 1226 from slide 6. Stage 13: 825. Fix: buttons
+   and counter under the caption, in the same place on every slide (or a fixed height for the rows under the panel).
+2. **Stage 3's 153-word intro repeats the film**, pushing the slideshow to y=550. Cut to one or two sentences (keep the
+   real read length, 100–300 bases). Already in TODO.
+3. **Stage 5 stacks all three boards** (2,883 px). Reveal each after the one before is solved; pre-place most reads on
+   boards 2 and 3 so only the decisive read is left.
+4. **Graph results run off screen.** Stage 11: Assemble at 876, graph at 916. Stage 10: graph at 626 under three rows
+   of buttons. Scroll the graph into view when its step starts, or put the steps on one row.
+5. **Step buttons differ between similar stages.** Stage 8 unnumbered ("Chop ▶", "Build graph ▶") and far apart;
+   stages 9 and 15 on two rows; stages 10 and 11 on three. One pattern: numbered steps on one row above the graph.
+6. Smaller: stage 17's "Try an unsupported join" sits above the N50 bars (put the bars and question first); stage 8's
+   118-word intro comes before the object; a graph keeps its old width if the window is narrowed after opening
+   (stage 9, Astra); at 500 px stage 5 is 6 px wider than the window; Astra suggests a shorter route through the film
+   and stage 6's 76-read board (see `astra-layout-review.md`).
+
+## Text: what to take from Astra
+
+Take the fixes for real errors:
+
+- Film slide 1 (`pair-step-overview`) says "In the first game, you started with a whole speech", but the film now comes
+  first. The `film` intro says "Press Continue" but the first button says "Zoom in".
+- Page title and subtitle still say "Assembling Shakespeare / Short-read genomic assembly with Shakespeare".
+- `n50` never states the rule before asking for the bar (longest to shortest; first contig that takes the total to at
+  least half). `n50-no` needs "at least".
+- `dna-hints` and `dna-success` assume one orientation of the DNA board (base 18 is column 13 if the board is
+  reversed).
+- `dna-kmers-thick-note` can never show (the second TTTC ends the sequence, so no arrow is counted twice); harmless.
+- `coverage-gap-hints` (fixed in `09afc74`).
+
+Be careful with the rest: ~110 rewrites, 19 of them on captions the teacher already rewrote (`kmers`, `sequencing-one`,
+`seq-slide-2/3/5/7/8`, `graphs-chain`, `graphs-fork`, `build-fork-note`, `build-fork-reads-note`, `build-never-note`,
+`build-real-note`, `compare-answer`, `coverage`, `demo-3`, `repeats`, `repeats-k-note`, `own-text-used`). Its style
+drifts: shorter, flatter, more hedged, "Select" for "Click", and it drops the teacher's *why*.
+
+### Five examples: the teacher's text and Astra's
+
+| Key | Teacher's current text | Astra's proposal |
+|---|---|---|
+| `sequencing-one` (stage 3 intro) | To study a genome, we first need to sequence it, meaning we determine the order of its A, C, G, and T bases. Sequencing machines use various biochemical and computational tricks to reveal this underlying genetic code. For these examples, we'll be using Illumina sequencing; read more about it here (it's cool stuff, I promise). Illumina reads DNA one base at a time using fluorescent labels, allowing millions of DNA fragments to be sequenced in parallel. Because of this, the DNA is first broken into lots of small, random pieces. Each piece is sequenced separately, producing a short sequence known as a read. Later, we'll try to reconstruct the original genome from this collection of reads. Real Illumina reads are usually 100-300 bases long; ours are only about {read_mean} letters so they fit on screen. The slideshow below shows how this works, one step at a time. Press **Continue** to go through it. | Our reads are about {read_mean} letters long so they fit on the screen. Press **Continue** to see what the reads tell us about the order of the passage. *More about Illumina sequencing* (link) |
+| `seq-slide-3` | The reads come out shuffled: {n} fragments, with no information about their original order. | We have {n} reads. Their order in the pile gives us no clue to their order in the passage. |
+| `seq-slide-5` | The reads are all we have to work with. Every letter was read only once **(1× coverage)**, so there aren't any overlaps to guide us. Without a reference genome to compare against **(de novo assembly)**, we can't reconstruct the original sequence. | Every letter in this copy was read exactly once. That gives **1× coverage** at every position. In **de novo assembly**, we work out the sequence from the reads without using a reference. These reads give us no overlaps to put them in order. |
+| `build-fork-note` | More than one k-mer could come after "**{a}**": {options}. Each one starts with "**{suffix}**", so each one fits. This is a **fork**. Which one is right? | The k-mers {options} all start with **{suffix}**. Each could follow **{a}**. Check the reads for evidence of the join. |
+| `compare-answer` (stage 6) | In a simple OLC approach, every read has to be compared with many other reads to find overlaps. For these {n} reads, that's **{pairs} possible pairs**. A human genome sequenced to 30× coverage with 150-base reads produces roughly 600 million reads: about **180,000,000,000,000,000 possible pairs**. Even checking a billion pairs every second, that would still take around **6 years**. Real OLC assemblers use clever shortcuts, but the number of potential comparisons still grows rapidly as datasets get larger. OLC works, but doesn't scale great. | With {n} reads, there are **{pairs} possible pairs** to check for overlaps. At 30× average coverage, a human genome gives about 600 million reads of 150 bases each. That makes about **180,000,000,000,000,000 possible pairs**. Checking them all at a billion pairs per second would take nearly **6 years**. OLC assemblers use shortcuts to find likely overlaps. |
+
+Pattern: Astra drops the friendly asides, splits sentences, and loses the *why* (`seq-slide-5`'s "we can't
+reconstruct", `compare-answer`'s "doesn't scale great"); `build-fork-note` loses the bold **fork** where the term is
+introduced, and the question "Which one is right?", which the next card answers with the reads.
+
+Recommendation: keep the teacher's `seq-slide-5`, `build-fork-note` and `compare-answer`; in `seq-slide-3` take only
+"fragments" → "reads"; cut `sequencing-one` as Astra suggests (the film now covers Illumina) but keep the
+100–300-base sentence.
+
+## Next steps (ask the teacher which)
+
+1. Layout fixes 1, 3 and 5 (biggest wins), then the rest.
+2. Text: the error-only fixes above.
+3. Task 7: Sol's captions, taking Astra's verdicts in section 3 of `astra-text-review.md`.
+
+## How to work on it
+
+- Edit with small Python scripts (`assert s.count(old) == 1`, `newline=""`); after each change syntax-check the two
+  `<script>` blocks (e.g. extract them and run `node --check`), then check in a browser.
+- Serve with `python -m http.server 8765 --bind 127.0.0.1` in the repo. The browser caches the file: add `?v=2`, `?v=3`
+  to the URL after each edit, or you test the old version.
+- In the page console: `go(n)` opens stage n (0-based, 18 stages); `sections`, `stages`, `built`, `seen_notes`,
+  `restart_tutorials([n])` help re-run a stage's tutorial.
+- Commit only `assembly-game.html` (and docs/TODO when they change); auto-commit each checked change; messages end
+  with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never push or merge. Code style: the teacher's
+  R-like style (CLAUDE.md), plus AGENTS.md (pedagogy first, shared data and renderers).
+- Prose: the teacher wants on-screen text drafted by Astra/Sol (gpt-6.2) from `style-examples.md`, then checked by
+  Claude against the teacher's style.
+
+---
+
+# Earlier handoff (historical): secret Solve buttons
+
+
+**Status: fixed and verified in the browser.** The K-mers stage and both Active Recall stages have working editor-only Solve buttons. The normal K-mers tutorial, recall retries, and the original OLC Solve button passed regression checks.
+
+The notes below describe the original checkpoint (`a4e6c03`). Its line numbers and defects are historical.
 
 ## Repo facts
 
