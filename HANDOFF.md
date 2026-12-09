@@ -196,6 +196,11 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
 - Pacing review (Astra, review only): `docs/2026-12-09-pacing-review.md`, 10 ranked changes. In a follow-up it
   softened its stage 6 advice: keep the timed board for the first student trial and watch when students say
   "I know how to do this, but finding the next read is taking ages" before tuning the timer or showing the pair count.
+  Its final word on stage 6: keep it and keep the 90 s for the first trial, but (1) in the explanation put stage 4's
+  read count and pairs beside stage 6's and ask "double the pile: about twice or four times the pairs?" (keep the
+  point that real OLC assemblers use shortcuts), and (2) show that explanation on completion too, and rename
+  "Give up: solve it for me" to "See how the search scales". Student-test question: afterwards, can they say why
+  doubling the reads roughly quadruples the possible pairs?
   Slides 12 (Read 1) and 13 (phasing) run the same cycles; 13 differs only in its last cycles, so they are a
   candidate to merge (or 13 behind More detail) when cutting for time.
 - Bloom's taxonomy review of the whole flow (Astra, review only): `docs/2026-12-09-bloom-review.md`. Main points:
