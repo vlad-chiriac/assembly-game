@@ -1,7 +1,86 @@
 # Handoff: the revision branch (2026-12-09)
 
 **Status:** built and checked on branch `revision` (from `restructure`); never push or merge. Design:
-`docs/superpowers/specs/2026-12-09-revision-design.md`. Length was not a concern: the teacher will cut by hand.
+`docs/superpowers/specs/2026-12-09-revision-design.md`.
+
+## Next round: length, students, and freedom to rethink
+
+- **Reconsider the length and cut it down later.** Everything was built long on purpose: the full standard first,
+  trimmed to the session time afterwards. The game is now long. The Illumina slideshow alone has 16 slides (21 with
+  More detail), and Real DNA has six stages. Decide what to cut once the game has been timed.
+- **Test it on students before cutting.** Watch where they slow down, skip text or get lost; the game is for
+  understanding, not assessment. Time each stage and note which animations they replay. Let that decide the cuts.
+- **The animations, slide numbers and slide order may be rethought.** Nothing in the slideshows is fixed. Slides can
+  be merged, split, reordered or dropped, and animations redone, if that teaches better or stops the page jumping
+  (see the jump audit below). The stage numbers in this file and TODO.md would need updating to match.
+
+## Jump audit: what makes the page move (2026-12-09)
+
+Why: a page that jumps is disorienting. Not fixed yet; fix the quick wins first.
+
+Read-only audit at commit 1d46a7c; line numbers are from that version.
+
+### 1. Worst jump sources, ranked
+
+1. **Slideshow Continue moves sideways (stages 1, 3, 13).** `make_slides` `draw()`, lines 6183–6199 and 6231. Play takes Continue's place; after it plays, Replay sits there and Continue appears to its right. On still slides Continue is back in the first place. Labels change width ("Zoom in", "Continue ▶", "Start again", "Assemble the reads ▶"), and Replay shows only on the last slide (6184).
+2. **Slideshow button row moves up and down.**
+   - The text box reserves 48px (`.slide-text`, 351), or 3 lines in strand slides (163). Texts run 39–445 characters: 2–5 lines on a desktop, up to about 10 on a phone.
+   - `.slide-below:empty { display:none }` (142): Illumina slides r1, phasing, turn and r2 add read rows under the panel (`read_slide`, 6971), and the finale takes them away again.
+   - Stage 3's panel has only `min-height: 120px` (352). It holds one copy, then all copies, a pile, or the crossing question, and `cut()`/`to_pile()` change its height mid-animation.
+3. **Rows re-centre in the fixed panel (stage 13).** `justify-content: safe center` (156). Each `files_slide` (7283) adds a FASTQ line, so rows already read slide up half a line per Continue. In stage 1, the legend shows on some prep slides only (7249), which shrinks the picture.
+4. **Overlap boards (4, 5, 6, 13).** The tray sits above the board. `start_drag` moves the tile to `body` (2497) and `render()` moves tiles between tray and board (2598). When a tray row empties, the message and board jump up under the read being dragged. The message between them (2385) reserves 22px but holds 1–3 lines. Stage 6's timeout card is inserted above the board (2731).
+5. **Phred (14).** Clicking a base in the characters record fills two messages above it (7395–7401, `pick` 7412), so that record moves down under the pointer.
+6. **Stages 9 and 16: `.more` appears at the top** (4814/4816, revealed 4989/4996) during a tutorial card. The whole stage drops by a paragraph plus the k row.
+7. **Pools and read boxes grow above the next button and the graph.** `.kpile` has only `max-height` (382); `.reads-box`/`.dbg-reads` likewise (377–379). This affects stages 8 (plus a message, 3947), 9, 10 (4205), 11 and 16. In the fork graph the pool height also changes with k.
+8. **Stage 11.** The legend above the graph appears at the end of the build (5390) and hides on clear (5468). The message card toggles via `.tint-card:empty` (139).
+9. **Stage 16 strand step.** `show_reads(true)` (4726, 4802) adds 4 rows above the buttons; the clicked button drops away.
+10. **Recall (7, 12, 18).** Explanations open inside the answer buttons (`.answer i`, 326–328), pushing Continue down.
+11. **Trimming (15).** Unhiding the "after" figure (7587) halves the width and height of the "before" chart (`.trim-charts figure`, 177).
+12. **Assembly report (17).** Join redraws a shorter contig list (`draw`, 7651), moving Join up under the pointer. The note, evidence and check rows come and go.
+13. **Global.**
+    - No `scrollbar-gutter`: the scrollbar appears when a stage outgrows the window, and the centred page shifts sideways.
+    - Hovering the progress bar can wrap the open block (119–120, `open_stages` 5994). The bar gains a row and the stage drops.
+    - `make_force_graph` resets the height on every rebuild (3492), so a graph the student dragged taller snaps back.
+14. **Scrolls.** The coverage stage scrolls to the next puzzle as soon as one is solved (7801), before the success text can be read. Paired `on_finish` jumps there instantly (7365). The rest is fine: `show_on_screen` scrolls only when its target is off screen, and every `focus()` uses `preventScroll`.
+
+Fonts and fills are fine: bold appears only in monospace, and coloured borders replace transparent ones of the same width.
+
+### 2. General fixes
+
+- **Reserve space; don't insert.** Use a class like `.reserve { visibility: hidden }`, not `hidden`. Line 471 (`[hidden] { display:none !important }`) makes `hidden` collapse the space.
+- **Fixed slots in the slideshow row:** `Back | Play/Replay | Continue | … | count`. The Play slot is always there (invisible on still slides). Continue stays put, disabled until played. Give both a `min-width` for the longest label, and give the count `margin-left: auto`.
+- **Measure once, then lock.** In `make_slides`, render each slide's text and `below` once, take the tallest and set it as `min-height`. Do the same for stage 3's panel. Drop `.slide-below:empty`.
+- **Top-align growing content** (`flex-start`), or render all FASTQ lines at once with the ones not yet shown invisible.
+- **Messages:** `min-height: 2lh`–3lh when above something clickable, or move them below it or into an overlay (as `.graph-msg` does).
+- **Trays and pools:** lock the first rendered size (`el.style.minHeight = el.offsetHeight + "px"`). For `.kpile`, use `height`, not `max-height`.
+- **Page:** `html { scrollbar-gutter: stable; }`. Make the progress bar's open block float over the page (absolute).
+- **Scrolling:** no auto-scroll on solve; offer a "Next puzzle ▼" button instead.
+- **`overflow-anchor`** is already on by default (not in Safari) and only helps when content changes above the visible part of the page. It won't stop these shifts on screen, so reserve space.
+- **To catch shifts while testing:** turn on DevTools → Rendering → Layout Shift Regions, or log a `PerformanceObserver` for `"layout-shift"`.
+
+### 3. Quick wins vs bigger changes
+
+**Quick (CSS or a few lines):**
+- scrollbar gutter
+- fixed slideshow button slots
+- `min-height` on the strand slide text and on `.slide-below`
+- `flex-start` in strand panels
+- message `min-height` (Phred, boards)
+- `.kpile` height
+- the "after" trimming chart and the stage 11 legend reserved with visibility
+- no auto-scroll on solve
+- a locked tray height
+- keeping the user's graph height
+
+**Bigger:**
+- measuring the tallest slide in `make_slides`
+- a fixed stage 3 panel with the cut and pile animations kept inside it
+- a placeholder in the tray while dragging
+- moving the `.more` reveal in stages 9 and 16 below the graph (or showing the k row from the start, disabled)
+- recall explanations in a fixed message area
+- stage 16 rows all rendered at the start
+- reserved heights for the stage 10/11 read boxes and the stage 17 contig list
+- a progress bar that opens as a popover
 
 ## What changed (one commit each)
 
@@ -60,6 +139,41 @@
   Q10-Q40 table, and the characters record has a button that swaps its scores between characters and numbers.
 - Assembly report: a small graph for each k at the top (click it to pick k; the repeated k-mer in the repeat colour),
   the contigs as letter rows as in the k-mer stages, and the QUAST table to their right.
+- Slideshows (all decks on `make_slides`): a slide that animates shows **Play animation** in place of Continue, so a
+  student can read the text first. Continue appears only once the animation has finished, and Play becomes
+  **Replay animation** (a replay glides from the same starting view). Timers register with a shared hold
+  (`make_hold`, `slide_hold`, `slide_timer`, `animate_progress`, `play_cycles`); CSS and web animations are paused
+  until Play.
+- Illumina slideshow: the "predict the first base" question before Read 1 is removed. The first slide's **Zoom in**
+  button plays the zoom at once, with no Play or Replay button on that slide.
+- Which slides get a Play button (review, timed in the browser). Slides marked `auto` play at once with no Play
+  button: short moves whose end picture makes the point. The others wait for Play: there the movement is what the
+  text explains, and it runs 2-10 s.
+
+  | Deck | Plays at once (`auto`) | Waits for Play |
+  |---|---|---|
+  | Illumina | every prep slide (2-9: camera glides, pieces fading or docking, under 1.7 s); 16 reverse strands cut away (1.6 s); 21 the two reads move into place (1.8 s) | 10 attach (2.2 s), 11 extend (3.4 s), 12 bend (2.2 s), 13 copy (2.4 s), 14 split (1.8 s, kept with the other bridge steps), 15 cluster (about 16 s), 17 Read 1 (6 s), 18 phasing (6 s), 19 turn (4.4 s), 20 Read 2 (6 s) |
+  | Stage 3 | all (the cut and the shuffle, under 1.3 s) | none |
+  | Stage 13 | (the four file slides do not move) | reverse (1.1 s), complement (1.6 s), overlap (3.9 s): each is the operation the text asks students to watch |
+
+- Camera review (Illumina). Between the prep slides the camera moved when something was added: zooming out 2.4×
+  when the adapters arrived, and shrinking the picture when the strands lifted apart. Now the view from the focus slide
+  to denaturing (`prep_viewbox`) leaves room for both, so slides 5-9 keep one camera. On the flow cell, the camera
+  zooms in and out to frame the objects marked for it: every strand unless it says `framed: false`, and an enzyme
+  only if it says `framed: true`. So the polymerase no longer drags the camera up as it climbs (the extend slide);
+  the view keeps a fixed margin round the strands for it. The camera still follows the strands' shape (2× in as the
+  copy bends over, 2× out as the strands stand up). Holding it still was tried and dropped: one frame for the whole
+  bridge makes the letters about 6 px, too small to read.
+- Cluster slide: the glass and its lawn now run past every edge of the view (a plate far larger than the view; only
+  the surface strands in view are drawn, at most 20 rows either way). Rounds of bridging go on until every surface
+  strand in a block is taken (`flow.rounds` along the glass either side of the first strands, as wide as the cluster
+  seen side on later, and `flow.rows` = 2 back and forward: 50 strands, 9 rounds, about 16 s). Seen from above, the
+  camera follows the strands, zooming out as the cluster grows. Six rows each way (130 strands) was tried and was
+  too slow (frames of 0.4-1 s). The read slides after it are unchanged.
+- Paired reads slideshow: lines of the FASTQ record not shown yet keep their space (`.fastq-unshown`), and the
+  records sit at the top of the panel, so the bases no longer move down as the name, + and scores are added, or
+  when the consensus row appears. In every slideshow the text box keeps the height of the longest text (measured
+  on a hidden copy, again when its width changes), so the picture and the buttons stay put.
 
 ## Checks done
 

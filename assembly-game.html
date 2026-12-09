@@ -157,6 +157,8 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
   overflow:auto;
 }
 .strand-slides .slide-panel > * { flex:none; }
+/* read records start at the top, so a row added below them (the consensus) does not move them */
+.strand-slides .slide-panel:has(> .fastq-record) { justify-content:flex-start; }
 .strand-slides .slide-panel > .prep-scene { flex:1 1 0; min-height:0; }
 .strand-slides .slide-panel > .flow-scene { width:100%; }
 /* the read diagram takes the room the legend leaves (the rows and slider sit under the panel) */
@@ -232,6 +234,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
 /* fastq records: the header and + lines as text, the bases and qualities in the read-row grid */
 .fastq-record { margin-bottom: 14px; --fastq-text: clamp(12px,2.2vw,15px); }
 .fastq-line { font: var(--fastq-text)/1.6 monospace; color: var(--muted); overflow-wrap: anywhere; }
+.fastq-unshown { visibility: hidden; }
 .strand-bases > button { grid-row: 1; padding: 5px 0; font: bold clamp(12px,2.5vw,18px)/1.3 monospace; color: var(--ink);
   background: var(--soft); border: none; border-block: 1px solid var(--edge); cursor: pointer; }
 .strand-bases > button:hover { background: var(--look-bg); }
@@ -2329,7 +2332,7 @@ function show_sequencing(area) {
   ].filter(slide => !("needs" in slide) || slide.needs);
 
   const deck = make_slides(area, seq_slides.map(slide => ({
-    id: slide.key, text_key: slide.key, values: { n: one_copy.length },
+    id: slide.key, text_key: slide.key, values: { n: one_copy.length }, auto: true,
     render: () => `<div class="copies"></div><div class="pile"></div>`,
     on_mount: (panel, motion) => {
       copies_box = panel.querySelector(".copies");
@@ -6146,6 +6149,25 @@ function make_slides(area, slides, options = {}) {
   let start_play = null;
   let detail = Boolean(options.detail_on);
   const shown = () => slides.filter(slide => !slide.optional || detail);
+  //the text box keeps the height of the longest slide text (measured again when its width changes), so the picture and
+  //the buttons under it stay put from slide to slide
+  let text_width = 0;
+  //(on the next frame, as changing the box's height inside the observer would set it off again)
+  new ResizeObserver(() => requestAnimationFrame(() => {
+    if (!text.offsetWidth || text.offsetWidth === text_width) return;
+    text_width = text.offsetWidth;
+    //measured on a hidden copy, so a screen reader does not hear every text
+    const probe = document.createElement("div");
+    probe.className = "slide-text";
+    probe.style.cssText = `position:absolute; visibility:hidden; width:${text_width}px`;
+    text.after(probe);
+    const tallest = Math.max(...slides.map(slide => {
+      probe.innerHTML = words(slide.text_key, slide.values);
+      return probe.offsetHeight;
+    }));
+    probe.remove();
+    text.style.minHeight = tallest + "px";
+  })).observe(text);
 
   //replaying: the same slide again, from the view it was first reached from, playing at once
   function draw(at, animate, replaying = false) {
@@ -6173,8 +6195,12 @@ function make_slides(area, slides, options = {}) {
     //css and web animations stop on their first frame until Play
     const paused = hold ? card.getAnimations({ subtree: true }) : [];
     paused.forEach(a => a.pause());
-    const animated = hold && (hold.used || paused.length > 0);
+    //auto: a short move whose end picture makes the point (a camera glide, a piece fading in) plays at once, with no
+    //Play button; the other animations wait for Play
+    const moves = hold && (hold.used || paused.length > 0);
+    const animated = moves && !slide.auto;
     if (hold && !animated) hold.play();
+    if (moves && slide.auto) paused.forEach(a => a.play());
     //the view the slide before ended on (panel.dataset.view) is kept for this slide only
     delete panel.dataset.view;
     count.textContent = `${at + 1} / ${list.length}`;
@@ -6221,17 +6247,8 @@ function make_slides(area, slides, options = {}) {
   });
 
   back.addEventListener("click", () => draw(frame - 1, false));
-  //a slide whose button names an action (next_plays, e.g. Zoom in) plays the next slide's animation at once, with no
-  //Play or Replay button
   next.addEventListener("click", () => {
-    const plays = shown()[frame].next_plays;
-    if (frame < shown().length - 1) {
-      draw(frame + 1, true);
-      if (plays && start_play) {
-        play.hidden = true;
-        start_play();
-      }
-    }
+    if (frame < shown().length - 1) draw(frame + 1, true);
     else if (options.on_finish) options.on_finish();
     else draw(0, false);
   });
@@ -6270,7 +6287,8 @@ const PREP_CONFIG = {
   // it; lawn: the spacing of the unused surface strands, in strand widths
   //glide: how long (ms) the camera takes to move from one slide's last view to the next slide's first view
   flow: { surface: 170, headroom: 10, squeeze: .35, closest: .55, stalk: 4, lawn: 3, glide: 700,
-          rounds: 3, arch: 1,   //the cluster: rounds of bridging, each arch reaching arch surface strands along and arch back
+          rounds: 3, arch: 1,   //the cluster: how far it spreads along the glass (in surface strands), each arch reaching arch surface strands along and arch back
+          rows: 2, round_ms: 1400,   //rows of the cluster in front of and behind the first strands; how long a round of bridging takes
           //the cluster seen from above: how far the camera tips down over the glass (radians), and how much of the
           //room between rows of surface strands each one fills then (so they don't run into each other)
           tilt: .6, short: .6,
@@ -6387,15 +6405,15 @@ function prep_viewbox(step, layout, flags, cfg) {
     const bot_y = cfg.rail_bottom + cfg.row_gap + 12;
     return [min_x - pad_x, top_y - pad_y, (max_x - min_x) + 2 * pad_x, (bot_y - top_y) + 2 * pad_y];
   }
+  //from the focus slide to denaturing the camera stays still: it leaves room for the adapters to come and for the
+  //strands to lift apart
   const focus_item = layout.items.find(item => item.is_focus);
-  const ends = adapter_layout(focus_item.x, focus_item.width, cfg);
-  const [left, right] = ends.map(end => flags.library ? end.length : 0);
+  const [left, right] = adapter_layout(focus_item.x, focus_item.width, cfg).map(end => end.length);
   const pad_x = 32, pad_y = 12;
   const w = focus_item.width + left + right + 2 * pad_x;
   const x = focus_item.x - left - pad_x;
-  const lift = step === "denature" ? PREP_STRAND_LIFT : 0;
-  const top_y = 45 - lift;
-  const bot_y = (flags.library ? 139 : 101) + lift;
+  const top_y = 45 - PREP_STRAND_LIFT;
+  const bot_y = 139 + PREP_STRAND_LIFT;
   return [x, top_y - pad_y, w, (bot_y - top_y) + 2 * pad_y];
 }
 
@@ -6687,10 +6705,9 @@ function read_on(geo, bases, x, read_length) {
 }
 
 // a viewBox around the given points, in the shape the picture has on screen (aspect: height / width), zoomed in no
-// further than flow.closest of the starting width; glass: keep the glass in view
-function fit_view(points, cfg, aspect, glass = true) {
+// further than flow.closest of the starting width; glass: keep the glass in view; pad: the room left round the points
+function fit_view(points, cfg, aspect, glass = true, pad = 10) {
   const W = cfg.views.flow[2], H = W * aspect;
-  const pad = 10;
   const xs = points.map(p => p[0]), ys = [...points.map(p => p[1]), ...(glass ? [cfg.flow.surface + 22] : [])];
   const left = Math.min(...xs) - pad, right = Math.max(...xs) + pad;
   const top = Math.min(...ys) - pad, bottom = Math.max(...ys) + pad;
@@ -6757,10 +6774,13 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         if (camera) Object.keys(depth).sort((a, b) => depth[b] - depth[a])
           .forEach(key => box.appendChild(box.querySelector(`[data-key="${key}"]`)));
         const reach = (cfg.rail_bottom - cfg.rail_top) * k;
-        //away: how far up a strand being removed has moved; the camera frames it where it was, so it never follows
-        //what is leaving
-        const points = scene.strands.flatMap(st => (placed[st.key] || []).filter(p => p).map(p => [p.x, p.y + (st.away || 0)]))
-          .concat((scene.enzymes || []).flatMap(e => [[e.x - reach, e.y - reach], [e.x + reach, e.y + reach]]));
+        //the camera zooms in and out to frame the objects marked for it: every strand unless it says framed: false, and
+        //an enzyme only if it says framed: true. So the polymerase does not move the camera; the view keeps room round
+        //the strands for it (reach). away: how far up a strand being removed has moved; the camera frames it where it
+        //was, so it never follows what is leaving
+        const points = scene.strands.filter(st => st.framed !== false)
+          .flatMap(st => (placed[st.key] || []).filter(p => p).map(p => [p.x, p.y + (st.away || 0)]))
+          .concat((scene.enzymes || []).filter(e => e.framed).flatMap(e => [[e.x - reach, e.y - reach], [e.x + reach, e.y + reach]]));
         //an enzyme sits across both strands where it works, turned to the way it moves
         //lights: the newest base of each read, glowing in the colour of its base's dye
         enzymes.innerHTML = (scene.lights || []).map(l => `<circle class="flow-light" style="--dye:var(--dye-${l.base})"
@@ -6771,21 +6791,19 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         rungs.style.color = cfg.colours.ink;
         rungs.innerHTML = draw_bonds((scene.pairs || flow_pairs(geo)).map(([a, b, match]) =>
           placed[a] && placed[b] ? pair_rungs(placed[a], placed[b], match, cfg) : "").join(""), k);
-        //the plate of glass under the camera, a flat square (its corners): it fades in as the camera turns (seen: 0 side
-        //on, 1 turned all the way), over the band of glass the other slides have, and the camera moves from framing the
-        //strands to framing the plate, the room an upright strand takes over it, and the glass's name under its nearest
-        //corner, which stays still while strands come and go
+        //the plate of glass under the camera, a flat square (its corners) larger than the view: it fades in as the camera
+        //turns (seen: 0 side on, 1 turned all the way), over the band of glass the other slides have
         const step = geo.lawn_step;
         const seen = camera ? scene.tilt / cfg.flow.tilt : 0;
         const plate = camera ? [[-1, 0], [0, -1], [1, 0], [0, 1]].map(([i, j]) => [
           scene.plate.x + i * scene.plate.half, scene.plate.z + j * scene.plate.half]) : [];
         const corners = plate.map(([x, z]) => camera(x, cfg.flow.surface, z));
-        const front = corners.reduce((a, b) => (b.y > a.y ? b : a), { y: -Infinity });
-        let view = fit_view(points, cfg, aspect);
+        //side on the view keeps the band of glass in it; seen from above it frames the strands alone, as the glass
+        //goes on past every edge
+        let view = fit_view(points, cfg, aspect, true, 10 + reach);
         if (seen > 0) {
-          const tall = plate.map(([x, z]) => camera(x, geo.foot - geo.length, z));
-          const whole = fit_view(corners.concat(tall).map(q => [q.x, q.y]).concat([[front.x, front.y + 20]]), cfg, aspect);
-          view = view.map((v, i) => v + (whole[i] - v) * seen);
+          const above = fit_view(points, cfg, aspect, false, 10 + reach);
+          view = view.map((v, i) => v + (above[i] - v) * seen);
         }
         //focus: the camera moves from everything to just these strands as focus_t goes from 0 to 1
         //(focus: strand keys, or points to frame)
@@ -6837,10 +6855,15 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
           const short = stub + (Math.min(stub, room * cfg.flow.short - cfg.flow.stalk) - stub) * seen;
           const seg = (a, b) => `M${a.x.toFixed(2)} ${a.y.toFixed(2)}L${b.x.toFixed(2)} ${b.y.toFixed(2)}`;
           let lawn = "", stalks = "";
-          const { x: mx, z: mz, half } = scene.plate;
-          for (let x = geo.xa + Math.ceil((mx - half - geo.xa) / step) * step; x < mx + half; x += step) {
-            for (let z = Math.ceil((mz - half) / step) * step; z < mz + half; z += step) {
-              if (Math.abs(x - mx) + Math.abs(z - mz) > half - step / 2) continue;
+          //only the surface strands whose feet are in view (row: how far up the picture one row back moves a foot), and
+          //no more than 20 rows either way (while the camera is still nearly side on, rows crowd into a thin band)
+          const { x: mx, z: mz } = scene.plate, half = Math.min(scene.plate.half, 20 * step);
+          const foot_y = camera(0, geo.foot, 0).y, row = (foot_y - camera(0, geo.foot, step).y) / step;
+          const x_from = Math.max(mx - half, view[0] - step), x_to = Math.min(mx + half, view[0] + view[2] + step);
+          const z_from = Math.max(mz - half, (foot_y - view[1] - view[3] - step) / row);
+          const z_to = Math.min(mz + half, (foot_y - view[1] + step) / row);
+          for (let x = geo.xa + Math.ceil((x_from - geo.xa) / step) * step; x < x_to; x += step) {
+            for (let z = Math.ceil(z_from / step) * step; z < z_to; z += step) {
               if (feet.some(([fx, fz]) => Math.hypot(fx - x, fz - z) < geo.off * .6)) continue;
               lawn += seg(camera(x, geo.foot, z), camera(x, geo.foot - short, z));
               stalks += seg(camera(x, cfg.flow.surface, z), camera(x, geo.foot, z));
@@ -6851,10 +6874,10 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
             + lawn_svg(lawn, stalks, seen);
         }
         glass.innerHTML = band + sheet;
-        //the glass's name: in the band side on, under the slab's nearest corner when turned
+        //the glass's name: in the band side on, at the foot of the picture when turned
         const blend = (a, b) => a + (b - a) * seen;
         labels.innerHTML = seen > 0
-          ? text(blend(view[0] + view[2] / 2, front.x), blend((cfg.flow.surface + bottom) / 2, front.y + 14 * zoom) + 4.5 * zoom,
+          ? text(view[0] + view[2] / 2, blend((cfg.flow.surface + bottom) / 2, view[1] + view[3] - 12 * zoom) + 4.5 * zoom,
                  "pair-surface")
           : text(view[0] + view[2] / 2, (cfg.flow.surface + bottom) / 2 + 4.5 * zoom, "pair-surface");
         labels.innerHTML += ""
@@ -6912,10 +6935,11 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
   };
 
   //the cluster: the surface strands make a grid on the glass (g along it, gz back into it). Each round, every strand
-  //bridges to a surface strand on the diagonal, flow.arch along and flow.arch back or forward: never back towards the
-  //middle of the cluster if it can help it, and otherwise to the free spot nearest the middle. So the cluster stays a
-  //small patch, every arch is the same size, and seen side on again every surface strand in it has a strand on it. The copy grows inside each arch, and
-  //as strands are plain here, the free end lands right beside its surface strand (gap)
+  //bridges to a free surface strand on the diagonal, flow.arch along and flow.arch back or forward: never back towards
+  //the middle of the cluster if it can help it, and otherwise to the free spot nearest the middle. Rounds go on until
+  //every surface strand in the block is taken: flow.rounds along the glass either side of the first strands (as wide
+  //as the cluster seen side on later) and flow.rows back and forward. Every arch is the same size. The copy grows
+  //inside each arch, and as strands are plain here, the free end lands right beside its surface strand (gap)
   const gap = geo.off * .3;
   const spot_x = g => geo.xa + g * geo.lawn_step;
   const spot_at = st => ({ x0: spot_x(st.g), z0: st.gz * geo.lawn_step, h: 0 });
@@ -6923,15 +6947,19 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
                   { key: "forward", g: f.lawn, gz: 0, bases: geo.forward, forward: true }];
   const taken = new Set(standing.map(st => st.g + "," + st.gz));
   const arch = bridge_poses(0, f.arch * Math.SQRT2 * geo.lawn_step, geo.length, gap, geo.foot, -1);
+  const block = { g0: -f.rounds, g1: f.lawn + f.rounds, z0: -f.rows, z1: f.rows };
+  const in_block = (g, gz) => g >= block.g0 && g <= block.g1 && gz >= block.z0 && gz <= block.z1;
+  const block_size = (block.g1 - block.g0 + 1) * (block.z1 - block.z0 + 1);
   const rounds = [];
-  for (let k = 0; k < f.rounds; k++) {
+  for (let k = 0; taken.size < block_size && k < 12; k++) {
     const mid = [0, 1].map(i => standing.reduce((sum, st) => sum + [st.g, st.gz][i], 0) / standing.length);
     const pairs = [];
     standing.forEach(parent => {
       const inward = ([dg, dz]) => dg * (parent.g - mid[0]) + dz * (parent.gz - mid[1]) < 0;
       const far = ([dg, dz]) => Math.hypot(parent.g + dg * f.arch - mid[0], parent.gz + dz * f.arch - mid[1]);
       const dir = [[1, 1], [-1, 1], [1, -1], [-1, -1]].sort((a, b) => inward(a) - inward(b) || far(a) - far(b))
-        .find(([dg, dz]) => !taken.has((parent.g + dg * f.arch) + "," + (parent.gz + dz * f.arch)));
+        .find(([dg, dz]) => in_block(parent.g + dg * f.arch, parent.gz + dz * f.arch)
+                            && !taken.has((parent.g + dg * f.arch) + "," + (parent.gz + dz * f.arch)));
       if (!dir) return;
       const child = { key: `c${k}-${pairs.length}`, g: parent.g + dir[0] * f.arch, gz: parent.gz + dir[1] * f.arch,
                       bases: geo.partner(parent.bases), forward: !parent.forward };
@@ -6941,12 +6969,9 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     rounds.push(pairs);
     standing = standing.concat(pairs.map(pr => pr.child));
   }
-  //the plate of glass the cluster is seen on: a diamond round the middle of the cluster (half: from the middle to a
-  //corner), with room for a surface strand or two round the cluster
-  const plate = { x: standing.reduce((sum, st) => sum + spot_x(st.g), 0) / standing.length,
-                  z: standing.reduce((sum, st) => sum + st.gz, 0) / standing.length * geo.lawn_step };
-  plate.half = 1.5 * geo.lawn_step + Math.max(...standing.map(st =>
-    Math.abs(spot_x(st.g) - plate.x) + Math.abs(st.gz * geo.lawn_step - plate.z)));
+  //the glass the cluster is seen on: a diamond round the middle of the block (half: from the middle to a corner), far
+  //past every edge of the view, so the glass and its lawn seem to go on for ever
+  const plate = { x: (spot_x(block.g0) + spot_x(block.g1)) / 2, z: 0, half: 200 * geo.lawn_step };
 
   //the reads, on every strand of the cluster seen side on (strands one behind the other look like one). Forward
   //strands stand on every other surface strand and reverse strands between them, so once the reverse strands are cut,
@@ -7086,12 +7111,12 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
       }
     }),
     //6. the arrows fade, then the strands bridge, copy and let go, round after round
-    flow_slide("cluster", cfg, geo, 3000 + 2400 * f.rounds, t => {
+    flow_slide("cluster", cfg, geo, 3000 + f.round_ms * rounds.length, t => {
       //in ms: the arrows fade, the camera turns, the rounds, the camera turns back
-      const total = 3000 + 2400 * f.rounds;
+      const total = 3000 + f.round_ms * rounds.length;
       const fade = ease(t, 0, 500 / total);
       const angle = ease(t, 400 / total, 1600 / total) * (1 - ease(t, 1 - 1300 / total, 1 - 100 / total));
-      const u = Math.min(f.rounds - 1e-9, Math.max(0, (t - 1600 / total) / (2400 * f.rounds / total) * f.rounds));
+      const u = Math.min(rounds.length - 1e-9, Math.max(0, (t - 1600 / total) / (f.round_ms / total)));
       const now = Math.floor(u), p = u - now;
       const bend = ease(p, 0, .3), grow = ease(p, .32, .68), part = ease(p, .7, 1);
       const look = { ...settled, tiles: 0, arrow: 1 - fade };
@@ -7172,11 +7197,13 @@ function fastq_record(header, seq, quality, options = {}) {
   //the name and + lines start over the record's first column (the read rows have fragment_length columns)
   const at = 100 * start / fragment_length;
   const text_line = text => `<div class="fastq-line" style="padding-left:${at}%;--shift:${-at}%">${esc(text)}</div>`;
+  //lines not shown yet keep their space, so the record does not move as they are added
+  const shown = (n, html) => lines >= n ? html : `<div class="fastq-unshown">${html}</div>`;
   return `<div class="fastq-record ${options.motion || ""}">${options.label ? `<div class="label">${words(options.label)}</div>` : ""}
-    ${lines >= 2 ? text_line(header) : ""}
+    ${shown(2, text_line(header))}
     ${strand_row(null, seq, start, { ...options.bases, kind: "fastq-bases" })}
-    ${lines >= 3 ? text_line("+") : ""}
-    ${lines >= 4 ? strand_row(null, quality, start, { ...options.qualities, kind: "fastq-quality" }) : ""}</div>`;
+    ${shown(3, text_line("+"))}
+    ${shown(4, strand_row(null, quality, start, { ...options.qualities, kind: "fastq-quality" }))}</div>`;
 }
 //the scores a quality line stands for (phred+33), to show as numbers
 const scores_of = quality => [...quality].map(ch => String(ch.charCodeAt(0) - 33));
@@ -7243,7 +7270,7 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
     optional: illumina_detail_slides.includes(step),
     text_key: "pair-step-" + step,
     next_key: step === "overview" ? "pair-zoom" : undefined,
-    next_plays: step === "overview",
+    auto: true,
     render: () => draw_prep_scene(step, fragment),
     on_mount: panel => {
       if (legend_site.has(step)) mount_prep_legend(panel, true, step);
@@ -7273,7 +7300,8 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
   const on_flow_cell = flow_slides(fragment, () => last_strand_matrix, { r1, r2, row_opts });
   const flow_deck = flow_steps.map(step => {
     const drawn = on_flow_cell.find(slide => slide.id === step);
-    return { ...drawn, optional: illumina_detail_slides.includes(step),
+    //the cut-away strands and the finale's rows only move into place: they play at once
+    return { ...drawn, optional: illumina_detail_slides.includes(step), auto: ["pick", "reads"].includes(step),
              on_mount: (panel, motion) => { last_prep_view = null; return drawn.on_mount(panel, motion); } };
   });
   return [...prep_slides, ...flow_deck];
