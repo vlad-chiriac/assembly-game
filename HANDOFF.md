@@ -55,7 +55,8 @@ Easiest savings: stage 3's intro (~2 min), stage 5 (~3 min), the film (~2 min).
 
 ## Text: what to take from Astra
 
-Take the fixes for real errors:
+Take the fixes for real errors (**applied in `662be5a`**, worded in the teacher's style; `dna-*` and the film's
+second paragraph keep their `[stand-in]` tags until Task 7; title is now "Assembling genomes"):
 
 - Film slide 1 (`pair-step-overview`) says "In the first game, you started with a whole speech", but the film now comes
   first. The `film` intro says "Press Continue" but the first button says "Zoom in".
@@ -93,7 +94,7 @@ Recommendation: keep the teacher's `seq-slide-5`, `build-fork-note` and `compare
 ## Next steps (ask the teacher which)
 
 1. Layout fixes 1, 3 and 5 (biggest wins), then the rest.
-2. Text: the error-only fixes above.
+2. ~~Text: the error-only fixes above.~~ Done (`662be5a`).
 3. Task 7: Sol's captions, taking Astra's verdicts in section 3 of `astra-text-review.md`.
 4. Reconsider the stage 1 Illumina slideshow as a whole: how long it is (20 slides, ~8 min, the biggest single
    block before the Shakespeare part), how accurate it is (Astra's text finding 4: primers, bridge amplification,
@@ -112,6 +113,9 @@ Recommendation: keep the teacher's `seq-slide-5`, `build-fork-note` and `compare
 - Commit only `assembly-game.html` (and docs/TODO when they change); auto-commit each checked change; messages end
   with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never push or merge. Code style: the teacher's
   R-like style (CLAUDE.md), plus AGENTS.md (pedagogy first, shared data and renderers).
+- The in-page text editor's **Save edits** downloads `text-edits.tsv` (header `key<TAB>text`, one row per edited
+  key, the text as raw HTML on one line). To apply it, replace the inner HTML of each `<div data-key="...">` (or
+  `<ul>`) in the TEXT section with the row's text, keeping the outer element; check each key exists once.
 - Prose: the teacher wants on-screen text drafted by Astra/Sol (gpt-6.2) from `style-examples.md`, then checked by
   Claude against the teacher's style.
 

@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Assembling genomes</title>
 <!--
-  Assembling Shakespeare: a step-by-step genome assembly activity, adapted from the Galaxy Training Network.
+  Assembling genomes: a step-by-step genome assembly activity, adapted from the Galaxy Training Network.
   Open this file in any browser; it needs no internet connection.
 
   Where to edit:
     - all text students read: the "TEXT" section at the start of <body>; or live in the page: Ctrl+Shift and the key
-      left of 1 shows a pencil that opens the text editor, which saves the whole page with your edits
+      left of 1 shows a pencil that opens the text editor, which saves your edits as a table (key, text)
     - the passage, coverage, read lengths, seed and the list of stages: the "SETTINGS" and "STAGES" parts of the <script>
 -->
 <style>
@@ -520,7 +520,8 @@ body:not(.editing) .edit-only { display: none !important; }
 <!-- ===================================================================
   TEXT: everything students read is here, in plain HTML.
   Edit it here and reload the page, or edit it live: Ctrl+Shift and the key left of 1 shows a pencil (bottom right)
-  that opens the text editor; its Save button downloads this whole page with your edits written in.
+  that opens the text editor; its Save button downloads text-edits.tsv, one row per edited piece: its key and its
+  html. Copy those rows into this section (or ask Claude to).
   - each piece has a data-key; the script finds it by that key, so keep the keys as they are
   - words in {curly brackets} are filled in automatically, e.g. {copies} or {n}
   - {genome_name} is "speech" for the Shakespeare passage and "text" for your own text
@@ -5286,14 +5287,8 @@ function draw_marks(box, text) {
 
 // =====================================================================
 // text editor: Ctrl+Shift and the key left of 1 shows a pencil that opens it. Edits show on the page as you type,
-// are kept in this browser, and are saved by downloading the whole page with the edits written in
+// are kept in this browser, and are saved by downloading a table of the edited keys and their html
 // =====================================================================
-
-//the page as written, kept before anything on it changes (the script only defines things up to here): head, and body
-//up to and including this script; the rest of the page (the D3 script) is read when saving
-const page_head = document.head.outerHTML;
-const page_body = document.body.innerHTML;
-const page_script = document.currentScript;
 
 //the text as this file has it, then this browser's edits on top (ones the file already has are dropped)
 const original_text = {};
@@ -5373,7 +5368,7 @@ function make_editor() {
       <div class="buttons">
         <button class="btn te-pick" title="Then click any text on the page to find it here (Esc to stop)">Find text on the page</button>
         <button class="btn te-redraw" title="Start the stages again with the new text, for text the page can't update by itself">Redraw</button>
-        <button class="btn fill te-save" title="Download this page with your edits written in">Save page</button>
+        <button class="btn fill te-save" title="Download a table of the edited text: key, then html">Save edits</button>
         <button class="btn te-discard">Discard edits</button>
         <button class="btn te-raw" title="Show the boxes as html, to see or type the tags">HTML</button>
       </div>
@@ -5383,7 +5378,7 @@ function make_editor() {
       tags. Links: select words and press Ctrl+K (or paste a web address over them), or type [words](https://...).
       Under each box, the text with its {placeholders} filled in.
       Changes show on the page as you type, and stay in this browser until you discard them. Save
-      page downloads assembly-game.html with your edits written in: put it in place of this one (or upload it). With
+      edits downloads text-edits.tsv: one row per edited piece, its key and its html, to copy into the file. With
       the editor open, the puzzles have a Solve button and the whole-passage timer a +90 s button.</p>
     <details class="te-legend" open><summary>Placeholders</summary><div></div></details>
     <div class="te-list"></div>`;
@@ -5620,31 +5615,12 @@ function key_at(target) {
   return null;
 }
 
-//the page as written, with the TEXT section as it is now; after this script only comments and scripts are kept (the
-//tooltip box, pencil and editor panel are added by the page)
-function page_source() {
-  //the markup before this script, with the TEXT section's current text in place of the old
-  let markup = page_body.slice(0, page_body.length - page_script.outerHTML.length);
-  const from = markup.indexOf(">", markup.indexOf('<div id="words"')) + 1;
-  const to = markup.lastIndexOf("</div>", markup.indexOf("end of TEXT"));
-  //the browser writes the hidden switch as hidden="", the file has it as plain hidden
-  markup = markup.slice(0, from).replaceAll(' hidden=""', " hidden") + document.getElementById("words").innerHTML +
-           markup.slice(to).replaceAll(' hidden=""', " hidden");
-  let rest = "";
-  for (let n = page_script.nextSibling; n; n = n.nextSibling) {
-    if (n.nodeType === Node.TEXT_NODE) rest += n.nodeValue;
-    if (n.nodeType === Node.COMMENT_NODE) rest += `<!--${n.nodeValue}-->`;
-    if (n.nodeName === "SCRIPT") rest += n.outerHTML;
-  }
-  return '<!doctype html>\n<html lang="en">\n' + page_head + "\n<body>" + markup + page_script.outerHTML +
-         rest.trimEnd() + "\n</body>\n</html>\n";
-}
-
-//save: download the page with the edits written in
+//save: download the edited pieces as a table, key then html (tabs and line breaks in the html become spaces)
 function save_text() {
+  const rows = Object.keys(text_edits).map(key => key + "\t" + text_edits[key].replace(/\s+/g, " ").trim());
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([page_source()], { type: "text/html" }));
-  a.download = "assembly-game.html";
+  a.href = URL.createObjectURL(new Blob(["key\ttext\n" + rows.join("\n") + "\n"], { type: "text/tab-separated-values" }));
+  a.download = "text-edits.tsv";
   a.click();
   Object.keys(text_edits).forEach(key => { saved_from[key] = original_text[key]; });
   keep_edits();
