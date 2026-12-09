@@ -6608,23 +6608,23 @@ function make_strand(group, bases, cfg) {
     //pitch: room per base; squeeze: how much room an index or primer-binding-site base gets (1: the same); detail: how
   //clearly those bases show; from, to: the bases shown; side: tiles to the left of travel (1) or the right (-1); fixed: the strand
   //is joined to the glass (a stalk down to it)
-  //tiles: how clearly any tile shows (0: a plain coloured strand); arrow: how clearly the arrow shows, pointing the way
-  //the strand is read (from its free end down to the glass), with the words arrow_key along it; tag: "F" or "R" at the
-  //free end ("" for none)
+  //tiles: how clearly any tile shows (0: a plain coloured strand); arrow: how clearly the arrow shows, pointing 5' to 3'
+  //(from the glass, where the strand is held by its 5' end, up to its free end), with the words arrow_key along it;
+  //tag: "F" or "R" at the free end ("" for none)
   return ({ pose, pitch, squeeze = 1, detail = 1, from = 0, to = bases.length, side = 1, opacity = 1, fixed = false,
             tiles: shade = 1, glow = -1, arrow = 0, arrow_key = "", tag = "" }) => {
     const k = pitch / cfg.pitch;
     const gap = cfg.tile_gap * k * side;
     const at = strand_positions(bases, pitch, squeeze);
     group.style.opacity = opacity;
-    //the arrow runs where the tiles are, from near the free end to near the glass
+    //the arrow runs where the tiles are, from near the glass to near the free end
     const apart = 13 * k * side;
     const beside = s => { const p = pose(s); return { ...p, x: p.x + p.dy * apart, y: p.y - p.dx * apart }; };
-    const top = at[to] - 2 * pitch, tip_s = at[from] + 2 * pitch, head_len = 20 * k;
+    const low = at[from] + 2 * pitch, top = at[to] - 2 * pitch, head_len = 20 * k;
     const line = [];
-    for (let s = top; s > tip_s + head_len; s -= pitch) line.push(beside(s));
-    line.push(beside(tip_s + head_len));
-    const end = beside(tip_s), back = beside(tip_s + head_len);
+    for (let s = low; s < top - head_len; s += pitch) line.push(beside(s));
+    line.push(beside(top - head_len));
+    const end = beside(top), back = beside(top - head_len);
     const wide = 16 * k, nx = -(end.y - back.y) / head_len, ny = (end.x - back.x) / head_len;
     shaft.setAttribute("d", "M" + line.map(q => `${q.x.toFixed(2)} ${q.y.toFixed(2)}`).join("L"));
     shaft.setAttribute("stroke-width", (19 * k).toFixed(2));
@@ -7222,7 +7222,7 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         const turn = Math.PI * (bend - part);
         drawn[parent.key] = { ...drawn[parent.key], pose: arch.parent(turn), place };
         drawn[child.key] = { ...child, ...look, pose: arch.child(turn), place, opacity: mix(.3, 1, bend),
-                             to: Math.round(mix(geo.tip, geo.n, grow)), tag: grow > 0 ? child.tag : "" };
+                             to: Math.round(mix(geo.tip, geo.n, grow)), tag: grow > 0 ? child.tag : "", arrow: 0 };
       }));
       return { strands: Object.values(drawn), tilt: f.tilt * angle, plate };
     }),

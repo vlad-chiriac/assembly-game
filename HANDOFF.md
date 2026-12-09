@@ -215,6 +215,8 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
   easier cuts than either trimming exercise.
 - Reading settings: the cream background (was easier reading's) is now the default for everyone. Easier reading
   keeps the rest: larger text, more space between letters, words and lines, and code as plain text.
+- FORWARD / REVERSE arrows (split and cluster slides) point 5' to 3': from the glass, where each strand is held by
+  its 5' end, up to its free end (they pointed down before). New copies no longer show a stray unlabelled arrow.
 - Bloom's taxonomy review of the whole flow (Astra, review only): `docs/2026-12-09-bloom-review.md`. Main points:
   the strongest climb is stage 3 (crossing read) -> 10 (forks) -> 17 (questioning N50); stage 17 could ask which
   assembly to report before the reference is shown (Evaluate); the opening is the longest stretch with no learner
