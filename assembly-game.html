@@ -170,6 +170,14 @@ html[data-palette="by"] .strand-film { --prep-adapter:#008778; --prep-index:#d95
 .strand-bases .shared { background: var(--match-bg); color: var(--match-ink); text-decoration: overline; }
 .strand-bases .cycle-base { outline: 4px solid var(--dye); outline-offset: -4px; text-decoration: underline; }
 /* a note under the read rows, in the same style as the slide text */
+.phred-bases .btn.trimmed { opacity: .35; text-decoration: line-through; }
+.phred-bases .btn.adapter-base { border-color: var(--prep-adapter); color: var(--prep-adapter); }
+.trim-part { margin-bottom: 14px; }
+.trim-charts { display: flex; flex-wrap: wrap; gap: 12px; }
+.trim-charts figure { flex: 1 1 300px; margin: 0; }
+.trim-charts figcaption { font-weight: bold; margin-bottom: 4px; }
+.quality-chart { width: 100%; height: auto; font: 11px system-ui, sans-serif; fill: var(--ink); }
+.quality-chart .count { fill: var(--muted); }
 .read-note { margin: 12px 0 0; font-size: var(--text); }
 .strand-bases .unsure { text-decoration: underline wavy var(--look-line); text-underline-offset: 3px; }
 .predict { margin-top: 12px; }
@@ -1096,6 +1104,26 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="phred-choose">This one</div>
   <div data-key="phred-decide-right">[stand-in] ✔ Yes: at Q{score}, base {position} has a {chance}% chance of being wrong, as high as any in this read. Another read covering it could outvote an error.</div>
   <div data-key="phred-decide-wrong">[stand-in] Base {position} is Q{score}: a {chance}% chance of being wrong. Is there a base the sequencer was less sure of?</div>
+  <div data-key="trim-short">Trimming</div>
+  <div data-key="trim-title">[stand-in] Trimming the reads</div>
+  <div data-key="trim"><p>[stand-in] Before assembly, the reads are cleaned up. In the practical, <b>fastp</b> does this, and a second <b>FastQC</b> run checks the result. Two things get trimmed: adapter that a read ran into, and low-quality bases at the end of a read.</p></div>
+  <div data-key="trim-adapter"><h3>[stand-in] Adapter</h3><p>[stand-in] This fragment's insert was only {insert_length} bases long, but the sequencer still ran {read_length} cycles. After the insert, it read on into the adapter, which starts <code>{adapter}</code>. Click the first base that belongs to the adapter.</p></div>
+  <div data-key="trim-adapter-right">[stand-in] ✔ Yes: from here on the read is adapter, not genome. Those {adapter_length} bases are trimmed, even though the sequencer read them well.</div>
+  <div data-key="trim-adapter-early">[stand-in] That base is still part of the insert. Look further along for the start of <code>{adapter}</code>.</div>
+  <div data-key="trim-adapter-late">[stand-in] That base is adapter, but the adapter starts earlier. Look for its first letters.</div>
+  <div data-key="trim-quality"><h3>[stand-in] Low-quality ends</h3><p>[stand-in] This is Read 2 from the Phred stage, with its scores. fastp cuts bases from the end of a read while their score is below a cut-off, here Q{trim_q}.</p></div>
+  <div data-key="trim-q-button">Trim bases below Q{trim_q} from the end ✂</div>
+  <div data-key="trim-q-done">[stand-in] ✔ The last {n_cut} bases were below Q{trim_q}, so they're gone. Bases further in stay: trimming works in from the end and stops at the first base of Q{trim_q} or above.</div>
+  <div data-key="trim-chart"><h3>[stand-in] The whole run</h3><p>[stand-in] FastQC shows the mean quality at each position in the reads, across all of them. Here are {n_qc_reads} <b>simulated</b> reads from the same run. Quality drops along the read, as on the film's phasing slide.</p></div>
+  <div data-key="trim-chart-before">Before trimming</div>
+  <div data-key="trim-chart-after-title">After trimming</div>
+  <div data-key="trim-chart-key"><p class="small-note">[stand-in] Each dot is the mean score at that position; the number under it is how many reads still have a base there. Green: Q28 and above (good). Yellow: Q{trim_q} to 28. Red: below Q{trim_q}.</p></div>
+  <div data-key="trim-chart-x">Position in read (base)</div>
+  <div data-key="trim-chart-n">reads</div>
+  <div data-key="trim-chart-label">Mean quality score at each position along the reads</div>
+  <div data-key="trim-chart-point">Position {position}: mean Q{mean} from {n} reads</div>
+  <div data-key="trim-all-button">Trim all the reads ✂</div>
+  <div data-key="trim-chart-done">[stand-in] After trimming, the means at the last positions go up, because the poor calls have gone. Fewer reads reach the end now: the numbers under the chart show how many are left at each position. This is what the second FastQC report shows after fastp.</div>
   <div data-key="phred-show-chars">[stand-in] Show them as a FASTQ file does ▶</div>
   <div data-key="phred-chars"><p>[stand-in] A FASTQ file doesn't store these numbers. It stores one character per base instead, from a fixed table: the score plus 33 gives the character's code. The same bases now show their characters.</p></div>
   <div data-key="phred-table-char">Character</div>
@@ -1261,6 +1289,7 @@ let seed = 42;
 const dbg_seed_offset = -35;     //de bruijn reads
 const build_seed_offset = -39;   //"build a graph" reads
 const puzzle_seed_offset = 1;    //the olc and coverage puzzles
+const trim_seed_offset = 7;      //the trimming stage's qc reads
 
 //sequencing the whole genome (used by the sequencing stages and the whole-passage board)
 const copies = 4;      //coverage: how many copies of the genome are cut into reads (keep it at 3 or more while n_errors > 0)
@@ -1316,6 +1345,13 @@ const dna_partner = { A: "T", T: "A", C: "G", G: "C" };
 const reverse_complement = sequence => [...sequence].reverse().map(base => dna_partner[base]).join("");
 //the quality characters of read 2 (phred+33), shown in the phred and trimming stages
 const r2_quality = "IIIIII?5?I++";
+//trimming: the adapter's first bases (truseq), a short insert (where in phix, how long) read for read_length cycles, the
+//score below which bases are cut from the end, and how many simulated reads the qc chart summarises
+const adapter_seq = "AGATCGGAAGAGC";
+const short_insert_at = 40;
+const short_insert_length = 8;
+const trim_q = 20;
+const n_qc_reads = 40;
 //the "mates don't overlap" diagram: a longer fragment leaves a gap between the reads
 const gap_fragment_length = 32;
 const practice_fragment = phix_bases.slice(fragment_at, fragment_at + fragment_length);
@@ -1532,6 +1568,11 @@ const stages = [
     name: "phred",
     text: "phred",
     activity: "phred"
+  },
+  {
+    name: "trim",
+    text: "trim",
+    activity: "trim"
   },
   {
     name: "n50",
@@ -7102,6 +7143,113 @@ function show_phred(area) {
   return reveal;
 }
 
+//the trimming stage's qc reads: each read's quality falls along it, some faster than others, with a little noise
+function simulate_qualities(rand_int, n, length) {
+  return [...Array(n)].map(() => {
+    const fall = rand_int(2, 14) / 10;
+    return [...Array(length)].map((_, p) => Math.max(2, Math.min(41, Math.round(40 - fall * p * p / 6) + rand_int(-3, 2))));
+  });
+}
+
+//trim a read's scores from the end while they are below trim_q
+function trim_end(scores) {
+  let end = scores.length;
+  while (end > 0 && scores[end - 1] < trim_q) end--;
+  return scores.slice(0, end);
+}
+
+//fastqc-style chart: the mean quality at each position (from the calls there), over bands for good, fair and poor
+//quality, with how many calls each mean comes from under the axis
+function quality_chart(reads, length) {
+  const columns = [...Array(length)].map((_, p) => {
+    const calls = reads.filter(q => q.length > p).map(q => q[p]);
+    return { n: calls.length, mean: calls.length ? calls.reduce((a, b) => a + b, 0) / calls.length : null };
+  });
+  const x0 = 44, x1 = 392, top = 12, bottom = 162;
+  const x = p => x0 + (p + .5) * (x1 - x0) / length;
+  const y = q => bottom - q * (bottom - top) / 42;
+  const band = (from, to, colour) => `<rect x="${x0}" width="${x1 - x0}" y="${y(to)}" height="${y(from) - y(to)}" fill="var(${colour})" opacity=".45"/>`;
+  const grid = [0, 10, 20, 30, 40].map(q => `<line x1="${x0}" x2="${x1}" y1="${y(q)}" y2="${y(q)}" stroke="var(--line)" stroke-width=".5"/>
+    <text x="${x0 - 6}" y="${y(q) + 4}" text-anchor="end">${q}</text>`).join("");
+  const shown = columns.map((c, p) => ({ ...c, p })).filter(c => c.mean !== null);
+  const line = shown.map(c => `${x(c.p).toFixed(1)},${y(c.mean).toFixed(1)}`).join(" ");
+  const points = shown.map(c => `<circle cx="${x(c.p).toFixed(1)}" cy="${y(c.mean).toFixed(1)}" r="4" fill="var(--ink)" stroke="var(--card)" stroke-width="2">
+    <title>${words("trim-chart-point", { position: c.p + 1, mean: c.mean.toFixed(1), n: c.n })}</title></circle>`).join("");
+  const labels = columns.map((c, p) => `<text x="${x(p)}" y="${bottom + 15}" text-anchor="middle">${p + 1}</text>
+    <text class="count" x="${x(p)}" y="${bottom + 31}" text-anchor="middle">${c.n}</text>`).join("");
+  return `<svg class="quality-chart" viewBox="0 0 400 222" role="img" aria-label="${esc(words("trim-chart-label"))}">
+    ${band(0, trim_q, "--error-bg")}${band(trim_q, 28, "--look-bg")}${band(28, 42, "--match-bg")}${grid}
+    <polyline points="${line}" fill="none" stroke="var(--ink)" stroke-width="2"/>${points}${labels}
+    <text x="${x0 - 6}" y="${bottom + 31}" text-anchor="end" class="count">${words("trim-chart-n")}</text>
+    <text x="${(x0 + x1) / 2}" y="${bottom + 50}" text-anchor="middle">${words("trim-chart-x")}</text></svg>`;
+}
+
+//trimming: adapter at the end of a short insert's read, then low-quality bases at the end of read 2, then the
+//whole run's quality before and after trimming
+function show_trim(area) {
+  const insert = phix_bases.slice(short_insert_at, short_insert_at + short_insert_length);
+  const short_read = insert + adapter_seq.slice(0, read_length - short_insert_length);
+  const scores = [...r2_quality].map(ch => ch.charCodeAt(0) - 33);
+  const kept = trim_end(scores).length;
+  const sim = simulate_qualities(make_rand_int(make_random(seed + trim_seed_offset)), n_qc_reads, read_length);
+  const values = { insert_length: short_insert_length, read_length, adapter: adapter_seq, trim_q, n_cut: scores.length - kept,
+                   n_qc_reads, adapter_length: read_length - short_insert_length };
+  //one button per base, with a label under it (a score, or nothing)
+  const base_buttons = (seq, labels) => [...seq].map((base, i) => `<button class="btn" aria-pressed="false">
+    <code>${base}<br><span class="phred-label">${labels ? labels[i] : "&nbsp;"}</span></code></button>`).join("");
+  area.innerHTML = `<div class="tint-card trim-part">${words("trim-adapter", values)}
+      <div class="buttons phred-bases trim-adapter">${base_buttons(short_read)}</div>
+      <p class="msg adapter-msg" aria-live="polite"></p></div>
+    <div class="tint-card trim-part">${words("trim-quality", values)}
+      <div class="buttons phred-bases trim-quality">${base_buttons(practice_r2, scores.map(q => "Q" + q))}</div>
+      <div class="buttons">${text_button("trim-q-button", "fill trim-q", "", values)}</div>
+      <p class="msg quality-msg" aria-live="polite"></p></div>
+    <div class="tint-card trim-part">${words("trim-chart", values)}
+      <div class="trim-charts"><figure><figcaption>${words("trim-chart-before")}</figcaption>${quality_chart(sim, read_length)}</figure>
+        <figure class="after" hidden><figcaption>${words("trim-chart-after-title")}</figcaption>${quality_chart(sim.map(trim_end), read_length)}</figure></div>
+      ${words("trim-chart-key", values)}
+      <div class="buttons">${text_button("trim-all-button", "fill trim-all", "", values)}</div>
+      <p class="msg chart-msg" aria-live="polite"></p></div>`;
+
+  //adapter: the learner clicks the first adapter base; then the adapter bases are coloured and trimmed
+  const adapter_bases = [...area.querySelectorAll(".trim-adapter button")];
+  const adapter_msg = area.querySelector(".adapter-msg");
+  function cut_adapter() {
+    adapter_bases.forEach((b, i) => {
+      b.disabled = true;
+      if (i >= short_insert_length) b.classList.add("adapter-base", "trimmed");
+    });
+    adapter_msg.className = "msg adapter-msg good";
+    adapter_msg.innerHTML = words("trim-adapter-right", values);
+  }
+  adapter_bases.forEach((button, i) => button.addEventListener("click", () => {
+    if (i === short_insert_length) return cut_adapter();
+    adapter_msg.className = "msg adapter-msg bad";
+    adapter_msg.innerHTML = words(i < short_insert_length ? "trim-adapter-early" : "trim-adapter-late", values);
+  }));
+
+  //quality: the last bases below trim_q are cut
+  const quality_bases = [...area.querySelectorAll(".trim-quality button")];
+  const quality_button = area.querySelector(".trim-q");
+  function cut_tail() {
+    quality_bases.forEach((b, i) => { b.disabled = true; if (i >= kept) b.classList.add("trimmed"); });
+    quality_button.disabled = true;
+    area.querySelector(".quality-msg").className = "msg quality-msg good";
+    area.querySelector(".quality-msg").innerHTML = words("trim-q-done", values);
+  }
+  quality_button.addEventListener("click", cut_tail);
+
+  //the whole run: the chart after trimming
+  const all_button = area.querySelector(".trim-all");
+  function trim_all() {
+    area.querySelector(".trim-charts .after").hidden = false;
+    all_button.disabled = true;
+    area.querySelector(".chart-msg").innerHTML = words("trim-chart-done", values);
+  }
+  all_button.addEventListener("click", trim_all);
+  return () => { cut_adapter(); cut_tail(); trim_all(); };
+}
+
 function show_n50(area) {
   const first = { A: "ACTGACCT", B: "TTGCAAG", C: "CGTAA" };
   area.innerHTML = `<div class="tint-card">
@@ -7149,7 +7297,7 @@ function show_n50(area) {
 //stages are built the first time they are shown, so graphs know how big their box is
 const builders = { passage: show_passage, kmers: show_kmers, build_graph: show_build,
                    repeats: show_repeats, debruijn: show_debruijn, recall: show_recall,
-                   film: show_film, paired: show_paired, phred: show_phred, n50: show_n50 };
+                   film: show_film, paired: show_paired, phred: show_phred, trim: show_trim, n50: show_n50 };
 //the key points box at the end of a stage (the text holds just the list)
 const key_points = key => `<div class="tint-card keypoints"><h3>${words("label-points")}</h3><div>${words(key)}</div></div>`;
 function build_stage(n) {
