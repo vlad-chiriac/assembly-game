@@ -225,10 +225,13 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
 - Page layout: the stage list is a column at the left edge, always open (each block's name over its stages; the hover
   opening is gone) and stays in view as the page scrolls; the Text / Buttons / Colours settings are a column at the
   right edge (right-aligned); the stage stays centred between them, up to 920 px wide. Under 1180 px the settings sit above the stage; under 720 px (phones) everything stacks, settings first.
+- Read slides keep the camera still: the growing reads are `framed: false` (the camera frames the strands being read),
+  the primer fades in place instead of sliding in, and a slide glides from the last slide's view whenever the views
+  differ by more than 0.5% of the width (it was 2%, so small changes jumped), holding the old view until Play.
 - Read 1 and phasing are one slide (`phasing` slide removed): the cycles pause where strands get out of step, with
   the note pointing at them. Without More detail one strand falls behind and the text just says things go out of
   phase; with it, one falls behind and one jumps ahead, and the text and note name phasing and pre-phasing. On both
-  read slides the primer moves in and binds as one piece (its letters show at once), then each cycle the newest base
+  read slides the primer fades in where it binds, as one piece (its letters show at once), then each cycle the newest base
   glows. With More detail each cycle first fades the last base's glow (its dye cut off, `cut_ms`) before the next base
   joins and glows, and the text says the dye blocks the strand until it is cut off; the letter is recorded once the new
   base glows (`lead` in `play_cycles`). (A moving polymerase and dye was tried and dropped as janky: few teaching

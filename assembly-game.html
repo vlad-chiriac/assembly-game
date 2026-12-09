@@ -6898,12 +6898,14 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
       const play = () => { glide_from = null; stop = animate_progress(duration, paint); };
       if (!motion) paint(1);
       else {
-        //glide first if the camera would otherwise jump (more than 2% of the width)
+        //glide first if the camera would otherwise jump (more than 0.5% of the width)
         paint(0);
         const first = svg.getAttribute("viewBox").split(" ").map(Number);
         const last = panel.dataset.view ? panel.dataset.view.split(" ").map(Number) : null;
-        if (last && last.some((v, i) => Math.abs(v - first[i]) > .02 * first[2])) {
+        if (last && last.some((v, i) => Math.abs(v - first[i]) > .005 * first[2])) {
           glide_from = last;
+          glide_t = 0;
+          paint(0);
           glide_ms = cfg.flow.glide;
           stop = animate_progress(cfg.flow.glide, g => { glide_t = g; paint(0); if (g === 1) play(); });
         } else play();
@@ -6984,8 +6986,9 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
   const plain = { ...settled, tiles: 0 };
   //the reads on strands standing at xs: each with its read growing beside it (made: how many bases)
   const reads_at = (xs, bases, read_length) => xs.map(x => read_on(geo, bases, x, read_length));
+  //(the camera frames the strands being read, not the reads, so it keeps still as they grow)
   const read_strand = (product, i, made, extra = {}) => ({ key: "read" + i, bases: product.bases, pose: product.pose,
-    ...plain, side: -1, fixed: false, to: made, ...extra });
+    ...plain, side: -1, fixed: false, to: made, framed: false, ...extra });
 
   //read 2's slide, with read 1 above it (the finale shows the same)
   //read 1's row, kept under the slides after it
@@ -6997,7 +7000,7 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
   //with More detail, how long each cycle takes to cut the last base's dye off (ms)
   const cut_ms = 300;
 
-  //a read slide: on every strand of the cluster the primer moves in and binds, then each cycle adds one base, whose dye
+  //a read slide: on every strand of the cluster the primer binds, then each cycle adds one base, whose dye
   //glows as the camera sees it (with More detail the last base's dye is first cut off). more.note: key of a note under the cycle controls; more.finale: the last slide, where the picture fades
   //out and the read rows move up into the middle of the panel
   function read_slide(id, prefix, bases, xs, read, label, above, more = {}) {
@@ -7005,9 +7008,6 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     const products = reads_at(xs, bases, read.seq.length + (more.phasing ? 1 : 0));
     const first_off = read.seq.length - (more.phasing || 0) + 1;
     const primer = products[0].primer;
-    //how far to the left the primer starts before it moves in
-    const reach = 2.5 * geo.off;
-    const shifted = (at, d) => ({ ...at, x: at.x - d });
     return flow_slide(id, cfg, geo, 1400, (time, _, state) => {
       //the finale opens on the reads as they ended
       const t = more.finale ? 1 : time;
@@ -7023,9 +7023,8 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
       const made = i => primer + n - lag(i);
       return {
         strands: xs.map((x, i) => ({ key: prefix + i, bases, pose: up_at(x), ...plain, tag: prefix === "f" ? "F" : "R" }))
-          //the primer moves in and binds as one piece; a cycle's base joins once the last one's dye is off
-          .concat(products.map((product, i) => read_strand(product, i, made(i) - (cutting ? 1 : 0),
-            t < 1 ? { pose: s => shifted(product.pose(s), reach * (1 - t)), opacity: t } : {}))),
+          //the primer fades in where it binds, as one piece; a cycle's base joins once the last one's dye is off
+          .concat(products.map((product, i) => read_strand(product, i, made(i) - (cutting ? 1 : 0), { opacity: t }))),
         pairs: [],
         //the newest base glows; while the last base's dye is being cut off, its glow fades instead
         lights: n === 0 ? [] : products.map((product, i) => {
