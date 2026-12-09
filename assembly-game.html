@@ -66,10 +66,24 @@ html:not([data-reading="easier"]) code { font-family: Consolas, "Courier New", m
 /* in the colour-blind palettes, disagreeing letters are also underlined */
 html[data-palette="rg"] .tile span.clash, html[data-palette="by"] .tile span.clash { text-decoration: underline wavy; }
 body { background: var(--bg); color: var(--ink); font: var(--text)/1.55 system-ui, sans-serif; margin: 0; padding: 24px 16px 60px; }
-main { max-width: 920px; margin: 0 auto; }
+/* the page: the stage list on the left, the stage in the middle, the reading settings on the right (on a narrower
+   screen the settings go above the stage, and on a phone everything stacks) */
+main { display: grid; grid-template-columns: 180px minmax(0, 920px) 170px; grid-template-areas: "stages centre settings";
+  justify-content: center; align-items: start; column-gap: 28px; }
+.centre { grid-area: centre; min-width: 0; }
+@media (max-width: 1180px) {
+  main { grid-template-columns: 170px minmax(0, 1fr); grid-template-areas: "stages settings" "stages centre"; }
+}
+@media (max-width: 720px) {
+  main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "settings" "stages" "centre"; }
+}
 h1 { font-size: 22px; margin: 0; }
-.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
-.palettes { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.palettes { grid-area: settings; display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 14px; }
+/* beside the stage, the settings stay in view, one group under another, each name above its buttons */
+@media (min-width: 1181px) {
+  .palettes { position: sticky; top: 16px; flex-direction: column; gap: 14px; margin: 0; }
+  .palette > span { flex-basis: 100%; }
+}
 .palette { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--small); color: var(--muted); }
 .palette button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 6px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
 .palette button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
@@ -103,25 +117,19 @@ h3 { font-size: 16px; margin: 22px 0 6px; }
 a { color: var(--accent); }
 .sub { color: var(--muted); margin: 4px 0 14px; }
 
-/* progress bar */
-/* one line of blocks (phones may wrap) */
-#progress { display: flex; flex-wrap: nowrap; gap: 6px; margin: 0 0 16px; align-items: flex-start; }
-/* a block: its name, and its stages hidden until the block is hovered (it then widens, pushing the others along) */
-#progress .block { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--card); }
-#progress .block-name { border: none; font-weight: bold; color: var(--ink); }
-#progress .block.current { border-color: var(--accent); }
+/* the stage list: on the left, always in view, each block's name over its stages */
+#progress { grid-area: stages; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto;
+  display: flex; flex-direction: column; gap: 12px; padding: 2px; }
+#progress .block-stages { display: flex; flex-direction: column; gap: 3px; }
+#progress button { border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 8px;
+  padding: 4px 10px; font-size: 13px; text-align: left; cursor: pointer; }
+#progress .block-name { border: none; background: none; padding: 2px 4px; font-weight: bold; font-size: var(--small); color: var(--ink); }
 #progress .block.current .block-name { color: var(--accent); }
-/* a block's stages slide open (the script sets their real width, one block at a time) */
-#progress .block-stages { display: flex; gap: 4px; max-width: 0; min-width: 0; overflow: hidden; transition: max-width .3s ease, margin .3s ease; white-space: nowrap; margin-left: 0; }
-#progress .block.open .block-stages { margin-left: 4px; }
-/* names are never cut short: if the line is full, the space inside the buttons
-   shrinks (--pad, set by the script), and if that isn't enough the open block's stages wrap inside it */
-#progress .block { flex-shrink: 0; max-width: 100%; box-sizing: border-box; }
-#progress button { flex-shrink: 0; white-space: nowrap; }
-#progress .open.wrapped { flex-shrink: 1; min-width: 0; border-radius: 16px; align-items: flex-start; }
-#progress .open.wrapped .block-stages { flex-wrap: wrap; row-gap: 4px; transition: none; }
-@media (max-width: 520px) { #progress { flex-wrap: wrap; } }
-#progress button { border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 999px; padding: 4px var(--pad, 12px); font-size: 13px; cursor: pointer; }
+/* on a phone the list sits above the stage, its stages side by side */
+@media (max-width: 720px) {
+  #progress { position: static; max-height: none; margin-bottom: 14px; }
+  #progress .block-stages { flex-direction: row; flex-wrap: wrap; }
+}
 input { accent-color: var(--accent); }
 /* how far down a long stage you are: a bar beside the stage panel */
 #scroll-track { position: fixed; width: 4px; background: var(--line); border-radius: 2px; z-index: 20; }
@@ -1334,9 +1342,8 @@ body:not(.editing) .edit-only { display: none !important; }
 
 <div id="scroll-track" hidden><div></div></div>
 <main>
-  <div class="top">
-    <h1 id="page-title"></h1>
-    <div class="palettes">
+  <nav id="progress" aria-label="Stages"></nav>
+  <div class="palettes">
       <div class="palette" role="group" id="reading">
         <span id="reading-label"></span>
         <button data-reading="standard"></button>
@@ -1353,10 +1360,10 @@ body:not(.editing) .edit-only { display: none !important; }
         <button data-palette="rg"></button>
         <button data-palette="by"></button>
       </div>
-    </div>
   </div>
+  <div class="centre">
+  <h1 id="page-title"></h1>
   <p class="sub" id="page-sub"></p>
-  <nav id="progress" aria-label="Stages"></nav>
   <div id="stages"></div>
   <div class="nav">
     <button class="btn" id="back"></button>
@@ -1367,6 +1374,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <label id="fastforward" class="edit-only"><input type="checkbox" autocomplete="off"> <span></span></label>
     <label id="seed"><span></span> <input type="number" step="1" autocomplete="off"></label>
     <button class="btn restart" id="restart-all"></button>
+  </div>
   </div>
 </main>
 
@@ -5984,8 +5992,8 @@ next_button.innerHTML = words("nav-next");
 let current = 0;
 
 //one section per stage: its heading, text and activity are filled in when it is built
-//the progress bar groups the stages into blocks (a stage with a `block` starts a new one); hovering a block opens it
-//sideways to show its stages
+//the stage list on the left groups the stages into blocks (a stage with a `block` starts a new one), each block's
+//stages always listed under its name
 const stage_buttons = [];
 const sections = stages.map((s, n) => {
   const sec = document.createElement("section");
@@ -6012,72 +6020,6 @@ const sections = stages.map((s, n) => {
   return sec;
 });
 
-//the blocks open on hover, one at a time. The gaps and the empty end of the bar count as the bar, so the open block
-//stays open until the pointer leaves it. A block opens once the pointer has rested on it for 0.1 s; nothing switches
-//while the row is still sliding, or for pointer events caused by the row moving under a still mouse
-let open_block = null;
-let settle_until = 0;
-let pointer_at = null;
-let pointer_block = null;
-let open_timer = null;
-let close_timer = null;
-function open_stages(block) {
-  if (block === open_block) return;
-  const blocks = [...progress.querySelectorAll(".block")];
-  const stages_of = b => b.querySelector(".block-stages");
-  //the width of the whole line with this block open (each block is its name, plus padding and border)
-  const line = () => blocks.reduce((sum, b) => sum + b.querySelector(".block-name").offsetWidth + 6, 0) +
-                     6 * (blocks.length - 1) + (block ? stages_of(block).scrollWidth + 8 : 0);
-  //too long: take the extra out of the space on both sides of each name, down to 4px
-  progress.style.setProperty("--pad", "12px");
-  const over = line() - progress.clientWidth;
-  const n_names = blocks.length + (block ? stages_of(block).children.length : 0);
-  if (over > 0) progress.style.setProperty("--pad", Math.max(4, 12 - over / (2 * n_names)) + "px");
-  const wrap = line() > progress.clientWidth + 4;
-  blocks.forEach(b => {
-    const wide = stages_of(b).scrollWidth + 1;
-    b.classList.toggle("open", b === block);
-    b.classList.toggle("wrapped", b === block && wrap);
-    stages_of(b).style.maxWidth = (b === block ? wide : 0) + "px";
-  });
-  open_block = block;
-  settle_until = Date.now() + 350;
-}
-//after the wait, open the block that is under the pointer then (if the pointer is still over the bar)
-function open_later(wait) {
-  clearTimeout(open_timer);
-  open_timer = setTimeout(() => {
-    if (!pointer_at) return;
-    if (Date.now() < settle_until) return open_later(settle_until - Date.now());
-    const el = document.elementFromPoint(pointer_at.x, pointer_at.y);
-    const block = el && progress.contains(el) ? el.closest(".block") : null;
-    if (block) open_stages(block);
-  }, wait);
-}
-progress.addEventListener("pointermove", e => {
-  clearTimeout(close_timer);
-  //the same spot as before: the row moved, not the mouse
-  if (pointer_at && pointer_at.x === e.clientX && pointer_at.y === e.clientY) return;
-  pointer_at = { x: e.clientX, y: e.clientY };
-  const block = e.target.closest(".block");
-  if (block === pointer_block) return;
-  pointer_block = block;
-  if (block && block !== open_block) open_later(100);
-  else clearTimeout(open_timer);
-});
-progress.addEventListener("pointerleave", () => {
-  clearTimeout(open_timer);
-  pointer_at = null;
-  pointer_block = null;
-  close_timer = setTimeout(() => open_stages(null), 250);
-});
-//keyboard: tabbing onto a block opens it, tabbing out of the bar closes it
-progress.addEventListener("focusin", e => {
-  if (e.target.matches(":focus-visible")) open_stages(e.target.closest(".block"));
-});
-progress.addEventListener("focusout", e => {
-  if (!progress.contains(e.relatedTarget) && !pointer_at) open_stages(null);
-});
 
 
 const should_animate = (animate = true) => animate && !reduced_motion && !fastforward;
