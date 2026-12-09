@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Assembling Shakespeare</title>
+<title>Assembling genomes</title>
 <!--
   Assembling Shakespeare: a step-by-step genome assembly activity, adapted from the Galaxy Training Network.
   Open this file in any browser; it needs no internet connection.
@@ -531,8 +531,8 @@ body:not(.editing) .edit-only { display: none !important; }
 <div id="words" hidden>
 
   <!-- page -->
-  <div data-key="page-title">Assembling Shakespeare</div>
-  <div data-key="page-sub">Short-read genomic assembly with Shakespeare</div>
+  <div data-key="page-title">Assembling genomes</div>
+  <div data-key="page-sub">Short-read genome assembly, with Shakespeare and real DNA</div>
   <div data-key="reading-label">Text:</div>
   <div data-key="reading-standard">Standard</div>
   <div data-key="reading-easier">Easier reading</div>
@@ -581,7 +581,7 @@ body:not(.editing) .edit-only { display: none !important; }
   </div>
   <div data-key="seq-slide-1">The genome: one long string of letters.</div>
   <div data-key="seq-slide-2">The sequencer breaks the genome into short pieces at random and reads each one. The resulting short sequences are called <b>reads</b>.</div>
-  <div data-key="seq-slide-3">The reads come out shuffled: {n} fragments, with no information about their original order.</div>
+  <div data-key="seq-slide-3">The reads come out shuffled: {n} of them, with no information about their original order.</div>
   <div data-key="seq-slide-4">With no overlapping sequence between reads, we can't work out how they fit together.</div>
   <div data-key="seq-slide-5">The reads are all we have to work with. Every letter was read only once <b>(1× coverage)</b>, so there aren't any overlaps to guide us. Without a reference genome to compare against <b>(de novo assembly)</b>, we can't reconstruct the original sequence.</div>
   <div data-key="seq-slide-6">Instead, we sequence many copies of the genome. Because each copy is broken up randomly, the fragments start and end in different places.</div>
@@ -720,8 +720,8 @@ body:not(.editing) .edit-only { display: none !important; }
        so it grows from a k-mer in the middle of the line: forwards to the end, then back to the beginning. Where more
        than one k-mer could come next, you choose.</p>
   </div>
-  <div data-key="build-seq">1. Sequence at {copies}x coverage ▶</div>
-  <div data-key="build-again">1. Sequence at {copies}x coverage again ▶</div>
+  <div data-key="build-seq">1. Sequence at {copies}× coverage ▶</div>
+  <div data-key="build-again">1. Sequence at {copies}× coverage again ▶</div>
   <div data-key="build-chop">2. Chop into k-mers ▶</div>
   <div data-key="build-grow">3. Build the graph ▶</div>
   <div data-key="note-build-graph"></div>
@@ -969,13 +969,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- illumina film (stage 1) -->
   <div data-key="film-short">Illumina</div>
   <div data-key="film-title">Illumina sequencing</div>
-  <div data-key="film"><p>A real genome is written using just four nucleotides, or "letters": A, C, G, and T. The human genome is approximately 3 billion base pairs (3,000,000,000 bp) long. That may sound huge, but some organisms have even larger genomes. For example, the onion genome is around 16 billion base pairs (16 Gbp), over five times larger than the human genome.</p><p>[stand-in] To read a genome, a sequencer copies short pieces of it and reads them one letter at a time. Press Continue to see how.</p></div>
+  <div data-key="film"><p>A real genome is written using just four nucleotides, or "letters": A, C, G, and T. The human genome is approximately 3 billion base pairs (3,000,000,000 bp) long. That may sound huge, but some organisms have even larger genomes. For example, the onion genome is around 16 billion base pairs (16 Gbp), over five times larger than the human genome.</p><p>[stand-in] To read a genome, a sequencer copies short pieces of it and reads them one letter at a time. Press <b>Zoom in</b> to see how.</p></div>
 
   <!-- real dna block -->
   <div data-key="paired-short">Paired reads</div>
   <div data-key="paired-title">Paired-end sequencing</div>
   <div data-key="paired"><p>In the Shakespeare assembly, every read faced the same way. With <b>paired-end sequencing</b>, we read a DNA fragment from both ends. To look for an overlap on the board, we first need to put the two reads in the same orientation.</p></div>
-  <div data-key="pair-step-overview">In the first game, you started with a whole speech. Here we start with a long DNA molecule. As you zoom in, you can see its two strands and the pairs of bases that form the rungs of the ladder.</div>
+  <div data-key="pair-step-overview">We start with a long DNA molecule. As you zoom in, you can see its two strands and the pairs of bases that form the rungs of the ladder.</div>
   <div data-key="pair-zoom">Zoom in</div>
   <div data-key="pair-step-whole">If you pick an A on either strand and look across the ladder, you’ll find a T. In the same way, C pairs with G. These pairing rules mean that knowing the sequence of one strand tells us the sequence of the other.</div>
   <div data-key="pair-step-cut">To prepare the DNA for sequencing, we break the long molecule into shorter pieces called <b>fragments</b>. The breaks occur at different positions, so the fragments vary in length. We’ll follow the darker fragment in the middle.</div>
@@ -1043,8 +1043,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dna-overlaps"><p>[stand-in] These six reads come from the first 30 bases of phiX174, a small virus that Illumina adds to every run as a check. Some reads came off the other strand: turn them round before they will fit.</p></div>
   <div data-key="dna-assemble">[stand-in] Line the reads up so every column agrees. Turn a read round if its letters clash everywhere.</div>
   <div data-key="dna-read-name">read {n}</div>
-  <div data-key="dna-hints"><ul><li>[stand-in] Start with read 1. Find a read whose start matches its end.</li><li>[stand-in] Reads 2 and 5 came off the other strand: turn them round first.</li></ul></div>
-  <div data-key="dna-success">[stand-in] ✔ All six reads agree. Look at the coverage: one base was read only once, so an error there could not be outvoted.</div>
+  <div data-key="dna-hints"><ul><li>[stand-in] Keep read 1 the way it is. Find a read whose start matches its end.</li><li>[stand-in] With read 1 that way round, reads 2 and 5 came off the other strand: reverse-complement them first.</li></ul></div>
+  <div data-key="dna-success">[stand-in] ✔ All six reads agree. Look at the 1 in the coverage row: that base was read only once, so an error there could not be outvoted.</div>
   <div data-key="dna-wrong">[stand-in] Check each read's strand and its place: every letter in a column should agree.</div>
   <div data-key="note-board-dna"></div>
 
@@ -1057,7 +1057,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dna-kmers-grow">2. Build the graph ▶</div>
   <div data-key="dna-kmers-walk">3. Walk the graph ▶</div>
   <div data-key="note-dna-kmers-graph"></div>
-  <div data-key="dna-kmers-thick-note">[stand-in] This arrow is thicker: TTTC is followed by the same letter in both places it appears.</div>
+  <div data-key="dna-kmers-thick-note">[stand-in] This arrow is thicker: the same connection was seen more than once.</div>
   <div data-key="dna-kmers-loop-note">[stand-in] A loop! TTTC appears twice, so the walk comes back to a box it has already visited.</div>
   <div data-key="dna-kmers-contigs-note">[stand-in] So the assembler stops at the repeat and reports separate contigs.</div>
   <div data-key="dna-kmers-k-note">[stand-in] In English, a repeat is usually a word or phrase. In DNA, short k-mers repeat just by chance, because there are only 4 letters to choose from.</div>
@@ -1082,13 +1082,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="phred-score">Base <b>{position} ({base})</b>: <code>{quality}</code> encodes <b>Q{score}</b>, an estimated <b>{chance}%</b> chance that this base call is wrong.</div>
   <div data-key="n50-short">Assembly stats</div>
   <div data-key="n50-title">Assembly stats</div>
-  <div data-key="n50"><p>Start with the longest contig. Which bar takes the running total to at least half of all the assembled bases?</p></div>
+  <div data-key="n50"><p>The <b>N50</b> is a common way to describe how long the pieces of an assembly are. Add up the contig lengths, starting with the longest: the N50 is the length of the contig that takes the running total to at least half of all the assembled bases. Which bar is it?</p></div>
   <div data-key="n50-fasta">Show assembly FASTA</div>
   <div data-key="n50-join">Try an unsupported join</div>
   <div data-key="n50-summary">{n} contigs · {total} bp total · longest {longest} bp · halfway {half} bp</div>
   <div data-key="n50-bar">Contig {id} · {length} bp</div>
   <div data-key="n50-yes">✔ The total reaches {sum} bp here. N50 is <b>{length} bp</b>, the length of this contig.</div>
-  <div data-key="n50-no">The total reaches {sum} bp here. Which contig first takes you to {half} bp?</div>
+  <div data-key="n50-no">The total reaches {sum} bp here. Which contig first takes you to at least {half} bp?</div>
   <div data-key="n50-joined"><p>We joined two contigs without evidence. What happens to N50?</p></div>
   <div data-key="recall-practice-1"><p>Two mates land uniquely on either side of a repeat, with the expected orientation and distance. What do they tell you?</p>
     <ul><li>✔ The flanks are likely linked. <i>The pair supports the join even if its reads don't cover the middle.</i></li>
