@@ -194,7 +194,6 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
 .prep-scene text { fill:var(--ink); font:13px system-ui; }
 .strand-slides .slide-panel { position:relative; }
 .flow-note { position:absolute; top:8px; left:8px; max-width:min(300px, 48%); z-index:6; font-size:var(--small); }
-.flow-note-right { left:auto; right:8px; }
 /* on a narrow screen the note sits above the picture instead of over it */
 @media (max-width: 640px) { .flow-note { position:static; max-width:none; margin-bottom:8px; } }
 .strand-arrow path { stroke:var(--accent); fill:var(--accent); }
@@ -1122,8 +1121,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-reverse-strand">REVERSE</div>
   <div data-key="pair-tag-F">[stand-in] forward strand</div>
   <div data-key="pair-tag-R">[stand-in] reverse strand</div>
-  <div data-key="pair-card-behind">[stand-in] <b>Phasing:</b> this strand missed a cycle, so it is a base behind. Its light shows the colour of the base before.</div>
-  <div data-key="pair-card-ahead">[stand-in] <b>Pre-phasing:</b> this strand added two bases in one cycle, so it is a base ahead. Its light shows the colour of the next base.</div>
+  <div data-key="pair-card-phase">[stand-in] Sometimes strands go out of phase: a base behind or a base ahead of the rest. Their lights show the wrong colour, so the signal can get muddled.</div>
   <div data-key="pair-card-strands">[stand-in] These two strands are partners. The <b>forward</b> strand has the same sequence as the strand we followed onto the glass, and the <b>reverse</b> strand is its <b>reverse complement</b>: each base swapped for its partner, read the other way. Read 1 will come from the forward strands, and Read 2 from the reverse strands.</div>
   <div data-key="pair-site">Primer-binding site</div>
   <div data-key="pair-insert">DNA insert</div>
@@ -7110,7 +7108,7 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         //the cycles start once the camera has glided and the primers have paired
         let stop = null;
         const card = panel.closest(".tint-card");
-        //phasing: the cycles pause where strands first get out of step, while two notes point at them
+        //phasing: the cycles pause where strands first get out of step, while a note points at them
         let untell = null;
         const pause = more.phasing ? { at: first_off, ms: 5000, show: () => { untell = tell_phasing(panel); } } : null;
         const begin = () => { stop = play_cycles(card.querySelector(".slide-below"), read, n => { state.cycle = n; repaint(); }, motion, pause); };
@@ -7135,19 +7133,15 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     return () => note.remove();
   };
 
-  //two notes, each with an arrow to a strand out of step: one behind (phasing), one ahead (pre-phasing); returns what
-  //removes them
+  //a note with an arrow to each strand out of step (one behind, one ahead); returns what removes it
   const tell_phasing = panel => {
-    const notes = [["1", "pair-card-behind", ""], ["-1", "pair-card-ahead", " flow-note-right"]].map(([lag, key, side]) => {
-      const note = document.createElement("div");
-      note.className = "card flow-note" + side;
-      note.innerHTML = words(key);
-      if (matchMedia("(max-width: 640px)").matches) panel.before(note);
-      else panel.append(note);
-      point_arrow(note, () => panel.querySelector(`.flow-light[data-lag="${lag}"]`));
-      return note;
-    });
-    return () => notes.forEach(note => note.remove());
+    const note = document.createElement("div");
+    note.className = "card flow-note";
+    note.innerHTML = words("pair-card-phase");
+    if (matchMedia("(max-width: 640px)").matches) panel.before(note);
+    else panel.append(note);
+    ["1", "-1"].forEach(lag => point_arrow(note, () => panel.querySelector(`.flow-light[data-lag="${lag}"]`)));
+    return () => note.remove();
   };
 
   return [

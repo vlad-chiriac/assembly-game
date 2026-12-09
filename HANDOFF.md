@@ -191,8 +191,8 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
 - T's dye is no longer red, so it cannot be mistaken for the primer: purple (standard), reddish purple (red-green
   safe), dark grey (blue-yellow safe).
 - Slide 13 (phasing): one strand in three falls a base behind (phasing) and one jumps a base ahead (pre-phasing) in
-  the last cycles. The cycles pause for 5 s where this first happens, while two notes, each with an arrow to the
-  strand's light, say what it is. The slide text names both.
+  the last cycles. The cycles pause for 5 s where this first happens, while one note, with an arrow to each strand's
+  light, says that strands sometimes go out of phase and the signal can get muddled. The slide text names both.
 - Pacing review (Astra, review only): `docs/2026-12-09-pacing-review.md`, 10 ranked changes. In a follow-up it
   softened its stage 6 advice: keep the timed board for the first student trial and watch when students say
   "I know how to do this, but finding the next read is taking ages" before tuning the timer or showing the pair count.
