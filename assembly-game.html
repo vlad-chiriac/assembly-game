@@ -750,6 +750,8 @@ body:not(.editing) .edit-only { display: none !important; }
     adds the letter before.</div>
   <div data-key="build-fork-note">More than one k-mer could come after "<b>{a}</b>": {options}. Each one starts with
     "<b>{suffix}</b>", so each one fits. This is a <b>fork</b>. Which one is right?</div>
+  <div data-key="build-guess">[stand-in] Which would you pick? Click a box, then we'll see what the reads say.</div>
+  <div data-key="build-guess-made">[stand-in] You picked "<b>{picked}</b>". Now let's check it against the reads.</div>
   <div data-key="build-fork-reads-note">The reads can help. The number on each arrow is how many reads have those two
     k-mers one after the other. More reads means more support.</div>
   <div data-key="build-error-note">Only one read had "<b>{wrong}</b>", so it's probably a <b>sequencing error</b>. Errors are
@@ -1036,8 +1038,11 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-board-title">Try it on the overlap board</div>
   <div data-key="pair-board-open">Assemble the reads ▶</div>
   <div data-key="paired-fragment">{n} bp fragment</div>
-  <div data-key="paired-bridge">What if the mates don't overlap?</div>
   <div data-key="paired-gap">Gap</div>
+  <div data-key="pair-files">[stand-in] The sequencer saved our fragment's two reads in two files: Read 1 in the R1 file and Read 2 in the R2 file, under the same name, so we know they are mates. Read 2 came from the partner strand and runs the other way, so its letters don't match Read 1 yet.</div>
+  <div data-key="pair-file-r1">R1 file · @fragment/1</div>
+  <div data-key="pair-file-r2">R2 file · @fragment/2</div>
+  <div data-key="pair-gap">[stand-in] Most fragments are longer than two reads, so the mates don't overlap and leave a gap. They are still useful: we know roughly how far apart they are, so mates that land on either side of a repeat show which pieces belong together.</div>
   <div data-key="paired-gap-caption">On this {gap_fragment_length}-base fragment, two {read_length}-base reads leave {gap_length} bases in the middle unread. Mates that land uniquely on opposite sides of a repeat can support a scaffold linking the two sides.</div>
   <div data-key="pair-board-intro"><p>Your turn. Fragments A and B each gave you a pair of reads. Assemble them into one sequence by lining up the overlapping letters.</p><p>If a read faces the wrong way, select it and press <b>R</b> or use the reverse-complement control. Then try the overlap again.</p></div>
   <div data-key="pair-board-start">Find an overlap. Try both orientations when the letters clash.</div>
@@ -1053,11 +1058,11 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- stage: dna overlaps -->
   <div data-key="dna-overlaps-short">DNA overlaps</div>
   <div data-key="dna-overlaps-title">Overlaps in real DNA</div>
-  <div data-key="dna-overlaps"><p>[stand-in] These six reads come from the first 30 bases of phiX174, a small virus that Illumina adds to every run as a check. Some reads came off the other strand: turn them round before they will fit.</p></div>
+  <div data-key="dna-overlaps"><p>[stand-in] These {dna_n_reads} reads were simulated from the first {dna_stretch_length} bases of phiX174, a small virus whose DNA is often added to Illumina runs as a check. Some reads came off the other strand: turn them round before they will fit.</p></div>
   <div data-key="dna-assemble">[stand-in] Line the reads up so every column agrees. Turn a read round if its letters clash everywhere.</div>
   <div data-key="dna-read-name">read {n}</div>
   <div data-key="dna-hints"><ul><li>[stand-in] Keep read 1 the way it is. Find a read whose start matches its end.</li><li>[stand-in] With read 1 that way round, reads 2 and 5 came off the other strand: reverse-complement them first.</li></ul></div>
-  <div data-key="dna-success">[stand-in] ✔ All six reads agree.</div>
+  <div data-key="dna-success">[stand-in] ✔ All {dna_n_reads} reads agree.</div>
   <div data-key="weakest-ask">[stand-in] Which base would you trust least? Click it in the consensus or coverage row.</div>
   <div data-key="weakest-right">[stand-in] ✔ Yes: only {depth} read covers that {base}, so an error there could not be outvoted. More coverage would let other reads check it.</div>
   <div data-key="weakest-wrong">[stand-in] {depth} reads cover that {base}, so they can check each other. Look for the column with the fewest reads.</div>
@@ -1067,7 +1072,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- stage: dna k-mers (the repeats activity on a stretch of phix174) -->
   <div data-key="dna-kmers-short">DNA k-mers</div>
   <div data-key="dna-kmers-title">K-mers in real DNA</div>
-  <div data-key="dna-kmers"><p>[stand-in] DNA has only four letters, so short stretches turn up again by chance. Chop these {dna_line_length} bases of phiX174 into k-mers and see what happens to the graph.</p></div>
+  <div data-key="dna-kmers"><p>[stand-in] DNA has only four letters, so short stretches turn up again by chance. Chop these {dna_line_length} bases of phiX174 into k-mers and see what happens to the graph. (An assembler chops every read; here we chop the stretch the reads came from, to keep the graph small.)</p></div>
   <div data-key="dna-kmers-more"><p>[stand-in] With only four letters, a short k-mer such as {repeat} can appear twice just by chance. Both copies share one box, so the graph loops. Real assemblers use k-mers of 21 letters or more, so that most of them are found only once in a genome.</p></div>
   <div data-key="dna-kmers-chop">1. Chop into k-mers ▶</div>
   <div data-key="dna-kmers-grow">2. Build the graph ▶</div>
@@ -1076,7 +1081,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dna-kmers-thick-note">[stand-in] This arrow is thicker: the same connection was seen more than once.</div>
   <div data-key="dna-kmers-loop-note">[stand-in] A loop! {repeat} appears twice, so the walk comes back to a box it has already visited.</div>
   <div data-key="dna-kmers-contigs-note">[stand-in] So the assembler stops at the repeat and reports separate contigs.</div>
-  <div data-key="dna-kmers-k-note">[stand-in] In English, a repeat is usually a word or phrase. In DNA, short k-mers repeat just by chance, because there are only 4 letters to choose from.</div>
+  <div data-key="dna-kmers-k-note">[stand-in] In English, a repeat is usually a word or phrase. In DNA, short k-mers repeat just by chance, because there are only 4 letters to choose from. That's why assemblers use longer k-mers, and why Unicycler tries several values of k and keeps the best graph.</div>
   <div data-key="dna-kmers-rerun-note">[stand-in] Try k = {dna_k_high}, then run the three steps again.</div>
   <div data-key="dna-kmers-longer-note">[stand-in] No loop: with {k}-letter k-mers, nothing in this stretch appears twice.</div>
   <div data-key="phred-short">Phred scores</div>
@@ -1087,6 +1092,10 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="phred-base">Base {position}: {base}, quality character {quality}</div>
   <div data-key="phred-base-number">Base {position}: {base}, Q{score}</div>
   <div data-key="phred-score-number">Base <b>{position} ({base})</b>: <b>Q{score}</b>, an estimated <b>{chance}%</b> chance that this base call is wrong.</div>
+  <div data-key="phred-decide"><p>[stand-in] Click each base to see its score. Then pick the base you would most want another read to confirm, and press <b>This one</b>.</p></div>
+  <div data-key="phred-choose">This one</div>
+  <div data-key="phred-decide-right">[stand-in] ✔ Yes: at Q{score}, base {position} has a {chance}% chance of being wrong, as high as any in this read. Another read covering it could outvote an error.</div>
+  <div data-key="phred-decide-wrong">[stand-in] Base {position} is Q{score}: a {chance}% chance of being wrong. Is there a base the sequencer was less sure of?</div>
   <div data-key="phred-show-chars">[stand-in] Show them as a FASTQ file does ▶</div>
   <div data-key="phred-chars"><p>[stand-in] A FASTQ file doesn't store these numbers. It stores one character per base instead, from a fixed table: the score plus 33 gives the character's code. The same bases now show their characters.</p></div>
   <div data-key="phred-table-char">Character</div>
@@ -1305,6 +1314,8 @@ const phasing_cycles = 3;
 //dna helpers: the partner of each base, and a strand read the other way
 const dna_partner = { A: "T", T: "A", C: "G", G: "C" };
 const reverse_complement = sequence => [...sequence].reverse().map(base => dna_partner[base]).join("");
+//the quality characters of read 2 (phred+33), shown in the phred and trimming stages
+const r2_quality = "IIIIII?5?I++";
 //the "mates don't overlap" diagram: a longer fragment leaves a gap between the reads
 const gap_fragment_length = 32;
 const practice_fragment = phix_bases.slice(fragment_at, fragment_at + fragment_length);
@@ -1948,6 +1959,7 @@ function make_game() {
     fork_quote: words("fork-quote-default"),
     passage_credit: words("passage-credit"),
     read_length: read_length, fragment_length: fragment_length,
+    dna_n_reads: dna_reads.length, dna_stretch_length: phix_stretch.length,
     overlap: practice_r1.slice(fragment_length - read_length), overlap_length: 2 * read_length - fragment_length,
     gap_fragment_length: gap_fragment_length, gap_length: gap_fragment_length - 2 * read_length,
     dna_line_length: phix_kmer_line.length, dna_k_high: dna_ks[dna_ks.length - 1],
@@ -4466,6 +4478,17 @@ function show_build(area) {
                                                           options: opts.map(o => `"<b>${esc(dots(o.km))}</b>"`).join(" or ") }),
                         ghosts.map(n => () => n.el && n.el.node()));
           if (gone()) return;
+          //before the counts: the learner's own guess (fastforward skips it)
+          if (!fastforward) {
+            ask.innerHTML = words("build-guess");
+            frame_note(ask.innerHTML);
+            const guess = await new Promise(resolve => { fg.on_click = d => { if (ghosts.includes(d)) resolve(d); }; });
+            fg.on_click = null;
+            ask.innerHTML = words("build-guess-made", { picked: esc(dots(guess.km)) });
+            frame_note(ask.innerHTML);
+            await sleep(1500);
+            if (gone()) return;
+          }
           ghost_links.forEach(l => l.label.attr("display", null));
           //...then the reads that hold the current k-mer and a candidate together, with an arrow to the letter it adds
           const read_targets = [];
@@ -6930,8 +6953,14 @@ function film_slides({ r1, r2, fragment, row_opts }) {
 }
 
 //read 2 is turned round to match read 1, and the two overlap into the fragment
-function compare_slides({ r1, oriented, fragment, reversed, offset, row_opts }) {
+function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts }) {
   return [
+    {
+      //the two files the reads are saved in: the fragment's read in each, under the same name
+      id: "compare-files",
+      text_key: "pair-files",
+      render: () => strand_row("pair-file-r1", r1) + strand_row("pair-file-r2", r2)
+    },
     {
       //Read 2 turns round (each base slides to the mirror place), then each base becomes its partner
       id: "compare-flip",
@@ -6942,11 +6971,16 @@ function compare_slides({ r1, oriented, fragment, reversed, offset, row_opts }) 
     {
       id: "compare-assembled",
       text_key: "pair-film-8",
-      next_key: "pair-board-open",
       render: () => strand_row("pair-r1", r1, 0, { ...row_opts, mark: true })
         + strand_row("pair-aligned", oriented, offset, { ...row_opts, mark: true })
         + strand_row("pair-assembled", fragment, 0, { ...row_opts, mark: true })
-        + `<details><summary>${words("paired-bridge")}</summary>${pair_diagram(gap_fragment_length, r1.length, words("paired-gap-caption"), `<span class="gap">${words("paired-gap")}</span>`)}</details>`
+    },
+    {
+      //most fragments are longer than two reads: the mates leave a gap
+      id: "compare-gap",
+      text_key: "pair-gap",
+      next_key: "pair-board-open",
+      render: () => pair_diagram(gap_fragment_length, r1.length, words("paired-gap-caption"), `<span class="gap">${words("paired-gap")}</span>`)
     }
   ];
 }
@@ -6991,7 +7025,7 @@ function show_paired(area) {
 }
 
 function show_phred(area) {
-  const quality = "IIIIII?5?I++";
+  const quality = r2_quality;
   //phred+33: a character's code minus 33 is its score; the score gives the chance the base is wrong
   const score_of = ch => ch.charCodeAt(0) - 33;
   const chance_of = score => (100 * 10 ** (-score / 10)).toFixed(2).replace(/\.?0+$/, "");
@@ -7009,6 +7043,9 @@ function show_phred(area) {
     ${words("phred-scale")}
     <table class="phred-table phred-scale"><tr><th>${words("phred-table-score")}</th><th>${words("phred-scale-chance")}</th>
       <th>${words("phred-scale-accuracy")}</th></tr>${scale_rows}</table>
+    <div class="phred-decide">${words("phred-decide")}
+      <div class="buttons">${text_button("phred-choose", "choose", "disabled")}</div>
+      <p class="msg decide-msg" aria-live="polite"></p></div>
     <div class="buttons">${text_button("phred-show-chars", "fill show-chars")}</div>
     <div class="phred-chars" hidden>${words("phred-chars")}
       <table class="phred-table"><tr><th>${words("phred-table-char")}</th><th>${words("phred-table-score")}</th>
@@ -7021,7 +7058,10 @@ function show_phred(area) {
   const msg = area.querySelector(".msg");
   const show_button = area.querySelector(".show-chars");
   const chars_part = area.querySelector(".phred-chars");
+  const choose = area.querySelector(".choose");
+  const decide_msg = area.querySelector(".decide-msg");
   let as_chars = false;
+  let picked = -1;
 
   //each base shows its score (Q30) or, once revealed, its character
   function label() {
@@ -7033,12 +7073,22 @@ function show_phred(area) {
   }
   bases.forEach((button, i) => button.addEventListener("click", () => {
     for (const other of bases) other.setAttribute("aria-pressed", String(other === button));
+    picked = i;
+    choose.disabled = false;
     const score = score_of(quality[i]);
     //light up the base's row in the scale
     area.querySelectorAll(".phred-scale tr").forEach(row => row.classList.toggle("picked", +row.dataset.score === score));
     msg.innerHTML = words(as_chars ? "phred-score" : "phred-score-number",
                           { position: i + 1, base: practice_r2[i], quality: quality[i], score, chance: chance_of(score) });
   }));
+  //the decision: the base to have another read confirm is one with the lowest score (any of them)
+  choose.addEventListener("click", () => {
+    const score = score_of(quality[picked]);
+    const lowest = Math.min(...[...quality].map(score_of));
+    const values = { position: picked + 1, base: practice_r2[picked], score, chance: chance_of(score) };
+    decide_msg.className = "msg decide-msg " + (score === lowest ? "good" : "bad");
+    decide_msg.innerHTML = words(score === lowest ? "phred-decide-right" : "phred-decide-wrong", values);
+  });
   function reveal() {
     as_chars = true;
     show_button.hidden = true;
