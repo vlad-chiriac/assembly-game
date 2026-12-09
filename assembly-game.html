@@ -142,7 +142,7 @@ input { accent-color: var(--accent); }
 .stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
 .stage p { margin: 0 0 10px; }
 /* sub-sections: stage 4's puzzles, stage 8's second part, stage 10's step */
-.puzzle + .puzzle, .fork-part { margin-top: 26px; padding-top: 4px; border-top: 1px solid var(--line); }
+.puzzle + .puzzle { margin-top: 26px; padding-top: 4px; border-top: 1px solid var(--line); }
 /* a card that stands apart from the rest of the stage: the slideshow, stage 10's steps, and (with a quieter outline) key points */
 .tint-card { background: var(--soft); border: 2px solid var(--accent); border-radius: 10px; padding: 12px 16px; margin-top: 18px; }
 .tint-card.keypoints { border: 1px solid var(--line); }
@@ -370,7 +370,7 @@ footer li { margin-bottom: 4px; }
 .options input[type=number] { width: 64px; font-size: 12px; padding: 1px 4px; }
 
 /* the passage */
-.passage { white-space: pre-line; font-family: Georgia, serif; font-size: 17px; line-height: 1.7; background: var(--soft); border-left: 3px solid var(--accent); padding: 12px 16px; }
+.passage { white-space: pre-line; overflow-wrap: anywhere; font: 16px/1.7 "Courier New", monospace; letter-spacing: 1px; background: var(--soft); border-left: 3px solid var(--accent); padding: 12px 16px; }
 
 /* sequencing */
 .copy { display: flex; flex-wrap: wrap; row-gap: 3px; margin-bottom: 10px; }
@@ -637,7 +637,7 @@ body:not(.editing) .edit-only { display: none !important; }
 
   <!-- page -->
   <div data-key="page-title">Assembling genomes</div>
-  <div data-key="page-sub">Short-read genome assembly, with Shakespeare and real DNA</div>
+  <div data-key="page-sub">[stand-in] Short-read genome assembly, with the DNA of a small virus</div>
   <div data-key="reading-label">Text:</div>
   <div data-key="reading-standard">Standard</div>
   <div data-key="reading-easier">Easier reading</div>
@@ -654,38 +654,35 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="block-intro">Introduction</div>
   <div data-key="block-olc">OLC</div>
   <div data-key="block-dbg">De Bruijn graphs</div>
-  <div data-key="block-dna">Real DNA</div>
+  <div data-key="block-reads">Reads and quality</div>
+  <div data-key="block-report">Assembly report</div>
   <div data-key="fastforward">Fastforward</div>
   <div data-key="seed">Seed</div>
-  <div data-key="genome-name-default">speech</div>
+  <div data-key="genome-name-default">stretch of phiX</div>
 
   <!-- stage: genome -->
   <div data-key="genome-short">Genome</div>
-  <div data-key="genome-title">The genome</div>
+  <div data-key="genome-title">[stand-in] A small viral genome</div>
   <div data-key="genome">
-    Imagine that this {genome_name} represents our genome: one very long string of characters. For the purposes of this analogy, we're treating every character, including spaces and punctuation, as if it were a genetic "base".
+    <p>[stand-in] The DNA in this game comes from <b>phiX174</b>, a small virus that infects <i>E. coli</i>. Its whole genome is a single loop of 5,386 bases, so small that Illumina adds a little phiX to every run as a control: the sequencer reads it alongside the samples, and its known sequence shows how well the run went.</p>
+    <p>[stand-in] Assembling 5,386 bases by hand would take all day, so the assembly stages use the stretch below. Here it is as a <b>FASTA</b> file stores it: a header line starting with &gt;, then the bases.</p>
   </div>
-  <div data-key="genome-length">Genome length: {genome_length} letters (counting spaces and punctuation).</div>
+  <div data-key="genome-header">&gt;{phix_accession}:{genome_from}-{genome_to} Escherichia phage phiX174</div>
+  <div data-key="genome-length">[stand-in] {genome_length} bases, out of the 5,386 in the whole genome.</div>
 
-  <!-- stage: sequencing (a slideshow: one line of text per slide, above the panel) -->
-  <div data-key="sequencing-short">Sequencing</div>
-  <div data-key="sequencing-title">[stand-in] Sequencing the speech</div>
-  <div data-key="sequencing-one">
-    <p>[stand-in] The Illumina slideshow showed how a sequencer reads DNA as lots of short pieces called <b>reads</b>. Here we do the same with the speech, so you can see what the reads look like and why we need so many. Real Illumina reads are 100–300 bases long; ours are about {read_mean} letters so they fit on screen.</p>
+  <!-- stage: depth (a short slideshow on coverage, using some of the sequencing slides: one line of text per slide) -->
+  <div data-key="depth-short">Coverage</div>
+  <div data-key="depth-title">[stand-in] Why we read many copies</div>
+  <div data-key="depth">
+    <p>[stand-in] One copy of the genome, cut into reads, can't be put back together: nothing tells us which read comes next. So a sequencing run reads the DNA of many cells (or many virus particles) at once, and every base turns up in several reads. How many reads cover a base is its <b>coverage</b>, or depth. Our reads are about {read_mean} bases long so they fit on screen; real Illumina reads are 100–300.</p>
   </div>
-  <div data-key="seq-analogy"><table class="phred-table seq-analogy"><tr><th>[stand-in] In the speech</th><th>In real DNA</th></tr>
-    <tr><td>a letter</td><td>a base (A, C, G or T)</td></tr>
-    <tr><td>the whole speech</td><td>the genome</td></tr>
-    <tr><td>many copies of the speech</td><td>the DNA from many cells</td></tr>
-    <tr><td>a read</td><td>what one cluster reads</td></tr>
-    <tr><td>a typo in a read</td><td>a miscalled base</td></tr></table></div>
-  <div data-key="seq-slide-1">The genome: one long string of letters.</div>
+  <div data-key="seq-slide-1">The genome: one long string of bases.</div>
   <div data-key="seq-slide-2">The sequencer breaks the genome into short pieces at random and reads each one. The resulting short sequences are called <b>reads</b>.</div>
   <div data-key="seq-slide-3">The reads come out shuffled: {n} of them, with no information about their original order.</div>
   <div data-key="seq-slide-4">With no overlapping sequence between reads, we can't work out how they fit together.</div>
-  <div data-key="seq-slide-5">The reads are all we have to work with. Every letter was read only once <b>(1× coverage)</b>, so there aren't any overlaps to guide us. Without a reference genome to compare against <b>(de novo assembly)</b>, we can't reconstruct the original sequence.</div>
+  <div data-key="seq-slide-5">The reads are all we have to work with. Every base was read only once <b>(1× coverage)</b>, so there aren't any overlaps to guide us. Without a reference genome to compare against <b>(de novo assembly)</b>, we can't reconstruct the original sequence.</div>
   <div data-key="seq-slide-6">Instead, we sequence many copies of the genome. Because each copy is broken up randomly, the fragments start and end in different places.</div>
-  <div data-key="seq-slide-7">Now reads from different copies <b>overlap</b>:</div>
+  <div data-key="seq-slide-7">Now reads from different copies <b>overlap</b>: [stand-in] every base is in {copies} reads, so the coverage is {copies}×.</div>
   <div data-key="seq-cross">[stand-in] Here are two neighbouring reads from copy 1, with the cut between them, under the original text (in a real run we never see the original; it is here so you can check). Which read from copy 2 crosses that cut and shows how the two join?</div>
   <div data-key="seq-cross-right">[stand-in] ✔ Yes: the marked letters show its start matches the end of the first read and its end matches the start of the second, so it joins them across the cut.</div>
   <div data-key="seq-cross-wrong">[stand-in] The marked letters show that this read matches only one of the two, so it can't tell us how they join. Try another: look for one that matches both.</div>
@@ -806,18 +803,6 @@ body:not(.editing) .edit-only { display: none !important; }
 
   <div data-key="graphs-chain"><h3>From k-mers to a graph</h3>
 <p>Each unique k-mer becomes a box in the graph. Arrows connect k-mers whose sequences overlap. We're still using overlaps to assemble the sequence, but now we're looking for overlaps between k-mers rather than whole reads.</p><p>Hover over a k-mer to see its overlaps: a <b style="color:var(--match-ink)">line above</b> the letters it shares with a k-mer that can come before it, and a <b style="color:var(--look-line)">line below</b> the ones it shares with a k-mer that can come after it. Click one to find it in the reads.</p></div>
-  <div data-key="graphs-fork"><h3>A line that repeats itself</h3>
-    <p>{fork_quote}. This line has repeats too, but they're followed by different letters each time. That creates a
-       <b>fork</b>: the graph shows every route, but not which one to take first.</p>
-    <p>Try a bigger k and see what happens to the forks.</p></div>
-  <div data-key="fork-quote-default">"Double, double toil and trouble; fire burn and cauldron bubble" (<i>Macbeth</i>)</div>
-  <div data-key="graphs-kinfo">{kmers} different k-mers, {forks} forks</div>
-  <div data-key="graphs-consensus-ok">✔ Following the arrows spells the whole line.</div>
-  <div data-key="graphs-consensus-walk">Guessing at each fork (letters in a different colour):</div>
-  <div data-key="graphs-walk-same">✔ right order</div>
-  <div data-key="graphs-walk-different">✘ wrong order</div>
-  <div data-key="graphs-consensus-fork">Stuck at a fork after "{kmer}".</div>
-  <div data-key="note-fork-graph"></div>
 
   <!-- stage: build a graph -->
   <div data-key="build-short">Build a graph</div>
@@ -1384,18 +1369,14 @@ body:not(.editing) .edit-only { display: none !important; }
 // SETTINGS: change these freely
 // =====================================================================
 
-//the "genome": mark antony's speech, julius caesar act 3 scene 2 (mit shakespeare text, public domain)
-const passage = `Friends, Romans, countrymen, lend me your ears;
-I come to bury Caesar, not to praise him.
-The evil that men do lives after them;
-The good is oft interred with their bones;
-So let it be with Caesar. The noble Brutus
-Hath told you Caesar was ambitious:
-If it were so, it was a grievous fault,
-And grievously hath Caesar answer'd it.
-Here, under leave of Brutus and the rest--
-For Brutus is an honourable man;
-So are they all, all honourable men--`;
+
+//the genome: 150 bases of phix174 (NCBI NC_001422.1, bases 3381-3530), the small virus every illumina run adds as a
+//control. Its longest repeat here, AAAGAGATTGC, is 11 bases long and turns up twice, so k-mers of 12 or more get past it
+const genome_from = 3381;
+const phix_genome = "CAAAAAGAGCTTACTAAAATGCAACTGGACAATCAGAAAGAGATTGCCGAGATGCAAAATGAGACTCAAAAAGAGATTGCTGGCATTCAGTCGG" +
+                    "CGACTTCACGCCAGAATACGAAAGACCAGGTATATGCACAAAATGAGATGCTTGCT";
+//the four letters of dna: sequencing errors swap one of them for another
+const dna_letters = "ACGT";
 
 //one seed for everything random (the box at the bottom of the page changes it)
 let seed = 42;
@@ -1409,37 +1390,40 @@ const trim_seed_offset = 7;      //the trimming stage's qc reads
 const copies = 4;      //coverage: how many copies of the genome are cut into reads (keep it at 3 or more while n_errors > 0)
 const read_min = 16;   //shortest read, in letters
 const read_max = 32;   //longest read, in letters
-const min_gap = 5;     //every cut is bridged by a read from another copy, reaching this far on both sides
+const min_gap = 8;     //every cut is bridged by a read from another copy, reaching this far on both sides
 const n_errors = 3;    //how many reads get one wrong letter
 const whole_timer = 90;   //seconds on the whole-passage board before the "how many comparisons" note (at least 1 per read)
 
-//reads for the de bruijn graph stage: the same genome, cut up again. The longest repeat in the speech is 13 letters
-//(" honourable m"), so only k of 14 or more gets past it, and only reads well over 14 letters link those k-mers:
-//with 26-30 letters and coverage 15, k = 14-16 rebuilds the whole speech as one contig
+//reads for the de bruijn graph stage: the same genome, cut up again. Its longest repeat is 11 bases, so k of 12 or
+//more gets past it, and reads well over k link the k-mers: with 40-60 bases, k = 25 rebuilds the stretch as one contig
 const dbg_copies = 6;      //coverage: how many copies of the genome are cut up
 const dbg_max_copies = 15; //highest coverage on the slider
-const dbg_read_min = 26;   //shortest read, in letters (the last read of a copy can be longer)
-const dbg_read_max = 30;   //longest read, in letters
-const dbg_errors = 3;      //how many reads get one wrong letter
-const dbg_k = 4;           //k when the stage opens
+const dbg_read_min = 40;   //shortest read, in bases (the last read of a copy can be longer)
+const dbg_read_max = 60;   //longest read, in bases
+const dbg_errors = 3;      //how many reads get one wrong base
+const dbg_k = 25;          //k when the stage opens (real short-read assemblers use 21 or more)
 
 //k-mers and graphs stages
 const max_node_speed = 90;   //graphs: the furthest a k-mer box moves in one step of the physics (pixels)
 const zoom_reach = 1.5;   //hover zoom: 1 = the cursor must reach the box's edge to see the graph's edge; 1.5 = two thirds of the way
 const kmer_zoom_in = 1.3;   //k-mers stage: hovering its graph zooms in to 1.3 times full size
 const graph_height = 460;   //every k-mer graph box starts this tall (at most half the screen); drag its corner to change
-const kmer_k = 4;   //k when stage 7 opens (its buttons switch between 4 and 5)
+const kmer_k = 25;          //k when the k-mers stage opens
+const kmer_ks = [5, 25];    //the k-mers stage's buttons
 
-//"build a graph" stage
-const build_k = 4;        //k-mer size
-const build_copies = 3;   //copies of the line that are cut into reads
-const build_errors = 2;   //reads that get a sequencing error
+//"build a graph" stage: a small k, so the short line has forks to choose at by hand
+const build_k = 5;          //k-mer size
+const build_copies = 3;     //copies of the line that are cut into reads
+const build_errors = 2;     //reads that get a sequencing error
+const build_read_min = 8;   //shortest read, in bases
+const build_read_max = 12;  //longest read, in bases
 
-//examples used with the Shakespeare passage
-const default_kmer_reads = ["i come to bury caesar", "so let it be with caesar"];
-const default_fork_line = "double, double toil and trouble; fire burn and cauldron bubble";   //macbeth
-const default_build_line = "though this be madness, yet there is method in't";                 //hamlet
-const repeats_line = "to be or not to be, that is the question";
+//stretches of the genome used by the k-mer stages: two reads to chop, and the line with the repeat twice in it (the
+//repeats and build-a-graph stages)
+const default_kmer_reads = [phix_genome.slice(4, 34), phix_genome.slice(112, 142)];
+const repeats_line = phix_genome.slice(30, 85);
+const default_build_line = repeats_line;
+const repeats_ks = [11, 12, 25];
 //real dna: the first 54 bases of phix174 (NCBI J02482), the virus every illumina run adds as a control
 const phix_bases = "GAGTTTTATCGCTTCCATGACGCAGAAGTTAACACTTTCGGATATTTCTGATGA";
 //the dna k-mer stage and the assembly report use bases 29-54: "TTTC" turns up twice mid-line, so at k = 4 the graph
@@ -1489,13 +1473,13 @@ const practice_fragment = phix_bases.slice(fragment_at, fragment_at + fragment_l
 const practice_r1 = practice_fragment.slice(0, read_length);
 const practice_r2 = reverse_complement(practice_fragment.slice(-read_length));
 
-//lines the puzzles use when they are in the genome (the Shakespeare passage); the seed decides where the reads are
-//cut and where errors go.
+//the olc puzzles' lines: stretches of the genome with no repeat longer than 3 bases inside, so every overlap is clear;
+//the seed decides where the reads are cut and where errors go
 const puzzle_lines = {
-  olc: "i come to bury caesar, not to praise him.",
-  gap: "the evil that men do lives after them;",           //the gap falls on " do "
-  single: "so let it be with caesar. the noble brutus",
-  errors: "friends, romans, countrymen, lend me your ears"
+  olc: phix_genome.slice(4, 34),
+  gap: phix_genome.slice(68, 98),
+  single: phix_genome.slice(112, 144),
+  errors: phix_genome.slice(88, 120)
 };
 
 
@@ -1516,15 +1500,15 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   points    - (optional) key of the list in the key points box below the activity
 //   after     - (optional) key of text shown below the activity
 //   tutorial  - (optional) true for a stage with tutorial cards: adds a button that restarts them
-// a "repeats" stage can also have (the shakespeare one uses the defaults):
-//   line      - a fixed sequence to chop (no box to type a sentence, no second graph below)
+// a "repeats" stage can also have:
+//   line      - the sequence to chop
 //   ks        - the k buttons (default 4 and 6)
 //   keys      - what its texts' keys start with instead of "repeats" (e.g. "dna-kmers-chop")
 //   strands   - true adds the strand step below (reads from both strands, then with their reverse complements)
 // the names, headings and texts can use {placeholders}, e.g. {genome_name}
 // an "olc" stage has a list of puzzles, each with:
-//   content   - which puzzle: "olc", "gap", "single", "errors" (each a line of the passage) or "whole" (the reads
-//               from the sequencing stage)
+//   content   - which puzzle: "olc", "gap", "single", "errors" (each a stretch of the genome) or "whole" (the reads
+//               of the whole genome)
 //   intro     - (optional) key of text shown above this puzzle
 //   assemble  - (optional) key of text used instead of "assemble this sentence: ..." (the whole passage uses this)
 //   hints, success, wrong (optional) - keys of text in the TEXT section
@@ -1534,11 +1518,11 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   demo      - (optional) true shows, once, a pretend cursor placing two reads (texts "demo-1" to "demo-5")
 // an "olc" stage with one_at_a_time: true shows each puzzle once the one before it is solved
 // a "recall" stage asks every question in the TEXT section whose key starts with its `questions`, then shows its points
-// stages 1, 2, 5 and 10 use the reads of the whole genome; the others use short lines from it
-// (stage 8 always uses its own line)
-// the real dna stages follow the practical's order (R1 and R2 files, FastQC, fastp, Unicycler, QUAST): paired, phred,
-// trim, dna-kmers, n50, recall. Paired's slides say "the next stage" explains the scores, so phred stays
-// right after it; no code depends on the order.
+// a "sequencing" stage can have slides (the keys of the slides to show, default all) and analogy (a text above them)
+// the depth, whole and de bruijn stages use the reads of the whole genome; the others use short stretches of it.
+// The order follows the practical (R1 and R2 files, FastQC, fastp, Unicycler, QUAST): reads and their quality first,
+// then assembly, then the report. Paired's slides say "the next stage" explains the scores, so phred stays right
+// after it; no code depends on the order.
 
 const stages = [
   {
@@ -1547,7 +1531,6 @@ const stages = [
     text: "illumina",
     activity: "illumina"
   },
-
   {
     name: "genome",
     text: "genome",
@@ -1555,9 +1538,26 @@ const stages = [
   },
 
   {
-    name: "sequencing",
-    text: "sequencing-one",
-    activity: "sequencing"
+    block: "block-reads",
+    name: "paired",
+    text: "paired",
+    activity: "paired"
+  },
+  {
+    name: "phred",
+    text: "phred",
+    activity: "phred"
+  },
+  {
+    name: "trim",
+    text: "trim",
+    activity: "trim"
+  },
+  {
+    name: "depth",
+    text: "depth",
+    activity: "sequencing",
+    slides: ["seq-slide-1", "seq-slide-3", "seq-slide-5", "seq-slide-6", "seq-slide-7"]
   },
 
   {
@@ -1573,7 +1573,6 @@ const stages = [
       demo: true
     }]
   },
-
   {
     name: "coverage",
     text: "coverage",
@@ -1609,7 +1608,6 @@ const stages = [
       }
     ]
   },
-
   {
     name: "whole",
     text: "whole",
@@ -1621,7 +1619,6 @@ const stages = [
       success: "whole-success"
     }]
   },
-
   {
     name: "recall",
     text: "recall",
@@ -1638,53 +1635,6 @@ const stages = [
     text: "kmers",
     activity: "kmers"
   },
-
-  {
-    name: "repeats",
-    tutorial: true,
-    text: "repeats-start",
-    activity: "repeats"
-  },
-
-  {
-    name: "build",
-    tutorial: true,
-    text: "build",
-    activity: "build_graph"
-  },
-
-  {
-    name: "dbg",
-    tutorial: true,
-    text: "dbg",
-    activity: "debruijn"
-  },
-
-  {
-    name: "recall",
-    text: "recall",
-    activity: "recall",
-    questions: "recall-dbg",
-    points: "dbg-points",
-    after: "dbg-next"
-  },
-
-  {
-    block: "block-dna",
-    name: "paired",
-    text: "paired",
-    activity: "paired"
-  },
-  {
-    name: "phred",
-    text: "phred",
-    activity: "phred"
-  },
-  {
-    name: "trim",
-    text: "trim",
-    activity: "trim"
-  },
   {
     name: "dna-kmers",
     tutorial: true,
@@ -1697,6 +1647,36 @@ const stages = [
     strands: true
   },
   {
+    name: "repeats",
+    tutorial: true,
+    text: "repeats-start",
+    activity: "repeats",
+    line: repeats_line,
+    ks: repeats_ks
+  },
+  {
+    name: "build",
+    tutorial: true,
+    text: "build",
+    activity: "build_graph"
+  },
+  {
+    name: "dbg",
+    tutorial: true,
+    text: "dbg",
+    activity: "debruijn"
+  },
+  {
+    name: "recall",
+    text: "recall",
+    activity: "recall",
+    questions: "recall-dbg",
+    points: "dbg-points",
+    after: "dbg-next"
+  },
+
+  {
+    block: "block-report",
     name: "n50",
     text: "n50",
     activity: "n50"
@@ -1757,11 +1737,6 @@ const show = ch => ch === " " ? "·" : ch;
 const dots = t => t.replace(/ /g, "·");
 //the same for long text: the line may break after each dot (an invisible break point, as there are no spaces left)
 const wrap_dots = t => t.replace(/ /g, "·\u200b");
-
-//tidy up a text to use as a genome: one form for accented letters, lower case, single spaces, and no emoji
-//(characters outside the basic plane, or emoji joiners, would upset the one-box-per-letter layout)
-const clean_text = t => t.normalize("NFC").toLowerCase().replace(/[\u{10000}-\u{10FFFF}️‍]/gu, "")
-  .replace(/\s+/g, " ").trim();
 
 
 // ---------- k-mer helpers ----------
@@ -1873,10 +1848,10 @@ function shuffle(list, rand_int) {
   return list;
 }
 
-//a text with a different letter (a-z) at pos: a sequencing error
+//a sequence with a different base at pos: a sequencing error
 function put_error(text, pos, rand_int) {
   let wrong = text[pos];
-  while (wrong === text[pos]) wrong = "abcdefghijklmnopqrstuvwxyz"[rand_int(0, 25)];
+  while (wrong === text[pos]) wrong = dna_letters[rand_int(0, 3)];
   return text.slice(0, pos) + wrong + text.slice(pos + 1);
 }
 
@@ -1899,14 +1874,14 @@ function cut_copy(text, length_of, scrap, longest) {
 const cuts_bridged = (pieces, length, gap) => pieces.filter(p => p.end < length).every(p =>
   pieces.some(q => q.copy !== p.copy && q.start <= p.end - gap && q.end >= p.end + gap));
 
-//one wrong letter in each of n reads picked at random: only on a letter a-z, never in the first or last `edge`
+//one wrong letter in each of n reads picked at random: only on a base, never in the first or last `edge`
 //letters of a read, never twice in one read, and never within 3 letters of another error; returns where they are
 function add_errors(reads, n, rand_int, edge) {
   const cols = [];
   for (let tries = 0; cols.length < n && tries < 5000; tries++) {
     const r = reads[rand_int(0, reads.length - 1)];
     const pos = rand_int(edge, r.text.length - 1 - edge);
-    if (r.error !== undefined || !/[a-z]/.test(r.text[pos] || "")) continue;
+    if (r.error !== undefined || !dna_letters.includes(r.text[pos] || " ")) continue;
     if (cols.some(c => Math.abs(c - (r.start + pos)) < 3)) continue;
     r.text = put_error(r.text, pos, rand_int);
     r.error = pos;
@@ -1984,22 +1959,18 @@ function tile(text, len, lo, hi, rand_int) {
   return reads;
 }
 
-//the word around position pos of a text
-function word_at(text, pos) {
-  const from = text.lastIndexOf(" ", pos) + 1;
-  const to = text.indexOf(" ", pos);
-  return text.slice(from, to < 0 ? text.length : to);
-}
+//the bases around position pos of a line (three each side), to name a wrong base in the text
+const bases_around = (text, pos) => text.slice(Math.max(0, pos - 3), pos + 4);
 
-//olc: a stretch of about 40 letters, tiled with 12-letter reads that overlap by 5 or 6
+//olc: a stretch of 30 bases, tiled with 12-base reads that overlap by 6 or 7
 function olc_puzzle(rand_int) {
   const sentence = puzzle_lines.olc;
-  const reads = shuffle(tile(sentence, 12, 5, 6, rand_int).map(r => r.text), rand_int);
+  const reads = shuffle(tile(sentence, 12, 6, 7, rand_int).map(r => r.text), rand_int);
   return { target: [sentence], reads: reads, rows: reads.length };
 }
 
-//not enough reads: a stretch of about 38 letters with a gap near the middle that no read covers (a short word with
-//its spaces, or else 4 letters); each side is tiled with its own reads
+//not enough reads: a stretch of 30 bases with a gap of 4 near the middle that no read covers; each side is tiled
+//with its own reads
 function gap_puzzle(rand_int) {
   const sentence = puzzle_lines.gap;
   const mid = sentence.length / 2;
@@ -2016,12 +1987,12 @@ function gap_puzzle(rand_int) {
   });
   const left = sentence.slice(0, gap[0]);
   const right = sentence.slice(gap[1]);
-  const reads = tile(left, 11, 4, 6, rand_int).concat(tile(right, 11, 4, 6, rand_int)).map(r => r.text);
+  const reads = tile(left, 10, 5, 6, rand_int).concat(tile(right, 10, 5, 6, rand_int)).map(r => r.text);
   shuffle(reads, rand_int);
   return { sentence: sentence, target: [left, right], reads: reads, rows: reads.length, focus: [gap[0] - 1, gap[1]] };
 }
 
-//only one read: a stretch of about 42 letters tiled twice with 12-letter reads overlapping by 4, the second layer
+//only one read: a stretch of 32 bases tiled twice with 12-letter reads overlapping by 4, the second layer
 //shifted by 6; the second layer leaves out the reads over one letter, so only one read covers it, with an error there
 function single_puzzle(rand_int) {
   const sentence = puzzle_lines.single;
@@ -2031,7 +2002,7 @@ function single_puzzle(rand_int) {
   const spots = [];
   layer1.slice(1).forEach(r => {
     for (let pos = 3; pos < r.text.length - 3; pos++) {
-      if (depth[r.start + pos] === 1 && /[a-z]/.test(r.text[pos])) spots.push({ read: r, pos: pos });
+      if (depth[r.start + pos] === 1 && dna_letters.includes(r.text[pos])) spots.push({ read: r, pos: pos });
     }
   });
   if (spots.length === 0) {
@@ -2047,10 +2018,10 @@ function single_puzzle(rand_int) {
   const target = sentence.slice(0, at) + spot.read.text[spot.pos] + sentence.slice(at + 1);
   const reads = shuffle(layer1.concat(layer2).map(r => r.text), rand_int);
   return { sentence: sentence, target: [target], reads: reads, rows: 6, focus: [at],
-           values: { wrong_word: esc(word_at(target, at)), right_word: esc(word_at(sentence, at)) } };
+           values: { wrong_word: esc(bases_around(target, at)), right_word: esc(bases_around(sentence, at)) } };
 }
 
-//plenty of reads: 3 copies of a stretch of about 46 letters cut into reads, with 2 errors in different columns
+//plenty of reads: 3 copies of a stretch of 32 bases cut into reads, with 2 errors in different columns
 function errors_puzzle(rand_int) {
   const sentence = puzzle_lines.errors;
   let pieces = [];
@@ -2086,12 +2057,11 @@ function kmer_example_values(read) {
 // the game: the genome and everything made from it
 // =====================================================================
 
-let genome = clean_text(passage);   //the text the game works on: lower case, single spaces
+let genome = phix_genome;          //the sequence the game works on
 let passage_reads = [];             //reads of the whole genome
 let dbg_reads = [];                 //reads for the de bruijn stage
 let puzzles = {};                   //the content of each olc puzzle
 let kmer_reads = [];                //the two reads of the k-mers and graphs stages
-let fork_line = "";                 //the graphs stage's branching line
 let build_line = "";                //the line sequenced in the build-a-graph stage
 
 //(re)make everything that depends on the genome and the seed; every random stream starts afresh from the seed,
@@ -2105,7 +2075,6 @@ function make_game() {
   puzzles = { olc: olc_puzzle(rand_int), gap: gap_puzzle(rand_int), single: single_puzzle(rand_int),
               errors: errors_puzzle(rand_int) };
   kmer_reads = default_kmer_reads;
-  fork_line = default_fork_line;
   build_line = default_build_line;
   //the whole genome: copy c goes on row 2c in the give-up solution
   puzzles.whole = {
@@ -2120,11 +2089,11 @@ function make_game() {
     genome_length: genome.length, n_reads: passage_reads.length, dbg_n_reads: dbg_reads.length,
     whole_n_reads: whole_reads.length, whole_copies: whole_copies,
     k_minus_1: build_k - 1,
-    fork_quote: words("fork-quote-default"),
     passage_credit: words("passage-credit"),
     read_length: read_length, fragment_length: fragment_length,
     overlap: practice_r1.slice(fragment_length - read_length), overlap_length: 2 * read_length - fragment_length,
     dna_line_length: phix_kmer_line.length, phix_accession: phix_accession, strand_k: strand_k,
+    genome_from: genome_from, genome_to: genome_from + genome.length - 1,
     dna_line_from: kmer_line_at + 1, dna_line_to: kmer_line_at + phix_kmer_line.length, dna_k_high: dna_ks[dna_ks.length - 1], dna_k_low: dna_ks[0],
     repeat: kmers_of(phix_kmer_line, dna_ks[0]).find((kmer, i, all) => all.indexOf(kmer) !== i)
   }, kmer_example_values(kmer_reads[0]));
@@ -2165,10 +2134,11 @@ function first_time(name) {
 //a pause (none while fastforwarding)
 const sleep = ms => new Promise(r => setTimeout(r, fastforward ? 0 : ms));
 
-//passage: the genome as written, plus its length
+//passage: the genome as a fasta record, plus its length
 function show_passage(area) {
-  area.innerHTML = `<div class="passage"></div><p class="small-note" style="margin:8px 0 0">${words("genome-length")}</p>`;
-  area.querySelector(".passage").textContent = passage;
+  area.innerHTML = `<div class="fasta-line">${words("genome-header")}</div><div class="passage"></div>
+    <p class="small-note" style="margin:8px 0 0">${words("genome-length")}</p>`;
+  area.querySelector(".passage").textContent = genome;
 }
 
 //active recall: the stage's questions one at a time, with why each answer is right or wrong. Missed questions come back
@@ -2235,7 +2205,7 @@ function show_recall(area, stage) {
 
 //sequencing, as a short slideshow: one copy cut into reads that can't be put back in order, then many copies whose
 //reads overlap. The text above the panel and the panel change together with each Continue
-function show_sequencing(area) {
+function show_sequencing(area, stage) {
   const one_copy = passage_reads.filter(r => r.copy === 0);
   //the slide's copies and pile (set as each slide is drawn)
   let copies_box = null;
@@ -2363,7 +2333,7 @@ ${" ".repeat(cross.right.start - from)}${placed(cross.right, picked)}</span>
     { key: "seq-slide-7", draw: () => { draw_copies(copies, true); mark_overlap(); } },
     { key: "seq-cross", draw: ask_crossing, needs: cross },
     { key: "seq-slide-8", draw: animate => { draw_copies(copies, true); to_pile(animate); } }
-  ].filter(slide => !("needs" in slide) || slide.needs);
+  ].filter(slide => (!("needs" in slide) || slide.needs) && (!stage.slides || stage.slides.includes(slide.key)));
 
   const deck = make_slides(area, seq_slides.map(slide => ({
     id: slide.key, text_key: slide.key, values: { n: one_copy.length }, auto: true,
@@ -2374,8 +2344,8 @@ ${" ".repeat(cross.right.start - from)}${placed(cross.right, picked)}</span>
       slide.draw(motion);
     }
   })));
-  //the analogy table above the slideshow
-  area.insertAdjacentHTML("afterbegin", words("seq-analogy"));
+  //a table above the slideshow, if the stage has one
+  if (stage.analogy) area.insertAdjacentHTML("afterbegin", words(stage.analogy));
   return () => deck.finish();
 }
 
@@ -3956,24 +3926,6 @@ function make_force_graph(el, height, still) {
 }
 
 
-//a path that uses every arrow as many times as the pair occurs (each pair is a k+1 letter word), choosing at a fork
-//the unused arrow that comes first alphabetically (the graph knows nothing better) and finishing loops on the way
-//(Hierholzer's method); returns the sentence it spells
-function walk_every_arrow(start, pairs) {
-  const left = new Map(pairs);
-  const stack = [start];
-  const kms = [];
-  while (stack.length) {
-    const here = stack[stack.length - 1];
-    const pair = pairs_from(left, here).sort()[0];
-    if (pair) {
-      left.set(pair, left.get(pair) - 1);
-      stack.push(pair.slice(1));
-    } else kms.push(stack.pop());
-  }
-  return spell(kms.reverse());
-}
-
 //k-mers: pick a read (the buttons choose the read, its k-mer pile and its graph), chop it, and see its k-mers as a graph
 function show_kmers(area) {
   const reads = kmer_reads;
@@ -4035,7 +3987,7 @@ function show_kmers(area) {
     if (!gone()) msg.innerHTML = words("kmers-walk-done");
   }
   const read_buttons = [...area.querySelectorAll("[data-r]")];
-  const k_choice = k_buttons(area.querySelector(".k-pick"), [4, 5], k, new_k => { k = new_k; steps.clear(0); });
+  const k_choice = k_buttons(area.querySelector(".k-pick"), kmer_ks, k, new_k => { k = new_k; steps.clear(0); });
   const solve = area.querySelector(".solve");
   const steps = make_steps(area, msg, [
     { run: chop_step, clear: () => { pile.innerHTML = ""; r.querySelector(".klist").innerHTML = ""; } },
@@ -4162,77 +4114,6 @@ function show_chain_graph(area, pile) {
   return { clear, build, solve };
 }
 
-//a line that repeats itself as a graph, with a k picker and the sentence the arrows spell (part of the repeats stage)
-function show_fork_graph(area) {
-  area.innerHTML = `${words("graphs-fork")}
-    ${seq_part()}
-    <div class="choice"><span class="k-pick"></span>
-      <span class="kinfo"></span></div>
-    ${pool_part()}
-    <div class="fg fork"></div><div class="msg ask"></div>${spelled_part()}${note_part("note-fork-graph")}`;
-  make_letters(area.querySelector(".seq"), fork_line);
-  const pile = area.querySelector(".kpile");
-
-  //branching graph: one box per different k-mer, free to jiggle; arrows weighted by how often each pair occurs
-  //(a pair of neighbouring k-mers is a (k+1)-mer: the first k letters, then the last k)
-  function show_fork(k) {
-    //let go of any clicked k-mer (they change with k)
-    let_go(area);
-    const box = area.querySelector(".fork");
-    const all = kmers_of(fork_line, k);
-    pile.innerHTML = "";
-    all.forEach(km => add_to_pile(pile, km, true));
-    const fg = make_force_graph(box, graph_height);
-    const width = box.clientWidth;
-    const mid = (box.clientHeight || graph_height) / 2;
-    const nodes = new Map();
-    all.forEach((km, i) => {
-      if (nodes.has(km)) return;
-      const angle = i * 0.35;
-      const n = fg.add_node(km, width / 2 + (60 + i * 4) * Math.cos(angle), mid + (60 + i * 3) * Math.sin(angle));
-      n.tx = width / 2;
-      n.ty = mid;
-      n.pull = 0.03;
-      nodes.set(km, n);
-    });
-    const pairs = count_kmers([fork_line], k + 1);
-    pairs.forEach((w, pair) => fg.add_link(nodes.get(pair.slice(0, k)), nodes.get(pair.slice(1)), w));
-    fg.hover_overlaps = true;
-    fg.update();
-
-    //forks: k-mers with more than one arrow out
-    const forks = [...nodes.keys()].filter(km => pairs_from(pairs, km).length > 1).length;
-    area.querySelector(".kinfo").innerHTML = words("graphs-kinfo", { kmers: nodes.size, forks: forks });
-
-    //consensus: follow the arrows from the first k-mer, using each arrow as many times as its weight
-    const left = new Map(pairs);
-    let cur = all[0];
-    let spelled = cur;
-    while (true) {
-      const next = pairs_from(left, cur);
-      if (next.length !== 1) break;
-      left.set(next[0], left.get(next[0]) - 1);
-      cur = next[0].slice(1);
-      spelled += cur.slice(-1);
-    }
-    const msg = area.querySelector(".msg");
-    const spelled_box = area.querySelector(".spelled");
-    msg.innerHTML = words("graphs-consensus-ok");
-    draw_spelled(spelled_box, spelled, spelled.length);
-    if (spelled !== fork_line) {
-      //choosing at every fork anyway (the first arrow not yet used), going round loops, until every arrow is used up
-      const walked = walk_every_arrow(all[0], pairs);
-      msg.innerHTML = words("graphs-consensus-fork", { kmer: esc(dots(cur)) }) + " " + words("graphs-consensus-walk") + " " +
-        words(walked === fork_line ? "graphs-walk-same" : "graphs-walk-different");
-      draw_spelled(spelled_box, walked, spelled.length);
-    }
-  }
-
-  k_buttons(area.querySelector(".k-pick"), [3, 4, 5, 6, 7], 3, show_fork);
-  show_fork(3);
-}
-
-
 //build a graph: sequence copies of a line, chop every read, then grow the graph one k-mer at a time
 function show_build(area) {
   const sentence = build_line;
@@ -4307,7 +4188,8 @@ function show_build(area) {
     for (let attempt = 0; attempt < 20000; attempt++) {
       cs = [];
       for (let c = 0; c < build_copies; c++) {
-        const pieces = cut_copy(sentence, start => start === 0 ? rand_int(3, 9) : rand_int(6, 10), 4, Infinity);
+        const pieces = cut_copy(sentence, start => start === 0 ? rand_int(3, build_read_max - 1) : rand_int(build_read_min, build_read_max),
+                                build_read_min - 2, Infinity);
         cs.push(pieces.map(p => ({ start: p.start, text: sentence.slice(p.start, p.end), truth: sentence.slice(p.start, p.end) })));
       }
       const all = cs.flat();
@@ -4316,9 +4198,8 @@ function show_build(area) {
       const errs = [];
       for (let tries = 0; errs.length < build_errors && tries < 30; tries++) {
         const err = all[rand_int(0, all.length - 1)];
-        if (errs.includes(err) || err.text.length < 6) continue;
+        if (errs.includes(err) || err.text.length < build_read_min) continue;
         const pos = rand_int(2, err.text.length - 3);
-        if (!/[a-z]/.test(err.text[pos])) continue;
         const at = err.start + pos;
         const around = sentence.slice(Math.max(0, at - 4), at + 1);
         if (all.filter(q => q !== err && !errs.includes(q) && q.text.includes(around)).length < 2) continue;
@@ -4852,8 +4733,7 @@ function show_repeats(area, stage) {
   area.innerHTML = `
     <div class="more" hidden>${words(stage.keys ? key("more") : "repeats")}</div>
     ${seq_part()}
-    <div class="more choice" hidden><input class="sentence-input" size="44" maxlength="80" hidden>
-      <span class="k-pick"></span></div>
+    <div class="more choice" hidden><span class="k-pick"></span></div>
     <div class="buttons">
       ${text_button(key("chop"))}
     </div>
@@ -4863,8 +4743,6 @@ function show_repeats(area, stage) {
       ${text_button(key("walk"), "fill", "disabled")}
     </div>
     <div class="fg ring"></div>${spelled_part("label-contigs")}${note_part("note-" + key("graph"))}`;
-  const input = area.querySelector(".sentence-input");
-  input.value = repeats_line;
   const [chop_button, grow_button, walk_button] = area.querySelectorAll(".buttons button");
   const letters = area.querySelector(".seq");
   const pile = area.querySelector(".kpile");
@@ -4999,14 +4877,10 @@ function show_repeats(area, stage) {
       if (!back) used.push(cur);
       spelled += cur.slice(-1);
     }
-    //the first time the line is rebuilt, students can type their own
-    if (spelled === sentence) {
-      //...and why longer k-mers worked, and why they can't always be used
-      if (first_time(card("longer-k"))) {
-        await explain(graph, words(key("longer-note"), { k: k }), () => spelled_box);
-        if (gone()) return;
-      }
-      input.hidden = !!stage.line;
+    //the first time the line is rebuilt: why longer k-mers worked, and why they can't always be used
+    if (spelled === sentence && first_time(card("longer-k"))) {
+      await explain(graph, words(key("longer-note"), { k: k }), () => spelled_box);
+      if (gone()) return;
     }
     const first = first_run;
     first_run = false;
@@ -5069,15 +4943,10 @@ function show_repeats(area, stage) {
       spelled_box.parentElement.replaceChildren(spelled_box);
       draw_spelled(spelled_box, "", 0);
     } }
-  ], [[chop_button, 0, 0], [grow_button, 1, 1], [walk_button, 2, 2]], [input, ...k_choice]);
-  //a new sentence: start again from the first step
-  function new_sentence() {
-    sentence = stage.line || clean_text(input.value);
-    make_letters(letters, sentence);
-    steps.clear(0);
-  }
-  input.addEventListener("input", new_sentence);
-  new_sentence();
+  ], [[chop_button, 0, 0], [grow_button, 1, 1], [walk_button, 2, 2]], k_choice);
+  sentence = stage.line;
+  make_letters(letters, sentence);
+  steps.clear(0);
   //a fixed line can show its fasta header over its letters
   if (stage.header) letters.closest(".sentence").insertAdjacentHTML("beforebegin", `<div class="fasta-line">${words(stage.header)}</div>`);
   //the strand step, below the graph
@@ -5086,13 +4955,6 @@ function show_repeats(area, stage) {
     strand_part.className = "strand-step";
     area.appendChild(strand_part);
     show_strands(strand_part);
-  }
-  //then a longer line that repeats itself, as a graph (not for a fixed line)
-  if (!stage.line) {
-    const fork_part = document.createElement("div");
-    fork_part.className = "fork-part";
-    area.appendChild(fork_part);
-    show_fork_graph(fork_part);
   }
   //finished: all three steps
   return () => steps.run(0, 2);
@@ -7873,7 +7735,7 @@ function build_stage(n) {
   sec.querySelector("h2").innerHTML = `${n + 1}. ${words(s.name + "-title")}`;
   sec.querySelector(".intro").innerHTML = words(s.text);
   sec.querySelector(".after").innerHTML = (s.points ? key_points(s.points) : "") + (s.after ? `<div class="next-up">${words(s.after)}</div>` : "");
-  if (s.activity === "sequencing") return show_sequencing(area);
+  if (s.activity === "sequencing") return show_sequencing(area, s);
   if (s.activity === "olc") {
     const boxes = [];
     const solvers = s.puzzles.map((layout, i) => {
