@@ -658,7 +658,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="block-report">Assembly report</div>
   <div data-key="fastforward">Fastforward</div>
   <div data-key="seed">Seed</div>
-  <div data-key="genome-name-default">stretch of phiX</div>
+  <div data-key="genome-name-default">phiX stretch</div>
 
   <!-- stage: genome -->
   <div data-key="genome-short">Genome</div>
@@ -700,8 +700,9 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="olc-short">OLC</div>
   <div data-key="olc-title">Overlap, layout, consensus</div>
   <div data-key="olc">
-    <p>One sentence from the {genome_name} has been sequenced into short reads. Drag the reads onto the board so overlapping letters line up in the same columns.</p>
+    <p>A short piece of the {genome_name} has been sequenced into short reads. Drag the reads onto the board so overlapping bases line up in the same columns.</p>
 <p><b>Overlap</b>: find reads that share matching sequence.<br><b>Layout</b>: arrange overlapping reads into their correct positions.<br><b>Consensus</b>: read down each column to reconstruct the original sequence.</p>
+<p>[stand-in] DNA has only four letters, so one or two matching bases happen by chance all the time. Look for a run of five or more that matches.</p>
   </div>
   <ul data-key="olc-hints">
     <li>Find a read whose start matches the end of the last one you placed.</li>
@@ -711,18 +712,18 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- stage: coverage and errors, last puzzle -->
   <div data-key="errors">
     <h3>High coverage</h3>
-<p>Here every letter is covered by several reads. Even when some reads contain mistakes, the correct sequence can still be recovered.</p>
+<p>Here every base is covered by several reads. Even when some reads contain mistakes, the correct sequence can still be recovered.</p>
   </div>
   <ul data-key="errors-hints">
     <li>{n_errors} reads contain an error. Place them anyway: the other reads will outvote it via consensus.</li>
   </ul>
-  <div data-key="errors-success">✔ You've assembled the sequence! The wavy lines mark sequencing errors in individual reads. Other reads cover the same positions, so the correct letters outvote the errors in the consensus.</div>
+  <div data-key="errors-success">✔ You've assembled the sequence! The wavy lines mark sequencing errors in individual reads. Other reads cover the same positions, so the correct bases outvote the errors in the consensus.</div>
 
   <!-- stage: coverage and errors -->
   <div data-key="coverage-short">Coverage &amp; errors</div>
   <div data-key="coverage-title">Coverage and errors</div>
   <div data-key="coverage">
-    <p><b>Coverage</b> is how many times each letter has been read (covered). Sequencers can also occasionally misread a letter. When coverage is low, two problems can arise.</p>
+    <p><b>Coverage</b> is how many times each base has been read (covered). Sequencers can also occasionally misread a base. When coverage is low, two problems can arise.</p>
   </div>
   <div data-key="coverage-gap">
     <h3>Not enough reads</h3>
@@ -738,13 +739,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <ul data-key="coverage-single-hints">
     <li>Look below the consensus. Where does the coverage drop to 1 read?</li>
   </ul>
-  <div data-key="coverage-single-success">✔ The reads assembled successfully, but there's a mistake: {wrong_word}, not {right_word}. Only one read covered that position, so there was no way to detect or outvote the sequencing error. With low coverage, errors can slip into the assembly unnoticed.</div>
+  <div data-key="coverage-single-success">✔ The reads assembled successfully, but there's a mistake: {wrong_word}, not {right_word} (the middle base). Only one read covered that position, so there was no way to detect or outvote the sequencing error. With low coverage, errors can slip into the assembly unnoticed.</div>
 
   <!-- stage: whole passage -->
-  <div data-key="whole-short">Whole passage</div>
-  <div data-key="whole-title">The whole passage</div>
+  <div data-key="whole-short">Whole stretch</div>
+  <div data-key="whole-title">[stand-in] The whole stretch</div>
   <div data-key="whole">
-    <p>Now assemble the whole {genome_name}: {whole_n_reads} reads. Every letter is covered by {whole_copies} reads, and a few reads contain errors.</p>
+    <p>Now assemble the whole {genome_name}: {whole_n_reads} reads. Every base is covered by {whole_copies} reads, and a few reads contain errors.</p>
   </div>
   <ul data-key="whole-hints">
     <li>Find a read whose start matches the end of one you've placed.</li>
@@ -985,20 +986,20 @@ body:not(.editing) .edit-only { display: none !important; }
     </ul></div>
   <div data-key="recall-olc-2"><p>True or false: we need to sequence several copies of the genome to put its reads back together.</p>
     <ul>
-    <li>✔ True <i>With only one copy, every letter is read once, so no reads overlap.</i></li>
+    <li>✔ True <i>With only one copy, every base is read once, so no reads overlap.</i></li>
     <li>False</li>
     </ul></div>
   <div data-key="recall-olc-3"><p>What happens in the consensus step?</p>
     <ul>
-    <li>✔ We read down each column and keep the letter most reads agree on. <i>That's how errors get outvoted.</i></li>
+    <li>✔ We read down each column and keep the base most reads agree on. <i>That's how errors get outvoted.</i></li>
     <li>We find reads that share sequence. <i>That's the overlap step.</i></li>
     <li>We put the reads in their positions. <i>That's the layout step.</i></li>
     </ul></div>
-  <div data-key="recall-olc-4"><p>Only one read covers a letter, and that read has an error. What happens?</p>
+  <div data-key="recall-olc-4"><p>Only one read covers a base, and that read has an error. What happens?</p>
     <ul>
     <li>✔ The error ends up in the assembly. <i>With only one read, there's nothing to compare it to.</i></li>
-    <li>The other reads outvote it. <i>No other reads cover that letter.</i></li>
-    <li>The assembly breaks there. <i>That only happens when no read covers the letter.</i></li>
+    <li>The other reads outvote it. <i>No other reads cover that base.</i></li>
+    <li>The assembly breaks there. <i>That only happens when no read covers the base.</i></li>
     </ul></div>
   <div data-key="recall-olc-5"><p>True or false: at 10× coverage, there can't be any gaps.</p>
     <ul>
@@ -1008,7 +1009,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="recall-olc-6"><p>No read covers a stretch in the middle of the genome. What do we get?</p>
     <ul>
     <li>✔ Two contigs. <i>Each side is assembled, but nothing joins them.</i></li>
-    <li>One sequence, with the missing letters guessed. <i>The reads say nothing about those letters.</i></li>
+    <li>One sequence, with the missing bases guessed. <i>The reads say nothing about those bases.</i></li>
     <li>Nothing: the assembly fails. <i>The reads on each side still fit together.</i></li>
     </ul></div>
   <div data-key="recall-olc-7"><p>Why is OLC slow with lots of reads?</p>
@@ -1275,26 +1276,26 @@ body:not(.editing) .edit-only { display: none !important; }
   </div>
 
   <!-- board labels and messages (all puzzles) -->
-  <div data-key="assemble-this">Assemble this sentence using the reads.</div>
-  <div data-key="assemble-hidden">[stand-in] The sentence is hidden, as a genome would be. Assemble the reads to find out what it says.</div>
+  <div data-key="assemble-this">Assemble this stretch using the reads.</div>
+  <div data-key="assemble-hidden">[stand-in] The sequence is hidden, as a genome would be. Assemble the reads to find out what it is.</div>
   <div data-key="label-reads">Reads</div>
   <div data-key="demo-1">Watch first. Drag a read from the Reads box onto the board. Start with the read that begins
-    the sentence.</div>
-  <div data-key="demo-2">Now a read that overlaps it: its first letters should sit under the last letters of the
+    the stretch.</div>
+  <div data-key="demo-2">Now a read that overlaps it: its first bases should sit under the last bases of the
     first read.</div>
   <div data-key="demo-3">Completely mismatched letters are <b style="background:var(--error-bg);color:var(--error-ink);padding:0 4px">this colour</b>. Partial agreements are <b style="background:var(--repeat-bg);color:var(--repeat-ink);padding:0 4px">this colour</b>.</div>
-  <div data-key="demo-4">One column over, every letter in the overlap <b style="background:var(--match-bg);color:var(--match-ink);padding:0 4px">agrees</b>.</div>
-  <div data-key="demo-5">The consensus reads down each column of the board and keeps the letter most reads agree on, so it spells the sentence as far as the reads reach.<br><br>Your turn: place the remaining reads.</div>
+  <div data-key="demo-4">One column over, every base in the overlap <b style="background:var(--match-bg);color:var(--match-ink);padding:0 4px">agrees</b>.</div>
+  <div data-key="demo-5">The consensus reads down each column of the board and keeps the base most reads agree on, so it spells the sequence as far as the reads reach.<br><br>Your turn: place the remaining reads.</div>
   <div data-key="note-board-olc"></div>
   <div data-key="note-board-gap"></div>
   <div data-key="note-board-single"></div>
   <div data-key="note-board-errors"></div>
   <div data-key="note-board-whole"></div>
-  <div data-key="assemble-whole">Assemble the whole {genome_name} from the start of the game using the reads.</div>
-  <div data-key="hint-start">That's the start of the sentence. Now find a read whose start matches its end.</div>
+  <div data-key="assemble-whole">Assemble the whole {genome_name} from stage 2 using the reads.</div>
+  <div data-key="hint-start">That's the start of the stretch. Now find a read whose start matches its end.</div>
   <div data-key="label-consensus">Consensus</div>
   <div data-key="label-depth">Coverage</div>
-  <div data-key="label-depth-note">how many reads cover each letter</div>
+  <div data-key="label-depth-note">how many reads cover each base</div>
   <div data-key="button-hint">Hint</div>
   <div data-key="button-reset">Reset</div>
   <div data-key="button-solve">Solve</div>
