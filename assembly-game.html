@@ -140,13 +140,13 @@ input { accent-color: var(--accent); }
 /* what a slide shows under its panel (the read rows and the cycle slider) */
 .slide-below { margin-top: 12px; }
 .slide-below:empty { display: none; }
-.strand-film {
+.strand-slides {
   container-type:inline-size;
   --prep-adapter:#008a4b; --prep-index:#ca6500; --prep-primer:#db3430;
 }
-html[data-palette="rg"] .strand-film { --prep-adapter:#267dd0; --prep-index:#b58000; --prep-primer:#b94b21; }
-html[data-palette="by"] .strand-film { --prep-adapter:#008778; --prep-index:#d95789; --prep-primer:#be2454; }
-.strand-film .slide-panel {
+html[data-palette="rg"] .strand-slides { --prep-adapter:#267dd0; --prep-index:#b58000; --prep-primer:#b94b21; }
+html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d95789; --prep-primer:#be2454; }
+.strand-slides .slide-panel {
   --panel-pad:clamp(10px, 3vw, 24px);
   /* As tall as the flow-cell diagram likes (190:344), plus a legend row and the padding, but never more than 55% of
      the window, so the text above stays in view. The diagrams shrink to fit (the flow cell's camera refits). */
@@ -156,11 +156,11 @@ html[data-palette="by"] .strand-film { --prep-adapter:#008778; --prep-index:#d95
   display:flex; flex-direction:column; justify-content:safe center;
   overflow:auto;
 }
-.strand-film .slide-panel > * { flex:none; }
-.strand-film .slide-panel > .prep-scene { flex:1 1 0; min-height:0; }
-.strand-film .slide-panel > .flow-scene { width:100%; }
+.strand-slides .slide-panel > * { flex:none; }
+.strand-slides .slide-panel > .prep-scene { flex:1 1 0; min-height:0; }
+.strand-slides .slide-panel > .flow-scene { width:100%; }
 /* the read diagram takes the room the legend leaves (the rows and slider sit under the panel) */
-.strand-film .slide-text { min-height: 3lh; }
+.strand-slides .slide-text { min-height: 3lh; }
 .strand-row + .strand-row { margin-top: 12px; }
 .strand-row .label { margin: 0 0 3px; }
 .strand-bases { display: grid; grid-template-columns: repeat(19,minmax(0,1fr)); }
@@ -185,7 +185,7 @@ html[data-palette="by"] .strand-film { --prep-adapter:#008778; --prep-index:#d95
 .slide-detail[aria-pressed="true"] { background: var(--match-bg); color: var(--match-ink); }
 .prep-scene { display:block; width:min(100%,588px); height:auto; margin:auto; }
 .prep-scene text { fill:var(--ink); font:13px system-ui; }
-.strand-film .slide-panel { position:relative; }
+.strand-slides .slide-panel { position:relative; }
 .flow-note { position:absolute; top:8px; left:8px; max-width:min(300px, 48%); z-index:6; font-size:var(--small); }
 /* on a narrow screen the note sits above the picture instead of over it */
 @media (max-width: 640px) { .flow-note { position:static; max-width:none; margin-bottom:8px; } }
@@ -197,7 +197,7 @@ html[data-palette="by"] .strand-film { --prep-adapter:#008778; --prep-index:#d95
 .prep-scene .prep-base { fill:currentColor; font:bold 8px monospace; text-anchor:middle; }
 .prep-scene .prep-label { font:600 11px system-ui; text-anchor:middle; }
 .prep-camera { transform-origin:172px 73px; }
-.strand-film .slide-panel:has(.prep-camera) { padding-inline:0; }
+.strand-slides .slide-panel:has(.prep-camera) { padding-inline:0; }
 .prep-scene:has(.prep-camera) { width:100%; }
 .prep-piece { transform:translate(var(--piece-x), var(--piece-y)); }
 .prep-scene:has(.prep-camera) { overflow:hidden; }
@@ -242,12 +242,15 @@ html[data-palette="by"] .strand-film { --prep-adapter:#008778; --prep-index:#d95
   .strand-motion .flip b { animation: reverse-base 1s ease-in-out backwards; }
   .strand-motion .flip b::before { content: attr(data-was); position: absolute; inset: 0; padding-top: 5px;
     color: var(--ink); background: var(--soft); animation: replace-base .45s ease-in calc(1.3s + var(--delay)) both; }
+  .strand-motion .slide b { animation: slide-base 1.2s ease-in-out .3s backwards; }
+  .strand-motion .appear b { animation: incorporate-base .4s ease-out calc(1.7s + var(--delay)) backwards; }
   .strand-motion .complement b::before { content: attr(data-was); position: absolute; inset: 0; padding-top: 5px;
     color: var(--ink); background: var(--soft); animation: replace-base .45s ease-in var(--delay) both; }
 }
 @keyframes incorporate-base { from { opacity: 0; transform: translateY(-5px); } }
 @keyframes reverse-base { from { transform: translateX(var(--travel)); } }
 @keyframes replace-base { to { opacity: 0; } }
+@keyframes slide-base { from { transform: translateX(var(--shift)); } }
 .practice-fastq { display: block; width: 100%; box-sizing: border-box; font: inherit; }
 .pair-figure { margin: 0 0 16px; }
 .pair-figure figcaption { margin-top: 6px; }
@@ -308,8 +311,17 @@ footer li { margin-bottom: 4px; }
 .pile.faded { opacity: .65; }
 .piece.pick { outline: 2px solid var(--accent); }
 .piece mark { background: var(--look-bg); color: inherit; }
-.cross-choices .btn.piece { font-size: 13px; padding: 4px 8px; }
-.cross-rows { font-family: "Courier New", monospace; font-size: 13px; white-space: pre; line-height: 1.7; overflow-x: auto; }
+.cross-choices .btn.piece { font-size: 14px; padding: 6px 10px; border: 2px solid var(--accent); background: var(--card); cursor: pointer; }
+.cross-choices .btn.piece:hover, .cross-choices .btn.piece.chosen { background: var(--soft); }
+.cross-choices .btn.piece.chosen { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cross-pick-label { font-size: 14px; font-weight: bold; margin: 12px 0 6px; }
+.cross-rows { display: grid; grid-template-columns: max-content auto; column-gap: 12px; align-items: center;
+  font-size: 14px; line-height: 2; overflow-x: auto; margin-bottom: 6px; }
+.cross-rows .label { font-size: 12px; color: var(--muted); }
+.cross-rows .row { font-family: "Courier New", monospace; white-space: pre; }
+.cross-rows .original { color: var(--muted); }
+.cross-rows .piece { outline: 1px solid var(--edge); }
+.cross-rows .piece + .piece { box-shadow: inset 3px 0 var(--accent); }
 .cross-rows mark { background: var(--look-bg); color: inherit; }
 .seq-analogy { margin: 0 0 12px; }
 .ask-mark { font: bold 18px system-ui, sans-serif; color: var(--accent); align-self: center; }
@@ -585,7 +597,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="sequencing-short">Sequencing</div>
   <div data-key="sequencing-title">[stand-in] Sequencing the speech</div>
   <div data-key="sequencing-one">
-    <p>[stand-in] The film showed how a sequencer reads DNA as lots of short pieces called <b>reads</b>. Here we do the same with the speech, so you can see what the reads look like and why we need so many. Real Illumina reads are 100–300 bases long; ours are about {read_mean} letters so they fit on screen.</p>
+    <p>[stand-in] The Illumina slideshow showed how a sequencer reads DNA as lots of short pieces called <b>reads</b>. Here we do the same with the speech, so you can see what the reads look like and why we need so many. Real Illumina reads are 100–300 bases long; ours are about {read_mean} letters so they fit on screen.</p>
   </div>
   <div data-key="seq-analogy"><table class="phred-table seq-analogy"><tr><th>[stand-in] In the speech</th><th>In real DNA</th></tr>
     <tr><td>a letter</td><td>a base (A, C, G or T)</td></tr>
@@ -600,9 +612,12 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="seq-slide-5">The reads are all we have to work with. Every letter was read only once <b>(1× coverage)</b>, so there aren't any overlaps to guide us. Without a reference genome to compare against <b>(de novo assembly)</b>, we can't reconstruct the original sequence.</div>
   <div data-key="seq-slide-6">Instead, we sequence many copies of the genome. Because each copy is broken up randomly, the fragments start and end in different places.</div>
   <div data-key="seq-slide-7">Now reads from different copies <b>overlap</b>:</div>
-  <div data-key="seq-cross">[stand-in] Here are two neighbouring reads from copy 1, with the cut between them. Which read from copy 2 crosses that cut and shows how the two join?</div>
-  <div data-key="seq-cross-right">[stand-in] ✔ Yes: its start matches the end of the first read and its end matches the start of the second, so it joins them.</div>
-  <div data-key="seq-cross-wrong">[stand-in] That read shares letters with only one of the two, so it can't tell us how they join. Look for one that shares letters with both.</div>
+  <div data-key="seq-cross">[stand-in] Here are two neighbouring reads from copy 1, with the cut between them, under the original text (in a real run we never see the original; it is here so you can check). Which read from copy 2 crosses that cut and shows how the two join?</div>
+  <div data-key="seq-cross-right">[stand-in] ✔ Yes: the marked letters show its start matches the end of the first read and its end matches the start of the second, so it joins them across the cut.</div>
+  <div data-key="seq-cross-wrong">[stand-in] The marked letters show that this read matches only one of the two, so it can't tell us how they join. Try another: look for one that matches both.</div>
+  <div data-key="cross-original">Original</div>
+  <div data-key="cross-placed">Your pick</div>
+  <div data-key="cross-choose">[stand-in] 👆 Copy 2's reads: click one to place it under the original.</div>
   <div data-key="seq-slide-8">Overlaps are the clues that let us reconstruct the original sequence. Your dataset contains {n_reads} reads from {copies} copies of the genome. Next: OLC assembly.</div>
   <div data-key="seq-continue">Continue ▶</div>
   <div data-key="seq-again">Start again</div>
@@ -984,10 +999,10 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>A rare gene. <i>A gene found once in the genome is still read many times.</i></li>
     </ul></div>
 
-  <!-- illumina film (stage 1) -->
-  <div data-key="film-short">Illumina</div>
-  <div data-key="film-title">Illumina sequencing</div>
-  <div data-key="film"><p>A real genome is written using just four nucleotides, or "letters": A, C, G, and T. The human genome is approximately 3 billion base pairs (3,000,000,000 bp) long. That may sound huge, but some organisms have even larger genomes. For example, the onion genome is around 16 billion base pairs (16 Gbp), over five times larger than the human genome.</p><p>[stand-in] To read a genome, a sequencer copies short pieces of it and reads them one letter at a time. Press <b>Zoom in</b> to see how.</p></div>
+  <!-- illumina slideshow (stage 1) -->
+  <div data-key="illumina-short">Illumina</div>
+  <div data-key="illumina-title">Illumina sequencing</div>
+  <div data-key="illumina"><p>A real genome is written using just four nucleotides, or "letters": A, C, G, and T. The human genome is approximately 3 billion base pairs (3,000,000,000 bp) long. That may sound huge, but some organisms have even larger genomes. For example, the onion genome is around 16 billion base pairs (16 Gbp), over five times larger than the human genome.</p><p>[stand-in] To read a genome, a sequencer copies short pieces of it and reads them one letter at a time. Press <b>Zoom in</b> to see how.</p></div>
 
   <!-- real dna block -->
   <div data-key="paired-short">Paired reads</div>
@@ -1020,11 +1035,12 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-predict">[stand-in] Before the first cycle: the first base of the forward strand after the primer is <b>{base}</b>. Which base will be added to the primer?</div>
   <div data-key="pair-predict-right">[stand-in] ✔ Yes: the new base pairs with {base}. Watch the cycles.</div>
   <div data-key="pair-predict-wrong">[stand-in] {pick} pairs with {partner}, not {base}. Which base pairs with {base}?</div>
-  <div data-key="film-detail">More detail</div>
-  <div data-key="film-detail-on">Less detail</div>
+  <div data-key="slides-detail">More detail</div>
+  <div data-key="slides-detail-on">Less detail</div>
   <div data-key="pair-step-r2">[stand-in] A primer binds near the free end of every reverse strand, so <b>Read 2</b> starts from the fragment’s other end and runs the other way. The two reads look different because they come from partner strands, read in opposite directions.</div>
-  <div data-key="pair-film-flip">To put Read 2 in the same orientation as Read 1, we first reverse the order of its bases. We then replace each base with its partner, swapping A with T and C with G. The resulting sequence is called the <b>reverse complement</b>.</div>
-  <div data-key="pair-film-8">Both rows now show <code>{overlap}</code> in the same {overlap_length} columns. As on the Shakespeare board, that overlap tells us how the reads fit together. Counting the {overlap_length} shared bases only once, the two {read_length}-base reads give us the whole {fragment_length}-base insert.</div>
+  <div data-key="pair-step-reverse">[stand-in] Read 2 was read in the opposite direction to Read 1. To line them up, the first step is to <b>reverse</b> Read 2: write its bases in the opposite order, so its last base comes first. The letters stay the same; only their order changes.</div>
+  <div data-key="pair-step-complement">[stand-in] Read 2 also came off the partner strand, so its letters are the partners of the ones in Read 1. The second step is to <b>complement</b> it: replace each base with its partner, A with T and C with G. Reversed and then complemented, Read 2 is now its <b>reverse complement</b>: the same strand and direction as Read 1.</div>
+  <div data-key="pair-step-overlap">Both rows now show <code>{overlap}</code> in the same {overlap_length} columns. As on the Shakespeare board, that overlap tells us how the reads fit together. Counting the {overlap_length} shared bases only once, the two {read_length}-base reads give us the whole {fragment_length}-base insert.</div>
   <div data-key="pair-upper">Upper strand · 5′ → 3′</div>
   <div data-key="pair-lower">Lower strand · 3′ → 5′</div>
   <div data-key="pair-cluster">Copies of one strand on the flow cell</div>
@@ -1067,10 +1083,10 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- stage: dna overlaps -->
   <div data-key="dna-overlaps-short">DNA overlaps</div>
   <div data-key="dna-overlaps-title">Overlaps in real DNA</div>
-  <div data-key="dna-overlaps"><p>[stand-in] These {dna_n_reads} reads were simulated from the first {dna_stretch_length} bases of phiX174, a small virus whose DNA is often added to Illumina runs as a check. Some reads came off the other strand: turn them round before they will fit.</p></div>
-  <div data-key="dna-assemble">[stand-in] Line the reads up so every column agrees. Turn a read round if its letters clash everywhere.</div>
+  <div data-key="dna-overlaps"><p>[stand-in] These {dna_n_reads} reads were simulated from the first {dna_stretch_length} bases of phiX174, a small virus whose DNA is often added to Illumina runs as a check. Reads 1 and 3 are already in place. Two of the other four came off the other strand: turn them round before they will fit.</p></div>
+  <div data-key="dna-assemble">[stand-in] Line the other four reads up with reads 1 and 3 so every column agrees. If a read's letters clash wherever you put it, turn it round.</div>
   <div data-key="dna-read-name">read {n}</div>
-  <div data-key="dna-hints"><ul><li>[stand-in] Keep read 1 the way it is. Find a read whose start matches its end.</li><li>[stand-in] With read 1 that way round, reads 2 and 5 came off the other strand: reverse-complement them first.</li></ul></div>
+  <div data-key="dna-hints"><ul><li>[stand-in] Read 4's first five letters match the last five letters of read 3.</li><li>[stand-in] Reads 2 and 5 came off the other strand: reverse-complement them first. Read 2 then starts where read 1 starts.</li></ul></div>
   <div data-key="dna-success">[stand-in] ✔ All {dna_n_reads} reads agree.</div>
   <div data-key="weakest-ask">[stand-in] Which base would you trust least? Click it in the consensus or coverage row.</div>
   <div data-key="weakest-right">[stand-in] ✔ Yes: only {depth} read covers that {base}, so an error there could not be outvoted. More coverage would let other reads check it.</div>
@@ -1115,7 +1131,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="trim-quality"><h3>[stand-in] Low-quality ends</h3><p>[stand-in] This is Read 2 from the Phred stage, with its scores. fastp cuts bases from the end of a read while their score is below a cut-off, here Q{trim_q}.</p></div>
   <div data-key="trim-q-button">Trim bases below Q{trim_q} from the end ✂</div>
   <div data-key="trim-q-done">[stand-in] ✔ The last {n_cut} bases were below Q{trim_q}, so they're gone. Bases further in stay: trimming works in from the end and stops at the first base of Q{trim_q} or above.</div>
-  <div data-key="trim-chart"><h3>[stand-in] The whole run</h3><p>[stand-in] FastQC shows the mean quality at each position in the reads, across all of them. Here are {n_qc_reads} <b>simulated</b> reads from the same run. Quality drops along the read, as on the film's phasing slide.</p></div>
+  <div data-key="trim-chart"><h3>[stand-in] The whole run</h3><p>[stand-in] FastQC shows the mean quality at each position in the reads, across all of them. Here are {n_qc_reads} <b>simulated</b> reads from the same run. Quality drops along the read, as on the phasing slide of the Illumina slideshow.</p></div>
   <div data-key="trim-chart-before">Before trimming</div>
   <div data-key="trim-chart-after-title">After trimming</div>
   <div data-key="trim-chart-key"><p class="small-note">[stand-in] Each dot is the mean score at that position; the number under it is how many reads still have a base there. Green: Q28 and above (good). Yellow: Q{trim_q} to 28. Red: below Q{trim_q}.</p></div>
@@ -1353,14 +1369,14 @@ const phix_stretch = phix_bases.slice(0, 30);
 //splits into contigs of 10, 4, 11 and 9; at k = 5 nothing repeats and the whole line is one contig
 const phix_kmer_line = phix_bases.slice(28, 54);
 const dna_ks = [4, 5];
-//the film and the paired stage follow one fragment of phix: R1 reads its first bases, R2 the other strand from its end
+//the illumina slideshow and the paired stage follow one fragment of phix: R1 reads its first bases, R2 the other strand from its end
 const fragment_at = 6;
 const fragment_length = 19;
 const read_length = 12;
-//the film: slides shown only with "More detail" on, whether it starts on, and in how many of read 1's last cycles
+//the illumina slideshow: slides shown only with "More detail" on, whether it starts on, and in how many of read 1's last cycles
 //some strands fall a step behind (phasing)
-const film_detail_slides = ["index", "tip", "bend", "copy", "split"];
-const film_detail = false;
+const illumina_detail_slides = ["index", "tip", "bend", "copy", "split"];
+const illumina_detail = false;
 const phasing_cycles = 3;
 //dna helpers: the partner of each base, and a strand read the other way
 const dna_partner = { A: "T", T: "A", C: "G", G: "C" };
@@ -1407,7 +1423,7 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 // each stage has:
 //   name      - its name and heading are the texts "name-short" (progress bar) and "name-title" in the TEXT section
 //   text      - key of its text in the TEXT section
-//   activity  - "film" (the illumina slides), "paired", "passage", "sequencing", "olc" (drag-and-drop puzzles), "kmers" (with the one-read graphs), "build_graph",
+//   activity  - "illumina" (the illumina slideshow), "paired", "passage", "sequencing", "olc" (drag-and-drop puzzles), "kmers" (with the one-read graphs), "build_graph",
 //               "repeats", "debruijn" (the whole-genome explorer), "phred", "trim", "n50" (the assembly report),
 //               "recall" or "none"
 //   points    - (optional) key of the list in the key points box below the activity
@@ -1427,6 +1443,7 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   show_depth  - (optional) true shows the coverage numbers under the consensus
 //   hide_sentence - (optional) true shows the sentence as question marks until the board is solved
 //   preplace  - (optional) true starts the board with every read placed except those over the puzzle's focus columns
+//   start_placed - (optional) reads (by number from 0) that start the board in their place
 //   ask_weakest - (optional) true asks, once solved, which base the learner would trust least
 //   demo      - (optional) true shows, once, a pretend cursor placing two reads (texts "demo-1" to "demo-5")
 // an "olc" stage with one_at_a_time: true shows each puzzle once the one before it is solved
@@ -1439,9 +1456,9 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 const stages = [
   {
     block: "block-intro",
-    name: "film",
-    text: "film",
-    activity: "film"
+    name: "illumina",
+    text: "illumina",
+    activity: "illumina"
   },
 
   {
@@ -1578,6 +1595,7 @@ const stages = [
     puzzles: [{
       content: "dna",
       hints: "dna-hints",
+      start_placed: [0, 2],
       success: "dna-success",
       wrong: "dna-wrong",
       show_depth: true,
@@ -2217,29 +2235,37 @@ function show_sequencing(area) {
   const cross = crossings[0];
   const letters = r => dots(genome.slice(r.start, end_of(r)));
 
+  //the original over the pair of copy 1 reads, and the copy 2 reads to click; a clicked read is placed under the
+  //original, and the letters it shares with each copy 1 read are marked (for a wrong pick too, to show why)
   function ask_crossing() {
     const choices = [cross.answer, ...cross.others].sort((a, b) => letters(a) < letters(b) ? -1 : 1);
-    copies_box.innerHTML = `<div class="copy-label">${words("copy-label", { n: 1 })}</div>
-      <div class="copy cut"><span class="piece c0">${esc(letters(cross.left))}</span><span class="piece c0">${esc(letters(cross.right))}</span></div>
-      <div class="copy-label">${words("copy-label", { n: 2 })}</div>
+    const from = Math.min(cross.left.start, ...choices.map(r => r.start));
+    const to = Math.max(end_of(cross.right), ...choices.map(end_of));
+    //a read as a piece, its letters at the places the other reads cover marked
+    const placed = (r, others) => `<span class="piece ${r.copy ? "c1" : "c0"}">${[...letters(r)].map((ch, i) =>
+      others.some(o => r.start + i >= o.start && r.start + i < end_of(o)) ? `<mark>${esc(ch)}</mark>` : esc(ch)).join("")}</span>`;
+    function draw_rows(pick) {
+      const picked = pick ? [pick] : [];
+      copies_box.querySelector(".cross-rows").innerHTML = `
+        <span class="label">${words("cross-original")}</span><span class="row original">${esc(dots(genome.slice(from, to)))}</span>
+        <span class="label">${words("copy-label", { n: 1 })}</span><span class="row">${" ".repeat(cross.left.start - from)}${placed(cross.left, picked)}${placed(cross.right, picked)}</span>
+        <span class="label">${words("cross-placed")}</span><span class="row">${pick ? " ".repeat(pick.start - from) + placed(pick, [cross.left, cross.right]) : "?"}</span>`;
+    }
+    copies_box.innerHTML = `<div class="cross-rows"></div>
+      <p class="cross-pick-label">${words("cross-choose")}</p>
       <div class="buttons cross-choices">${choices.map((r, i) =>
         `<button class="btn piece c1" data-i="${i}">${esc(letters(r))}</button>`).join("")}</div>
       <p class="msg ask" aria-live="polite"></p>`;
+    draw_rows(null);
     const say = copies_box.querySelector(".msg");
     copies_box.querySelectorAll(".cross-choices button").forEach(button => button.addEventListener("click", () => {
-      const right = choices[button.dataset.i] === cross.answer;
+      const pick = choices[button.dataset.i];
+      copies_box.querySelectorAll(".cross-choices button").forEach(b => b.classList.toggle("chosen", b === button));
+      draw_rows(pick);
+      const right = pick === cross.answer;
       say.className = "msg " + (right ? "good" : "bad");
       say.innerHTML = words(right ? "seq-cross-right" : "seq-cross-wrong");
-      if (right) show_crossing();
     }));
-  }
-  //the answer lined up under the pair (| marks the cut), the letters it shares with each marked
-  function show_crossing() {
-    const mark = (r, from, to) => esc(letters(r).slice(0, from)) + `<mark>${esc(letters(r).slice(from, to))}</mark>` + esc(letters(r).slice(to));
-    const a = cross.answer, left = cross.left, right = cross.right;
-    const k = right.start - a.start;
-    pile.innerHTML = `<div class="cross-rows">${mark(left, a.start - left.start, left.text.length)}|${mark(right, 0, end_of(a) - right.start)}
-${" ".repeat(a.start - left.start)}<mark>${esc(letters(a).slice(0, k))}</mark>|<mark>${esc(letters(a).slice(k))}</mark></div>`;
   }
 
   //the slides: the text of each, and what it draws
@@ -2722,7 +2748,7 @@ function make_board(area, puzzle) {
   }
 
   //how the board starts: every read in the tray; or (preplace) every read in its place except those over the
-  //puzzle's focus columns; or (place_first) the start read placed
+  //puzzle's focus columns; or (place_first) the start read placed; and any start_placed reads in their place
   function start_layout() {
     placed = reads.map(() => null);
     if (puzzle.preplace) {
@@ -2732,6 +2758,7 @@ function make_board(area, puzzle) {
       });
     }
     if (puzzle.place_first) place_start();
+    (puzzle.start_placed || []).forEach(put_in_place);
     //the hint's first step (placing the start read) is skipped once that read is on the board
     nhint = placed[start_read()] ? 1 : 0;
   }
@@ -5935,7 +5962,7 @@ function animate_viewbox(svg, from_box, to_box, duration = 1500) {
 // Reusable slideshow controller for .tint-card slide decks.
 function make_slides(area, slides, options = {}) {
   const card_cls = options.card_class ? ` ${options.card_class}` : "";
-  const replay_btn = options.replay ? text_button("seq-again", "film-replay", "hidden") : "";
+  const replay_btn = options.replay ? text_button("seq-again", "slide-replay", "hidden") : "";
   //detail_key: a "More detail" toggle; slides marked optional show only while it is on
   const detail_btn = options.detail_key ? `<button class="btn slide-detail" aria-pressed="false"></button>` : "";
   area.insertAdjacentHTML("afterbegin", `<div class="tint-card${card_cls}">
@@ -5951,7 +5978,7 @@ function make_slides(area, slides, options = {}) {
   const back = area.querySelector(".slide-back");
   const next = area.querySelector(".slide-next");
   const count = area.querySelector(".slide-count");
-  const replay = area.querySelector(".film-replay");
+  const replay = area.querySelector(".slide-replay");
   const detail_button = area.querySelector(".slide-detail");
   let frame = 0;
   let cleanup = null;
@@ -6923,7 +6950,7 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
 function strand_row(label, seq, start = 0, options = {}) {
   const cells = [...seq].map((base, i) => {
     const shared = options.mark && start + i >= options.offset && start + i < options.r1_len;
-    const style = `grid-column:${1 + start + i};--delay:${i * 95}ms;--travel:${(seq.length - 1 - 2 * i) * 100}%`;
+    const style = `grid-column:${1 + start + i};--delay:${i * 95}ms;--travel:${(seq.length - 1 - 2 * i) * 100}%;--shift:${-(options.shift || 0) * 100}%`;
     const number = options.ends && (i === 0 || i === seq.length - 1)
       ? `<small>${options.ends === "raw" ? i + 1 : seq.length - i}</small>` : "";
     const was = options.reversed ? options.reversed[i] || "" : "";
@@ -6975,8 +7002,8 @@ function practice_pair() {
            row_opts: { reversed: [...r2].reverse().join(""), offset, r1_len: r1.length } };
 }
 
-//the film: the fragment is prepared, then copied and read on the flow cell, up to read 2
-function film_slides({ r1, r2, fragment, row_opts }) {
+//the illumina slideshow: the fragment is prepared, then copied and read on the flow cell, up to read 2
+function illumina_slides({ r1, r2, fragment, row_opts }) {
   const legend_site = new Set(["library", "sites", "index", "tip", "denature"]);
   const flow_steps = ["attach", "extend", "bend", "copy", "split", "cluster", "pick", "r1", "phasing", "turn", "r2", "reads"];
 
@@ -6985,7 +7012,7 @@ function film_slides({ r1, r2, fragment, row_opts }) {
   let last_strand_matrix;
   const prep_slides = PREP_STAGES.map((step, idx) => ({
     id: step,
-    optional: film_detail_slides.includes(step),
+    optional: illumina_detail_slides.includes(step),
     text_key: "pair-step-" + step,
     next_key: step === "overview" ? "pair-zoom" : undefined,
     render: () => draw_prep_scene(step, fragment),
@@ -7016,7 +7043,7 @@ function film_slides({ r1, r2, fragment, row_opts }) {
   const on_flow_cell = flow_slides(fragment, () => last_strand_matrix, { r1, r2, row_opts });
   const flow_deck = flow_steps.map(step => {
     const drawn = on_flow_cell.find(slide => slide.id === step);
-    return { ...drawn, optional: film_detail_slides.includes(step),
+    return { ...drawn, optional: illumina_detail_slides.includes(step),
              on_mount: (panel, motion) => { last_prep_view = null; return drawn.on_mount(panel, motion); } };
   });
   return [...prep_slides, ...flow_deck];
@@ -7032,18 +7059,26 @@ function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts
       render: () => strand_row("pair-file-r1", r1) + strand_row("pair-file-r2", r2)
     },
     {
-      //Read 2 turns round (each base slides to the mirror place), then each base becomes its partner
-      id: "compare-flip",
-      text_key: "pair-film-flip",
+      //step 1: Read 2's bases change order (each slides to its mirror place)
+      id: "compare-reverse",
+      text_key: "pair-step-reverse",
       render: () => strand_row("pair-r1", r1, 0, row_opts)
-        + strand_row("pair-aligned", oriented, 0, { ...row_opts, reversed, motion: "flip", called: true })
+        + strand_row("pair-reversed", reversed, 0, { ...row_opts, motion: "reverse", called: true })
     },
     {
+      //step 2: each base of the reversed read becomes its partner
+      id: "compare-complement",
+      text_key: "pair-step-complement",
+      render: () => strand_row("pair-r1", r1, 0, row_opts)
+        + strand_row("pair-aligned", oriented, 0, { ...row_opts, reversed, motion: "complement", called: true })
+    },
+    {
+      //the reverse complement slides along until it overlaps Read 1, then the whole insert appears below
       id: "compare-assembled",
-      text_key: "pair-film-8",
+      text_key: "pair-step-overlap",
       render: () => strand_row("pair-r1", r1, 0, { ...row_opts, mark: true })
-        + strand_row("pair-aligned", oriented, offset, { ...row_opts, mark: true })
-        + strand_row("pair-assembled", fragment, 0, { ...row_opts, mark: true })
+        + strand_row("pair-aligned", oriented, offset, { ...row_opts, mark: true, motion: "slide", shift: offset })
+        + strand_row("pair-assembled", fragment, 0, { ...row_opts, mark: true, motion: "appear" })
     },
     {
       //most fragments are longer than two reads: the mates leave a gap
@@ -7055,10 +7090,10 @@ function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts
   ];
 }
 
-//the illumina film stage
-function show_film(area) {
-  const deck = make_slides(area, film_slides(practice_pair()), { card_class: "strand-film", scale_note: "*NOT TO SCALE",
-                                                                  detail_key: "film-detail", detail_on: film_detail });
+//the illumina slideshow stage
+function show_illumina(area) {
+  const deck = make_slides(area, illumina_slides(practice_pair()), { card_class: "strand-slides", scale_note: "*NOT TO SCALE",
+                                                                  detail_key: "slides-detail", detail_on: illumina_detail });
   return () => deck.finish();
 }
 
@@ -7069,7 +7104,7 @@ function show_paired(area) {
   area.innerHTML = `<div class="paired-exercise" hidden><h3 tabindex="-1">${words("pair-board-title")}</h3>
     ${words("pair-board-intro")}<div class="board-area"></div></div>`;
   const exercise = area.querySelector(".paired-exercise");
-  // Same fragment A in the film and on the board. Fragment B was sequenced in the opposite orientation.
+  // Same fragment A in the illumina slideshow and on the board. Fragment B was sequenced in the opposite orientation.
   //B starts 10 bases into A and runs 7 bases past its end
   const target = phix_bases.slice(fragment_at, fragment_at + fragment_length + 7);
   const b_at = 10, b_end = target.length - read_length;
@@ -7082,7 +7117,7 @@ function show_paired(area) {
   };
   const solve = make_board(exercise.querySelector(".board-area"), puzzle);
   const deck = make_slides(area, compare_slides(pair), {
-    card_class: "strand-film",
+    card_class: "strand-slides",
     replay: true,
     scale_note: "*NOT TO SCALE",
     on_draw: (_, __, last) => { exercise.hidden = !last; },
@@ -7427,7 +7462,7 @@ function show_n50(area) {
 //stages are built the first time they are shown, so graphs know how big their box is
 const builders = { passage: show_passage, kmers: show_kmers, build_graph: show_build,
                    repeats: show_repeats, debruijn: show_debruijn, recall: show_recall,
-                   film: show_film, paired: show_paired, phred: show_phred, trim: show_trim, n50: show_n50 };
+                   illumina: show_illumina, paired: show_paired, phred: show_phred, trim: show_trim, n50: show_n50 };
 //the key points box at the end of a stage (the text holds just the list)
 const key_points = key => `<div class="tint-card keypoints"><h3>${words("label-points")}</h3><div>${words(key)}</div></div>`;
 function build_stage(n) {

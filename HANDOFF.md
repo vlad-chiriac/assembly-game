@@ -6,12 +6,12 @@
 ## What changed (one commit each)
 
 - `957b102` the "use your own text" feature removed.
-- `3dabe2b` shared phiX data: the film and paired fragment (`fragment_at`, `fragment_length`, `read_length`), the DNA
+- `3dabe2b` shared phiX data: the Illumina slideshow's and paired stage's fragment (`fragment_at`, `fragment_length`, `read_length`), the DNA
   k-mer line (bases 29-54) and `dna_ks` [4, 5]; texts take `{overlap}`, `{repeat}` and the lengths as placeholders.
 - `d68edfa` board flags: `hide_sentence`, `preplace` (reads over the puzzle's `focus` columns left in the tray),
   `one_at_a_time` (stage 5), `ask_weakest` (DNA overlaps), the paired board starts with A R1 placed.
-- `ee6fed5` film: a core route of 16 slides; More detail shows index, tip, bend, copy and split (21 slides;
-  `film_detail_slides`, `film_detail`); predict the first base before Read 1; a phasing slide (`phasing_cycles`).
+- `ee6fed5` Illumina slideshow: a core route of 16 slides; More detail shows index, tip, bend, copy and split (21 slides;
+  `illumina_detail_slides`, `illumina_detail`); predict the first base before Read 1; a phasing slide (`phasing_cycles`).
 - `2a9811f` stage 3: slides are a list on the shared `make_slides` deck; a "which read crosses the cut?" question;
   short intro and an analogy table (`seq-analogy`).
 - `26a3e63` Real DNA: R1/R2 files slide and the gap slide on the paired route; Phred decision (either Q10 base is
@@ -23,6 +23,11 @@
   a join across the repeat (N50 10 to 17 bp), say what evidence it had, check it against the known stretch.
 - recall for Real DNA rewritten in the practical's order (no RNA questions); key points map to its steps; the
   comment above `stages` gives the practical's order.
+- after feedback: "film" renamed to the Illumina slideshow everywhere (stage `illumina`, `show_illumina`,
+  `.strand-slides`); stage 3's crossing question shows the original text over copy 1's pair, says the copy 2 reads can
+  be clicked, and places any pick under the original with its shared letters marked (wrong picks too); stage 13
+  reverses and complements Read 2 on two slides, then slides it along to its overlap; stage 14 starts with reads 1
+  and 3 placed (`start_placed`).
 
 ## Checks done
 

@@ -7,11 +7,12 @@
 - [ ] Have a dyslexic student try the game, and note where they slow down: the text or comparing reads
 - [ ] Only if comparing reads is the problem: a coloured shape for each base in the DNA stages, with its letter inside
 
-**Restructure (Illumina film first, then Shakespeare, then real DNA)**
+**Restructure (Illumina slideshow first, then Shakespeare, then real DNA)**
 - [x] The Shakespeare sequencing slideshow: shorter intro, analogy table, a "which read crosses the cut?" question (revision branch)
-- [x] Stage 1 Illumina film: core route of 16 slides with a More detail toggle (21), predict-the-first-base, phasing slide (revision branch)
-- [ ] Test-run the film's core route: is it short enough, and is anything in the detail slides needed?
+- [x] Stage 1 Illumina slideshow: core route of 16 slides with a More detail toggle (21), predict-the-first-base, phasing slide (revision branch)
+- [ ] Test-run the Illumina slideshow's core route: is it short enough, and is anything in the detail slides needed?
 - [ ] Cut stages down to fit the two 30-minute game blocks (break after stage 7), after a test run
+- [ ] Paired stage's gap slide: tie it to the assembly report's forced join, or cut it with recall question 5
 - [ ] Human pass of every `[stand-in]` text (the revision added many)
 - [ ] Stages 8–11: what an arrow means drifts (next window; seen side by side; possible but unseen); one read-support guess at the first fork is in
 - [ ] Human pass check at the move to the DNA graph (Astra): can a learner point to the reads that support an arrow, and say what the assembler knew before anyone checked the reference?
