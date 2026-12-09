@@ -1162,28 +1162,31 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="n50-in-line">✔ in the known stretch</div>
   <div data-key="n50-not-in-line">✘ not in the known stretch</div>
   <div data-key="n50-check-done">[stand-in] The joined contig ({joined_length} bp) does not occur in the known stretch: the join put together two pieces that are not neighbours. N50 went up, but the assembly got worse. A bigger N50 only means a better assembly when the joins are supported by the reads.</div>
-  <div data-key="recall-practice-1"><p>Two mates land uniquely on either side of a repeat, with the expected orientation and distance. What do they tell you?</p>
-    <ul><li>✔ The flanks are likely linked. <i>The pair supports the join even if its reads don't cover the middle.</i></li>
-    <li>Every base in the gap is known. <i>The mates only give the sequence at their ends.</i></li></ul></div>
-  <div data-key="recall-practice-2"><p>An unsupported join raises N50. What improved?</p>
-    <ul><li>✔ The measured contiguity. <i>N50 measures lengths. Check read support to assess the join.</i></li>
-    <li>The evidence that the assembly is correct. <i>A longer contig can contain a wrong join.</i></li></ul></div>
-  <div data-key="recall-practice-3"><p>In RNA sequencing, two versions of a transcript can take different paths: <code>A–B–C</code> and <code>A–C</code>. Could the branch through B be real even if it has fewer reads?</p>
-    <ul><li>✔ Yes. <i>A less abundant version can have fewer supporting reads.</i></li>
-    <li>No. <i>Low support alone can't tell you whether the branch is an error.</i></li></ul></div>
-  <div data-key="recall-practice-4"><p>Which reads distinguish <code>A–B–C</code> from <code>A–C</code>?</p>
-    <ul><li>Reads wholly inside A. <i>Both versions contain A.</i></li>
-    <li>✔ Reads crossing the A–B or A–C join. <i>Those reads support different paths.</i></li></ul></div>
-  <div data-key="recall-practice-5"><p>One base has Q20 and another has Q30. Which has the smaller estimated chance of being wrong?</p>
+  <div data-key="recall-practice-1"><p>[stand-in] Why does a paired-end run give two FASTQ files, R1 and R2?</p>
+    <ul><li>✔ Each fragment gives two reads, one from each end. <i>Read 1s go in one file and Read 2s in the other, in the same order, so mates can be matched up.</i></li>
+    <li>One file is a backup of the other. <i>The files hold different reads: the two ends of each fragment.</i></li></ul></div>
+  <div data-key="recall-practice-2"><p>One base has Q20 and another has Q30. Which has the smaller estimated chance of being wrong?</p>
     <ul><li>Q20. <i>A score of Q20 means an estimated 1% chance of error.</i></li>
     <li>✔ Q30. <i>A score of Q30 means an estimated 0.1% chance of error.</i></li></ul></div>
-  <div data-key="recall-practice-6"><p>[stand-in] A read's letters clash with every other read wherever you put it. What could be wrong?</p>
+  <div data-key="recall-practice-3"><p>[stand-in] The last bases of a read are Q40, but they are adapter. Should they be trimmed?</p>
+    <ul><li>✔ Yes. <i>They were read well, but they aren't from the genome.</i></li>
+    <li>No. <i>A high score only says the base was read correctly; adapter still isn't genome.</i></li></ul></div>
+  <div data-key="recall-practice-4"><p>[stand-in] A read's letters clash with every other read wherever you put it. What could be wrong?</p>
     <ul><li>✔ It came off the other strand. <i>Turn it round (reverse complement) and it may fit.</i></li>
     <li>It is from a different genome. <i>Possible, but first check the other strand: reads come from both.</i></li></ul></div>
+  <div data-key="recall-practice-5"><p>Two mates land uniquely on either side of a repeat, with the expected orientation and distance. What do they tell you?</p>
+    <ul><li>✔ The flanks are likely linked. <i>The pair supports the join even if its reads don't cover the middle.</i></li>
+    <li>Every base in the gap is known. <i>The mates only give the sequence at their ends.</i></li></ul></div>
+  <div data-key="recall-practice-6"><p>[stand-in] In the phiX stretch, why did k = {dna_k_high} give one contig when k = {dna_k_low} gave several?</p>
+    <ul><li>✔ Nothing that long repeats there, so the graph doesn't fork. <i>At k = {dna_k_low}, {repeat} turns up twice; no {dna_k_high}-letter k-mer does.</i></li>
+    <li>Longer k-mers correct sequencing errors. <i>There were no errors here: the fork came from a repeat.</i></li></ul></div>
   <div data-key="recall-practice-7"><p>[stand-in] Why do real assemblers use k-mers of 21 letters or more, not 4?</p>
     <ul><li>✔ Short k-mers turn up many times in DNA by chance. <i>With only four letters, a 4-mer is found every few hundred bases.</i></li>
     <li>Longer k-mers are faster to count. <i>Speed isn't the reason: short k-mers aren't unique, so the graph tangles.</i></li></ul></div>
-  <div data-key="practice-points"><ul><li>Read pairs can link contigs across a gap.</li><li>Phred scores estimate the chance a base call is wrong.</li><li>N50 measures contiguity. Check read support for joins.</li><li>A real transcript can have low coverage.</li><li>[stand-in] DNA reads come from both strands, so an assembler checks each read and its reverse complement.</li><li>[stand-in] With four letters, short k-mers repeat by chance: real k is 21 or more.</li></ul></div>
+  <div data-key="recall-practice-8"><p>An unsupported join raises N50. What improved?</p>
+    <ul><li>✔ The measured contiguity. <i>N50 measures lengths. Check read support to assess the join.</i></li>
+    <li>The evidence that the assembly is correct. <i>A longer contig can contain a wrong join.</i></li></ul></div>
+  <div data-key="practice-points"><ul><li>[stand-in] <b>R1 and R2 files:</b> the two reads of each fragment, in the same order.</li><li>[stand-in] <b>FastQC:</b> Phred scores estimate the chance a base call is wrong; quality falls towards the end of a read.</li><li>[stand-in] <b>fastp:</b> trims adapter and low-quality ends; a second FastQC run checks the result.</li><li>[stand-in] <b>Unicycler (SPAdes):</b> builds De Bruijn graphs from k-mers at several k, using each read and its reverse complement. Repeats longer than k fork the graph and split contigs; read pairs can link contigs across them.</li><li>[stand-in] <b>QUAST:</b> contigs, total length and N50. A bigger N50 means a better assembly only when the joins are supported.</li></ul></div>
 
   <!-- the comparisons line (whole passage) -->
   <div data-key="compare-question">How many comparisons would a computer make?</div>
@@ -1405,7 +1408,8 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   name      - its name and heading are the texts "name-short" (progress bar) and "name-title" in the TEXT section
 //   text      - key of its text in the TEXT section
 //   activity  - "film" (the illumina slides), "paired", "passage", "sequencing", "olc" (drag-and-drop puzzles), "kmers" (with the one-read graphs), "build_graph",
-//               "repeats", "debruijn" (the whole-genome explorer) or "none"
+//               "repeats", "debruijn" (the whole-genome explorer), "phred", "trim", "n50" (the assembly report),
+//               "recall" or "none"
 //   points    - (optional) key of the list in the key points box below the activity
 //   after     - (optional) key of text shown below the activity
 //   tutorial  - (optional) true for a stage with tutorial cards: adds a button that restarts them
@@ -1421,10 +1425,16 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   assemble  - (optional) key of text used instead of "assemble this sentence: ..." (the whole passage uses this)
 //   hints, success, wrong (optional) - keys of text in the TEXT section
 //   show_depth  - (optional) true shows the coverage numbers under the consensus
+//   hide_sentence - (optional) true shows the sentence as question marks until the board is solved
+//   preplace  - (optional) true starts the board with every read placed except those over the puzzle's focus columns
+//   ask_weakest - (optional) true asks, once solved, which base the learner would trust least
 //   demo      - (optional) true shows, once, a pretend cursor placing two reads (texts "demo-1" to "demo-5")
+// an "olc" stage with one_at_a_time: true shows each puzzle once the one before it is solved
 // a "recall" stage asks every question in the TEXT section whose key starts with its `questions`, then shows its points
 // stages 1, 2, 5 and 10 use the reads of the whole genome; the others use short lines from it
 // (stage 8 always uses its own line)
+// the real dna stages can follow the practical's order (R1 and R2 files, FastQC, fastp, Unicycler, QUAST) by moving
+// their entries to: paired, phred, trim, dna-overlaps, dna-kmers, n50, recall. No text or code depends on the order.
 
 const stages = [
   {
@@ -2022,7 +2032,7 @@ function make_game() {
     dna_n_reads: dna_reads.length, dna_stretch_length: phix_stretch.length,
     overlap: practice_r1.slice(fragment_length - read_length), overlap_length: 2 * read_length - fragment_length,
     gap_fragment_length: gap_fragment_length, gap_length: gap_fragment_length - 2 * read_length,
-    dna_line_length: phix_kmer_line.length, dna_k_high: dna_ks[dna_ks.length - 1],
+    dna_line_length: phix_kmer_line.length, dna_k_high: dna_ks[dna_ks.length - 1], dna_k_low: dna_ks[0],
     repeat: kmers_of(phix_kmer_line, dna_ks[0]).find((kmer, i, all) => all.indexOf(kmer) !== i)
   }, kmer_example_values(kmer_reads[0]));
 }

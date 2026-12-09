@@ -8,19 +8,22 @@
 - [ ] Only if comparing reads is the problem: a coloured shape for each base in the DNA stages, with its letter inside
 
 **Restructure (Illumina film first, then Shakespeare, then real DNA)**
-- [ ] The Shakespeare sequencing slideshow may repeat what the Illumina film now shows before it: rework it once the new order has been test-run
-- [ ] Reconsider the stage 1 Illumina slideshow: how long it is (20 slides, ~8 min), how accurate it is (the text review flags simplified chemistry: primers, bridge amplification, what Read 1 and Read 2 copy) and how in-depth it needs to be for this session
-- [ ] Cut stages down to fit ~30 min for the Shakespeare part, after a test run
+- [x] The Shakespeare sequencing slideshow: shorter intro, analogy table, a "which read crosses the cut?" question (revision branch)
+- [x] Stage 1 Illumina film: core route of 16 slides with a More detail toggle (21), predict-the-first-base, phasing slide (revision branch)
+- [ ] Test-run the film's core route: is it short enough, and is anything in the detail slides needed?
+- [ ] Cut stages down to fit the two 30-minute game blocks (break after stage 7), after a test run
+- [ ] Human pass of every `[stand-in]` text (the revision added many)
+- [ ] Stages 8–11: what an arrow means drifts (next window; seen side by side; possible but unseen); one read-support guess at the first fork is in
 
 **Later topics**
-- [ ] Forward and reverse reads (paired-end reads, spanning repeats in stage 8)
-- [ ] Phred scores (per-letter quality, FASTQ / FastQC)
-- [ ] Trimming bad read ends and adapters (fastp)
+- [x] Forward and reverse reads (paired stage: R1/R2 files, flip, overlap, the mates' gap)
+- [x] Phred scores (per-letter quality, FASTQ / FastQC)
+- [x] Trimming bad read ends and adapters (fastp): trimming stage
 - [ ] FASTA files
-- [ ] N50 (stage 12 is still empty)
-- [ ] Real DNA sequences in the later stages
+- [x] N50: the assembly report stage (QUAST-style, forced join, k = 4 or 5)
+- [x] Real DNA sequences in the later stages (phiX174, one set of settings)
 - [ ] Long reads (Nanopore, PacBio): they span repeats, and OLC-style assemblers are used for them today
-- [ ] DNA has two strands: a read can come from either, so overlaps are checked against the reverse complement too
+- [x] DNA has two strands: a read can come from either, so overlaps are checked against the reverse complement too
 - [ ] Scaffolds: contigs put in order, with gaps of unknown sequence between them
 - [ ] Checking an assembly is right, not just long (BUSCO)
 - [ ] Two copies of each chromosome: differences between them make bubbles in the graph

@@ -1,4 +1,42 @@
-# Handoff: text, pacing and layout review (2026-12-08)
+# Handoff: the revision branch (2026-12-09)
+
+**Status:** built and checked on branch `revision` (from `restructure`); never push or merge. Design:
+`docs/superpowers/specs/2026-12-09-revision-design.md`. Length was not a concern: the teacher will cut by hand.
+
+## What changed (one commit each)
+
+- `957b102` the "use your own text" feature removed.
+- `3dabe2b` shared phiX data: the film and paired fragment (`fragment_at`, `fragment_length`, `read_length`), the DNA
+  k-mer line (bases 29-54) and `dna_ks` [4, 5]; texts take `{overlap}`, `{repeat}` and the lengths as placeholders.
+- `d68edfa` board flags: `hide_sentence`, `preplace` (reads over the puzzle's `focus` columns left in the tray),
+  `one_at_a_time` (stage 5), `ask_weakest` (DNA overlaps), the paired board starts with A R1 placed.
+- `ee6fed5` film: a core route of 16 slides; More detail shows index, tip, bend, copy and split (21 slides;
+  `film_detail_slides`, `film_detail`); predict the first base before Read 1; a phasing slide (`phasing_cycles`).
+- `2a9811f` stage 3: slides are a list on the shared `make_slides` deck; a "which read crosses the cut?" question;
+  short intro and an analogy table (`seq-analogy`).
+- `26a3e63` Real DNA: R1/R2 files slide and the gap slide on the paired route; Phred decision (either Q10 base is
+  right); simulated-reads wording; Unicycler's several k; a guess before the reads' support at the build stage's
+  first fork.
+- `18dfa33` new trimming stage (activity `trim`): adapter in a short insert's read, Read 2's low-quality end, and a
+  FastQC-style chart of 40 simulated reads before and after (`quality_chart`, seeded by `trim_seed_offset`).
+- `a4e9092` assembly report (the `n50` stage): QUAST-style table and bars at k = 4 or 5; after the N50 is found, force
+  a join across the repeat (N50 10 to 17 bp), say what evidence it had, check it against the known stretch.
+- recall for Real DNA rewritten in the practical's order (no RNA questions); key points map to its steps; the
+  comment above `stages` gives the practical's order.
+
+## Checks done
+
+Syntax check after each change; each part tried in the browser; every stage built with fastforward and with direct
+entry, in the current order and in the practical's order (paired, phred, trim, dna-overlaps, dna-kmers, n50,
+recall), including the report at k = 5: no errors, no unfilled `{placeholders}`.
+
+## For the teacher
+
+- Every new or changed caption is marked `[stand-in]` for your human pass.
+- To get the practical's order, move the Real DNA entries in `stages` as the comment above it says.
+- Still open: Task 7 (Sol's captions), timing and cuts after a test run, stages 8-11's arrow wording (TODO.md).
+
+# Earlier handoff: text, pacing and layout review (2026-12-08)
 
 **Status:** reviews done, nothing from them applied yet except two bug fixes. Waiting on the teacher to pick what to
 apply. Branch `restructure`; never push or merge. Every review file is in `docs/2026-12-08-review/` (copied from the
