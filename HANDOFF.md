@@ -222,9 +222,9 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
   longer says the original strand is washed away. Two adapters (Adapter 1 / Adapter 2, `--prep-adapter-2`, two
   kinds of surface strand) only with More detail; without it they share one colour and the label says Adapter
   (`.only-detail`, `.only-simple`, `.detail-on` on the card).
-- Page layout: the stage list is a column on the left, always open (each block's name over its stages; the hover
-  opening is gone) and stays in view as the page scrolls; the Text / Buttons / Colours settings are a column on the
-  right. Under 1180 px the settings sit above the stage; under 720 px (phones) everything stacks, settings first.
+- Page layout: the stage list is a column at the left edge, always open (each block's name over its stages; the hover
+  opening is gone) and stays in view as the page scrolls; the Text / Buttons / Colours settings are a column at the
+  right edge (right-aligned); the stage stays centred between them, up to 920 px wide. Under 1180 px the settings sit above the stage; under 720 px (phones) everything stacks, settings first.
 - Read 1 and phasing are one slide (`phasing` slide removed): the cycles pause where one strand falls a base behind,
   with the note pointing at its light. The primer is now read cycle by cycle like the insert, in the picture and
   in the read row (on Read 2 too). Simplified route: 13 slides (11 is Read 1, 12 Read 2, 13 the two reads); with
