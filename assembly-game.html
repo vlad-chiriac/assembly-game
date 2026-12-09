@@ -854,6 +854,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <p>Press the buttons in turn to watch the steps an assembler goes through: sequence, count k-mers, build, walk.
        Counting k-mers is the name of the second step, and assemblers such as SPAdes and Velvet do it first. Move the
        sliders to change k or the coverage: it starts again.</p>
+    <p>[stand-in] <b>Challenge:</b> find a k and a coverage that rebuild the whole {genome_name} as one contig.</p>
   </div>
   <div data-key="dbg-reads-label">The reads: the {genome_name} cut into {dbg_n_reads} pieces of about {dbg_read_min}–{dbg_read_max} letters
     ({dbg_copies} copies).</div>
@@ -884,6 +885,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dbg-walk">Now it walks each unbranched run of k-mers: a coloured line follows the arrows it takes, and the contig is spelled
     out below the graph, one letter per step.</div>
   <div data-key="dbg-coverage-label">Coverage:</div>
+  <div data-key="dbg-whole">[stand-in] ✔ One contig spells the whole {genome_name}. Its longest repeat, "{repeat_text}", is {repeat_length} letters: k is longer than that, so the repeat no longer merges into one path, and the reads are long enough to link every k-mer.</div>
   <div data-key="dbg-step4-status"><b>{contigs}</b> contigs; the longest is <b>{longest}</b> letters.
     ({hidden} rare k-mers thrown away.)</div>
   <div data-key="note-dbg-step3"></div>
@@ -1337,10 +1339,13 @@ const min_gap = 5;     //every cut is bridged by a read from another copy, reach
 const n_errors = 3;    //how many reads get one wrong letter
 const whole_timer = 90;   //seconds on the whole-passage board before the "how many comparisons" note (at least 1 per read)
 
-//reads for the de bruijn graph stage: the same genome, cut into shorter pieces
+//reads for the de bruijn graph stage: the same genome, cut up again. The longest repeat in the speech is 13 letters
+//(" honourable m"), so only k of 14 or more gets past it, and only reads well over 14 letters link those k-mers:
+//with 26-30 letters and coverage 15, k = 14-16 rebuilds the whole speech as one contig
 const dbg_copies = 6;      //coverage: how many copies of the genome are cut up
-const dbg_read_min = 12;   //shortest read, in letters (the last read of a copy can be longer)
-const dbg_read_max = 14;   //longest read, in letters
+const dbg_max_copies = 15; //highest coverage on the slider
+const dbg_read_min = 26;   //shortest read, in letters (the last read of a copy can be longer)
+const dbg_read_max = 30;   //longest read, in letters
 const dbg_errors = 3;      //how many reads get one wrong letter
 const dbg_k = 4;           //k when the stage opens
 
@@ -1754,6 +1759,18 @@ function find_all(text, piece) {
   const at = [];
   for (let i = text.indexOf(piece); i >= 0 && piece; i = text.indexOf(piece, i + 1)) at.push(i);
   return at;
+}
+
+//the longest stretch of a text that turns up more than once, and its length
+function longest_repeat(text) {
+  let repeat = "";
+  for (let n = 2; n < text.length; n++) {
+    const seen = new Set();
+    const again = kmers_of(text, n).find(piece => seen.has(piece) || !seen.add(piece));
+    if (!again) break;
+    repeat = again;
+  }
+  return { repeat_text: esc(dots(repeat)), repeat_length: repeat.length };
 }
 
 //the text a path of k-mers spells: the first k-mer, then the last letter of each one after it
@@ -4953,7 +4970,7 @@ function show_debruijn(area) {
           <input type="range" class="k-slider" min="2" max="${dbg_read_max}" value="${dbg_k}">
           <input type="number" class="k-box" min="2" max="${dbg_read_max}" value="${dbg_k}"></label>
         <label>${words("dbg-coverage-label")}
-          <input type="range" class="cov-slider" min="1" max="10" value="${dbg_copies}">
+          <input type="range" class="cov-slider" min="1" max="${dbg_max_copies}" value="${dbg_copies}">
           <span class="cov-value"></span></label>
         <span class="small-note">${words("dbg-help")}</span>
       </div>
@@ -5332,6 +5349,10 @@ function show_debruijn(area) {
     fg.frame = null;
     fg.hover_zoom = true;
     say("dbg-step4-status", { contigs: sorted.length, longest: sorted.length ? sorted[0].text.length : 0, hidden: n_dropped });
+    //the challenge met: one contig that is the whole passage
+    if (sorted.length === 1 && sorted[0].text === genome) {
+      msg.insertAdjacentHTML("beforeend", `<div class="msg good">${words("dbg-whole", longest_repeat(genome))}</div>`);
+    }
     split_buttons(true);
   }
 
