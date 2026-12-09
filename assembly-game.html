@@ -299,6 +299,10 @@ footer li { margin-bottom: 4px; }
 .pile.faded { opacity: .65; }
 .piece.pick { outline: 2px solid var(--accent); }
 .piece mark { background: var(--look-bg); color: inherit; }
+.cross-choices .btn.piece { font-size: 13px; padding: 4px 8px; }
+.cross-rows { font-family: "Courier New", monospace; font-size: 13px; white-space: pre; line-height: 1.7; overflow-x: auto; }
+.cross-rows mark { background: var(--look-bg); color: inherit; }
+.seq-analogy { margin: 0 0 12px; }
 .ask-mark { font: bold 18px system-ui, sans-serif; color: var(--accent); align-self: center; }
 
 /* the drag-and-drop board */
@@ -572,8 +576,14 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="sequencing-short">Sequencing</div>
   <div data-key="sequencing-title">[stand-in] Sequencing the speech</div>
   <div data-key="sequencing-one">
-    <p>To study a genome, we first need to sequence it, meaning we determine the order of its A, C, G, and T bases. Sequencing machines use various biochemical and computational tricks to reveal this underlying genetic code.<br><br>For these examples, we'll be using Illumina sequencing; read more about it <a href="https://en.wikipedia.org/wiki/Illumina_dye_sequencing" target="_blank" rel="noopener">here</a> (it's cool stuff, I promise). Illumina reads DNA one base at a time using fluorescent labels, allowing millions of DNA fragments to be sequenced in parallel.<br><br>Because of this, the DNA is first broken into lots of small, random pieces. Each piece is sequenced separately, producing a short sequence known as a read. Later, we'll try to reconstruct the original genome from this collection of reads.<br><br>Real Illumina reads are usually 100-300 bases long; ours are only about {read_mean} letters so they fit on screen.<br><br>The slideshow below shows how this works, one step at a time. Press <b>Continue</b> to go through it.</p>
+    <p>[stand-in] The film showed how a sequencer reads DNA as lots of short pieces called <b>reads</b>. Here we do the same with the speech, so you can see what the reads look like and why we need so many. Real Illumina reads are 100–300 bases long; ours are about {read_mean} letters so they fit on screen.</p>
   </div>
+  <div data-key="seq-analogy"><table class="phred-table seq-analogy"><tr><th>[stand-in] In the speech</th><th>In real DNA</th></tr>
+    <tr><td>a letter</td><td>a base (A, C, G or T)</td></tr>
+    <tr><td>the whole speech</td><td>the genome</td></tr>
+    <tr><td>many copies of the speech</td><td>the DNA from many cells</td></tr>
+    <tr><td>a read</td><td>what one cluster reads</td></tr>
+    <tr><td>a typo in a read</td><td>a miscalled base</td></tr></table></div>
   <div data-key="seq-slide-1">The genome: one long string of letters.</div>
   <div data-key="seq-slide-2">The sequencer breaks the genome into short pieces at random and reads each one. The resulting short sequences are called <b>reads</b>.</div>
   <div data-key="seq-slide-3">The reads come out shuffled: {n} of them, with no information about their original order.</div>
@@ -581,6 +591,9 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="seq-slide-5">The reads are all we have to work with. Every letter was read only once <b>(1× coverage)</b>, so there aren't any overlaps to guide us. Without a reference genome to compare against <b>(de novo assembly)</b>, we can't reconstruct the original sequence.</div>
   <div data-key="seq-slide-6">Instead, we sequence many copies of the genome. Because each copy is broken up randomly, the fragments start and end in different places.</div>
   <div data-key="seq-slide-7">Now reads from different copies <b>overlap</b>:</div>
+  <div data-key="seq-cross">[stand-in] Here are two neighbouring reads from copy 1, with the cut between them. Which read from copy 2 crosses that cut and shows how the two join?</div>
+  <div data-key="seq-cross-right">[stand-in] ✔ Yes: its start matches the end of the first read and its end matches the start of the second, so it joins them.</div>
+  <div data-key="seq-cross-wrong">[stand-in] That read shares letters with only one of the two, so it can't tell us how they join. Look for one that shares letters with both.</div>
   <div data-key="seq-slide-8">Overlaps are the clues that let us reconstruct the original sequence. Your dataset contains {n_reads} reads from {copies} copies of the genome. Next: OLC assembly.</div>
   <div data-key="seq-continue">Continue ▶</div>
   <div data-key="seq-again">Start again</div>
@@ -2048,22 +2061,10 @@ function show_recall(area, stage) {
 //sequencing, as a short slideshow: one copy cut into reads that can't be put back in order, then many copies whose
 //reads overlap. The text above the panel and the panel change together with each Continue
 function show_sequencing(area) {
-  const n_slides = 8;
-  area.innerHTML = `<div class="tint-card"><p class="slide-text"></p>
-    <div class="slide-panel"><div class="copies"></div><div class="pile"></div></div>
-    <div class="buttons">
-      ${text_button("nav-back", "slide-back")}
-      <button class="btn fill slide-next"></button>
-      ${listen_button()}
-      <span class="small-note slide-count"></span>
-    </div></div>`;
-  const text = area.querySelector(".slide-text");
-  const copies_box = area.querySelector(".copies");
-  const pile = area.querySelector(".pile");
-  const back = area.querySelector(".slide-back");
-  const next = area.querySelector(".slide-next");
   const one_copy = passage_reads.filter(r => r.copy === 0);
-  let slide = 0;
+  //the slide's copies and pile (set as each slide is drawn)
+  let copies_box = null;
+  let pile = null;
 
   //copies 0 to n-1 of the genome as rows of their reads (in genome order, without errors), cut apart or not
   function draw_copies(n, cut) {
@@ -2119,47 +2120,79 @@ function show_sequencing(area) {
     }
   }
 
-  //show slide n (counting from 0); animate when moving forward one slide
-  function show_slide(n, animate) {
-    slide = n;
-    text.innerHTML = words("seq-slide-" + (n + 1), { n: one_copy.length });
-    pile.className = "pile";
-    pile.innerHTML = "";
-    if (n <= 1) draw_copies(1, false);
-    if (n === 1) cut(animate);
-    if (n >= 2 && n <= 4) {
+  //the crossing question: two neighbouring reads of copy 1 (left, right) and the copy 2 read that crosses the cut
+  //between them, overlapping both; the cut nearest the middle of the genome that has one. The two copy 2 reads
+  //either side of it are the wrong answers (each overlaps only one of the pair)
+  const end_of = r => r.start + r.text.length;
+  const copy_2 = passage_reads.filter(r => r.copy === 1).sort((a, b) => a.start - b.start);
+  const sorted_1 = one_copy.slice().sort((a, b) => a.start - b.start);
+  const crossings = sorted_1.slice(1).map((right, i) => {
+    const left = sorted_1[i];
+    const k = copy_2.findIndex(r => r.start > left.start + 2 && r.start < right.start - 2 &&
+                                    end_of(r) > right.start + 2 && end_of(r) < end_of(right) - 2);
+    return k > 0 && k < copy_2.length - 1 ? { left, right, answer: copy_2[k], others: [copy_2[k - 1], copy_2[k + 1]] } : null;
+  }).filter(c => c).sort((a, b) => Math.abs(a.right.start - genome.length / 2) - Math.abs(b.right.start - genome.length / 2));
+  const cross = crossings[0];
+  const letters = r => dots(genome.slice(r.start, end_of(r)));
+
+  function ask_crossing() {
+    const choices = [cross.answer, ...cross.others].sort((a, b) => letters(a) < letters(b) ? -1 : 1);
+    copies_box.innerHTML = `<div class="copy-label">${words("copy-label", { n: 1 })}</div>
+      <div class="copy cut"><span class="piece c0">${esc(letters(cross.left))}</span><span class="piece c0">${esc(letters(cross.right))}</span></div>
+      <div class="copy-label">${words("copy-label", { n: 2 })}</div>
+      <div class="buttons cross-choices">${choices.map((r, i) =>
+        `<button class="btn piece c1" data-i="${i}">${esc(letters(r))}</button>`).join("")}</div>
+      <p class="msg ask" aria-live="polite"></p>`;
+    const say = copies_box.querySelector(".msg");
+    copies_box.querySelectorAll(".cross-choices button").forEach(button => button.addEventListener("click", () => {
+      const right = choices[button.dataset.i] === cross.answer;
+      say.className = "msg " + (right ? "good" : "bad");
+      say.innerHTML = words(right ? "seq-cross-right" : "seq-cross-wrong");
+      if (right) show_crossing();
+    }));
+  }
+  //the answer lined up under the pair (| marks the cut), the letters it shares with each marked
+  function show_crossing() {
+    const mark = (r, from, to) => esc(letters(r).slice(0, from)) + `<mark>${esc(letters(r).slice(from, to))}</mark>` + esc(letters(r).slice(to));
+    const a = cross.answer, left = cross.left, right = cross.right;
+    const k = right.start - a.start;
+    pile.innerHTML = `<div class="cross-rows">${mark(left, a.start - left.start, left.text.length)}|${mark(right, 0, end_of(a) - right.start)}
+${" ".repeat(a.start - left.start)}<mark>${esc(letters(a).slice(0, k))}</mark>|<mark>${esc(letters(a).slice(k))}</mark></div>`;
+  }
+
+  //the slides: the text of each, and what it draws
+  const seq_slides = [
+    { key: "seq-slide-1", draw: () => draw_copies(1, false) },
+    { key: "seq-slide-2", draw: animate => { draw_copies(1, false); cut(animate); } },
+    { key: "seq-slide-3", draw: animate => { draw_copies(1, true); to_pile(animate); } },
+    //two reads picked out: which comes first?
+    { key: "seq-slide-4", draw: () => {
       draw_copies(1, true);
-      to_pile(animate && n === 2);
-    }
-    if (n === 3) {
-      //two reads picked out: which comes first?
+      to_pile(false);
       const ps = pile.querySelectorAll(".piece");
       ps[0].classList.add("pick");
       ps[1].classList.add("pick");
       ps[0].insertAdjacentHTML("afterend", `<span class="ask-mark">?</span>`);
+    } },
+    { key: "seq-slide-5", draw: () => { draw_copies(1, true); to_pile(false); pile.classList.add("faded"); } },
+    { key: "seq-slide-6", draw: animate => { draw_copies(copies, false); cut(animate); } },
+    { key: "seq-slide-7", draw: () => { draw_copies(copies, true); mark_overlap(); } },
+    { key: "seq-cross", draw: ask_crossing, needs: cross },
+    { key: "seq-slide-8", draw: animate => { draw_copies(copies, true); to_pile(animate); } }
+  ].filter(slide => !("needs" in slide) || slide.needs);
+
+  const deck = make_slides(area, seq_slides.map(slide => ({
+    id: slide.key, text_key: slide.key, values: { n: one_copy.length },
+    render: () => `<div class="copies"></div><div class="pile"></div>`,
+    on_mount: (panel, motion) => {
+      copies_box = panel.querySelector(".copies");
+      pile = panel.querySelector(".pile");
+      slide.draw(motion);
     }
-    if (n === 4) pile.classList.add("faded");
-    if (n === 5) {
-      draw_copies(copies, false);
-      cut(animate);
-    }
-    if (n === 6) {
-      draw_copies(copies, true);
-      mark_overlap();
-    }
-    if (n === 7) {
-      draw_copies(copies, true);
-      to_pile(animate);
-    }
-    back.disabled = n === 0;
-    next.innerHTML = words(n === n_slides - 1 ? "seq-again" : "seq-continue");
-    area.querySelector(".slide-count").textContent = `${n + 1} / ${n_slides}`;
-  }
-  next.addEventListener("click", () => show_slide(slide === n_slides - 1 ? 0 : slide + 1, slide < n_slides - 1));
-  back.addEventListener("click", () => show_slide(slide - 1, false));
-  show_slide(0, false);
-  //finished: the last slide
-  return () => show_slide(n_slides - 1, false);
+  })));
+  //the analogy table above the slideshow
+  area.insertAdjacentHTML("afterbegin", words("seq-analogy"));
+  return () => deck.finish();
 }
 
 //majority letter in a column: null for a tie, "" for an empty column
@@ -5842,7 +5875,7 @@ function make_slides(area, slides, options = {}) {
     panel.innerHTML = slide.render();
     below.innerHTML = slide.below ? slide.below() : "";
     if (options.scale_note) panel.insertAdjacentHTML("beforeend", `<div class="slide-scale-note">${options.scale_note}</div>`);
-    text.innerHTML = words(slide.text_key);
+    text.innerHTML = words(slide.text_key, slide.values);
     if (slide.on_mount) cleanup = slide.on_mount(panel, motion) || null;
     //the view the slide before ended on (panel.dataset.view) is kept for this slide only
     delete panel.dataset.view;
