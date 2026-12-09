@@ -56,6 +56,10 @@
 - DNA k-mers ends with a strand step (`strands` on the stage, `show_strands`, `strand_reads`, `strand_k`): four reads,
   two off the other strand, give four pieces; adding each read's reverse complement gives the stretch and its reverse
   complement as two whole contigs.
+- Phred, after feedback: no "This one" button (each click answers which base to confirm), the record sits under the
+  Q10-Q40 table, and the characters record has a button that swaps its scores between characters and numbers.
+- Assembly report: a small graph for each k at the top (click it to pick k; the repeated k-mer in the repeat colour),
+  the contigs as letter rows as in the k-mer stages, and the QUAST table to their right.
 
 ## Checks done
 
