@@ -988,7 +988,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-r1-note">A single read is usually shorter than the fragment it comes from, so it can't cover the whole fragment. That's why the sequencer also reads the fragment from its other end: <b>Read 2</b>.</div>
   <div data-key="pair-step-r2">A primer binds near the free end of every reverse strand so the sequencer can record <b>Read 2</b> one base at a time from the fragment’s other end. The reads appear one below the other, but their letters differ because they come from complementary strands read in opposite directions.</div>
   <div data-key="pair-film-flip">To put Read 2 in the same orientation as Read 1, we first reverse the order of its bases. We then replace each base with its partner, swapping A with T and C with G. The resulting sequence is called the <b>reverse complement</b>.</div>
-  <div data-key="pair-film-8">Both rows now show <code>ACTGA</code> in the same five columns. As on the Shakespeare board, that overlap tells us how the reads fit together. Counting the five shared bases only once, the two 12-base reads give us the whole 19-base insert.</div>
+  <div data-key="pair-film-8">Both rows now show <code>{overlap}</code> in the same {overlap_length} columns. As on the Shakespeare board, that overlap tells us how the reads fit together. Counting the {overlap_length} shared bases only once, the two {read_length}-base reads give us the whole {fragment_length}-base insert.</div>
   <div data-key="pair-upper">Upper strand · 5′ → 3′</div>
   <div data-key="pair-lower">Lower strand · 3′ → 5′</div>
   <div data-key="pair-cluster">Copies of one strand on the flow cell</div>
@@ -1007,13 +1007,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-raw">R2 as recorded · 5′ → 3′</div>
   <div data-key="pair-reversed">R2 in reverse order · 3′ → 5′</div>
   <div data-key="pair-aligned">Reverse complement of R2 · 5′ → 3′</div>
-  <div data-key="pair-assembled">Assembled fragment · 19 bp</div>
+  <div data-key="pair-assembled">Assembled fragment · {fragment_length} bp</div>
   <div data-key="pair-board-title">Try it on the overlap board</div>
   <div data-key="pair-board-open">Assemble the reads ▶</div>
   <div data-key="paired-fragment">{n} bp fragment</div>
   <div data-key="paired-bridge">What if the mates don't overlap?</div>
   <div data-key="paired-gap">Gap</div>
-  <div data-key="paired-gap-caption">On this 32-base fragment, two 12-base reads leave eight bases in the middle unread. Mates that land uniquely on opposite sides of a repeat can support a scaffold linking the two sides.</div>
+  <div data-key="paired-gap-caption">On this {gap_fragment_length}-base fragment, two {read_length}-base reads leave {gap_length} bases in the middle unread. Mates that land uniquely on opposite sides of a repeat can support a scaffold linking the two sides.</div>
   <div data-key="pair-board-intro"><p>Your turn. Fragments A and B each gave you a pair of reads. Assemble them into one sequence by lining up the overlapping letters.</p><p>If a read faces the wrong way, select it and press <b>R</b> or use the reverse-complement control. Then try the overlap again.</p></div>
   <div data-key="pair-board-start">Find an overlap. Try both orientations when the letters clash.</div>
   <div data-key="pair-board-read">Read to turn</div>
@@ -1022,7 +1022,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-board-as-read">as sequenced</div>
   <div data-key="pair-board-success">✔ All four reads agree. Either strand can describe this contig. Assemblers consider each read and its reverse complement when looking for overlaps.</div>
   <div data-key="pair-board-wrong">Check both the offset and the strand. Every letter in a shared column should agree.</div>
-  <ul data-key="pair-board-hints"><li>With A R1 as your starting read, try the reverse complement of A R2. Look for ACTGA.</li><li>B came from a fragment facing the other way. Try B R2 as sequenced and turn B R1.</li></ul>
+  <ul data-key="pair-board-hints"><li>With A R1 as your starting read, try the reverse complement of A R2. Look for {overlap}.</li><li>B came from a fragment facing the other way. Try B R2 as sequenced and turn B R1.</li></ul>
   <div data-key="note-board-paired"></div>
 
   <!-- stage: dna overlaps -->
@@ -1039,17 +1039,17 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- stage: dna k-mers (the repeats activity on a stretch of phix174) -->
   <div data-key="dna-kmers-short">DNA k-mers</div>
   <div data-key="dna-kmers-title">K-mers in real DNA</div>
-  <div data-key="dna-kmers"><p>[stand-in] DNA has only four letters, so short stretches turn up again by chance. Chop these 24 bases of phiX174 into k-mers and see what happens to the graph.</p></div>
-  <div data-key="dna-kmers-more"><p>[stand-in] With only four letters, a short k-mer such as TTTC can appear twice just by chance. Both copies share one box, so the graph loops. Real assemblers use k-mers of 21 letters or more, so that most of them are found only once in a genome.</p></div>
+  <div data-key="dna-kmers"><p>[stand-in] DNA has only four letters, so short stretches turn up again by chance. Chop these {dna_line_length} bases of phiX174 into k-mers and see what happens to the graph.</p></div>
+  <div data-key="dna-kmers-more"><p>[stand-in] With only four letters, a short k-mer such as {repeat} can appear twice just by chance. Both copies share one box, so the graph loops. Real assemblers use k-mers of 21 letters or more, so that most of them are found only once in a genome.</p></div>
   <div data-key="dna-kmers-chop">1. Chop into k-mers ▶</div>
   <div data-key="dna-kmers-grow">2. Build the graph ▶</div>
   <div data-key="dna-kmers-walk">3. Walk the graph ▶</div>
   <div data-key="note-dna-kmers-graph"></div>
   <div data-key="dna-kmers-thick-note">[stand-in] This arrow is thicker: the same connection was seen more than once.</div>
-  <div data-key="dna-kmers-loop-note">[stand-in] A loop! TTTC appears twice, so the walk comes back to a box it has already visited.</div>
+  <div data-key="dna-kmers-loop-note">[stand-in] A loop! {repeat} appears twice, so the walk comes back to a box it has already visited.</div>
   <div data-key="dna-kmers-contigs-note">[stand-in] So the assembler stops at the repeat and reports separate contigs.</div>
   <div data-key="dna-kmers-k-note">[stand-in] In English, a repeat is usually a word or phrase. In DNA, short k-mers repeat just by chance, because there are only 4 letters to choose from.</div>
-  <div data-key="dna-kmers-rerun-note">[stand-in] Try k = 6, then run the three steps again.</div>
+  <div data-key="dna-kmers-rerun-note">[stand-in] Try k = {dna_k_high}, then run the three steps again.</div>
   <div data-key="dna-kmers-longer-note">[stand-in] No loop: with {k}-letter k-mers, nothing in this stretch appears twice.</div>
   <div data-key="phred-short">Phred scores</div>
   <div data-key="phred-title">Phred scores</div>
@@ -1260,8 +1260,22 @@ const repeats_line = "to be or not to be, that is the question";
 const phix_bases = "GAGTTTTATCGCTTCCATGACGCAGAAGTTAACACTTTCGGATATTTCTGATGA";
 //the dna overlap board uses bases 1-30
 const phix_stretch = phix_bases.slice(0, 30);
-//the dna k-mer stage uses bases 25-48: "TTTC" turns up twice, so at k = 4 the graph loops; at k = 6 nothing repeats
-const phix_kmer_line = phix_bases.slice(24, 48);
+//the dna k-mer stage and the assembly report use bases 29-54: "TTTC" turns up twice mid-line, so at k = 4 the graph
+//splits into contigs of 10, 4, 11 and 9; at k = 5 nothing repeats and the whole line is one contig
+const phix_kmer_line = phix_bases.slice(28, 54);
+const dna_ks = [4, 5];
+//the film and the paired stage follow one fragment of phix: R1 reads its first bases, R2 the other strand from its end
+const fragment_at = 6;
+const fragment_length = 19;
+const read_length = 12;
+//dna helpers: the partner of each base, and a strand read the other way
+const dna_partner = { A: "T", T: "A", C: "G", G: "C" };
+const reverse_complement = sequence => [...sequence].reverse().map(base => dna_partner[base]).join("");
+//the "mates don't overlap" diagram: a longer fragment leaves a gap between the reads
+const gap_fragment_length = 32;
+const practice_fragment = phix_bases.slice(fragment_at, fragment_at + fragment_length);
+const practice_r1 = practice_fragment.slice(0, read_length);
+const practice_r2 = reverse_complement(practice_fragment.slice(-read_length));
 //the dna overlap board's reads: where each starts, how long it is, and whether it came off the other strand
 //(base 18 is covered by one read only)
 const dna_reads = [
@@ -1460,7 +1474,7 @@ const stages = [
     activity: "repeats",
     keys: "dna-kmers",
     line: phix_kmer_line,
-    ks: [4, 6]
+    ks: dna_ks
   },
   {
     name: "phred",
@@ -1890,7 +1904,12 @@ function make_game() {
     whole_n_reads: whole_reads.length, whole_copies: whole_copies,
     k_minus_1: build_k - 1,
     fork_quote: words("fork-quote-default"),
-    passage_credit: words("passage-credit")
+    passage_credit: words("passage-credit"),
+    read_length: read_length, fragment_length: fragment_length,
+    overlap: practice_r1.slice(fragment_length - read_length), overlap_length: 2 * read_length - fragment_length,
+    gap_fragment_length: gap_fragment_length, gap_length: gap_fragment_length - 2 * read_length,
+    dna_line_length: phix_kmer_line.length, dna_k_high: dna_ks[dna_ks.length - 1],
+    repeat: kmers_of(phix_kmer_line, dna_ks[0]).find((kmer, i, all) => all.indexOf(kmer) !== i)
   }, kmer_example_values(kmer_reads[0]));
 }
 
@@ -5664,9 +5683,6 @@ progress.addEventListener("focusout", e => {
   if (!progress.contains(e.relatedTarget) && !pointer_at) open_stages(null);
 });
 
-const practice_r1 = "ACGTTGCACTGA";
-const practice_r2 = "TACGGACTCAGT";
-
 function pair_diagram(bases, read, caption, gap = "") {
   return `<figure class="pair-figure">
     <div class="pair-diagram" style="--bases:${bases}; --read:${read}" aria-hidden="true">
@@ -5676,8 +5692,6 @@ function pair_diagram(bases, read, caption, gap = "") {
     <figcaption>${caption}</figcaption></figure>`;
 }
 
-const dna_partner = { A: "T", T: "A", C: "G", G: "C" };
-const reverse_complement = sequence => [...sequence].reverse().map(base => dna_partner[base]).join("");
 const should_animate = (animate = true) => animate && !reduced_motion && !fastforward;
 
 // All frame-based slide transitions share timing, easing and cancellation.
@@ -6693,9 +6707,8 @@ function mount_prep_legend(panel, site_mode, prep_step) {
 function practice_pair() {
   const r1 = practice_r1, r2 = practice_r2;
   const oriented = reverse_complement(r2);
-  const overlap = 5;
-  const offset = r1.length - overlap;
-  return { r1, r2, oriented, offset, fragment: r1 + oriented.slice(overlap), reversed: [...r2].reverse().join(""),
+  const offset = fragment_length - read_length;
+  return { r1, r2, oriented, offset, fragment: practice_fragment, reversed: [...r2].reverse().join(""),
            row_opts: { reversed: [...r2].reverse().join(""), offset, r1_len: r1.length } };
 }
 
@@ -6760,7 +6773,7 @@ function compare_slides({ r1, oriented, fragment, reversed, offset, row_opts }) 
       render: () => strand_row("pair-r1", r1, 0, { ...row_opts, mark: true })
         + strand_row("pair-aligned", oriented, offset, { ...row_opts, mark: true })
         + strand_row("pair-assembled", fragment, 0, { ...row_opts, mark: true })
-        + `<details><summary>${words("paired-bridge")}</summary>${pair_diagram(32, r1.length, words("paired-gap-caption"), `<span class="gap">${words("paired-gap")}</span>`)}</details>`
+        + `<details><summary>${words("paired-bridge")}</summary>${pair_diagram(gap_fragment_length, r1.length, words("paired-gap-caption"), `<span class="gap">${words("paired-gap")}</span>`)}</details>`
     }
   ];
 }
@@ -6779,12 +6792,14 @@ function show_paired(area) {
     ${words("pair-board-intro")}<div class="board-area"></div></div>`;
   const exercise = area.querySelector(".paired-exercise");
   // Same fragment A in the film and on the board. Fragment B was sequenced in the opposite orientation.
-  const target = fragment + "CCTAGGA";
+  //B starts 10 bases into A and runs 7 bases past its end
+  const target = phix_bases.slice(fragment_at, fragment_at + fragment_length + 7);
+  const b_at = 10, b_end = target.length - read_length;
   const puzzle = {
     content: "paired", rows: 4, target: [target], assemble: "pair-board-start",
-    reads: [r1, reverse_complement(target.slice(14)), r2, target.slice(10, 22)],
+    reads: [r1, reverse_complement(target.slice(b_end)), r2, target.slice(b_at, b_at + read_length)],
     strand_names: ["A R1", "B R1", "A R2", "B R2"],
-    solution: [0, 14, offset, 10].map((col, row) => ({ col, row })),
+    solution: [0, b_end, offset, b_at].map((col, row) => ({ col, row })),
     hints: "pair-board-hints", success: "pair-board-success", wrong: "pair-board-wrong"
   };
   const solve = make_board(exercise.querySelector(".board-area"), puzzle);
