@@ -203,6 +203,16 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
   doubling the reads roughly quadruples the possible pairs?
   Slides 12 (Read 1) and 13 (phasing) run the same cycles; 13 differs only in its last cycles, so they are a
   candidate to merge (or 13 behind More detail) when cutting for time.
+- Stage-by-stage teaching review (Astra, review only): `docs/2026-12-09-stage-by-stage-review.md`. Keep the broad
+  order. Most important: the handover from stage 9 (stop at an ambiguous repeat) to stage 10 (follow the strongest
+  branch) could teach "always take the thickest arrow"; at the first fork in 10, have students point to a read
+  supporting one continuation, then ask what evidence would settle the repeat in 9 (stage 17 can call on this before
+  showing the forced join was wrong). Keep phasing in stage 1 (it gives the Phred scores in 14 and the chart in 15 a
+  cause): shorten the repeated clean cycles, start the second viewing just before the lights disagree, and bring the
+  picture back when a score is first used. Stage 11: more room to compare, less replay (the game's own model: at 15x,
+  k = 14 gives the whole 444-letter speech, k = 25 gives 43 contigs; at 6x, k = 30 leaves one 48-letter contig, a good
+  "one contig of what?" before N50). Protect 13-15 as a sequence; the FASTQ "+" slide and the full ASCII table are
+  easier cuts than either trimming exercise.
 - Bloom's taxonomy review of the whole flow (Astra, review only): `docs/2026-12-09-bloom-review.md`. Main points:
   the strongest climb is stage 3 (crossing read) -> 10 (forks) -> 17 (questioning N50); stage 17 could ask which
   assembly to report before the reference is shown (Evaluate); the opening is the longest stretch with no learner
