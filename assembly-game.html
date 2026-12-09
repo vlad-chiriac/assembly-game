@@ -169,8 +169,13 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
 .strand-bases b { grid-row: 1; position: relative; text-align: center; padding: 5px 0; font: bold clamp(12px,2.5vw,18px)/1.3 monospace;
   background: var(--soft); border-block: 1px solid var(--edge); }
 .strand-bases .called { background: var(--accent); color: white; }
+/* a primer in front of a read, and the line under the row naming the primer and the insert */
+.strand-bases .primer { background: none; color: var(--prep-primer); border: 2px solid var(--prep-primer); }
+.strand-bases .part { grid-row: 2; text-align: center; font-size: .85em; color: var(--muted); border-top: 2px solid var(--edge); margin: 3px 2px 0; }
+.strand-bases .primer-part { color: var(--prep-primer); border-top-color: var(--prep-primer); }
 .strand-bases .shared { background: var(--match-bg); color: var(--match-ink); text-decoration: overline; }
-.strand-bases .cycle-base { outline: 4px solid var(--dye); outline-offset: -4px; text-decoration: underline; }
+/* the base just read takes its dye's colour; the dark halo keeps the letter readable on light dyes too */
+.strand-bases .cycle-base { background: var(--dye); color: white; text-shadow: 0 0 2px #000, 0 0 2px #000; text-decoration: underline; }
 /* a note under the read rows, in the same style as the slide text */
 .trim-part { margin-bottom: 14px; }
 .strand-reads { font: clamp(12px,2.2vw,15px)/1.6 monospace; margin: 0 0 8px; overflow-x: auto; }
@@ -1099,6 +1104,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-index">Index</div>
   <div data-key="pair-polymerase">DNA polymerase</div>
   <div data-key="pair-primer">Primer</div>
+  <div data-key="pair-part-primer">primer</div>
+  <div data-key="pair-part-insert">[stand-in] insert</div>
   <div data-key="pair-forward-strand">FORWARD</div>
   <div data-key="pair-reverse-strand">REVERSE</div>
   <div data-key="pair-card-strands">[stand-in] These two strands are partners. The <b>forward</b> strand has the same sequence as the strand we followed onto the glass, and the <b>reverse</b> strand is its <b>reverse complement</b>: each base swapped for its partner, read the other way. Read 1 will come from the forward strands, and Read 2 from the reverse strands.</div>
@@ -6290,8 +6297,7 @@ const PREP_CONFIG = {
   // it; lawn: the spacing of the unused surface strands, in strand widths
   //glide: how long (ms) the camera takes to move from one slide's last view to the next slide's first view
   flow: { surface: 170, headroom: 10, squeeze: .35, closest: .55, stalk: 4, lawn: 3, glide: 700,
-          rounds: 3, arch: 1,   //the cluster: how far it spreads along the glass (in surface strands), each arch reaching arch surface strands along and arch back
-          rows: 2, round_ms: 1400,   //rows of the cluster in front of and behind the first strands; how long a round of bridging takes
+          rounds: 3, arch: 1,   //the cluster: rounds of bridging, each arch reaching arch surface strands along and arch back
           //the cluster seen from above: how far the camera tips down over the glass (radians), and how much of the
           //room between rows of surface strands each one fills then (so they don't run into each other)
           tilt: .6, short: .6,
@@ -6794,19 +6800,21 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         rungs.style.color = cfg.colours.ink;
         rungs.innerHTML = draw_bonds((scene.pairs || flow_pairs(geo)).map(([a, b, match]) =>
           placed[a] && placed[b] ? pair_rungs(placed[a], placed[b], match, cfg) : "").join(""), k);
-        //the plate of glass under the camera, a flat square (its corners) larger than the view: it fades in as the camera
-        //turns (seen: 0 side on, 1 turned all the way), over the band of glass the other slides have
+        //the plate of glass under the camera, a flat square (its corners): it fades in as the camera turns (seen: 0 side
+        //on, 1 turned all the way), over the band of glass the other slides have, and the camera moves from framing the
+        //strands to framing the plate, the room an upright strand takes over it, and the glass's name under its nearest
+        //corner, which stays still while strands come and go
         const step = geo.lawn_step;
         const seen = camera ? scene.tilt / cfg.flow.tilt : 0;
         const plate = camera ? [[-1, 0], [0, -1], [1, 0], [0, 1]].map(([i, j]) => [
           scene.plate.x + i * scene.plate.half, scene.plate.z + j * scene.plate.half]) : [];
         const corners = plate.map(([x, z]) => camera(x, cfg.flow.surface, z));
-        //side on the view keeps the band of glass in it; seen from above it frames the strands alone, as the glass
-        //goes on past every edge
+        const front = corners.reduce((a, b) => (b.y > a.y ? b : a), { y: -Infinity });
         let view = fit_view(points, cfg, aspect, true, 10 + reach);
         if (seen > 0) {
-          const above = fit_view(points, cfg, aspect, false, 10 + reach);
-          view = view.map((v, i) => v + (above[i] - v) * seen);
+          const tall = plate.map(([x, z]) => camera(x, geo.foot - geo.length, z));
+          const whole = fit_view(corners.concat(tall).map(q => [q.x, q.y]).concat([[front.x, front.y + 20]]), cfg, aspect);
+          view = view.map((v, i) => v + (whole[i] - v) * seen);
         }
         //focus: the camera moves from everything to just these strands as focus_t goes from 0 to 1
         //(focus: strand keys, or points to frame)
@@ -6858,15 +6866,10 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
           const short = stub + (Math.min(stub, room * cfg.flow.short - cfg.flow.stalk) - stub) * seen;
           const seg = (a, b) => `M${a.x.toFixed(2)} ${a.y.toFixed(2)}L${b.x.toFixed(2)} ${b.y.toFixed(2)}`;
           let lawn = "", stalks = "";
-          //only the surface strands whose feet are in view (row: how far up the picture one row back moves a foot), and
-          //no more than 20 rows either way (while the camera is still nearly side on, rows crowd into a thin band)
-          const { x: mx, z: mz } = scene.plate, half = Math.min(scene.plate.half, 20 * step);
-          const foot_y = camera(0, geo.foot, 0).y, row = (foot_y - camera(0, geo.foot, step).y) / step;
-          const x_from = Math.max(mx - half, view[0] - step), x_to = Math.min(mx + half, view[0] + view[2] + step);
-          const z_from = Math.max(mz - half, (foot_y - view[1] - view[3] - step) / row);
-          const z_to = Math.min(mz + half, (foot_y - view[1] + step) / row);
-          for (let x = geo.xa + Math.ceil((x_from - geo.xa) / step) * step; x < x_to; x += step) {
-            for (let z = Math.ceil(z_from / step) * step; z < z_to; z += step) {
+          const { x: mx, z: mz, half } = scene.plate;
+          for (let x = geo.xa + Math.ceil((mx - half - geo.xa) / step) * step; x < mx + half; x += step) {
+            for (let z = Math.ceil((mz - half) / step) * step; z < mz + half; z += step) {
+              if (Math.abs(x - mx) + Math.abs(z - mz) > half - step / 2) continue;
               if (feet.some(([fx, fz]) => Math.hypot(fx - x, fz - z) < geo.off * .6)) continue;
               lawn += seg(camera(x, geo.foot, z), camera(x, geo.foot - short, z));
               stalks += seg(camera(x, cfg.flow.surface, z), camera(x, geo.foot, z));
@@ -6877,10 +6880,10 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
             + lawn_svg(lawn, stalks, seen);
         }
         glass.innerHTML = band + sheet;
-        //the glass's name: in the band side on, at the foot of the picture when turned
+        //the glass's name: in the band side on, under the slab's nearest corner when turned
         const blend = (a, b) => a + (b - a) * seen;
         labels.innerHTML = seen > 0
-          ? text(view[0] + view[2] / 2, blend((cfg.flow.surface + bottom) / 2, view[1] + view[3] - 12 * zoom) + 4.5 * zoom,
+          ? text(blend(view[0] + view[2] / 2, front.x), blend((cfg.flow.surface + bottom) / 2, front.y + 14 * zoom) + 4.5 * zoom,
                  "pair-surface")
           : text(view[0] + view[2] / 2, (cfg.flow.surface + bottom) / 2 + 4.5 * zoom, "pair-surface");
         labels.innerHTML += ""
@@ -6950,19 +6953,15 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
                   { key: "forward", g: f.lawn, gz: 0, bases: geo.forward, forward: true }];
   const taken = new Set(standing.map(st => st.g + "," + st.gz));
   const arch = bridge_poses(0, f.arch * Math.SQRT2 * geo.lawn_step, geo.length, gap, geo.foot, -1);
-  const block = { g0: -f.rounds, g1: f.lawn + f.rounds, z0: -f.rows, z1: f.rows };
-  const in_block = (g, gz) => g >= block.g0 && g <= block.g1 && gz >= block.z0 && gz <= block.z1;
-  const block_size = (block.g1 - block.g0 + 1) * (block.z1 - block.z0 + 1);
   const rounds = [];
-  for (let k = 0; taken.size < block_size && k < 12; k++) {
+  for (let k = 0; k < f.rounds; k++) {
     const mid = [0, 1].map(i => standing.reduce((sum, st) => sum + [st.g, st.gz][i], 0) / standing.length);
     const pairs = [];
     standing.forEach(parent => {
       const inward = ([dg, dz]) => dg * (parent.g - mid[0]) + dz * (parent.gz - mid[1]) < 0;
       const far = ([dg, dz]) => Math.hypot(parent.g + dg * f.arch - mid[0], parent.gz + dz * f.arch - mid[1]);
       const dir = [[1, 1], [-1, 1], [1, -1], [-1, -1]].sort((a, b) => inward(a) - inward(b) || far(a) - far(b))
-        .find(([dg, dz]) => in_block(parent.g + dg * f.arch, parent.gz + dz * f.arch)
-                            && !taken.has((parent.g + dg * f.arch) + "," + (parent.gz + dz * f.arch)));
+        .find(([dg, dz]) => !taken.has((parent.g + dg * f.arch) + "," + (parent.gz + dz * f.arch)));
       if (!dir) return;
       const child = { key: `c${k}-${pairs.length}`, g: parent.g + dir[0] * f.arch, gz: parent.gz + dir[1] * f.arch,
                       bases: geo.partner(parent.bases), forward: !parent.forward };
@@ -6972,9 +6971,12 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     rounds.push(pairs);
     standing = standing.concat(pairs.map(pr => pr.child));
   }
-  //the glass the cluster is seen on: a diamond round the middle of the block (half: from the middle to a corner), far
-  //past every edge of the view, so the glass and its lawn seem to go on for ever
-  const plate = { x: (spot_x(block.g0) + spot_x(block.g1)) / 2, z: 0, half: 200 * geo.lawn_step };
+  //the plate of glass the cluster is seen on: a diamond round the middle of the cluster (half: from the middle to a
+  //corner), with room for a surface strand or two round the cluster
+  const plate = { x: standing.reduce((sum, st) => sum + spot_x(st.g), 0) / standing.length,
+                  z: standing.reduce((sum, st) => sum + st.gz, 0) / standing.length * geo.lawn_step };
+  plate.half = 1.5 * geo.lawn_step + Math.max(...standing.map(st =>
+    Math.abs(spot_x(st.g) - plate.x) + Math.abs(st.gz * geo.lawn_step - plate.z)));
 
   //the reads, on every strand of the cluster seen side on (strands one behind the other look like one). Forward
   //strands stand on every other surface strand and reverse strands between them, so once the reverse strands are cut,
@@ -6990,7 +6992,10 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
 
   //read 2's slide, with read 1 above it (the finale shows the same)
   //read 1's row, kept under the slides after it
-  const r1_row = strand_row("pair-r1", reads.r1, 0, reads.row_opts);
+  //each read starts from a primer: its letters go in front of the read rows (the same on every strand of a kind)
+  const primer_of = (bases, xs, length) => { const p = read_on(geo, bases, xs[0], length); return p.bases.slice(0, p.primer).map(b => b.letter).join(""); };
+  const r1_primer = primer_of(geo.forward, forward_x, reads.r1.length);
+  const r1_row = strand_row("pair-r1", reads.r1, 0, { ...reads.row_opts, primer: r1_primer });
   const read_2 = ["r", geo.reverse, reverse_x, { name: "R2", seq: reads.r2 }, "pair-raw", r1_row];
 
   //a read slide: on every strand of the cluster the primer pairs, then each cycle adds one base, lit as the camera
@@ -7016,7 +7021,8 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         labels: t < 1 ? [] : [{ ...products[0].pose(geo.middle_of(products[0].bases, 1)), dx: 0, dy: 1, key: "pair-primer" }]
       };
     }, null, {
-      below: () => above + strand_row(label, read.seq, 0, { ...reads.row_opts, called: true, unsure: more.phasing || 0 })
+      below: () => above + strand_row(label, read.seq, 0, { ...reads.row_opts, called: true, unsure: more.phasing || 0,
+                                                            primer: primer_of(bases, xs, read.seq.length) })
         + (more.note ? `<p class="read-note">${words(more.note)}</p>` : ""),
       mount: more.finale ? (panel, _, __, motion) => {
         const below = panel.closest(".tint-card").querySelector(".slide-below");
@@ -7114,12 +7120,12 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
       }
     }),
     //6. the arrows fade, then the strands bridge, copy and let go, round after round
-    flow_slide("cluster", cfg, geo, 3000 + f.round_ms * rounds.length, t => {
+    flow_slide("cluster", cfg, geo, 3000 + 2400 * f.rounds, t => {
       //in ms: the arrows fade, the camera turns, the rounds, the camera turns back
-      const total = 3000 + f.round_ms * rounds.length;
+      const total = 3000 + 2400 * f.rounds;
       const fade = ease(t, 0, 500 / total);
       const angle = ease(t, 400 / total, 1600 / total) * (1 - ease(t, 1 - 1300 / total, 1 - 100 / total));
-      const u = Math.min(rounds.length - 1e-9, Math.max(0, (t - 1600 / total) / (f.round_ms / total)));
+      const u = Math.min(f.rounds - 1e-9, Math.max(0, (t - 1600 / total) / (2400 * f.rounds / total) * f.rounds));
       const now = Math.floor(u), p = u - now;
       const bend = ease(p, 0, .3), grow = ease(p, .32, .68), part = ease(p, .7, 1);
       const look = { ...settled, tiles: 0, arrow: 1 - fade };
@@ -7176,9 +7182,11 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
 }
 
 function strand_row(label, seq, start = 0, options = {}) {
+  //options.primer: the primer's letters, shown in front of the read and named apart from the insert under it
+  const primer = options.primer || "";
   const cells = [...seq].map((base, i) => {
     const shared = options.mark && start + i >= options.offset && start + i < options.r1_len;
-    const style = `grid-column:${1 + start + i};--delay:${i * 95}ms;--travel:${(seq.length - 1 - 2 * i) * 100}%;--shift:${-(options.shift || 0) * 100}%`;
+    const style = `grid-column:${1 + primer.length + start + i};--delay:${i * 95}ms;--travel:${(seq.length - 1 - 2 * i) * 100}%;--shift:${-(options.shift || 0) * 100}%`;
     const number = options.ends && (i === 0 || i === seq.length - 1)
       ? `<small>${options.ends === "raw" ? i + 1 : seq.length - i}</small>` : "";
     const was = options.reversed ? options.reversed[i] || "" : "";
@@ -7187,7 +7195,13 @@ function strand_row(label, seq, start = 0, options = {}) {
     return `<${tag} class="${shared ? "shared" : options.called ? "called" : ""}${unsure}" style="${style}" data-was="${was}">${base}${number}</${tag.split(" ")[0]}>`;
   }).join("");
   const label_part = label ? `<div class="label">${words(label)}</div>` : "";
-  return `<div class="strand-row ${options.motion || ""} ${options.kind || ""}">${label_part}<div class="strand-bases">${cells}</div></div>`;
+  if (!primer) return `<div class="strand-row ${options.motion || ""} ${options.kind || ""}">${label_part}<div class="strand-bases">${cells}</div></div>`;
+  //with a primer: its letters first, then a line under the row naming each part
+  const primer_cells = [...primer].map((base, i) => `<b class="primer" style="grid-column:${1 + i}">${base}</b>`).join("");
+  const parts = `<span class="part primer-part" style="grid-column:1 / span ${primer.length}">${words("pair-part-primer")}</span>`
+    + `<span class="part" style="grid-column:${1 + primer.length + start} / span ${seq.length}">${words("pair-part-insert")}</span>`;
+  return `<div class="strand-row ${options.motion || ""} ${options.kind || ""}">${label_part}
+    <div class="strand-bases" style="grid-template-columns:repeat(${primer.length + fragment_length},minmax(0,1fr))">${primer_cells}${cells}${parts}</div></div>`;
 }
 
 //a read as a fastq record in the read-row design: its name, its bases, the + line and a quality for each base (a
