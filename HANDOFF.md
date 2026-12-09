@@ -89,7 +89,7 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
   k-mer line (bases 29-54) and `dna_ks` [4, 5]; texts take `{overlap}`, `{repeat}` and the lengths as placeholders.
 - `d68edfa` board flags: `hide_sentence`, `preplace` (reads over the puzzle's `focus` columns left in the tray),
   `one_at_a_time` (stage 5), `ask_weakest` (DNA overlaps), the paired board starts with A R1 placed.
-- `ee6fed5` Illumina slideshow: a core route of 16 slides; More detail shows index, tip, bend, copy and split (21 slides;
+- `ee6fed5` Illumina slideshow (since cut further, see below): a core route of 16 slides; More detail shows index, tip, bend, copy and split (21 slides;
   `illumina_detail_slides`, `illumina_detail`); predict the first base before Read 1; a phasing slide (`phasing_cycles`).
 - `2a9811f` stage 3: slides are a list on the shared `make_slides` deck; a "which read crosses the cut?" question;
   short intro and an analogy table (`seq-analogy`).
@@ -215,8 +215,17 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
   easier cuts than either trimming exercise.
 - Reading settings: the cream background (was easier reading's) is now the default for everyone. Easier reading
   keeps the rest: larger text, more space between letters, words and lines, and code as plain text.
-- FORWARD / REVERSE arrows (split and cluster slides) point 5' to 3': from the glass, where each strand is held by
-  its 5' end, up to its free end (they pointed down before). New copies no longer show a stray unlabelled arrow.
+- The big FORWARD / REVERSE arrows are gone; the F and R tags at each strand's free end (and their legend, no longer
+  `[stand-in]`) mark the two kinds. The split slide's note points at the tags; the cluster fades the bases' tiles.
+- Illumina review, simplified route (the teacher's rule: cut what might confuse a new student, a small lie is fine):
+  pick and turn (cutting the reverse, then the forward strands away) only show with More detail; the extend slide no
+  longer says the original strand is washed away. Two adapters (Adapter 1 / Adapter 2, `--prep-adapter-2`, two
+  kinds of surface strand) only with More detail; without it they share one colour and the label says Adapter
+  (`.only-detail`, `.only-simple`, `.detail-on` on the card).
+- Read 1 and phasing are one slide (`phasing` slide removed): the cycles pause where one strand falls a base behind,
+  with the note pointing at its light. The primer is now read cycle by cycle like the insert, in the picture and
+  in the read row (on Read 2 too). Simplified route: 13 slides (11 is Read 1, 12 Read 2, 13 the two reads); with
+  More detail, 20.
 - Bloom's taxonomy review of the whole flow (Astra, review only): `docs/2026-12-09-bloom-review.md`. Main points:
   the strongest climb is stage 3 (crossing read) -> 10 (forks) -> 17 (questioning N50); stage 17 could ask which
   assembly to report before the reference is shown (Evaluate); the opening is the longest stretch with no learner

@@ -144,10 +144,13 @@ input { accent-color: var(--accent); }
 .slide-below:empty { display: none; }
 .strand-slides {
   container-type:inline-size;
-  --prep-adapter:#008a4b; --prep-index:#ca6500; --prep-primer:#db3430;
+  --prep-adapter:#008a4b; --prep-adapter-2:#3d5a99; --prep-index:#ca6500; --prep-primer:#db3430;
 }
-html[data-palette="rg"] .strand-slides { --prep-adapter:#267dd0; --prep-index:#b58000; --prep-primer:#b94b21; }
-html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d95789; --prep-primer:#be2454; }
+html[data-palette="rg"] .strand-slides { --prep-adapter:#267dd0; --prep-adapter-2:#009e73; --prep-index:#b58000; --prep-primer:#b94b21; }
+html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-2:#7a5c00; --prep-index:#d95789; --prep-primer:#be2454; }
+/* without More detail both adapters look the same (one adapter); with it, adapter 1 and adapter 2 */
+.tint-card.strand-slides:not(.detail-on) { --prep-adapter-2: var(--prep-adapter); }
+.tint-card:not(.detail-on) .only-detail, .tint-card.detail-on .only-simple { display: none; }
 .strand-slides .slide-panel {
   --panel-pad:clamp(10px, 3vw, 24px);
   /* As tall as the flow-cell diagram likes (190:344), plus a legend row and the padding, but never more than 55% of
@@ -196,8 +199,6 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
 .flow-note { position:absolute; top:8px; left:8px; max-width:min(300px, 48%); z-index:6; font-size:var(--small); }
 /* on a narrow screen the note sits above the picture instead of over it */
 @media (max-width: 640px) { .flow-note { position:static; max-width:none; margin-bottom:8px; } }
-.strand-arrow path { stroke:var(--accent); fill:var(--accent); }
-.strand-arrow text { fill:var(--card); font-weight:bold; letter-spacing:.12em; text-anchor:middle; }
 .flow-light { fill: var(--dye); stroke: var(--ink); filter: drop-shadow(0 0 4px var(--dye)); }
 .flow-picked { filter: drop-shadow(0 0 2px var(--look-line)) drop-shadow(0 0 1px var(--look-line)); }
 .slide-scale-note { position:absolute; top:8px; right:12px; font-size:11px; font-weight:600; letter-spacing:.04em; color:var(--muted); pointer-events:none; }
@@ -1085,25 +1086,24 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-index">To sequence several samples together and still tell them apart, we give each sample its own combination of short DNA barcodes called <b>indexes</b>. The orange stretch in each adapter shows where an index sits.</div>
   <div data-key="pair-step-tip">We’ll call the outer end of each adapter its <b>tip</b>. The bases in the tip can pair with bases on a short DNA strand on the sequencer’s surface. This pairing helps hold the fragment in place.</div>
   <div data-key="pair-step-sites">The red stretch of each adapter is where a short piece of DNA called a <b>sequencing primer</b> binds. The primer sits beside the insert so that the first base added to the primer pairs with the first base of the insert at that end.</div>
-  <div data-key="pair-step-library">To give the sequencer a known starting point at each end of the insert, we attach short pieces of DNA called <b>adapters</b>. We know the sequences of the adapters before we know the sequence of the insert.</div>
+  <div data-key="pair-step-library">To give the sequencer a known starting point at each end of the insert, we attach short pieces of DNA called <b>adapters</b>. We know the sequences of the adapters before we know the sequence of the insert.<span class="only-detail"> [stand-in] The two ends get different adapters, so the sequencer can tell them apart.</span></div>
   <div data-key="pair-step-denature">To let the adapter bases pair with DNA on the sequencer’s surface, we separate the fragment’s two strands. This separation is called <b>denaturation</b>. Each strand keeps its adapters, and we’ll follow the lower strand.</div>
   <div data-key="pair-surface">Flow-cell surface</div>
   <div data-key="pair-capture">Flow-cell binding region</div>
   <div data-key="pair-step-attach">[stand-in] Inside the sequencer, short DNA strands are attached to the glass surface of the <b>flow cell</b>, the chamber where sequencing takes place. The bases at the outer end of one adapter, its <b>tip</b>, pair with their partners on a surface strand, holding our DNA strand by one end.</div>
-  <div data-key="pair-step-extend">An enzyme called <b>DNA polymerase</b> extends the surface strand along our strand, adding one base at a time, so the surface now holds a copy of it. The two strands are then separated and our original strand is washed away.</div>
+  <div data-key="pair-step-extend">An enzyme called <b>DNA polymerase</b> extends the surface strand along our strand, adding one base at a time, so the surface now holds a copy of it.</div>
   <div data-key="pair-step-bend">The free end of the copy bends towards the surface. Its adapter tip pairs with a second surface strand nearby, so the DNA forms an arch called a <b>bridge</b>.</div>
   <div data-key="pair-step-copy">To copy the DNA in the bridge, DNA polymerase extends the second surface strand. As the enzyme moves along the bridge, it adds one base at a time, pairing A with T and C with G.</div>
   <div data-key="pair-step-split">When the two strands separate, each stays attached to the surface by one end. Each can now bend over to form another bridge, so the next round of copying can start from both strands.</div>
   <div data-key="pair-step-cluster">[stand-in] The copy bends over to a second surface strand, forming a <b>bridge</b>, and is copied again. Round after round, the DNA from one fragment forms a small patch called a <b>cluster</b>. The copies stay close together, so when they are sequenced, their signals add up to a bright spot the camera can detect.</div>
-  <div data-key="pair-step-pick">[stand-in] The cluster holds two kinds of strand. <b>Forward</b> strands have the same sequence as the strand we followed onto the glass; <b>reverse</b> strands are their partners. Before reading, the reverse strands are cut off and washed away, so every strand left is a forward strand.</div>
-  <div data-key="pair-step-r1">[stand-in] A <b>primer</b> binds near the free end of every forward strand. Each cycle, every strand adds one base, the partner of the next base along, and each kind of base glows its own colour. The camera records the colour as a letter, building <b>Read 1</b>.</div>
+  <div data-key="pair-step-pick">[stand-in] The cluster holds two kinds of strand. <b>Forward</b> strands have the same sequence as the strand we followed onto the glass; <b>reverse</b> strands are their partners. Before reading, the reverse strands are cut off and washed away, so every strand left is a forward strand. [stand-in] The cut only works on strands held by adapter 1's kind of surface strand, which is why it takes the reverse strands and leaves the forward ones.</div>
+  <div data-key="pair-step-r1">[stand-in] The forward strands are read first. A <b>primer</b> binds near the free end of every forward strand. Each cycle, every strand adds one base, the partner of the next base along, and each kind of base glows its own colour. The camera records the colour as a letter, building <b>Read 1</b>. [stand-in] Over many cycles a strand can fall a step behind the rest (<b>phasing</b>), so the spot gets blurred. The sequencer becomes less sure of each letter towards the end of the read, records how sure it is (a <b>quality score</b>), and now and then calls the wrong base.</div>
   <div data-key="pair-step-turn">[stand-in] Read 1 is washed off, but its letters are already saved. Each forward strand bends over and is copied again, as in the bridge, and the forward strands are then cut away, leaving reverse strands.</div>
   <div data-key="pair-step-reads">[stand-in] These are the two reads from one fragment: <b>Read 1</b> from one end and <b>Read 2</b> from the other. We know they belong together, but not where in the genome they came from. Every cluster gives a pair like this. The sequencer saves every Read 1 in one file (R1) and every Read 2 in another (R2), in the same order, so the pairs can be matched up again.</div>
   <div data-key="pair-r1-note">A single read is usually shorter than the fragment it comes from, so it can't cover the whole fragment. That's why the sequencer also reads the fragment from its other end: <b>Read 2</b>.</div>
-  <div data-key="pair-step-phasing">[stand-in] Over many cycles, a few strands in the cluster fall a step behind (<b>phasing</b>) and a few jump a step ahead (<b>pre-phasing</b>). Their lights show the colour of the base before or after, so the spot gets blurred. The sequencer becomes less sure of each letter towards the end of the read, records how sure it is (a <b>quality score</b>), and now and then calls the wrong base.</div>
   <div data-key="slides-detail">More detail</div>
   <div data-key="slides-detail-on">Less detail</div>
-  <div data-key="pair-step-r2">[stand-in] A primer binds near the free end of every reverse strand, so <b>Read 2</b> starts from the fragment’s other end and runs the other way. The two reads look different because they come from partner strands, read in opposite directions.</div>
+  <div data-key="pair-step-r2">[stand-in] Next the reverse strands are read. A primer binds near the free end of every reverse strand, so <b>Read 2</b> starts from the fragment’s other end and runs the other way. The two reads look different because they come from partner strands, read in opposite directions.</div>
   <div data-key="pair-step-reverse">[stand-in] Read 2 was read in the opposite direction to Read 1. To line them up, the first step is to <b>reverse</b> Read 2: write its bases in the opposite order, so its last base comes first. The letters stay the same; only their order changes. [stand-in] Each quality score belongs to its base, so the quality line is reversed too.</div>
   <div data-key="pair-step-complement">[stand-in] Read 2 also came off the partner strand, so its letters are the partners of the ones in Read 1. The second step is to <b>complement</b> it: replace each base with its partner, A with T and C with G. Reversed and then complemented, Read 2 is now its <b>reverse complement</b>: the same strand and direction as Read 1. [stand-in] The quality scores don't change: each says how sure the sequencer was at that position, whichever letter we write there.</div>
   <div data-key="pair-step-overlap">Both rows now show <code>{overlap}</code> in the same {overlap_length} columns. As on the Shakespeare board, that overlap tells us how the reads fit together. Counting the {overlap_length} shared bases only once, the two {read_length}-base reads give us the whole {fragment_length}-base insert. [stand-in] The consensus row is the same as on the overlap boards.</div>
@@ -1111,17 +1111,17 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-lower">Lower strand · 3′ → 5′</div>
   <div data-key="pair-cluster">Copies of one strand on the flow cell</div>
   <div data-key="pair-adapter">Adapter</div>
+  <div data-key="pair-adapter-1">Adapter 1</div>
+  <div data-key="pair-adapter-2">Adapter 2</div>
   <div data-key="pair-adapter-tip">Adapter tip</div>
   <div data-key="pair-index">Index</div>
   <div data-key="pair-polymerase">DNA polymerase</div>
   <div data-key="pair-primer">Primer</div>
   <div data-key="pair-part-primer">primer</div>
   <div data-key="pair-part-insert">[stand-in] insert</div>
-  <div data-key="pair-forward-strand">FORWARD</div>
-  <div data-key="pair-reverse-strand">REVERSE</div>
-  <div data-key="pair-tag-F">[stand-in] forward strand</div>
-  <div data-key="pair-tag-R">[stand-in] reverse strand</div>
-  <div data-key="pair-card-phase">[stand-in] Sometimes strands go out of phase: a base behind or a base ahead of the rest. Their lights show the wrong colour, so the signal can get muddled.</div>
+  <div data-key="pair-tag-F">forward strand</div>
+  <div data-key="pair-tag-R">reverse strand</div>
+  <div data-key="pair-card-phase">[stand-in] Sometimes a strand goes out of phase: a base behind the rest. Its light shows the wrong colour, so the signal can get muddled.</div>
   <div data-key="pair-card-strands">[stand-in] These two strands are partners. The <b>forward</b> strand has the same sequence as the strand we followed onto the glass, and the <b>reverse</b> strand is its <b>reverse complement</b>: each base swapped for its partner, read the other way. Read 1 will come from the forward strands, and Read 2 from the reverse strands.</div>
   <div data-key="pair-site">Primer-binding site</div>
   <div data-key="pair-insert">DNA insert</div>
@@ -1203,7 +1203,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="trim-q-early">[stand-in] That cut takes a base of Q{trim_q} or above. fastp works in from the end and stops at the first base that good, even if a worse one lies further in.</div>
   <div data-key="trim-q-late">[stand-in] The read still ends in a base below Q{trim_q}. Move the scissors further in.</div>
   <div data-key="trim-q-done">[stand-in] ✔ The last {n_cut} bases were below Q{trim_q}, so they're gone. Bases further in stay: trimming works in from the end and stops at the first base of Q{trim_q} or above.</div>
-  <div data-key="trim-chart"><h3>[stand-in] The whole run</h3><p>[stand-in] FastQC shows the mean quality at each position in the reads, across all of them. Here are {n_qc_reads} <b>simulated</b> reads from the same run. Quality drops along the read, as on the phasing slide of the Illumina slideshow.</p></div>
+  <div data-key="trim-chart"><h3>[stand-in] The whole run</h3><p>[stand-in] FastQC shows the mean quality at each position in the reads, across all of them. Here are {n_qc_reads} <b>simulated</b> reads from the same run. Quality drops along the read, as on the Read 1 slide of the Illumina slideshow.</p></div>
   <div data-key="trim-chart-before">Before trimming</div>
   <div data-key="trim-chart-after-title">After trimming</div>
   <div data-key="trim-chart-key"><p class="small-note">[stand-in] Each dot is the mean score at that position; the number under it is how many reads still have a base there. Green: Q28 and above (good). Yellow: Q{trim_q} to 28. Red: below Q{trim_q}.</p></div>
@@ -1450,8 +1450,9 @@ const fragment_at = 6;
 const fragment_length = 19;
 const read_length = 12;
 //the illumina slideshow: slides shown only with "More detail" on, whether it starts on, and in how many of read 1's last cycles
-//some strands fall a step behind (phasing)
-const illumina_detail_slides = ["index", "tip", "bend", "copy", "split"];
+//a strand falls a step behind (phasing)
+//slides shown only with More detail on: the extra mechanism a new student can do without (cutting strands away)
+const illumina_detail_slides = ["index", "tip", "bend", "copy", "split", "pick", "turn"];
 const illumina_detail = false;
 const phasing_cycles = 3;
 //dna helpers: the partner of each base, and a strand read the other way
@@ -6290,6 +6291,8 @@ function make_slides(area, slides, options = {}) {
     const label = () => {
       detail_button.innerHTML = words(detail ? options.detail_key + "-on" : options.detail_key);
       detail_button.setAttribute("aria-pressed", String(detail));
+      //the card knows, so a picture or text can show parts only with More detail (.only-detail) or only without it
+      card.classList.toggle("detail-on", detail);
     };
     label();
     //stay on the same slide, or on the last one shown before it
@@ -6312,7 +6315,9 @@ const PREP_CONFIG = {
     { side:-1, capture:"ATGCAGGAT", index:"CTAGAC", site:"CGG" },
     { side:1, capture:"TCGGCTAGT", index:"GACTGA", site:"AGA" }
   ],
-  colours: { ink: "var(--ink)", muted: "var(--muted)", adapter: "var(--prep-adapter)", index: "var(--prep-index)", primer: "var(--prep-primer)" },
+  //adapter: adapter 1 (the left end) and adapter 2 (the right end), and the surface strands each pairs with
+  colours: { ink: "var(--ink)", muted: "var(--muted)", adapter: ["var(--prep-adapter)", "var(--prep-adapter-2)"],
+             index: "var(--prep-index)", primer: "var(--prep-primer)" },
   views: { wide: [0, 21, 344, 104], flow: [0, 0, 344, 190] },   //flow: the width the camera starts from, and its centre
   // flow cell: where the surface is, the room above an upright strand, and how short the indexes and primer-binding
   // sites get once the strand is on the surface (not to scale: the tips and the insert keep their full size)
@@ -6398,10 +6403,11 @@ function adapter_layout(x, width, cfg) {
 }
 
 function draw_fragment_tags(x, width, rail, top, flags, cfg) {
-  const colours = { site:cfg.colours.primer, index:cfg.colours.index, capture:cfg.colours.adapter };
   const visible = { site:flags.sites, index:flags.index, capture:flags.tip };
   const steps = { site:"sites", index:"index", capture:"tip" };
-  return adapter_layout(x, width, cfg).map(end => {
+  return adapter_layout(x, width, cfg).map((end, e) => {
+    const adapter = cfg.colours.adapter[e];
+    const colours = { site:cfg.colours.primer, index:cfg.colours.index, capture:adapter };
     const regions = end.regions.map(({kind, seq, start, length, centre}) => {
       const path = `M${start} ${rail}h${length}`;
       const accent = visible[kind] ? svg_path(path, colours[kind],
@@ -6415,13 +6421,16 @@ function draw_fragment_tags(x, width, rail, top, flags, cfg) {
             <text class="prep-label" x="${centre}" y="${y}">${caption}</text></g>`;
         }
       }
-      const base_path = kind === "site" && flags.sites ? "" : svg_path(path, cfg.colours.adapter);
+      const base_path = kind === "site" && flags.sites ? "" : svg_path(path, adapter);
       return base_path + accent
         + draw_base_boxes(seq, start, top ? 65 : 81, cfg.pitch, !top) + label;
     }).join("");
-    const bracket = top || end.side > 0 ? "" : `<g class="dock-detail">
-      <path d="M${end.start} 118v4h${end.length}v-4" fill="none" stroke="${cfg.colours.muted}"/>
-      <text class="prep-label" x="${end.start+end.length/2}" y="135">${words("pair-adapter")}</text></g>`;
+    //the adapter named under it, a line below the primer-binding site's label: without More detail only the left one
+    //("Adapter"), with it both (adapter 1 and adapter 2)
+    const name_at = (key, cls) => `<text class="prep-label ${cls}" x="${end.start + end.length / 2}" y="149">${words(key)}</text>`;
+    const bracket = top ? "" : `<g class="dock-detail${e === 1 ? " only-detail" : ""}">
+      <path d="M${end.start} 132v4h${end.length}v-4" fill="none" stroke="${cfg.colours.muted}"/>
+      ${e === 0 ? name_at("pair-adapter", "only-simple") : ""}${name_at("pair-adapter-" + (e + 1), "only-detail")}</g>`;
     return `<g class="${flags.step === "library" ? "prep-tag" : ""}" style="--approach:${end.side*16}px">${regions}${bracket}</g>`;
   }).join("");
 }
@@ -6564,9 +6573,10 @@ function bridge_poses(x_from, spot, length, off, foot, side) {
 // the lower library strand base by base, left to right, with the region each base belongs to
 function library_bases(fragment, cfg) {
   const [left, right] = cfg.ends;
-  const parts = [["capture", left.capture], ["index", left.index], ["site", left.site], ["insert", library_insert(fragment)],
-                 ["site", right.site], ["index", right.index], ["capture", right.capture]];
-  return parts.flatMap(([kind, seq]) => [...seq].map(base => ({ kind, letter: dna_partner[base] })));
+  //end: which adapter a base belongs to (0: adapter 1, 1: adapter 2)
+  const parts = [["capture", left.capture, 0], ["index", left.index, 0], ["site", left.site, 0], ["insert", library_insert(fragment)],
+                 ["site", right.site, 1], ["index", right.index, 1], ["capture", right.capture, 1]];
+  return parts.flatMap(([kind, seq, end]) => [...seq].map(base => ({ kind, end, letter: dna_partner[base] })));
 }
 
 // whether a base can be squeezed (not to scale): the index and primer-binding site. The tips, which pair with the
@@ -6583,55 +6593,34 @@ function strand_positions(bases, pitch, squeeze = 1) {
 // a strand: a backbone path for each region, in its colour, and a tile for each base. Returns draw(), which poses it
 // and gives back where its tiles are (for the camera)
 function make_strand(group, bases, cfg) {
-  const colours = { insert: cfg.colours.ink, site: cfg.colours.primer, index: cfg.colours.index, capture: cfg.colours.adapter };
+  const colours = { insert: cfg.colours.ink, site: cfg.colours.primer, index: cfg.colours.index };
+  //a tip in its adapter's colour (adapter 1 or 2)
+  const colour_of = base => base.kind === "capture" ? cfg.colours.adapter[base.end] : colours[base.kind];
   const runs = [];
   bases.forEach((base, i) => {
-    if (runs.length && runs.at(-1).kind === base.kind) runs.at(-1).end = i + 1;
-    else runs.push({ kind: base.kind, start: i, end: i + 1 });
+    if (runs.length && runs.at(-1).colour === colour_of(base)) runs.at(-1).end = i + 1;
+    else runs.push({ colour: colour_of(base), start: i, end: i + 1 });
   });
-  group.innerHTML = runs.map(run => `<path fill="none" stroke="${colours[run.kind]}"/>`).join("")
+  group.innerHTML = runs.map(run => `<path fill="none" stroke="${run.colour}"/>`).join("")
     + bases.map(base => `<g><rect x="-4.2" y="-5" width="8.4" height="10" rx="2"/>`
       + `<text class="prep-base" y="3">${base.letter}</text></g>`).join("");
   const paths = [...group.querySelectorAll("path")];
   const tiles = [...group.querySelectorAll("g")];
   group.insertAdjacentHTML("afterbegin", `<path fill="none" stroke="${cfg.colours.muted}"/>`);
   const stalk = group.firstElementChild;
-  //the arrow that can stand in for the tiles: a shaft, a head, and a name written along the shaft
-  const arrow_id = "arrow-" + Math.random().toString(36).slice(2);
-  group.insertAdjacentHTML("beforeend", `<g class="strand-arrow"><path id="${arrow_id}" fill="none"/><path/>
-    <text dy=".35em"><textPath href="#${arrow_id}" startOffset="30%"></textPath></text></g>`);
-  const [shaft, head] = group.querySelectorAll(".strand-arrow path");
-  const arrow_text = group.querySelector(".strand-arrow textPath");
   //the tag at the free end saying which strand it is: F (forward) or R (reverse)
   group.insertAdjacentHTML("beforeend", `<g class="strand-tag"><circle r="7"/><text y="3.2">F</text></g>`);
   const tag_mark = group.querySelector(".strand-tag");
     //pitch: room per base; squeeze: how much room an index or primer-binding-site base gets (1: the same); detail: how
   //clearly those bases show; from, to: the bases shown; side: tiles to the left of travel (1) or the right (-1); fixed: the strand
   //is joined to the glass (a stalk down to it)
-  //tiles: how clearly any tile shows (0: a plain coloured strand); arrow: how clearly the arrow shows, pointing 5' to 3'
-  //(from the glass, where the strand is held by its 5' end, up to its free end), with the words arrow_key along it;
-  //tag: "F" or "R" at the free end ("" for none)
+  //tiles: how clearly any tile shows (0: a plain coloured strand); tag: "F" or "R" at the free end ("" for none)
   return ({ pose, pitch, squeeze = 1, detail = 1, from = 0, to = bases.length, side = 1, opacity = 1, fixed = false,
-            tiles: shade = 1, glow = -1, arrow = 0, arrow_key = "", tag = "" }) => {
+            tiles: shade = 1, glow = -1, tag = "" }) => {
     const k = pitch / cfg.pitch;
     const gap = cfg.tile_gap * k * side;
     const at = strand_positions(bases, pitch, squeeze);
     group.style.opacity = opacity;
-    //the arrow runs where the tiles are, from near the glass to near the free end
-    const apart = 13 * k * side;
-    const beside = s => { const p = pose(s); return { ...p, x: p.x + p.dy * apart, y: p.y - p.dx * apart }; };
-    const low = at[from] + 2 * pitch, top = at[to] - 2 * pitch, head_len = 20 * k;
-    const line = [];
-    for (let s = low; s < top - head_len; s += pitch) line.push(beside(s));
-    line.push(beside(top - head_len));
-    const end = beside(top), back = beside(top - head_len);
-    const wide = 16 * k, nx = -(end.y - back.y) / head_len, ny = (end.x - back.x) / head_len;
-    shaft.setAttribute("d", "M" + line.map(q => `${q.x.toFixed(2)} ${q.y.toFixed(2)}`).join("L"));
-    shaft.setAttribute("stroke-width", (19 * k).toFixed(2));
-    head.setAttribute("d", `M${end.x} ${end.y}L${back.x + nx * wide} ${back.y + ny * wide}L${back.x - nx * wide} ${back.y - ny * wide}z`);
-    arrow_text.textContent = arrow_key ? words(arrow_key) : "";
-    arrow_text.parentNode.style.fontSize = (13 * k).toFixed(2) + "px";
-    group.querySelector(".strand-arrow").style.opacity = arrow;
     tag_mark.style.display = tag && to > 0 ? "" : "none";
     if (tag && to > 0) {
       const tip = pose(at[to]);
@@ -6658,7 +6647,7 @@ function make_strand(group, bases, cfg) {
     tiles.forEach((tile, i) => {
       tile.style.display = i >= from && i < to ? "" : "none";
       if (i < from || i >= to) return;
-      tile.style.opacity = (squeezable(bases[i]) ? detail : 1) * shade * (1 - arrow);
+      tile.style.opacity = (squeezable(bases[i]) ? detail : 1) * shade;
       //glow: the base just added, lit as the sequencer's camera sees it
       tile.firstElementChild.setAttribute("fill", i === glow ? "var(--match-bg)" : "var(--soft)");
       const p = pose((at[i] + at[i + 1]) / 2);
@@ -6891,24 +6880,28 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
           return [pl.x0 + x * Math.cos(pl.h), pl.z0 + x * Math.sin(pl.h), st.away ? st.opacity ?? 1 : 1];
         });
         const fill = "color-mix(in srgb, var(--muted) 13%, var(--card))";
+        //the lawn has two kinds of surface strand, one for each adapter, taking turns along the glass (the reverse
+        //strands stand on adapter 1's kind, the forward strands on adapter 2's); lawn: a path for each kind
+        const kind_at = x => (Math.round((x - geo.xa) / step) % 2 + 2) % 2;
         const lawn_svg = (lawn, stalks, opacity) => `<g opacity="${(.3 * opacity).toFixed(3)}">`
           + `<path d="${stalks}" stroke="${cfg.colours.muted}" stroke-width="${2 * lawn_k}"/>`
-          + `<path d="${lawn}" stroke="${cfg.colours.adapter}" stroke-width="${4 * lawn_k}"/></g>`;
+          + lawn.map((d, kind) => `<path d="${d}" stroke="${cfg.colours.adapter[kind]}" stroke-width="${4 * lawn_k}"/>`).join("") + "</g>";
         let band = "", sheet = "";
         if (seen < 1) {
-          let lawn = "", stalks = "";
+          const lawn = ["", ""];
+          let stalks = "";
           //spots given back by strands being cut away, by how far they have faded in
           const freed = {};
           for (let x = geo.xa + Math.ceil((view[0] - geo.xa) / step) * step; x < view[0] + view[2]; x += step) {
             const cover = Math.max(0, ...feet.filter(([fx]) => Math.abs(fx - x) < geo.off * .6).map(f => f[2]));
             if (cover === 1) continue;
             if (cover > 0) {
-              const spot = freed[cover] = freed[cover] || { lawn: "", stalks: "" };
-              spot.lawn += `M${x} ${geo.foot}v${-stub}`;
+              const spot = freed[cover] = freed[cover] || { lawn: ["", ""], stalks: "" };
+              spot.lawn[kind_at(x)] += `M${x} ${geo.foot}v${-stub}`;
               spot.stalks += `M${x} ${cfg.flow.surface}V${geo.foot}`;
               continue;
             }
-            lawn += `M${x} ${geo.foot}v${-stub}`;
+            lawn[kind_at(x)] += `M${x} ${geo.foot}v${-stub}`;
             stalks += `M${x} ${cfg.flow.surface}V${geo.foot}`;
           }
           band = `<g opacity="${1 - seen}"><rect x="${view[0]}" y="${cfg.flow.surface}" width="${view[2]}"
@@ -6925,13 +6918,14 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
                        / (camera(0, cfg.flow.surface, 0).y - camera(0, cfg.flow.surface - 1, 0).y);
           const short = stub + (Math.min(stub, room * cfg.flow.short - cfg.flow.stalk) - stub) * seen;
           const seg = (a, b) => `M${a.x.toFixed(2)} ${a.y.toFixed(2)}L${b.x.toFixed(2)} ${b.y.toFixed(2)}`;
-          let lawn = "", stalks = "";
+          const lawn = ["", ""];
+          let stalks = "";
           const { x: mx, z: mz, half } = scene.plate;
           for (let x = geo.xa + Math.ceil((mx - half - geo.xa) / step) * step; x < mx + half; x += step) {
             for (let z = Math.ceil((mz - half) / step) * step; z < mz + half; z += step) {
               if (Math.abs(x - mx) + Math.abs(z - mz) > half - step / 2) continue;
               if (feet.some(([fx, fz]) => Math.hypot(fx - x, fz - z) < geo.off * .6)) continue;
-              lawn += seg(camera(x, geo.foot, z), camera(x, geo.foot - short, z));
+              lawn[kind_at(x)] += seg(camera(x, geo.foot, z), camera(x, geo.foot - short, z));
               stalks += seg(camera(x, cfg.flow.surface, z), camera(x, geo.foot, z));
             }
           }
@@ -7058,31 +7052,31 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
   const r1_row = strand_row("pair-r1", reads.r1, 0, { ...reads.row_opts, primer: r1_primer });
   const read_2 = ["r", geo.reverse, reverse_x, { name: "R2", seq: reads.r2 }, "pair-raw", r1_row];
 
-  //a read slide: on every strand of the cluster the primer pairs, then each cycle adds one base, lit as the camera
-  //sees it. more.note: key of a note under the cycle controls; more.finale: the last slide, where the picture fades
+  //a read slide: on every strand of the cluster each cycle adds one base, lit as the camera sees it: first the primer's
+  //bases, then the read's. more.note: key of a note under the cycle controls; more.finale: the last slide, where the picture fades
   //out and the read rows move up into the middle of the panel
   function read_slide(id, prefix, bases, xs, read, label, above, more = {}) {
     //(a strand that jumps ahead needs one base more than the read)
     const products = reads_at(xs, bases, read.seq.length + (more.phasing ? 1 : 0));
     const first_off = read.seq.length - (more.phasing || 0) + 1;
+    const primer = products[0].primer;
     return flow_slide(id, cfg, geo, 1400, (time, _, state) => {
       //the finale opens on the reads as they ended
       const t = more.finale ? 1 : time;
-      const n = state.cycle ?? read.seq.length;
-      const made = products[0].primer + (t < 1 ? 0 : n);
-      const shown = Math.round(products[0].primer * t) + (t < 1 ? 0 : n);
-      //in the last cycles, phasing: a strand is a base behind, so its light shows the base before (lag 1); and
-      //pre-phasing: one is a base ahead, so its light shows the next base (lag -1)
-      const lag = i => !more.phasing || t < 1 || n < first_off ? 0 : i % 3 === 1 ? 1 : i % 3 === 2 ? -1 : 0;
+      //cycles so far (c), counting the primer's bases first, and the read's cycles (n)
+      const c = state.cycle ?? (t < 1 ? 0 : primer + read.seq.length);
+      const n = c - primer;
+      //in the last cycles, phasing: one strand is a base behind, so its light shows the base before (lag 1)
+      const lag = i => !more.phasing || n < first_off ? 0 : i === 1 ? 1 : 0;
       return {
         strands: xs.map((x, i) => ({ key: prefix + i, bases, pose: up_at(x), ...plain, tag: prefix === "f" ? "F" : "R" }))
-          .concat(products.map((product, i) => read_strand(product, i, shown - lag(i)))),
+          .concat(products.map((product, i) => read_strand(product, i, c - lag(i)))),
         pairs: [],
-        lights: t < 1 || n === 0 ? [] : products.map((product, i) => ({
-          ...product.pose(geo.middle_of(product.bases, made - 1 - lag(i))), base: product.bases[made - 1 - lag(i)].letter,
+        lights: c === 0 ? [] : products.map((product, i) => ({
+          ...product.pose(geo.middle_of(product.bases, c - 1 - lag(i))), base: product.bases[c - 1 - lag(i)].letter,
           lag: lag(i) })),
         //the primer named on the left of the first read, clear of the other strands
-        labels: t < 1 ? [] : [{ ...products[0].pose(geo.middle_of(products[0].bases, 1)), dx: 0, dy: 1, key: "pair-primer" }]
+        labels: c < primer ? [] : [{ ...products[0].pose(geo.middle_of(products[0].bases, 1)), dx: 0, dy: 1, key: "pair-primer" }]
       };
     }, null, {
       below: () => above + strand_row(label, read.seq, 0, { ...reads.row_opts, called: true, unsure: more.phasing || 0,
@@ -7105,42 +7099,44 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         [...panel.children].forEach(el => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: "forwards" }));
         return slide_timer(750, settle);
       } : (panel, repaint, state, motion, glide_ms) => {
-        //the cycles start once the camera has glided and the primers have paired
+        //the cycles start once the camera has glided
         let stop = null;
         const card = panel.closest(".tint-card");
-        //phasing: the cycles pause where strands first get out of step, while a note points at them
+        //phasing: the cycles pause where a strand first gets out of step, while a note points at it
         let untell = null;
-        const pause = more.phasing ? { at: first_off, ms: 5000, show: () => { untell = tell_phasing(panel); } } : null;
-        const begin = () => { stop = play_cycles(card.querySelector(".slide-below"), read, n => { state.cycle = n; repaint(); }, motion, pause); };
-        //the read's letters are not there until its cycles run
+        const pause = more.phasing ? { at: primer + first_off, ms: 5000, show: () => { untell = tell_phasing(panel); } } : null;
+        //the row's cells take the primer's bases, then the read's
+        const cycled = { ...read, seq: primer_of(bases, xs, read.seq.length) + read.seq };
+        const begin = () => { stop = play_cycles(card.querySelector(".slide-below"), cycled, c => { state.cycle = c; repaint(); }, motion, pause); };
+        //the primer's and the read's letters are not there until the cycles run
         if (motion) card.querySelectorAll(".slide-below .called").forEach(cell => { cell.hidden = true; });
-        const wait = motion ? slide_timer(glide_ms + 1450, begin) : (begin(), null);
+        const wait = motion ? slide_timer(glide_ms + 50, begin) : (begin(), null);
         return () => { wait?.(); stop?.(); untell?.(); };
       }
     });
   }
 
-  //a note in the panel's corner (above the panel on a narrow screen), with an arrow to each strand's arrow, while the
-  //slide shows; returns what removes it
+  //a note in the panel's corner (above the panel on a narrow screen), with an arrow to each strand's F or R tag, while
+  //the slide shows; returns what removes it
   const tell_strands = panel => {
     const note = document.createElement("div");
     note.className = "card flow-note";
     note.innerHTML = words("pair-card-strands");
     if (matchMedia("(max-width: 640px)").matches) panel.before(note);
     else panel.append(note);
-    ["reverse", "forward"].forEach(key => point_arrow(note, () => panel.querySelector(`.flow-strands [data-key="${key}"] .strand-arrow`)));
+    ["reverse", "forward"].forEach(key => point_arrow(note, () => panel.querySelector(`.flow-strands [data-key="${key}"] .strand-tag`)));
     panel.querySelectorAll(".flow-strands g[data-key]").forEach(g => g.classList.add("flow-picked"));
     return () => note.remove();
   };
 
-  //a note with an arrow to each strand out of step (one behind, one ahead); returns what removes it
+  //a note with an arrow to the strand out of step; returns what removes it
   const tell_phasing = panel => {
     const note = document.createElement("div");
     note.className = "card flow-note";
     note.innerHTML = words("pair-card-phase");
     if (matchMedia("(max-width: 640px)").matches) panel.before(note);
     else panel.append(note);
-    ["1", "-1"].forEach(lag => point_arrow(note, () => panel.querySelector(`.flow-light[data-lag="${lag}"]`)));
+    point_arrow(note, () => panel.querySelector('.flow-light[data-lag="1"]'));
     return () => note.remove();
   };
 
@@ -7184,15 +7180,10 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
       };
     }),
     //5. the two strands come apart and stand up side by side; a card points them out
-    flow_slide("split", cfg, geo, 1800, t => {
-      const arrow = ease(t, .8, 1);
-      return {
-        strands: [{ key: "reverse", bases: geo.reverse, pose: geo.reverse_at(Math.PI * (1 - t)), ...settled,
-                    arrow, arrow_key: "pair-reverse-strand", tag: "R" },
-                  { key: "forward", bases: geo.forward, pose: geo.forward_at(Math.PI * (1 - t)), ...settled,
-                    arrow, arrow_key: "pair-forward-strand", tag: "F" }]
-      };
-    }, null, {
+    flow_slide("split", cfg, geo, 1800, t => ({
+      strands: [{ key: "reverse", bases: geo.reverse, pose: geo.reverse_at(Math.PI * (1 - t)), ...settled, tag: "R" },
+                { key: "forward", bases: geo.forward, pose: geo.forward_at(Math.PI * (1 - t)), ...settled, tag: "F" }]
+    }), null, {
       mount: (panel, repaint, state, motion) => {
         let untell = null;
         const wait = slide_timer(motion ? 1900 : 0, () => { untell = tell_strands(panel); });
@@ -7201,19 +7192,17 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     }),
     //6. the arrows fade, then the strands bridge, copy and let go, round after round
     flow_slide("cluster", cfg, geo, 3000 + 2400 * f.rounds, t => {
-      //in ms: the arrows fade, the camera turns, the rounds, the camera turns back
+      //in ms: the bases' tiles fade (the strands drawn plain), the camera turns, the rounds, the camera turns back
       const total = 3000 + 2400 * f.rounds;
       const fade = ease(t, 0, 500 / total);
       const angle = ease(t, 400 / total, 1600 / total) * (1 - ease(t, 1 - 1300 / total, 1 - 100 / total));
       const u = Math.min(f.rounds - 1e-9, Math.max(0, (t - 1600 / total) / (2400 * f.rounds / total) * f.rounds));
       const now = Math.floor(u), p = u - now;
       const bend = ease(p, 0, .3), grow = ease(p, .32, .68), part = ease(p, .7, 1);
-      const look = { ...settled, tiles: 0, arrow: 1 - fade };
+      const look = { ...settled, tiles: 1 - fade };
       const upright = st => ({ ...st, ...look, pose: line_pose(0, geo.foot, up), place: spot_at(st) });
       const drawn = {};
-      [["reverse", "pair-reverse-strand"], ["forward", "pair-forward-strand"]].forEach(([key, arrow_key], i) => {
-        drawn[key] = { ...upright(standing[i]), arrow_key };
-      });
+      standing.slice(0, 2).forEach(st => { drawn[st.key] = upright(st); });
       //each round's copies: standing once made, growing in this round, not there yet after (the lawn shows their
       //surface strands)
       rounds.forEach((pairs, k) => pairs.forEach(({ parent, child, place }) => {
@@ -7232,10 +7221,9 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         ...(st.forward ? { pose: up_at(spot_x(st.g)) }
                        : { pose: up_at(spot_x(st.g), 30 * t), away: 30 * t, fixed: t === 0, opacity: 1 - t }) }))
     })),
-    //8. Read 1 on every forward strand
-    read_slide("r1", "f", geo.forward, forward_x, { name: "R1", seq: reads.r1 }, "pair-r1", "", { note: "pair-r1-note" }),
-    //8b. the same cycles again: in the last ones a few strands fall behind, and the last letters are less sure
-    read_slide("phasing", "f", geo.forward, forward_x, { name: "R1", seq: reads.r1 }, "pair-r1", "", { phasing: phasing_cycles }),
+    //8. Read 1 on every forward strand: in the last cycles one strand falls behind, and the last letters are less sure
+    read_slide("r1", "f", geo.forward, forward_x, { name: "R1", seq: reads.r1 }, "pair-r1", "",
+               { note: "pair-r1-note", phasing: phasing_cycles }),
     //9. Read 1 is washed off; every forward strand bridges to the surface strand beside it, is copied, and is cut
     //away, leaving reverse strands
     flow_slide("turn", cfg, geo, 4400, t => {
@@ -7277,7 +7265,7 @@ function strand_row(label, seq, start = 0, options = {}) {
   const label_part = label ? `<div class="label">${words(label)}</div>` : "";
   if (!primer) return `<div class="strand-row ${options.motion || ""} ${options.kind || ""}">${label_part}<div class="strand-bases">${cells}</div></div>`;
   //with a primer: its letters first, then a line under the row naming each part
-  const primer_cells = [...primer].map((base, i) => `<b class="primer" style="grid-column:${1 + i}">${base}</b>`).join("");
+  const primer_cells = [...primer].map((base, i) => `<b class="primer${options.called ? " called" : ""}" style="grid-column:${1 + i}">${base}</b>`).join("");
   const parts = `<span class="part primer-part" style="grid-column:1 / span ${primer.length}">${words("pair-part-primer")}</span>`
     + `<span class="part" style="grid-column:${1 + primer.length + start} / span ${seq.length}">${words("pair-part-insert")}</span>`;
   return `<div class="strand-row ${options.motion || ""} ${options.kind || ""}">${label_part}
@@ -7342,11 +7330,13 @@ function play_cycles(panel, read, on_cycle, motion, pause = null) {
 }
 
 function mount_prep_legend(panel, site_mode, prep_step) {
-  const legend = [["insert", "ink"], [prep_step ? "adapter" : "capture", "prep-adapter"]];
+  //with More detail the legend names the two adapters, without it one
+  const adapters = [["adapter only-simple", "prep-adapter"], ["adapter-1 only-detail", "prep-adapter"], ["adapter-2 only-detail", "prep-adapter-2"]];
+  const legend = [["insert", "ink"], ...(prep_step ? adapters : [["capture", "prep-adapter"]])];
   if (prep_step !== "library" && prep_step !== "sites") legend.push(["index", "prep-index"]);
   if (prep_step !== "library") legend.push([site_mode ? "site" : "primer", "prep-primer"]);
   const items = legend.map(([name, token]) =>
-    `<span class="${name}" style="--key:var(--${token})">${words("pair-" + name)}</span>`).join("");
+    `<span class="${name}" style="--key:var(--${token})">${words("pair-" + name.split(" ")[0])}</span>`).join("");
   panel.insertAdjacentHTML("beforeend", `<div class="prep-legend">${items}</div>`);
 }
 
@@ -7362,7 +7352,7 @@ function practice_pair() {
 //the illumina slideshow: the fragment is prepared, then copied and read on the flow cell, up to read 2
 function illumina_slides({ r1, r2, fragment, row_opts }) {
   const legend_site = new Set(["library", "sites", "index", "tip", "denature"]);
-  const flow_steps = ["attach", "extend", "bend", "copy", "split", "cluster", "pick", "r1", "phasing", "turn", "r2", "reads"];
+  const flow_steps = ["attach", "extend", "bend", "copy", "split", "cluster", "pick", "r1", "turn", "r2", "reads"];
 
   let last_prep_view = null;
   let last_prep_idx = -1;
