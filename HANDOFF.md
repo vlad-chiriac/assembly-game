@@ -30,8 +30,14 @@
   and 3 placed (`start_placed`).
 - stage 11: reads of 26-30 letters and coverage up to 15 (`dbg_max_copies`), so k = 14-16 rebuilds the whole speech;
   a challenge line, and a message naming the longest repeat when one contig spells it (`longest_repeat`).
-- stage 13: the gap slide and its recall question cut; the overlap slide ends with the boards' consensus and coverage
-  rows (`kind` on `strand_row`).
+- stage 13: the gap slide and its recall question cut; the overlap slide ends with the boards' consensus row (`kind`
+  on `strand_row`).
+- Real DNA FASTQ/FASTA: `fastq_record` draws a record (header, bases, +, qualities) in the read-row grid; reads get
+  made-up Illumina-style names (`fastq_header(cluster, mate)`, `sim_run`), the phiX line its real accession
+  (`phix_accession`). Stage 13's files slide shows both records; the boards in 13 and 14 can show their reads as FASTQ
+  (`fastq` on the puzzle); stage 15 has a FASTA header over the line; stage 16 is Read 2's record (click a base; the
+  quality line shows scores, then characters); stage 17 uses records for both reads; stage 18's FASTA uses Unicycler's
+  contig names. Nothing can be downloaded. Coverage numbers on the boards are larger (15 px).
 
 ## Checks done
 

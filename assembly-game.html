@@ -170,8 +170,6 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
 .strand-bases .shared { background: var(--match-bg); color: var(--match-ink); text-decoration: overline; }
 .strand-bases .cycle-base { outline: 4px solid var(--dye); outline-offset: -4px; text-decoration: underline; }
 /* a note under the read rows, in the same style as the slide text */
-.phred-bases .btn.trimmed { opacity: .35; text-decoration: line-through; }
-.phred-bases .btn.adapter-base { border-color: var(--prep-adapter); color: var(--prep-adapter); }
 .trim-part { margin-bottom: 14px; }
 .trim-charts { display: flex; flex-wrap: wrap; gap: 12px; }
 .trim-charts figure { flex: 1 1 300px; margin: 0; }
@@ -231,10 +229,24 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
 @media (prefers-reduced-motion: no-preference) {
 }
 .strand-bases small { display: block; font: 10px/1 system-ui; }
-/* the consensus and coverage rows under the reads, as on the overlap boards */
+/* fastq records: the header and + lines as text, the bases and qualities in the read-row grid */
+.fastq-record + .fastq-record, .label + .fastq-record { margin-top: 4px; }
+.fastq-record { margin-bottom: 12px; }
+.fastq-line { font: clamp(12px,2.2vw,15px)/1.6 monospace; color: var(--muted); overflow-wrap: anywhere; }
+.strand-bases > button { grid-row: 1; padding: 5px 0; font: bold clamp(12px,2.5vw,18px)/1.3 monospace; color: var(--ink);
+  background: var(--soft); border: none; border-block: 1px solid var(--edge); cursor: pointer; }
+.strand-bases > button:hover { background: var(--look-bg); }
+.strand-bases > button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.strand-bases > button[aria-pressed="true"] { background: var(--match-bg); color: var(--match-ink); }
+.fastq-quality b { background: var(--card); font-weight: normal; }
+.fastq-quality b.picked { background: var(--look-bg); font-weight: bold; }
+.strand-bases .trimmed { opacity: .35; text-decoration: line-through; }
+.strand-bases .adapter-base { color: var(--prep-adapter); }
+.fasta-line, .board-fastq pre { font: clamp(12px,2.2vw,15px)/1.6 monospace; color: var(--muted); margin: 0 0 4px; }
+.board-fastq pre { color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* the consensus row under the reads, as on the overlap boards */
 .strand-row.consensus-row b { background: var(--match-bg); color: var(--match-ink); border-top: none; border-bottom: 2px solid var(--line); }
-.strand-row.depth-row b { background: none; border: none; color: var(--muted); font-weight: normal; text-decoration: none; }
-.strand-row.depth-row b.shared { color: var(--match-ink); font-weight: bold; }
+
 .strand-board .tray { padding-bottom: 22px; row-gap: 22px; }
 .tile[data-read]::after { content: attr(data-read); position: absolute; top: 100%; left: 0;
   font: bold 12px/16px system-ui; color: var(--ink); white-space: nowrap; pointer-events: none; }
@@ -255,12 +267,9 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
 @keyframes reverse-base { from { transform: translateX(var(--travel)); } }
 @keyframes replace-base { to { opacity: 0; } }
 @keyframes slide-base { from { transform: translateX(var(--shift)); } }
-.practice-fastq { display: block; width: 100%; box-sizing: border-box; font: inherit; }
-.phred-bases .btn { padding: 4px 8px; }
 .phred-table { border-collapse: collapse; margin: 8px 0; }
 .phred-scale tr.picked td { background: var(--look-bg); }
 .phred-table th, .phred-table td { padding: 2px 12px; text-align: center; border-bottom: 1px solid var(--line); }
-.phred-bases .btn[aria-pressed="true"] { background: var(--match-bg); color: var(--match-ink); }
 .practice-bar { display: block; min-width: 7rem; margin: 6px 0; text-align: left; }
 .practice-bar[aria-pressed="true"] { background: var(--match-bg); color: var(--match-ink); }
 .practice-bar.not-found { border-color: var(--error-line); text-decoration: underline wavy var(--error-line); }
@@ -350,7 +359,7 @@ footer li { margin-bottom: 4px; }
 .consensus span, .depth span { display: inline-block; width: 17px; flex: none; height: 26px; line-height: 26px; text-align: center; }
 .consensus span { border-bottom: 2px solid var(--line); }
 .consensus span.q { color: var(--error-line); }
-.depth span { font-size: 12px; font-weight: normal; color: var(--muted); }
+.depth span { font-size: 15px; font-weight: normal; color: var(--muted); }
 .depth span.d0 { color: var(--error-line); font-weight: bold; }
 .depth span.d1 { color: var(--look-line); font-weight: bold; }
 .depth span[role="button"] { cursor: pointer; border-radius: 4px; }
@@ -710,6 +719,7 @@ body:not(.editing) .edit-only { display: none !important; }
        shown) until you write in them -->
   <div data-key="label-points">Key points</div>
   <div data-key="label-sequence">Sequence</div>
+  <div data-key="board-fastq">Show these reads as FASTQ</div>
   <div data-key="label-pool">k-mer pool (×n = seen n times)</div>
   <div data-key="label-pool-plain">k-mer pool</div>
   <div data-key="label-spelled">Assembled contig:</div>
@@ -1036,7 +1046,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-r2">[stand-in] A primer binds near the free end of every reverse strand, so <b>Read 2</b> starts from the fragment’s other end and runs the other way. The two reads look different because they come from partner strands, read in opposite directions.</div>
   <div data-key="pair-step-reverse">[stand-in] Read 2 was read in the opposite direction to Read 1. To line them up, the first step is to <b>reverse</b> Read 2: write its bases in the opposite order, so its last base comes first. The letters stay the same; only their order changes.</div>
   <div data-key="pair-step-complement">[stand-in] Read 2 also came off the partner strand, so its letters are the partners of the ones in Read 1. The second step is to <b>complement</b> it: replace each base with its partner, A with T and C with G. Reversed and then complemented, Read 2 is now its <b>reverse complement</b>: the same strand and direction as Read 1.</div>
-  <div data-key="pair-step-overlap">Both rows now show <code>{overlap}</code> in the same {overlap_length} columns. As on the Shakespeare board, that overlap tells us how the reads fit together. Counting the {overlap_length} shared bases only once, the two {read_length}-base reads give us the whole {fragment_length}-base insert. [stand-in] The consensus and coverage rows are the same as on the overlap boards: {overlap_length} columns are covered by both reads.</div>
+  <div data-key="pair-step-overlap">Both rows now show <code>{overlap}</code> in the same {overlap_length} columns. As on the Shakespeare board, that overlap tells us how the reads fit together. Counting the {overlap_length} shared bases only once, the two {read_length}-base reads give us the whole {fragment_length}-base insert. [stand-in] The consensus row is the same as on the overlap boards.</div>
   <div data-key="pair-upper">Upper strand · 5′ → 3′</div>
   <div data-key="pair-lower">Lower strand · 3′ → 5′</div>
   <div data-key="pair-cluster">Copies of one strand on the flow cell</div>
@@ -1056,12 +1066,11 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-reversed">R2 in reverse order · 3′ → 5′</div>
   <div data-key="pair-aligned">Reverse complement of R2 · 5′ → 3′</div>
   <div data-key="pair-consensus">Consensus · the assembled fragment, {fragment_length} bp</div>
-  <div data-key="pair-coverage">Coverage · how many reads cover each base</div>
   <div data-key="pair-board-title">Try it on the overlap board</div>
   <div data-key="pair-board-open">Assemble the reads ▶</div>
-  <div data-key="pair-files">[stand-in] The sequencer saved our fragment's two reads in two files: Read 1 in the R1 file and Read 2 in the R2 file, under the same name, so we know they are mates. Read 2 came from the partner strand and runs the other way, so its letters don't match Read 1 yet.</div>
-  <div data-key="pair-file-r1">R1 file · @fragment/1</div>
-  <div data-key="pair-file-r2">R2 file · @fragment/2</div>
+  <div data-key="pair-files">[stand-in] The sequencer saved our fragment's two reads in two FASTQ files: Read 1 in the R1 file and Read 2 in the R2 file. Each record starts with <code>@</code> and the read's name: the instrument, run, flow cell, lane and tile, then the x:y position of the cluster. Both reads have the same name; only the number after the space (1 or 2) differs, so we know they are mates. (These reads are simulated, so the names are made up.) Under the bases, after the <code>+</code> line, is a quality for each base: the Phred stage explains it. Read 2 came from the partner strand and runs the other way, so its letters don't match Read 1 yet.</div>
+  <div data-key="pair-file-r1">R1 file</div>
+  <div data-key="pair-file-r2">R2 file</div>
   <div data-key="pair-board-intro"><p>Your turn. Fragments A and B each gave you a pair of reads. Assemble them into one sequence by lining up the overlapping letters.</p><p>If a read faces the wrong way, select it and press <b>R</b> or use the reverse-complement control. Then try the overlap again.</p></div>
   <div data-key="pair-board-start">Find an overlap. Try both orientations when the letters clash.</div>
   <div data-key="pair-board-read">Read to turn</div>
@@ -1092,6 +1101,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dna-kmers-title">K-mers in real DNA</div>
   <div data-key="dna-kmers"><p>[stand-in] DNA has only four letters, so short stretches turn up again by chance. Chop these {dna_line_length} bases of phiX174 into k-mers and see what happens to the graph. (An assembler chops every read; here we chop the stretch the reads came from, to keep the graph small.)</p></div>
   <div data-key="dna-kmers-more"><p>[stand-in] With only four letters, a short k-mer such as {repeat} can appear twice just by chance. Both copies share one box, so the graph loops. Real assemblers use k-mers of 21 letters or more, so that most of them are found only once in a genome.</p></div>
+  <div data-key="dna-kmers-header">&gt;{phix_accession}:{dna_line_from}-{dna_line_to} Escherichia phage phiX174</div>
   <div data-key="dna-kmers-chop">1. Chop into k-mers ▶</div>
   <div data-key="dna-kmers-grow">2. Build the graph ▶</div>
   <div data-key="dna-kmers-walk">3. Walk the graph ▶</div>
@@ -1105,7 +1115,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="phred-short">Phred scores</div>
   <div data-key="phred-title">Phred scores</div>
   <div data-key="phred"><p>How sure was the sequencer about each letter? A <b>Phred score</b> gives the estimated chance that a base call is wrong. Every increase of 10 means a tenfold drop in that chance. Click a base in R2 to see its score.</p></div>
-  <div data-key="phred-fastq">Show original FASTQ</div>
+  <div data-key="phred-record">[stand-in] Read 2's record in the R2 file. For now, the fourth line shows each base's score as a number.</div>
+  <div data-key="phred-record-chars">[stand-in] Read 2's record in the R2 file, as the file stores it.</div>
   <div data-key="phred-format"><p>In each FASTQ record, the first line names the read and the second gives its sequence. The <code>+</code> line separates the sequence from the fourth line, which gives one quality character per base in the same order.</p></div>
   <div data-key="phred-base">Base {position}: {base}, quality character {quality}</div>
   <div data-key="phred-base-number">Base {position}: {base}, Q{score}</div>
@@ -1360,7 +1371,8 @@ const phix_bases = "GAGTTTTATCGCTTCCATGACGCAGAAGTTAACACTTTCGGATATTTCTGATGA";
 const phix_stretch = phix_bases.slice(0, 30);
 //the dna k-mer stage and the assembly report use bases 29-54: "TTTC" turns up twice mid-line, so at k = 4 the graph
 //splits into contigs of 10, 4, 11 and 9; at k = 5 nothing repeats and the whole line is one contig
-const phix_kmer_line = phix_bases.slice(28, 54);
+const kmer_line_at = 28;
+const phix_kmer_line = phix_bases.slice(kmer_line_at, kmer_line_at + 26);
 const dna_ks = [4, 5];
 //the illumina slideshow and the paired stage follow one fragment of phix: R1 reads its first bases, R2 the other strand from its end
 const fragment_at = 6;
@@ -1376,6 +1388,14 @@ const dna_partner = { A: "T", T: "A", C: "G", G: "C" };
 const reverse_complement = sequence => [...sequence].reverse().map(base => dna_partner[base]).join("");
 //the quality characters of read 2 (phred+33), shown in the phred and trimming stages
 const r2_quality = "IIIIII?5?I++";
+//fasta and fastq headers in the real dna stages: the phix174 reference, and made-up read names in the illumina style
+//(instrument:run:flow cell:lane:tile:x:y of the cluster, then which read of the pair after the space), as the reads are
+//simulated. Other reads get high qualities with a slightly lower end
+const phix_accession = "NC_001422.1";
+const sim_run = "SIM01:1:FC00001:1:1101";
+const fastq_header = (cluster, mate) => `@${sim_run}:${1200 + 1931 * cluster}:${1000 + 733 * cluster} ${mate}:N:0:1`;
+const sim_quality = length => "I".repeat(length - 2) + "F:";
+const r1_quality = sim_quality(read_length);
 //trimming: the adapter's first bases (truseq), a short insert (where in phix, how long) read for read_length cycles, the
 //score below which bases are cut from the end, and how many simulated reads the qc chart summarises
 const adapter_seq = "AGATCGGAAGAGC";
@@ -1600,6 +1620,7 @@ const stages = [
     activity: "repeats",
     keys: "dna-kmers",
     line: phix_kmer_line,
+    header: "dna-kmers-header",
     ks: dna_ks
   },
   {
@@ -2015,9 +2036,11 @@ let build_line = "";                //the line sequenced in the build-a-graph st
 //the dna overlap board: each read is the stretch from its start, turned round if it came off the other strand
 function dna_puzzle() {
   const pieces = dna_reads.map(r => phix_stretch.slice(r.at, r.at + r.length));
+  const reads = pieces.map((piece, i) => dna_reads[i].other_strand ? reverse_complement(piece) : piece);
   return {
     rows: dna_reads.length, target: [phix_stretch], assemble: "dna-assemble",
-    reads: pieces.map((piece, i) => dna_reads[i].other_strand ? reverse_complement(piece) : piece),
+    reads: reads,
+    fastq: fastq_text(reads.map((seq, i) => ({ header: fastq_header(10 + i, 1), seq, quality: sim_quality(seq.length) }))),
     strand_names: dna_reads.map((_, i) => words("dna-read-name", { n: i + 1 })),
     solution: dna_reads.map((r, i) => ({ col: r.at, row: i }))
   };
@@ -2052,7 +2075,8 @@ function make_game() {
     read_length: read_length, fragment_length: fragment_length,
     dna_n_reads: dna_reads.length, dna_stretch_length: phix_stretch.length,
     overlap: practice_r1.slice(fragment_length - read_length), overlap_length: 2 * read_length - fragment_length,
-    dna_line_length: phix_kmer_line.length, dna_k_high: dna_ks[dna_ks.length - 1], dna_k_low: dna_ks[0],
+    dna_line_length: phix_kmer_line.length, phix_accession: phix_accession,
+    dna_line_from: kmer_line_at + 1, dna_line_to: kmer_line_at + phix_kmer_line.length, dna_k_high: dna_ks[dna_ks.length - 1], dna_k_low: dna_ks[0],
     repeat: kmers_of(phix_kmer_line, dna_ks[0]).find((kmer, i, all) => all.indexOf(kmer) !== i)
   }, kmer_example_values(kmer_reads[0]));
 }
@@ -2344,6 +2368,7 @@ function make_board(area, puzzle) {
       ${text_button("pair-board-flip", "flip-read")}</div>` : ""}
     <div class="label">${words("label-reads")}</div>
     <div class="tray"></div>
+    ${puzzle.fastq ? `<details class="board-fastq"><summary>${words("board-fastq")}</summary><pre>${esc(puzzle.fastq)}</pre></details>` : ""}
     <div class="msg ask" aria-live="polite"></div>
     <div class="board-wrap"><div class="scroll">
       <div class="board"></div>
@@ -4932,6 +4957,8 @@ function show_repeats(area, stage) {
   }
   input.addEventListener("input", new_sentence);
   new_sentence();
+  //a fixed line can show its fasta header over its letters
+  if (stage.header) letters.closest(".sentence").insertAdjacentHTML("beforebegin", `<div class="fasta-line">${words(stage.header)}</div>`);
   //then a longer line that repeats itself, as a graph (not for a fixed line)
   if (!stage.line) {
     const fork_part = document.createElement("div");
@@ -6958,6 +6985,22 @@ function strand_row(label, seq, start = 0, options = {}) {
   return `<div class="strand-row ${options.motion || ""} ${options.kind || ""}"><div class="label">${words(label)}</div><div class="strand-bases">${cells}</div></div>`;
 }
 
+//a fastq record in the read-row design: the header, the bases, the + line and a quality for each base (its character,
+//or with as_scores its score); with buttons, each base is a button
+function fastq_record(header, seq, quality, options = {}) {
+  const bases = [...seq].map((base, i) => options.buttons
+    ? `<button type="button" style="grid-column:${i + 1}" aria-pressed="false">${base}</button>`
+    : `<b style="grid-column:${i + 1}">${base}</b>`).join("");
+  const quals = [...quality].map((ch, i) =>
+    `<b style="grid-column:${i + 1}">${options.as_scores ? ch.charCodeAt(0) - 33 : esc(ch)}</b>`).join("");
+  return `<div class="fastq-record"><div class="fastq-line">${esc(header)}</div>
+    <div class="strand-bases fastq-bases">${bases}</div>
+    <div class="fastq-line">+</div>
+    <div class="strand-bases fastq-quality">${quals}</div></div>`;
+}
+//reads as the text of a fastq file: four lines per read
+const fastq_text = records => records.map(r => `${r.header}\n${r.seq}\n+\n${r.quality}`).join("\n");
+
 // adds a read's bases one cycle at a time, once: the row's .called cells show them, left to right, as the sequencer
 // records them (the newest outlined in its dye), and on_cycle(n) redraws the picture; returns what stops it
 function play_cycles(panel, read, on_cycle, motion) {
@@ -7049,14 +7092,13 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
 
 //read 2 is turned round to match read 1, and the two overlap into the fragment
 function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts }) {
-  //how many of the two reads cover each base of the fragment
-  const coverage = [...fragment].map((base, i) => (i < r1.length) + (i >= offset)).join("");
   return [
     {
       //the two files the reads are saved in: the fragment's read in each, under the same name
       id: "compare-files",
       text_key: "pair-files",
-      render: () => strand_row("pair-file-r1", r1) + strand_row("pair-file-r2", r2)
+      render: () => `<div class="label">${words("pair-file-r1")}</div>${fastq_record(fastq_header(1, 1), r1, r1_quality)}
+        <div class="label">${words("pair-file-r2")}</div>${fastq_record(fastq_header(1, 2), r2, r2_quality)}`
     },
     {
       //step 1: Read 2's bases change order (each slides to its mirror place)
@@ -7073,15 +7115,14 @@ function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts
         + strand_row("pair-aligned", oriented, 0, { ...row_opts, reversed, motion: "complement", called: true })
     },
     {
-      //the reverse complement slides along until it overlaps Read 1, then the consensus and coverage appear below, as on
-      //the overlap boards
+      //the reverse complement slides along until it overlaps Read 1, then the consensus appears below, as on the
+      //overlap boards
       id: "compare-assembled",
       text_key: "pair-step-overlap",
       next_key: "pair-board-open",
       render: () => strand_row("pair-r1", r1, 0, { ...row_opts, mark: true })
         + strand_row("pair-aligned", oriented, offset, { ...row_opts, mark: true, motion: "slide", shift: offset })
         + strand_row("pair-consensus", fragment, 0, { ...row_opts, mark: true, motion: "appear", kind: "consensus-row" })
-        + strand_row("pair-coverage", coverage, 0, { ...row_opts, mark: true, motion: "appear", kind: "depth-row" })
     }
   ];
 }
@@ -7104,10 +7145,13 @@ function show_paired(area) {
   //B starts 10 bases into A and runs 7 bases past its end
   const target = phix_bases.slice(fragment_at, fragment_at + fragment_length + 7);
   const b_at = 10, b_end = target.length - read_length;
+  const puzzle_reads = [r1, reverse_complement(target.slice(b_end)), r2, target.slice(b_at, b_at + read_length)];
   const puzzle = {
     content: "paired", rows: 4, target: [target], assemble: "pair-board-start", place_first: true,
-    reads: [r1, reverse_complement(target.slice(b_end)), r2, target.slice(b_at, b_at + read_length)],
+    reads: puzzle_reads,
     strand_names: ["A R1", "B R1", "A R2", "B R2"],
+    fastq: fastq_text([[1, 1, 0, r1_quality], [2, 1, 1, sim_quality(read_length)], [1, 2, 2, r2_quality], [2, 2, 3, sim_quality(read_length)]]
+      .map(([cluster, mate, i, quality]) => ({ header: fastq_header(cluster, mate), seq: puzzle_reads[i], quality }))),
     solution: [0, b_end, offset, b_at].map((col, row) => ({ col, row })),
     hints: "pair-board-hints", success: "pair-board-success", wrong: "pair-board-wrong"
   };
@@ -7138,8 +7182,8 @@ function show_phred(area) {
   const table_rows = [...new Set(quality)].sort((a, b) => score_of(a) - score_of(b)).map(ch =>
     `<tr><td><code>${esc(ch)}</code></td><td>Q${score_of(ch)}</td><td>${chance_of(score_of(ch))}%</td></tr>`).join("");
   area.innerHTML = `<div class="tint-card">
-    <div class="buttons phred-bases">${[...practice_r2].map(base => `<button class="btn" aria-pressed="false">
-      <code>${base}<br><span class="phred-label"></span></code></button>`).join("")}</div>
+    <div class="label record-label"></div>
+    ${fastq_record(fastq_header(1, 2), practice_r2, quality, { buttons: true, as_scores: true })}
     <p class="msg" aria-live="polite"></p>
     ${words("phred-scale")}
     <table class="phred-table phred-scale"><tr><th>${words("phred-table-score")}</th><th>${words("phred-scale-chance")}</th>
@@ -7151,11 +7195,9 @@ function show_phred(area) {
     <div class="phred-chars" hidden>${words("phred-chars")}
       <table class="phred-table"><tr><th>${words("phred-table-char")}</th><th>${words("phred-table-score")}</th>
         <th>${words("phred-table-chance")}</th></tr>${table_rows}</table>
-      <details><summary>${words("phred-fastq")}</summary>
-        <textarea class="practice-fastq" rows="8" readonly aria-label="${esc(words("phred-fastq"))}"></textarea>
-        ${words("phred-format")}</details></div></div>`;
-  area.querySelector("textarea").value = `@fragment/1\n${practice_r1}\n+\n${"I".repeat(practice_r1.length)}\n@fragment/2\n${practice_r2}\n+\n${quality}`;
-  const bases = [...area.querySelectorAll(".phred-bases button")];
+      ${words("phred-format")}</div></div>`;
+  const bases = [...area.querySelectorAll(".fastq-bases button")];
+  const quals = [...area.querySelectorAll(".fastq-quality b")];
   const msg = area.querySelector(".msg");
   const show_button = area.querySelector(".show-chars");
   const chars_part = area.querySelector(".phred-chars");
@@ -7164,16 +7206,18 @@ function show_phred(area) {
   let as_chars = false;
   let picked = -1;
 
-  //each base shows its score (Q30) or, once revealed, its character
+  //the quality line shows each base's score (30) or, once revealed, its character
   function label() {
+    area.querySelector(".record-label").innerHTML = words(as_chars ? "phred-record-chars" : "phred-record");
     bases.forEach((button, i) => {
       const values = { position: i + 1, base: practice_r2[i], quality: quality[i], score: score_of(quality[i]) };
-      button.querySelector(".phred-label").textContent = as_chars ? quality[i] : "Q" + values.score;
+      quals[i].textContent = as_chars ? quality[i] : values.score;
       button.setAttribute("aria-label", words(as_chars ? "phred-base" : "phred-base-number", values).replace(/<[^>]*>/g, ""));
     });
   }
   bases.forEach((button, i) => button.addEventListener("click", () => {
     for (const other of bases) other.setAttribute("aria-pressed", String(other === button));
+    quals.forEach((q, j) => q.classList.toggle("picked", j === i));
     picked = i;
     choose.disabled = false;
     const score = score_of(quality[i]);
@@ -7196,6 +7240,7 @@ function show_phred(area) {
     chars_part.hidden = false;
     msg.innerHTML = "";
     bases.forEach(b => b.setAttribute("aria-pressed", "false"));
+    quals.forEach(q => q.classList.remove("picked"));
     label();
   }
   show_button.addEventListener("click", reveal);
@@ -7254,14 +7299,14 @@ function show_trim(area) {
   const sim = simulate_qualities(make_rand_int(make_random(seed + trim_seed_offset)), n_qc_reads, read_length);
   const values = { insert_length: short_insert_length, read_length, adapter: adapter_seq, trim_q, n_cut: scores.length - kept,
                    n_qc_reads, adapter_length: read_length - short_insert_length };
-  //one button per base, with a label under it (a score, or nothing)
-  const base_buttons = (seq, labels) => [...seq].map((base, i) => `<button class="btn" aria-pressed="false">
-    <code>${base}<br><span class="phred-label">${labels ? labels[i] : "&nbsp;"}</span></code></button>`).join("");
+  //mark columns from `from` on in a record (both its rows)
+  const mark_from = (part, from, classes) => part.querySelectorAll(".strand-bases").forEach(row =>
+    [...row.children].forEach((cell, i) => { if (i >= from) cell.classList.add(...classes); }));
   area.innerHTML = `<div class="tint-card trim-part">${words("trim-adapter", values)}
-      <div class="buttons phred-bases trim-adapter">${base_buttons(short_read)}</div>
+      <div class="trim-adapter">${fastq_record(fastq_header(3, 1), short_read, "I".repeat(read_length), { buttons: true })}</div>
       <p class="msg adapter-msg" aria-live="polite"></p></div>
     <div class="tint-card trim-part">${words("trim-quality", values)}
-      <div class="buttons phred-bases trim-quality">${base_buttons(practice_r2, scores.map(q => "Q" + q))}</div>
+      <div class="trim-quality">${fastq_record(fastq_header(1, 2), practice_r2, r2_quality, { as_scores: true })}</div>
       <div class="buttons">${text_button("trim-q-button", "fill trim-q", "", values)}</div>
       <p class="msg quality-msg" aria-live="polite"></p></div>
     <div class="tint-card trim-part">${words("trim-chart", values)}
@@ -7275,10 +7320,8 @@ function show_trim(area) {
   const adapter_bases = [...area.querySelectorAll(".trim-adapter button")];
   const adapter_msg = area.querySelector(".adapter-msg");
   function cut_adapter() {
-    adapter_bases.forEach((b, i) => {
-      b.disabled = true;
-      if (i >= short_insert_length) b.classList.add("adapter-base", "trimmed");
-    });
+    adapter_bases.forEach(b => { b.disabled = true; });
+    mark_from(area.querySelector(".trim-adapter"), short_insert_length, ["adapter-base", "trimmed"]);
     adapter_msg.className = "msg adapter-msg good";
     adapter_msg.innerHTML = words("trim-adapter-right", values);
   }
@@ -7289,10 +7332,9 @@ function show_trim(area) {
   }));
 
   //quality: the last bases below trim_q are cut
-  const quality_bases = [...area.querySelectorAll(".trim-quality button")];
   const quality_button = area.querySelector(".trim-q");
   function cut_tail() {
-    quality_bases.forEach((b, i) => { b.disabled = true; if (i >= kept) b.classList.add("trimmed"); });
+    mark_from(area.querySelector(".trim-quality"), kept, ["trimmed"]);
     quality_button.disabled = true;
     area.querySelector(".quality-msg").className = "msg quality-msg good";
     area.querySelector(".quality-msg").innerHTML = words("trim-q-done", values);
@@ -7373,7 +7415,7 @@ function show_n50(area) {
       + row("n50-row-contigs", r.sorted.length) + row("n50-row-largest", r.largest) + row("n50-row-total", r.total)
       + row("n50-row-n50", found ? r.n50 : "?");
     area.querySelector(".overlap-note").innerHTML = r.total > line.length ? words("n50-overlap-note", values) : "";
-    area.querySelector("pre").textContent = r.sorted.map((c, i) => `>contig_${i + 1}\n${c}`).join("\n");
+    area.querySelector("pre").textContent = r.sorted.map((c, i) => `>${i + 1} length=${c.length} depth=1.00x\n${c}`).join("\n");
     //the bars: each contig as long as its length, marked once checked against the known stretch
     bars.innerHTML = "";
     let sum = 0;

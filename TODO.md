@@ -21,7 +21,7 @@
 - [x] Forward and reverse reads (paired stage: R1/R2 files, reverse, complement, overlap)
 - [x] Phred scores (per-letter quality, FASTQ / FastQC)
 - [x] Trimming bad read ends and adapters (fastp): trimming stage
-- [ ] FASTA files
+- [ ] FASTA files: headers are shown in the Real DNA stages (revision branch); a stage of its own is still open
 - [x] N50: the assembly report stage (QUAST-style, forced join, k = 4 or 5)
 - [x] Real DNA sequences in the later stages (phiX174, one set of settings)
 - [ ] Long reads (Nanopore, PacBio): they span repeats, and OLC-style assemblers are used for them today
