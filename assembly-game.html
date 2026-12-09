@@ -209,8 +209,6 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 /* on a narrow screen the note sits above the picture instead of over it */
 @media (max-width: 640px) { .flow-note { position:static; max-width:none; margin-bottom:8px; } }
 .flow-light { fill: var(--dye); stroke: var(--ink); filter: drop-shadow(0 0 4px var(--dye)); }
-/* a base still moving in: its dye not lit yet */
-.flow-light.flow-dark { filter: none; opacity: .5; }
 .flow-picked { filter: drop-shadow(0 0 2px var(--look-line)) drop-shadow(0 0 1px var(--look-line)); }
 .slide-scale-note { position:absolute; top:8px; right:12px; font-size:11px; font-weight:600; letter-spacing:.04em; color:var(--muted); pointer-events:none; }
 .prep-scene .prep-base { fill:currentColor; font:bold 8px monospace; text-anchor:middle; }
@@ -1108,7 +1106,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-split">When the two strands separate, each stays attached to the surface by one end. Each can now bend over to form another bridge, so the next round of copying can start from both strands.</div>
   <div data-key="pair-step-cluster">[stand-in] The copy bends over to a second surface strand, forming a <b>bridge</b>, and is copied again. Round after round, the DNA from one fragment forms a small patch called a <b>cluster</b>. The copies stay close together, so when they are sequenced, their signals add up to a bright spot the camera can detect.</div>
   <div data-key="pair-step-pick">[stand-in] The cluster holds two kinds of strand. <b>Forward</b> strands have the same sequence as the strand we followed onto the flow cell; <b>reverse</b> strands are their partners. Before reading, the reverse strands are cut off and washed away, so every strand left is a forward strand. [stand-in] The cut only works on strands held by adapter 1's kind of surface strand, which is why it takes the reverse strands and leaves the forward ones.</div>
-  <div data-key="pair-step-r1">[stand-in] The forward strands are read first. A <b>primer</b> binds near the free end of every forward strand. [stand-in] Each cycle, an enzyme (DNA polymerase) brings in one base for every strand, the partner of the next base along. Each kind of base carries its own coloured dye, which glows once the base is in, and the camera records the colour as a letter, building <b>Read 1</b>. <span class="only-simple">[stand-in] Sometimes things go out of phase, and the signal gets muddled.</span><span class="only-detail">[stand-in] Over many cycles a few strands fall a step behind (<b>phasing</b>) and a few jump a step ahead (<b>pre-phasing</b>), so the spot gets blurred.</span> The sequencer becomes less sure of each letter towards the end of the read, records how sure it is (a <b>quality score</b>), and now and then calls the wrong base.</div>
+  <div data-key="pair-step-r1">[stand-in] The forward strands are read first. A <b>primer</b> binds near the free end of every forward strand. Each cycle, every strand adds one base, the partner of the next base along, and each kind of base glows its own colour. The camera records the colour as a letter, building <b>Read 1</b>. <span class="only-detail">[stand-in] The glow comes from a dye on the base, which also stops the strand growing; once the camera has recorded it, the dye is cut off so the next base can be added.</span> <span class="only-simple">[stand-in] Sometimes things go out of phase, and the signal gets muddled.</span><span class="only-detail">[stand-in] Over many cycles a few strands fall a step behind (<b>phasing</b>) and a few jump a step ahead (<b>pre-phasing</b>), so the spot gets blurred.</span> The sequencer becomes less sure of each letter towards the end of the read, records how sure it is (a <b>quality score</b>), and now and then calls the wrong base.</div>
   <div data-key="pair-step-turn">[stand-in] Read 1 is washed off, but its letters are already saved. Each forward strand bends over and is copied again, as in the bridge, and the forward strands are then cut away, leaving reverse strands.</div>
   <div data-key="pair-step-reads">[stand-in] These are the two reads from one fragment: <b>Read 1</b> from one end and <b>Read 2</b> from the other. We know they belong together, but not where in the genome they came from. Every cluster gives a pair like this. The sequencer saves every Read 1 in one file (R1) and every Read 2 in another (R2), in the same order, so the pairs can be matched up again.</div>
   <div data-key="pair-r1-note">A single read is usually shorter than the fragment it comes from, so it can't cover the whole fragment. That's why the sequencer also reads the fragment from its other end: <b>Read 2</b>.</div>
@@ -6769,8 +6767,8 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         const leaving = framed.filter(st => st.away && st.opacity > 0 && st.opacity < 1);
         const gone = leaving.length ? 1 - Math.min(...leaving.map(st => st.opacity)) : 0;
         //an enzyme sits across both strands where it works, turned to the way it moves
-        //lights: the newest base of each read, glowing in the colour of its base's dye (dark: still moving in, not lit)
-        enzymes.innerHTML = (scene.lights || []).map(l => `<circle class="flow-light${l.dark ? " flow-dark" : ""}" data-lag="${l.lag || 0}" style="--dye:var(--dye-${l.base})"
+        //lights: the newest base of each read, glowing in the colour of its base's dye (opacity: fading as the dye is cut off)
+        enzymes.innerHTML = (scene.lights || []).map(l => `<circle class="flow-light" data-lag="${l.lag || 0}" style="--dye:var(--dye-${l.base});opacity:${l.opacity ?? 1}"
           cx="${l.x.toFixed(2)}" cy="${l.y.toFixed(2)}" r="${(geo.off * .45).toFixed(2)}" stroke-width="${k}"/>`).join("")
           + (scene.enzymes || []).map(e => `<ellipse transform="translate(${e.x} ${e.y})
           rotate(${Math.atan2(e.dy, e.dx) * 180 / Math.PI})" rx="${16 * k}" ry="${(cfg.rail_bottom - cfg.rail_top) * k}"
@@ -6996,27 +6994,28 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
   const r1_primer = primer_of(geo.forward, forward_x, reads.r1.length);
   const r1_row = strand_row("pair-r1", reads.r1, 0, { ...reads.row_opts, primer: r1_primer });
   const read_2 = ["r", geo.reverse, reverse_x, { name: "R2", seq: reads.r2 }, "pair-raw", r1_row];
-  //how long the enzyme takes to bring each cycle's base in (ms)
-  const arrive_ms = 350;
+  //with More detail, how long each cycle takes to cut the last base's dye off (ms)
+  const cut_ms = 300;
 
-  //a read slide: on every strand of the cluster the primer moves in and binds, then each cycle the enzyme brings in one
-  //base, whose dye glows as the camera sees it. more.note: key of a note under the cycle controls; more.finale: the last slide, where the picture fades
+  //a read slide: on every strand of the cluster the primer moves in and binds, then each cycle adds one base, whose dye
+  //glows as the camera sees it (with More detail the last base's dye is first cut off). more.note: key of a note under the cycle controls; more.finale: the last slide, where the picture fades
   //out and the read rows move up into the middle of the panel
   function read_slide(id, prefix, bases, xs, read, label, above, more = {}) {
     //(a strand that jumps ahead needs one base more than the read)
     const products = reads_at(xs, bases, read.seq.length + (more.phasing ? 1 : 0));
     const first_off = read.seq.length - (more.phasing || 0) + 1;
     const primer = products[0].primer;
-    //how far to the left the primer, and each cycle's enzyme and base, start before they move in
+    //how far to the left the primer starts before it moves in
     const reach = 2.5 * geo.off;
     const shifted = (at, d) => ({ ...at, x: at.x - d });
     return flow_slide(id, cfg, geo, 1400, (time, _, state) => {
       //the finale opens on the reads as they ended
       const t = more.finale ? 1 : time;
-      //the read's cycles so far, and how far this cycle's base has moved in (1: in place, its dye lit)
+      //the read's cycles so far; with More detail, how far the last base's dye has been cut off before this cycle's base
+      //joins (1: done)
       const n = state.cycle ?? (t < 1 ? 0 : read.seq.length);
-      const a = state.arrive ?? 1;
-      const arriving = n > 0 && a < 1;
+      const cut = state.cut ?? 1;
+      const cutting = n > 1 && cut < 1;
       //in the last cycles, phasing: one strand is a base behind, so its light shows the base before (lag 1); with
       //More detail another is a base ahead too (pre-phasing), so its light shows the next base (lag -1)
       const lag = i => !more.phasing || n < first_off ? 0 : i === 1 ? 1 : state.detail && i === 3 ? -1 : 0;
@@ -7024,16 +7023,16 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
       const made = i => primer + n - lag(i);
       return {
         strands: xs.map((x, i) => ({ key: prefix + i, bases, pose: up_at(x), ...plain, tag: prefix === "f" ? "F" : "R" }))
-          //the primer moves in and binds as one piece; the base moving in joins once it is in place
-          .concat(products.map((product, i) => read_strand(product, i, made(i) - (arriving ? 1 : 0),
+          //the primer moves in and binds as one piece; a cycle's base joins once the last one's dye is off
+          .concat(products.map((product, i) => read_strand(product, i, made(i) - (cutting ? 1 : 0),
             t < 1 ? { pose: s => shifted(product.pose(s), reach * (1 - t)), opacity: t } : {}))),
         pairs: [],
-        lights: n === 0 ? [] : products.map((product, i) => ({
-          ...shifted(product.pose(geo.middle_of(product.bases, made(i) - 1)), reach * (1 - a)),
-          base: product.bases[made(i) - 1].letter, lag: lag(i), dark: arriving })),
-        //the enzyme brings each base in with it, then leaves it to glow
-        enzymes: arriving ? products.map((product, i) =>
-          shifted(polymerase(geo, product.pose, product.bases, made(i), 1).enzymes[0], reach * (1 - a))) : [],
+        //the newest base glows; while the last base's dye is being cut off, its glow fades instead
+        lights: n === 0 ? [] : products.map((product, i) => {
+          const b = made(i) - 1 - (cutting ? 1 : 0);
+          return { ...product.pose(geo.middle_of(product.bases, b)), base: product.bases[b].letter, lag: lag(i),
+                   opacity: cutting ? 1 - cut : 1 };
+        }),
         //the primer named on the left of the first read, clear of the other strands
         labels: t < 1 ? [] : [{ ...products[0].pose(geo.middle_of(products[0].bases, 1)), dx: 0, dy: 1, key: "pair-primer" }]
       };
@@ -7065,17 +7064,19 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         //phasing: the cycles pause where strands first get out of step, while a note points at them
         let untell = null;
         const pause = more.phasing ? { at: first_off, ms: 5000, show: () => { untell = tell_phasing(panel, state.detail); } } : null;
-        //each cycle the enzyme brings the base in (arrive_ms), then its dye glows and its letter is recorded
+        //with More detail each cycle first cuts the last base's dye off (cut_ms), then the new base glows and its letter
+        //is recorded; without it the new base glows at once
+        const cutting = motion && state.detail;
         let moving = null;
         const on_cycle = n => {
           state.cycle = n;
           moving?.();
-          moving = motion ? animate_progress(arrive_ms, a => { state.arrive = a; repaint(); }) : (repaint(), null);
+          moving = cutting && n > 1 ? animate_progress(cut_ms, c => { state.cut = c; repaint(); }) : (repaint(), null);
         };
         const below = card.querySelector(".slide-below");
         const begin = () => {
           below.querySelectorAll(".bound").forEach(cell => { cell.hidden = false; });
-          stop = play_cycles(below, read, on_cycle, motion, pause, motion ? arrive_ms : 0);
+          stop = play_cycles(below, read, on_cycle, motion, pause, cutting ? cut_ms : 0);
         };
         //the primer's letters show once it has bound, the read's as its cycles run
         if (motion) below.querySelectorAll(".called, .bound").forEach(cell => { cell.hidden = true; });
