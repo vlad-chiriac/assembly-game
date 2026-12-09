@@ -6221,8 +6221,17 @@ function make_slides(area, slides, options = {}) {
   });
 
   back.addEventListener("click", () => draw(frame - 1, false));
+  //a slide whose button names an action (next_plays, e.g. Zoom in) plays the next slide's animation at once, with no
+  //Play or Replay button
   next.addEventListener("click", () => {
-    if (frame < shown().length - 1) draw(frame + 1, true);
+    const plays = shown()[frame].next_plays;
+    if (frame < shown().length - 1) {
+      draw(frame + 1, true);
+      if (plays && start_play) {
+        play.hidden = true;
+        start_play();
+      }
+    }
     else if (options.on_finish) options.on_finish();
     else draw(0, false);
   });
@@ -7234,6 +7243,7 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
     optional: illumina_detail_slides.includes(step),
     text_key: "pair-step-" + step,
     next_key: step === "overview" ? "pair-zoom" : undefined,
+    next_plays: step === "overview",
     render: () => draw_prep_scene(step, fragment),
     on_mount: panel => {
       if (legend_site.has(step)) mount_prep_legend(panel, true, step);
