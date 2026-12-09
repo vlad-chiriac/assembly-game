@@ -294,9 +294,27 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
 .phred-table { border-collapse: collapse; margin: 8px 0; }
 .phred-scale tr.picked td { background: var(--look-bg); }
 .phred-table th, .phred-table td { padding: 2px 12px; text-align: center; border-bottom: 1px solid var(--line); }
-.practice-bar { display: block; min-width: 7rem; margin: 6px 0; text-align: left; }
-.practice-bar[aria-pressed="true"] { background: var(--match-bg); color: var(--match-ink); }
-.practice-bar.not-found { border-color: var(--error-line); text-decoration: underline wavy var(--error-line); }
+/* the assembly report: a small graph for each k (click one to pick it), then the contigs beside the quast table */
+.k-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.k-panel { padding: 6px 8px 8px; background: var(--card); border: 2px solid var(--line); border-radius: 10px; cursor: pointer; }
+.k-panel:hover { border-color: var(--look-line); }
+.k-panel[aria-pressed="true"] { border-color: var(--accent); }
+.k-panel:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.k-panel .label { margin: 0; }
+.k-panel .fg { pointer-events: none; resize: none; margin-top: 4px; }
+.k-panel .zoom-ctl { display: none; }
+.report-row { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-start; }
+.contig-list { flex: 0 1 auto; min-width: 0; }
+.report-row .report { flex: 0 0 auto; margin: 0; }
+.contig-row { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 100%; margin: 4px 0; padding: 4px 6px;
+  font: inherit; color: var(--ink); text-align: left; background: none; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
+.contig-row:hover { border-color: var(--look-line); }
+.contig-row[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); }
+.contig-row small { font-size: 13px; color: var(--muted); }
+.contig-row .letters { flex-wrap: wrap; }
+.contig-row .letters span { width: 13px; font-size: 13px; }
+.contig-row.not-found small { color: var(--error-line); }
+.contig-row.not-found .letters span { text-decoration: underline wavy var(--error-line); }
 .next-up { margin-top: 12px; }
 .keypoints h3 { font-size: var(--text); margin: 0 0 4px; color: var(--accent); }
 .keypoints ul { margin: 0; padding-left: 20px; }
@@ -1179,7 +1197,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="phred-score">Base <b>{position} ({base})</b>: <b>Q{score}</b>, an estimated <b>{chance}%</b> chance that this base call is wrong. [stand-in] The file writes it as <code>{quality}</code> ({code} in ASCII).</div>
   <div data-key="n50-short">Assembly report</div>
   <div data-key="n50-title">[stand-in] The assembly report</div>
-  <div data-key="n50"><p>[stand-in] In the practical, <b>QUAST</b> reports how the assembly turned out: how many contigs, the largest, the total length and the <b>N50</b>. Here is that report for the phiX stretch from the k-mer stage. The N50 describes how long the pieces are: add up the contig lengths, starting with the longest, and the N50 is the length of the contig that takes the running total to at least half of all the assembled bases. Which bar is it?</p></div>
+  <div data-key="n50"><p>[stand-in] In the practical, <b>QUAST</b> reports how the assembly turned out: how many contigs, the largest, the total length and the <b>N50</b>. Here is that report for the phiX stretch from the k-mer stage. The N50 describes how long the pieces are: add up the contig lengths, starting with the longest, and the N50 is the length of the contig that takes the running total to at least half of all the assembled bases. Which contig is it?</p></div>
   <div data-key="n50-fasta">Show assembly FASTA</div>
   <div data-key="n50-row-metric">Statistic</div>
   <div data-key="n50-col">k = {k}</div>
@@ -1190,6 +1208,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="n50-row-n50">N50 (bp)</div>
   <div data-key="n50-overlap-note">[stand-in] The contigs add up to {total} bp, more than the {line_length}-base stretch, because neighbouring contigs share {k_minus_1} bases where they meet.</div>
   <div data-key="n50-bar">Contig {id} · {length} bp {found}</div>
+  <div data-key="n50-panels">[stand-in] The graph of the stretch at each k. Click one to see its assembly report.</div>
+  <div data-key="n50-panel">k = {k} · contigs: {n}</div>
   <div data-key="n50-yes">✔ The total reaches {sum} bp here. N50 is <b>{length} bp</b>, the length of this contig.</div>
   <div data-key="n50-no">The total reaches {sum} bp here. Which contig first takes you to at least {half} bp?</div>
   <div data-key="n50-one">[stand-in] At this k nothing repeats, so the whole stretch is one contig and the N50 is the total length.</div>
@@ -7509,10 +7529,13 @@ function show_n50(area) {
   }
 
   area.innerHTML = `<div class="tint-card">
-    <div class="buttons k-choice">${dna_ks.map(k => `<button class="btn" data-k="${k}" aria-pressed="false">k = ${k}</button>`).join("")}</div>
-    <table class="phred-table report"></table>
+    ${words("n50-panels")}
+    <div class="k-panels">${dna_ks.map(k => `<div class="k-panel" role="button" tabindex="0" aria-pressed="false" data-k="${k}">
+      <div class="label">${words("n50-panel", { k, n: contigs_at(k).length })}</div><div class="fg"></div></div>`).join("")}</div>
+    <div class="report-row">
+      <div class="contig-list"><div class="label">${words("label-contigs")}</div><div class="bars"></div></div>
+      <table class="phred-table report"></table></div>
     <p class="small-note overlap-note"></p>
-    <div class="bars"></div>
     <p class="msg bar-msg" aria-live="polite"></p>
     <div class="join-part" hidden>
       <div class="buttons">${text_button("n50-join", "fill join")}</div>
@@ -7546,7 +7569,7 @@ function show_n50(area) {
       + row("n50-row-n50", found ? r.n50 : "?");
     area.querySelector(".overlap-note").innerHTML = r.total > line.length ? words("n50-overlap-note", values) : "";
     area.querySelector("pre").textContent = r.sorted.map((c, i) => `>${i + 1} length=${c.length} depth=1.00x\n${c}`).join("\n");
-    //the bars: each contig as long as its length, marked once checked against the known stretch
+    //the contigs as letter rows (as in the k-mer stages), marked once checked against the known stretch
     bars.innerHTML = "";
     let sum = 0;
     r.sorted.forEach((c, i) => {
@@ -7555,9 +7578,10 @@ function show_n50(area) {
       sum += length;
       const running = sum;
       const in_line = line.includes(c);
-      bars.insertAdjacentHTML("beforeend", text_button("n50-bar", "practice-bar" + (checked && !in_line ? " not-found" : ""),
-        `aria-pressed="false" style="width:${100 * length / r.largest}%"`,
-        { id: i + 1, length, found: checked ? words(in_line ? "n50-in-line" : "n50-not-in-line") : "" }));
+      bars.insertAdjacentHTML("beforeend", `<button type="button" class="contig-row${checked && !in_line ? " not-found" : ""}"
+        aria-pressed="false"><small>${words("n50-bar", { id: i + 1, length,
+        found: checked ? words(in_line ? "n50-in-line" : "n50-not-in-line") : "" })}</small><span class="letters"></span></button>`);
+      draw_spelled(bars.lastElementChild.querySelector(".letters"), c, c.length);
       bars.lastElementChild.addEventListener("click", event => {
         for (const bar of bars.children) bar.setAttribute("aria-pressed", String(bar === event.currentTarget));
         bar_msg.className = "msg bar-msg " + (correct ? "good" : "bad");
@@ -7580,7 +7604,7 @@ function show_n50(area) {
   function pick_k(new_k) {
     k = new_k;
     joined = found = checked = false;
-    area.querySelectorAll(".k-choice button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.k === k)));
+    area.querySelectorAll(".k-panel").forEach(p => p.setAttribute("aria-pressed", String(+p.dataset.k === k)));
     join_part.hidden = true;
     join.disabled = false;
     evidence.hidden = true;
@@ -7589,7 +7613,27 @@ function show_n50(area) {
     area.querySelectorAll(".ev").forEach(b => { b.disabled = false; });
     draw();
   }
-  area.querySelectorAll(".k-choice button").forEach(b => b.addEventListener("click", () => pick_k(+b.dataset.k)));
+  //each k's graph in its panel: the k-mers in reading order, snaking in rows of 6, a repeated one in the repeat colour;
+  //clicking the panel (or Enter or space on it) picks that k
+  area.querySelectorAll(".k-panel").forEach(panel => {
+    const panel_k = +panel.dataset.k;
+    const fg = make_force_graph(panel.querySelector(".fg"), 170, true);
+    const counts = count_kmers([line], panel_k);
+    const nodes = new Map([...counts.keys()].map((km, i) => {
+      const row = Math.floor(i / 6);
+      const col = row % 2 ? 5 - i % 6 : i % 6;
+      return [km, fg.add_node(km, 50 + 85 * col, 30 + 55 * row, counts.get(km) > 1 ? "shared" : "")];
+    }));
+    count_kmers([line], panel_k + 1).forEach((n, pair) => fg.add_link(nodes.get(pair.slice(0, -1)), nodes.get(pair.slice(1)), n));
+    fg.update();
+    fg.finish(false);
+    panel.addEventListener("click", () => pick_k(panel_k));
+    panel.addEventListener("keydown", e => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      pick_k(panel_k);
+    });
+  });
   join.addEventListener("click", () => {
     before_n50 = report(contigs_at(k)).n50;
     joined = true;
