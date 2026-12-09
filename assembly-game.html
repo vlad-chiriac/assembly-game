@@ -16,7 +16,7 @@
 <style>
 :root {
   /* page: background, cards, coloured boxes, text, quiet text, lines; edge: outlines of reads and k-mers; arrow: graph arrows */
-  --bg: #f5f4f1; --card: #fff; --soft: #f7f7f5; --ink: #222; --muted: #5c5c5c; --line: #d8d6cf; --edge: #999; --arrow: #85827a;
+  --bg: #f3ead6; --card: #fffaf0; --soft: #faf3e2; --ink: #222; --muted: #5c5c5c; --line: #d8d6cf; --edge: #999; --arrow: #85827a;
   /* buttons, outlines and tutorial arrows (the toggle at the top of the page can make them purple) */
   --accent: #3a3f4b;
   /* the reads of each copy (never the match colour, or a read on its own would look like it agrees) */
@@ -54,12 +54,10 @@ html[data-palette="by"] {
 /* purple buttons (a redder, darker purple in the red-green safe palette, where this one looks like the blue for matches) */
 html[data-accent="purple"] { --accent: #6b3591; }
 html[data-accent="purple"][data-palette="rg"] { --accent: #5a1f4a; }
-/* easier reading: larger text on cream, with more space between letters, words and lines */
-html[data-reading="easier"] { --text: 18px; --small: 15px; --bg: #f3ead6; --card: #fffaf0; --soft: #faf3e2; }
+/* easier reading: more space between letters, words and lines */
 html[data-reading="easier"] :is(.stage p, .stage li, .answer, .card, .msg, .graph-msg, .tip) { letter-spacing: .05em; word-spacing: .16em; line-height: 1.8; }
-/* code: monospace on grey (plain text with easier reading) */
-code { font: inherit; white-space: nowrap; }
-html:not([data-reading="easier"]) code { font-family: Consolas, "Courier New", monospace; background: color-mix(in srgb, currentColor 13%, transparent); border-radius: 4px; padding: 1px 5px; }
+/* code: monospace on grey */
+code { font: inherit; white-space: nowrap; font-family: Consolas, "Courier New", monospace; background: color-mix(in srgb, currentColor 13%, transparent); border-radius: 4px; padding: 1px 5px; }
 /* the read aloud button, beside headings and on cards */
 .listen { border: none; background: none; font-size: 16px; padding: 2px 6px; cursor: pointer; border-radius: 6px; }
 .listen:hover, .listen.on { background: var(--line); }
