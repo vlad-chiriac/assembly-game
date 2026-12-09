@@ -230,16 +230,39 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
 }
 .strand-bases small { display: block; font: 10px/1 system-ui; }
 /* fastq records: the header and + lines as text, the bases and qualities in the read-row grid */
-.fastq-record { margin-bottom: 14px; }
-.fastq-line { font: clamp(12px,2.2vw,15px)/1.6 monospace; color: var(--muted); overflow-wrap: anywhere; }
+.fastq-record { margin-bottom: 14px; --fastq-text: clamp(12px,2.2vw,15px); }
+.fastq-line { font: var(--fastq-text)/1.6 monospace; color: var(--muted); overflow-wrap: anywhere; }
 .strand-bases > button { grid-row: 1; padding: 5px 0; font: bold clamp(12px,2.5vw,18px)/1.3 monospace; color: var(--ink);
   background: var(--soft); border: none; border-block: 1px solid var(--edge); cursor: pointer; }
 .strand-bases > button:hover { background: var(--look-bg); }
 .strand-bases > button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 .strand-bases > button[aria-pressed="true"] { background: var(--match-bg); color: var(--match-ink); }
 .fastq-quality b { background: var(--card); font-weight: normal; }
-.fastq-quality b.picked { background: var(--look-bg); font-weight: bold; }
+/* a base button's highlight runs on down over the + line and its quality (two cell rows and one text line), and
+   clicking there clicks the base */
+.fastq-bases .strand-bases > button { position: relative; }
+.fastq-bases .strand-bases > button::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: calc(100% + 1px);
+  height: calc(100% + 2px + 1.6 * var(--fastq-text)); mix-blend-mode: multiply; }
+.fastq-bases .strand-bases > button:hover::after { background: var(--look-bg); }
+.fastq-bases .strand-bases > button[aria-pressed="true"]::after { background: var(--match-bg); }
+/* the phred+33 table: one box per character, with its ascii number and the score it stands for */
+.ascii-table { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 4px; margin: 8px 0 12px; }
+.ascii-cell { display: flex; flex-direction: column; align-items: center; padding: 4px 0; background: var(--card);
+  border: 1px solid var(--line); border-radius: 6px; }
+.ascii-cell code { font: bold 18px/1.2 monospace; background: none; }
+.ascii-cell small { font-size: 11px; color: var(--muted); }
+.ascii-cell span { font-size: 12px; }
+.ascii-cell.in-read { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ascii-cell.picked { background: var(--match-bg); color: var(--match-ink); }
 .strand-bases .trimmed { opacity: .35; text-decoration: line-through; }
+/* scissors over a record in the trimming stage: drag them between two bases; a dashed line runs down from them */
+.scissor-part { position: relative; padding-top: 34px; }
+.scissors { position: absolute; top: 0; transform: translateX(-50%); padding: 2px 5px; font-size: 20px; line-height: 1;
+  color: var(--ink); background: var(--card); border: 1px solid var(--accent); border-radius: 6px; cursor: ew-resize; touch-action: none; }
+.scissors:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.scissors:disabled { cursor: default; opacity: .6; }
+.scissor-line { position: absolute; top: 28px; bottom: 14px; border-left: 2px dashed var(--accent); transform: translateX(-1px);
+  pointer-events: none; z-index: 2; }
 .strand-bases .adapter-base { color: var(--prep-adapter); }
 .fasta-line, .board-fastq pre { font: clamp(12px,2.2vw,15px)/1.6 monospace; color: var(--muted); margin: 0 0 4px; }
 .board-fastq pre { color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -361,8 +384,6 @@ footer li { margin-bottom: 4px; }
 .depth span { font-size: 15px; font-weight: normal; color: var(--muted); }
 .depth span.d0 { color: var(--error-line); font-weight: bold; }
 .depth span.d1 { color: var(--look-line); font-weight: bold; }
-.depth span[role="button"] { cursor: pointer; border-radius: 4px; }
-.depth span[role="button"]:hover { background: var(--look-bg); }
 .buttons { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .small-note { font-size: var(--small); color: var(--muted); margin-left: 6px; }
 .timer { font: bold 14px "Courier New", monospace; margin-left: 6px; }
@@ -1086,20 +1107,6 @@ body:not(.editing) .edit-only { display: none !important; }
   <ul data-key="pair-board-hints"><li>With A R1 as your starting read, try the reverse complement of A R2. Look for {overlap}.</li><li>B came from a fragment facing the other way. Try B R2 as sequenced and turn B R1.</li></ul>
   <div data-key="note-board-paired"></div>
 
-  <!-- stage: dna overlaps -->
-  <div data-key="dna-overlaps-short">DNA overlaps</div>
-  <div data-key="dna-overlaps-title">Overlaps in real DNA</div>
-  <div data-key="dna-overlaps"><p>[stand-in] These {dna_n_reads} reads were simulated from the first {dna_stretch_length} bases of phiX174, a small virus whose DNA is often added to Illumina runs as a check. Reads 1 and 3 are already in place. Two of the other four came off the other strand: turn them round before they will fit.</p></div>
-  <div data-key="dna-assemble">[stand-in] Line the other four reads up with reads 1 and 3 so every column agrees. If a read's letters clash wherever you put it, turn it round.</div>
-  <div data-key="dna-read-name">read {n}</div>
-  <div data-key="dna-hints"><ul><li>[stand-in] Read 4's first five letters match the last five letters of read 3.</li><li>[stand-in] Reads 2 and 5 came off the other strand: reverse-complement them first. Read 2 then starts where read 1 starts.</li></ul></div>
-  <div data-key="dna-success">[stand-in] ✔ All {dna_n_reads} reads agree.</div>
-  <div data-key="weakest-ask">[stand-in] Which base would you trust least? Click it in the consensus or coverage row.</div>
-  <div data-key="weakest-right">[stand-in] ✔ Yes: only {depth} read covers that {base}, so an error there could not be outvoted. More coverage would let other reads check it.</div>
-  <div data-key="weakest-wrong">[stand-in] {depth} reads cover that {base}, so they can check each other. Look for the column with the fewest reads.</div>
-  <div data-key="dna-wrong">[stand-in] Check each read's strand and its place: every letter in a column should agree.</div>
-  <div data-key="note-board-dna"></div>
-
   <!-- stage: dna k-mers (the repeats activity on a stretch of phix174) -->
   <div data-key="dna-kmers-short">DNA k-mers</div>
   <div data-key="dna-kmers-title">K-mers in real DNA</div>
@@ -1119,12 +1126,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="phred-short">Phred scores</div>
   <div data-key="phred-title">Phred scores</div>
   <div data-key="phred"><p>How sure was the sequencer about each letter? A <b>Phred score</b> gives the estimated chance that a base call is wrong. Every increase of 10 means a tenfold drop in that chance. Click a base in R2 to see its score.</p></div>
-  <div data-key="phred-record">[stand-in] Read 2's record in the R2 file. For now, the fourth line shows each base's score as a number.</div>
-  <div data-key="phred-record-chars">[stand-in] Read 2's record in the R2 file, as the file stores it.</div>
+  <div data-key="phred-record">[stand-in] Read 2's record, with each base's score written as a number.</div>
+  <div data-key="phred-record-chars">[stand-in] The same record as the R2 file stores it: one character per score.</div>
+  <div data-key="phred-ascii"><h3>[stand-in] From numbers to characters</h3><p>[stand-in] A FASTQ file doesn't store these numbers. Computers keep every character as a number, given by a table called <b>ASCII</b>: <code>A</code> is 65, <code>a</code> is 97 and <code>!</code> is 33. To store a score as one character, the file adds 33 to the score and writes the character with that number. Q40 becomes 40 + 33 = 73, which is <code>I</code>.</p></div>
+  <div data-key="phred-ascii-table"><p>[stand-in] The whole table for Illumina reads, Q0 to Q41. Each box shows a character, its ASCII number and the score it stands for (the number minus 33). The characters in Read 2 are outlined.</p></div>
   <div data-key="phred-format"><p>In each FASTQ record, the first line names the read and the second gives its sequence. The <code>+</code> line separates the sequence from the fourth line, which gives one quality character per base in the same order.</p></div>
   <div data-key="phred-base">Base {position}: {base}, quality character {quality}</div>
   <div data-key="phred-base-number">Base {position}: {base}, Q{score}</div>
-  <div data-key="phred-score-number">Base <b>{position} ({base})</b>: <b>Q{score}</b>, an estimated <b>{chance}%</b> chance that this base call is wrong.</div>
   <div data-key="phred-decide"><p>[stand-in] Click each base to see its score. Then pick the base you would most want another read to confirm, and press <b>This one</b>.</p></div>
   <div data-key="phred-choose">This one</div>
   <div data-key="phred-decide-right">[stand-in] ✔ Yes: at Q{score}, base {position} has a {chance}% chance of being wrong, as high as any in this read. Another read covering it could outvote an error.</div>
@@ -1132,12 +1140,16 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="trim-short">Trimming</div>
   <div data-key="trim-title">[stand-in] Trimming the reads</div>
   <div data-key="trim"><p>[stand-in] Before assembly, the reads are cleaned up. In the practical, <b>fastp</b> does this, and a second <b>FastQC</b> run checks the result. Two things get trimmed: adapter that a read ran into, and low-quality bases at the end of a read.</p></div>
-  <div data-key="trim-adapter"><h3>[stand-in] Adapter</h3><p>[stand-in] This fragment's insert was only {insert_length} bases long, but the sequencer still ran {read_length} cycles. After the insert, it read on into the adapter, which starts <code>{adapter}</code>. Click the first base that belongs to the adapter.</p></div>
+  <div data-key="trim-adapter"><h3>[stand-in] Adapter</h3><p>[stand-in] This fragment's insert was only {insert_length} bases long, but the sequencer still ran {read_length} cycles. After the insert, it read on into the adapter, which starts <code>{adapter}</code>. Drag the scissors to where the adapter starts, then press <b>Trim</b>.</p></div>
   <div data-key="trim-adapter-right">[stand-in] ✔ Yes: from here on the read is adapter, not genome. Those {adapter_length} bases are trimmed, even though the sequencer read them well.</div>
-  <div data-key="trim-adapter-early">[stand-in] That base is still part of the insert. Look further along for the start of <code>{adapter}</code>.</div>
-  <div data-key="trim-adapter-late">[stand-in] That base is adapter, but the adapter starts earlier. Look for its first letters.</div>
-  <div data-key="trim-quality"><h3>[stand-in] Low-quality ends</h3><p>[stand-in] This is Read 2 from the Phred stage, with its scores as numbers. fastp cuts bases from the end of a read while their score is below a cut-off, here Q{trim_q}.</p></div>
-  <div data-key="trim-q-button">Trim bases below Q{trim_q} from the end ✂</div>
+  <div data-key="trim-adapter-early">[stand-in] That cut would take some of the insert too. Move the scissors along to the start of <code>{adapter}</code>.</div>
+  <div data-key="trim-adapter-late">[stand-in] Some adapter is still in front of the scissors. Move them back to the adapter's first letters.</div>
+  <div data-key="trim-quality"><h3>[stand-in] Low-quality ends</h3><p>[stand-in] This is Read 2 from the Phred stage, with its scores as numbers. fastp cuts bases from the end of a read while their score is below a cut-off, here Q{trim_q}. Drag the scissors to where fastp would cut, then press <b>Trim</b>.</p></div>
+  <div data-key="trim-button">Trim ✂</div>
+  <div data-key="trim-scissors">Scissors: where to cut the read</div>
+  <div data-key="trim-scissors-at">{n} bases cut off</div>
+  <div data-key="trim-q-early">[stand-in] That cut takes a base of Q{trim_q} or above. fastp works in from the end and stops at the first base that good, even if a worse one lies further in.</div>
+  <div data-key="trim-q-late">[stand-in] The read still ends in a base below Q{trim_q}. Move the scissors further in.</div>
   <div data-key="trim-q-done">[stand-in] ✔ The last {n_cut} bases were below Q{trim_q}, so they're gone. Bases further in stay: trimming works in from the end and stops at the first base of Q{trim_q} or above.</div>
   <div data-key="trim-chart"><h3>[stand-in] The whole run</h3><p>[stand-in] FastQC shows the mean quality at each position in the reads, across all of them. Here are {n_qc_reads} <b>simulated</b> reads from the same run. Quality drops along the read, as on the phasing slide of the Illumina slideshow.</p></div>
   <div data-key="trim-chart-before">Before trimming</div>
@@ -1149,15 +1161,11 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="trim-chart-point">Position {position}: mean Q{mean} from {n} reads</div>
   <div data-key="trim-all-button">Trim all the reads ✂</div>
   <div data-key="trim-chart-done">[stand-in] After trimming, the means at the last positions go up, because the poor calls have gone. Fewer reads reach the end now: the numbers under the chart show how many are left at each position. This is what the second FastQC report shows after fastp.</div>
-  <div data-key="phred-show-chars">[stand-in] Show them as a FASTQ file does ▶</div>
-  <div data-key="phred-chars"><p>[stand-in] A FASTQ file doesn't store these numbers. It stores one character per base instead, from a fixed table: the score plus 33 gives the character's code. The same bases now show their characters.</p></div>
-  <div data-key="phred-table-char">Character</div>
   <div data-key="phred-table-score">Score</div>
-  <div data-key="phred-table-chance">Chance wrong</div>
   <div data-key="phred-scale"><p>Phred scores on Illumina reads run from 0 up to about 40. Each step of 10 makes an error ten times less likely, so a Q30 base is wrong about once in every 1,000 calls. Bases of Q30 and above are usually counted as good quality.</p></div>
   <div data-key="phred-scale-chance">Chance the base is wrong</div>
   <div data-key="phred-scale-accuracy">Base call accuracy</div>
-  <div data-key="phred-score">Base <b>{position} ({base})</b>: <code>{quality}</code> encodes <b>Q{score}</b>, an estimated <b>{chance}%</b> chance that this base call is wrong.</div>
+  <div data-key="phred-score">Base <b>{position} ({base})</b>: <b>Q{score}</b>, an estimated <b>{chance}%</b> chance that this base call is wrong. [stand-in] The file writes it as <code>{quality}</code> ({code} in ASCII).</div>
   <div data-key="n50-short">Assembly report</div>
   <div data-key="n50-title">[stand-in] The assembly report</div>
   <div data-key="n50"><p>[stand-in] In the practical, <b>QUAST</b> reports how the assembly turned out: how many contigs, the largest, the total length and the <b>N50</b>. Here is that report for the phiX stretch from the k-mer stage. The N50 describes how long the pieces are: add up the contig lengths, starting with the longest, and the N50 is the length of the contig that takes the running total to at least half of all the assembled bases. Which bar is it?</p></div>
@@ -1371,8 +1379,6 @@ const default_build_line = "though this be madness, yet there is method in't";  
 const repeats_line = "to be or not to be, that is the question";
 //real dna: the first 54 bases of phix174 (NCBI J02482), the virus every illumina run adds as a control
 const phix_bases = "GAGTTTTATCGCTTCCATGACGCAGAAGTTAACACTTTCGGATATTTCTGATGA";
-//the dna overlap board uses bases 1-30
-const phix_stretch = phix_bases.slice(0, 30);
 //the dna k-mer stage and the assembly report use bases 29-54: "TTTC" turns up twice mid-line, so at k = 4 the graph
 //splits into contigs of 10, 4, 11 and 9; at k = 5 nothing repeats and the whole line is one contig
 const kmer_line_at = 28;
@@ -1390,8 +1396,9 @@ const phasing_cycles = 3;
 //dna helpers: the partner of each base, and a strand read the other way
 const dna_partner = { A: "T", T: "A", C: "G", G: "C" };
 const reverse_complement = sequence => [...sequence].reverse().map(base => dna_partner[base]).join("");
-//the quality characters of read 2 (phred+33), shown in the phred and trimming stages
-const r2_quality = "IIIIII?5?I++";
+//the quality characters of read 2 (phred+33), shown in the phred and trimming stages: scores 40 39 41 37 38 35 31 18 27
+//33 14 8, so not only multiples of 10, with a dip mid-read that trimming leaves alone and a low end it cuts
+const r2_quality = "IHJFGD@3<B/)";
 //fasta and fastq headers in the real dna stages: the phix174 reference, and made-up read names in the illumina style
 //(instrument:run:flow cell:lane:tile:x:y of the cluster, then which read of the pair after the space), as the reads are
 //simulated. Other reads get high qualities with a slightly lower end
@@ -1410,12 +1417,6 @@ const n_qc_reads = 40;
 const practice_fragment = phix_bases.slice(fragment_at, fragment_at + fragment_length);
 const practice_r1 = practice_fragment.slice(0, read_length);
 const practice_r2 = reverse_complement(practice_fragment.slice(-read_length));
-//the dna overlap board's reads: where each starts, how long it is, and whether it came off the other strand
-//(base 18 is covered by one read only)
-const dna_reads = [
-  { at: 0, length: 11 }, { at: 0, length: 12, other_strand: true }, { at: 6, length: 11 },
-  { at: 12, length: 11 }, { at: 18, length: 12, other_strand: true }, { at: 20, length: 10 }
-];   //the repeats stage starts with this line (students can type their own)
 
 //lines the puzzles use when they are in the genome (the Shakespeare passage); the seed decides where the reads are
 //cut and where errors go.
@@ -1458,15 +1459,13 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   show_depth  - (optional) true shows the coverage numbers under the consensus
 //   hide_sentence - (optional) true shows the sentence as question marks until the board is solved
 //   preplace  - (optional) true starts the board with every read placed except those over the puzzle's focus columns
-//   start_placed - (optional) reads (by number from 0) that start the board in their place
-//   ask_weakest - (optional) true asks, once solved, which base the learner would trust least
 //   demo      - (optional) true shows, once, a pretend cursor placing two reads (texts "demo-1" to "demo-5")
 // an "olc" stage with one_at_a_time: true shows each puzzle once the one before it is solved
 // a "recall" stage asks every question in the TEXT section whose key starts with its `questions`, then shows its points
 // stages 1, 2, 5 and 10 use the reads of the whole genome; the others use short lines from it
 // (stage 8 always uses its own line)
 // the real dna stages follow the practical's order (R1 and R2 files, FastQC, fastp, Unicycler, QUAST): paired, phred,
-// trim, dna-overlaps, dna-kmers, n50, recall. Paired's slides say "the next stage" explains the scores, so phred stays
+// trim, dna-kmers, n50, recall. Paired's slides say "the next stage" explains the scores, so phred stays
 // right after it; no code depends on the order.
 
 const stages = [
@@ -1613,20 +1612,6 @@ const stages = [
     name: "trim",
     text: "trim",
     activity: "trim"
-  },
-  {
-    name: "dna-overlaps",
-    text: "dna-overlaps",
-    activity: "olc",
-    puzzles: [{
-      content: "dna",
-      hints: "dna-hints",
-      start_placed: [0, 2],
-      success: "dna-success",
-      wrong: "dna-wrong",
-      show_depth: true,
-      ask_weakest: true
-    }]
   },
   {
     name: "dna-kmers",
@@ -2038,19 +2023,6 @@ let build_line = "";                //the line sequenced in the build-a-graph st
 
 //(re)make everything that depends on the genome and the seed; every random stream starts afresh from the seed,
 //so the same text and seed always give the same game
-//the dna overlap board: each read is the stretch from its start, turned round if it came off the other strand
-function dna_puzzle() {
-  const pieces = dna_reads.map(r => phix_stretch.slice(r.at, r.at + r.length));
-  const reads = pieces.map((piece, i) => dna_reads[i].other_strand ? reverse_complement(piece) : piece);
-  return {
-    rows: dna_reads.length, target: [phix_stretch], assemble: "dna-assemble",
-    reads: reads,
-    fastq: fastq_text(reads.map((seq, i) => ({ header: fastq_header(10 + i, 1), seq, quality: sim_quality(seq.length) }))),
-    strand_names: dna_reads.map((_, i) => words("dna-read-name", { n: i + 1 })),
-    solution: dna_reads.map((r, i) => ({ col: r.at, row: i }))
-  };
-}
-
 function make_game() {
   passage_reads = make_passage_reads(make_rand_int(make_random(seed)), copies);
   const whole_copies = copies;
@@ -2058,7 +2030,7 @@ function make_game() {
   dbg_reads = make_dbg_reads(make_rand_int(make_random(seed + dbg_seed_offset)), dbg_copies);
   const rand_int = make_rand_int(make_random(seed + puzzle_seed_offset));
   puzzles = { olc: olc_puzzle(rand_int), gap: gap_puzzle(rand_int), single: single_puzzle(rand_int),
-              errors: errors_puzzle(rand_int), dna: dna_puzzle() };
+              errors: errors_puzzle(rand_int) };
   kmer_reads = default_kmer_reads;
   fork_line = default_fork_line;
   build_line = default_build_line;
@@ -2078,7 +2050,6 @@ function make_game() {
     fork_quote: words("fork-quote-default"),
     passage_credit: words("passage-credit"),
     read_length: read_length, fragment_length: fragment_length,
-    dna_n_reads: dna_reads.length, dna_stretch_length: phix_stretch.length,
     overlap: practice_r1.slice(fragment_length - read_length), overlap_length: 2 * read_length - fragment_length,
     dna_line_length: phix_kmer_line.length, phix_accession: phix_accession,
     dna_line_from: kmer_line_at + 1, dna_line_to: kmer_line_at + phix_kmer_line.length, dna_k_high: dna_ks[dna_ks.length - 1], dna_k_low: dna_ks[0],
@@ -2382,7 +2353,6 @@ function make_board(area, puzzle) {
       <div class="label sticky depth-label" hidden>${words("label-depth")} <span class="key">${words("label-depth-note")}</span></div>
       <div class="depth" hidden></div>
     </div></div>
-    ${puzzle.ask_weakest ? `<div class="msg ask weakest" aria-live="polite" hidden></div>` : ""}
     ${note_part("note-board-" + puzzle.content)}`;
   const tray = area.querySelector(".tray");
   const board = area.querySelector(".board");
@@ -2394,7 +2364,6 @@ function make_board(area, puzzle) {
   const start_text = words(puzzle.assemble || (puzzle.hide_sentence ? "assemble-hidden" : "assemble-this"), puzzle.values);
   //the sequence line: the sentence, or (hide_sentence) question marks until the board is solved
   const sentence_box = puzzle.assemble ? null : area.querySelector(".sentence");
-  const weakest = area.querySelector(".weakest");
   board.style.width = ncol * cell + "px";
   board.style.height = nrow * rowh + "px";
   board.style.backgroundSize = "100% " + rowh + "px";
@@ -2414,7 +2383,6 @@ function make_board(area, puzzle) {
   let lifted = null;   //keyboard: the read being moved, and a copy of where it was before
   let solved = false;
   let ever_solved = false;
-  let asking = false;  //ask_weakest: true while the "which base would you trust least?" question is open
   let drag = null;     //mouse and touch: the read being dragged
   let demo_on = false; //true while the demo's pretend cursor drives the board (real pointer and keys are ignored)
   const selector = area.querySelector(".strand-controls select");
@@ -2616,7 +2584,7 @@ function make_board(area, puzzle) {
     const first = used.indexOf(true);
     const last = used.lastIndexOf(true);
     depth.innerHTML = columns.map((c, k) => k < first || k > last ? "<span></span>" :
-      `<span class="d${Math.min(c.length, 2)}"${asking ? ` tabindex="0" role="button" data-col="${k}"` : ""}>${c.length}</span>`).join("");
+      `<span class="d${Math.min(c.length, 2)}">${c.length}</span>`).join("");
     check(first, last);
     if (sentence_box) sentence_box.textContent = puzzle.hide_sentence && !solved ? dots(sentence).replace(/[^·]/g, "?") : dots(sentence);
   }
@@ -2649,7 +2617,6 @@ function make_board(area, puzzle) {
       solved = true;
       if (!ever_solved) {
         ever_solved = true;
-        if (puzzle.ask_weakest) ask_weakest();
         if (puzzle.on_solved) puzzle.on_solved();
       }
       //mark consensus letters that differ from the true sentence (an error nothing could outvote)
@@ -2780,7 +2747,7 @@ function make_board(area, puzzle) {
   }
 
   //how the board starts: every read in the tray; or (preplace) every read in its place except those over the
-  //puzzle's focus columns; or (place_first) the start read placed; and any start_placed reads in their place
+  //puzzle's focus columns; or (place_first) the start read placed
   function start_layout() {
     placed = reads.map(() => null);
     if (puzzle.preplace) {
@@ -2790,37 +2757,8 @@ function make_board(area, puzzle) {
       });
     }
     if (puzzle.place_first) place_start();
-    (puzzle.start_placed || []).forEach(put_in_place);
     //the hint's first step (placing the start read) is skipped once that read is on the board
     nhint = placed[start_read()] ? 1 : 0;
-  }
-
-  //ask_weakest: once solved, the learner clicks the base they would trust least; right if no base has fewer reads
-  function ask_weakest() {
-    asking = true;
-    weakest.hidden = false;
-    weakest.className = "msg ask weakest";
-    weakest.innerHTML = words("weakest-ask");
-    //redraw once this render is done, so the coverage numbers can take keyboard focus
-    requestAnimationFrame(render);
-  }
-  function pick_weakest(e) {
-    const span = e.target.closest("span");
-    if (!asking || !span) return;
-    const k = [...span.parentNode.children].indexOf(span);
-    const counts = [...depth.children].map(d => d.textContent === "" ? Infinity : Number(d.textContent));
-    if (counts[k] === Infinity) return;
-    const right = counts[k] === Math.min(...counts);
-    weakest.className = "msg weakest " + (right ? "good" : "bad");
-    weakest.innerHTML = words(right ? "weakest-right" : "weakest-wrong", { depth: counts[k], base: consensus.children[k].textContent });
-    if (right) {
-      asking = false;
-      render();
-    }
-  }
-  if (weakest) {
-    [depth, consensus].forEach(row => row.addEventListener("click", pick_weakest));
-    depth.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick_weakest(e); } });
   }
 
   //demo: a pretend cursor drags the start read onto the board, then a read that overlaps it one column out, then
@@ -7202,73 +7140,63 @@ function show_phred(area) {
   const scale_rows = scale.map(score => `<tr data-score="${score}"><td>Q${score}</td>
     <td>1 in ${(10 ** (score / 10)).toLocaleString("en-GB")}</td>
     <td>${(100 - 100 * 10 ** (-score / 10)).toFixed(2).replace(/\.?0+$/, "")}%</td></tr>`).join("");
-  const table_rows = [...new Set(quality)].sort((a, b) => score_of(a) - score_of(b)).map(ch =>
-    `<tr><td><code>${esc(ch)}</code></td><td>Q${score_of(ch)}</td><td>${chance_of(score_of(ch))}%</td></tr>`).join("");
+  //the whole phred+33 table as illumina reads use it: scores 0 to 41, characters ! to J
+  const ascii_cells = [...Array(42).keys()].map(score => {
+    const ch = String.fromCharCode(score + 33);
+    return `<div class="ascii-cell${quality.includes(ch) ? " in-read" : ""}" data-score="${score}">
+      <code>${esc(ch)}</code><small>${score + 33}</small><span>Q${score}</span></div>`;
+  }).join("");
   area.innerHTML = `<div class="tint-card">
-    <div class="label record-label"></div>
+    <div class="label">${words("phred-record")}</div>
     ${fastq_record(fastq_header(1, 2), practice_r2, scores_of(quality), { bases: { buttons: true } })}
-    <p class="msg" aria-live="polite"></p>
+    <p class="msg pick-msg" aria-live="polite"></p>
     ${words("phred-scale")}
     <table class="phred-table phred-scale"><tr><th>${words("phred-table-score")}</th><th>${words("phred-scale-chance")}</th>
       <th>${words("phred-scale-accuracy")}</th></tr>${scale_rows}</table>
     <div class="phred-decide">${words("phred-decide")}
       <div class="buttons">${text_button("phred-choose", "choose", "disabled")}</div>
       <p class="msg decide-msg" aria-live="polite"></p></div>
-    <div class="buttons">${text_button("phred-show-chars", "fill show-chars")}</div>
-    <div class="phred-chars" hidden>${words("phred-chars")}
-      <table class="phred-table"><tr><th>${words("phred-table-char")}</th><th>${words("phred-table-score")}</th>
-        <th>${words("phred-table-chance")}</th></tr>${table_rows}</table>
-      ${words("phred-format")}</div></div>`;
-  const bases = [...area.querySelectorAll(".fastq-bases button")];
-  const quals = [...area.querySelectorAll(".fastq-quality b")];
-  const msg = area.querySelector(".msg");
-  const show_button = area.querySelector(".show-chars");
-  const chars_part = area.querySelector(".phred-chars");
+    ${words("phred-ascii")}
+    <div class="label">${words("phred-record-chars")}</div>
+    ${fastq_record(fastq_header(1, 2), practice_r2, quality, { bases: { buttons: true } })}
+    <p class="msg pick-msg"></p>
+    ${words("phred-ascii-table")}
+    <div class="ascii-table">${ascii_cells}</div>
+    ${words("phred-format")}</div>`;
+  //the bases of both records are buttons: base i of either picks base i in both
+  const records = [...area.querySelectorAll(".fastq-record")].map(r => [...r.querySelectorAll(".fastq-bases button")]);
   const choose = area.querySelector(".choose");
   const decide_msg = area.querySelector(".decide-msg");
-  let as_chars = false;
   let picked = -1;
+  const values_of = i => ({ position: i + 1, base: practice_r2[i], quality: quality[i], score: score_of(quality[i]),
+                            code: quality.charCodeAt(i), chance: chance_of(score_of(quality[i])) });
 
-  //the quality line shows each base's score (30) or, once revealed, its character
-  function label() {
-    area.querySelector(".record-label").innerHTML = words(as_chars ? "phred-record-chars" : "phred-record");
-    bases.forEach((button, i) => {
-      const values = { position: i + 1, base: practice_r2[i], quality: quality[i], score: score_of(quality[i]) };
-      quals[i].textContent = as_chars ? quality[i] : values.score;
-      button.setAttribute("aria-label", words(as_chars ? "phred-base" : "phred-base-number", values).replace(/<[^>]*>/g, ""));
-    });
-  }
-  bases.forEach((button, i) => button.addEventListener("click", () => {
-    for (const other of bases) other.setAttribute("aria-pressed", String(other === button));
-    quals.forEach((q, j) => q.classList.toggle("picked", j === i));
+  function pick(i) {
+    records.forEach(bases => bases.forEach((b, j) => b.setAttribute("aria-pressed", String(j === i))));
     picked = i;
     choose.disabled = false;
     const score = score_of(quality[i]);
-    //light up the base's row in the scale
+    //light up the base's row in the scale (scores of 10, 20, 30, 40) and its character in the table
     area.querySelectorAll(".phred-scale tr").forEach(row => row.classList.toggle("picked", +row.dataset.score === score));
-    msg.innerHTML = words(as_chars ? "phred-score" : "phred-score-number",
-                          { position: i + 1, base: practice_r2[i], quality: quality[i], score, chance: chance_of(score) });
+    area.querySelectorAll(".ascii-cell").forEach(cell => cell.classList.toggle("picked", +cell.dataset.score === score));
+    area.querySelectorAll(".pick-msg").forEach(m => { m.innerHTML = words("phred-score", values_of(i)); });
+  }
+  records.forEach((bases, r) => bases.forEach((button, i) => {
+    button.setAttribute("aria-label", words(r ? "phred-base" : "phred-base-number", values_of(i)).replace(/<[^>]*>/g, ""));
+    button.addEventListener("click", () => pick(i));
   }));
   //the decision: the base to have another read confirm is one with the lowest score (any of them)
+  const lowest = Math.min(...[...quality].map(score_of));
   choose.addEventListener("click", () => {
-    const score = score_of(quality[picked]);
-    const lowest = Math.min(...[...quality].map(score_of));
-    const values = { position: picked + 1, base: practice_r2[picked], score, chance: chance_of(score) };
-    decide_msg.className = "msg decide-msg " + (score === lowest ? "good" : "bad");
-    decide_msg.innerHTML = words(score === lowest ? "phred-decide-right" : "phred-decide-wrong", values);
+    const right = score_of(quality[picked]) === lowest;
+    decide_msg.className = "msg decide-msg " + (right ? "good" : "bad");
+    decide_msg.innerHTML = words(right ? "phred-decide-right" : "phred-decide-wrong", values_of(picked));
   });
-  function reveal() {
-    as_chars = true;
-    show_button.hidden = true;
-    chars_part.hidden = false;
-    msg.innerHTML = "";
-    bases.forEach(b => b.setAttribute("aria-pressed", "false"));
-    quals.forEach(q => q.classList.remove("picked"));
-    label();
-  }
-  show_button.addEventListener("click", reveal);
-  label();
-  return reveal;
+  //finished: the lowest base picked and chosen
+  return () => {
+    pick([...quality].findIndex(ch => score_of(ch) === lowest));
+    choose.click();
+  };
 }
 
 //the trimming stage's qc reads: each read's quality falls along it, some faster than others, with a little noise
@@ -7312,6 +7240,43 @@ function quality_chart(reads, length) {
     <text x="${(x0 + x1) / 2}" y="${bottom + 50}" text-anchor="middle">${words("trim-chart-x")}</text></svg>`;
 }
 
+//scissors over a fastq record (in part, as its only content): drag them, or use the arrow keys, to a place between
+//two bases (at = how many bases are kept); every base after them turns grey and struck through, in both rows
+function add_scissors(part, n) {
+  part.classList.add("scissor-part");
+  part.insertAdjacentHTML("afterbegin", `<button type="button" class="scissors" role="slider" aria-label="${words("trim-scissors")}"
+    aria-valuemin="0" aria-valuemax="${n}">✂</button><div class="scissor-line"></div>`);
+  const handle = part.querySelector(".scissors");
+  const line = part.querySelector(".scissor-line");
+  const rows = [...part.querySelectorAll(".strand-bases")];
+  let at = n;
+  function place(to) {
+    at = Math.max(0, Math.min(n, to));
+    //the record's rows have fragment_length columns
+    handle.style.left = line.style.left = 100 * at / fragment_length + "%";
+    handle.setAttribute("aria-valuenow", at);
+    handle.setAttribute("aria-valuetext", words("trim-scissors-at", { n: n - at }));
+    rows.forEach(row => [...row.children].forEach((cell, i) => cell.classList.toggle("trimmed", i >= at)));
+  }
+  handle.addEventListener("pointerdown", e => {
+    handle.setPointerCapture(e.pointerId);
+    const move = e => {
+      const r = rows[0].getBoundingClientRect();
+      place(Math.round((e.clientX - r.left) / (r.width / fragment_length)));
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", () => handle.removeEventListener("pointermove", move), { once: true });
+  });
+  handle.addEventListener("keydown", e => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, Home: -n, End: n }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    place(at + step);
+  });
+  place(n);
+  return { at: () => at, place: place, done: () => { handle.disabled = true; } };
+}
+
 //trimming: adapter at the end of a short insert's read, then low-quality bases at the end of read 2, then the
 //whole run's quality before and after trimming
 function show_trim(area) {
@@ -7326,11 +7291,12 @@ function show_trim(area) {
   const mark_from = (part, from, classes) => part.querySelectorAll(".strand-bases").forEach(row =>
     [...row.children].forEach((cell, i) => { if (i >= from) cell.classList.add(...classes); }));
   area.innerHTML = `<div class="tint-card trim-part">${words("trim-adapter", values)}
-      <div class="trim-adapter">${fastq_record(fastq_header(3, 1), short_read, "I".repeat(read_length), { bases: { buttons: true } })}</div>
+      <div class="trim-adapter">${fastq_record(fastq_header(3, 1), short_read, "I".repeat(read_length))}</div>
+      <div class="buttons">${text_button("trim-button", "fill trim-a")}</div>
       <p class="msg adapter-msg" aria-live="polite"></p></div>
     <div class="tint-card trim-part">${words("trim-quality", values)}
       <div class="trim-quality">${fastq_record(fastq_header(1, 2), practice_r2, scores_of(r2_quality))}</div>
-      <div class="buttons">${text_button("trim-q-button", "fill trim-q", "", values)}</div>
+      <div class="buttons">${text_button("trim-button", "fill trim-q")}</div>
       <p class="msg quality-msg" aria-live="polite"></p></div>
     <div class="tint-card trim-part">${words("trim-chart", values)}
       <div class="trim-charts"><figure><figcaption>${words("trim-chart-before")}</figcaption>${quality_chart(sim, read_length)}</figure>
@@ -7339,30 +7305,42 @@ function show_trim(area) {
       <div class="buttons">${text_button("trim-all-button", "fill trim-all", "", values)}</div>
       <p class="msg chart-msg" aria-live="polite"></p></div>`;
 
-  //adapter: the learner clicks the first adapter base; then the adapter bases are coloured and trimmed
-  const adapter_bases = [...area.querySelectorAll(".trim-adapter button")];
+  //adapter: the learner puts the scissors where the adapter starts and trims; then the adapter bases are coloured
+  const adapter_scissors = add_scissors(area.querySelector(".trim-adapter"), read_length);
+  const adapter_button = area.querySelector(".trim-a");
   const adapter_msg = area.querySelector(".adapter-msg");
   function cut_adapter() {
-    adapter_bases.forEach(b => { b.disabled = true; });
-    mark_from(area.querySelector(".trim-adapter"), short_insert_length, ["adapter-base", "trimmed"]);
+    adapter_scissors.place(short_insert_length);
+    adapter_scissors.done();
+    adapter_button.disabled = true;
+    mark_from(area.querySelector(".trim-adapter"), short_insert_length, ["adapter-base"]);
     adapter_msg.className = "msg adapter-msg good";
     adapter_msg.innerHTML = words("trim-adapter-right", values);
   }
-  adapter_bases.forEach((button, i) => button.addEventListener("click", () => {
-    if (i === short_insert_length) return cut_adapter();
+  adapter_button.addEventListener("click", () => {
+    const at = adapter_scissors.at();
+    if (at === short_insert_length) return cut_adapter();
     adapter_msg.className = "msg adapter-msg bad";
-    adapter_msg.innerHTML = words(i < short_insert_length ? "trim-adapter-early" : "trim-adapter-late", values);
-  }));
+    adapter_msg.innerHTML = words(at < short_insert_length ? "trim-adapter-early" : "trim-adapter-late", values);
+  });
 
-  //quality: the last bases below trim_q are cut
+  //quality: the learner puts the scissors where fastp would cut (the last bases below trim_q) and trims
+  const quality_scissors = add_scissors(area.querySelector(".trim-quality"), read_length);
   const quality_button = area.querySelector(".trim-q");
+  const quality_msg = area.querySelector(".quality-msg");
   function cut_tail() {
-    mark_from(area.querySelector(".trim-quality"), kept, ["trimmed"]);
+    quality_scissors.place(kept);
+    quality_scissors.done();
     quality_button.disabled = true;
-    area.querySelector(".quality-msg").className = "msg quality-msg good";
-    area.querySelector(".quality-msg").innerHTML = words("trim-q-done", values);
+    quality_msg.className = "msg quality-msg good";
+    quality_msg.innerHTML = words("trim-q-done", values);
   }
-  quality_button.addEventListener("click", cut_tail);
+  quality_button.addEventListener("click", () => {
+    const at = quality_scissors.at();
+    if (at === kept) return cut_tail();
+    quality_msg.className = "msg quality-msg bad";
+    quality_msg.innerHTML = words(at < kept ? "trim-q-early" : "trim-q-late", values);
+  });
 
   //the whole run: the chart after trimming
   const all_button = area.querySelector(".trim-all");
