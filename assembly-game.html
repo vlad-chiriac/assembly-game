@@ -330,6 +330,8 @@ footer li { margin-bottom: 4px; }
 .depth span { font-size: 12px; font-weight: normal; color: var(--muted); }
 .depth span.d0 { color: var(--error-line); font-weight: bold; }
 .depth span.d1 { color: var(--look-line); font-weight: bold; }
+.depth span[role="button"] { cursor: pointer; border-radius: 4px; }
+.depth span[role="button"]:hover { background: var(--look-bg); }
 .buttons { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .small-note { font-size: var(--small); color: var(--muted); margin-left: 6px; }
 .timer { font: bold 14px "Courier New", monospace; margin-left: 6px; }
@@ -1032,7 +1034,10 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dna-assemble">[stand-in] Line the reads up so every column agrees. Turn a read round if its letters clash everywhere.</div>
   <div data-key="dna-read-name">read {n}</div>
   <div data-key="dna-hints"><ul><li>[stand-in] Keep read 1 the way it is. Find a read whose start matches its end.</li><li>[stand-in] With read 1 that way round, reads 2 and 5 came off the other strand: reverse-complement them first.</li></ul></div>
-  <div data-key="dna-success">[stand-in] ✔ All six reads agree. Look at the 1 in the coverage row: that base was read only once, so an error there could not be outvoted.</div>
+  <div data-key="dna-success">[stand-in] ✔ All six reads agree.</div>
+  <div data-key="weakest-ask">[stand-in] Which base would you trust least? Click it in the consensus or coverage row.</div>
+  <div data-key="weakest-right">[stand-in] ✔ Yes: only {depth} read covers that {base}, so an error there could not be outvoted. More coverage would let other reads check it.</div>
+  <div data-key="weakest-wrong">[stand-in] {depth} reads cover that {base}, so they can check each other. Look for the column with the fewest reads.</div>
   <div data-key="dna-wrong">[stand-in] Check each read's strand and its place: every letter in a column should agree.</div>
   <div data-key="note-board-dna"></div>
 
@@ -1112,6 +1117,7 @@ body:not(.editing) .edit-only { display: none !important; }
 
   <!-- board labels and messages (all puzzles) -->
   <div data-key="assemble-this">Assemble this sentence using the reads.</div>
+  <div data-key="assemble-hidden">[stand-in] The sentence is hidden, as a genome would be. Assemble the reads to find out what it says.</div>
   <div data-key="label-reads">Reads</div>
   <div data-key="demo-1">Watch first. Drag a read from the Reads box onto the board. Start with the read that begins
     the sentence.</div>
@@ -1364,6 +1370,7 @@ const stages = [
     name: "coverage",
     text: "coverage",
     activity: "olc",
+    one_at_a_time: true,
     puzzles: [
       {
         content: "gap",
@@ -1371,21 +1378,26 @@ const stages = [
         hints: "coverage-gap-hints",
         success: "coverage-gap-success",
         wrong: "coverage-gap-wrong",
-        show_depth: true
+        show_depth: true,
+        hide_sentence: true
       },
       {
         content: "single",
         intro: "coverage-single",
         hints: "coverage-single-hints",
         success: "coverage-single-success",
-        show_depth: true
+        show_depth: true,
+        hide_sentence: true,
+        preplace: true
       },
       {
         content: "errors",
         intro: "errors",
         hints: "errors-hints",
         success: "errors-success",
-        show_depth: true
+        show_depth: true,
+        hide_sentence: true,
+        preplace: true
       }
     ]
   },
@@ -1464,7 +1476,8 @@ const stages = [
       hints: "dna-hints",
       success: "dna-success",
       wrong: "dna-wrong",
-      show_depth: true
+      show_depth: true,
+      ask_weakest: true
     }]
   },
   {
@@ -1791,7 +1804,7 @@ function gap_puzzle(rand_int) {
   const right = sentence.slice(gap[1]);
   const reads = tile(left, 11, 4, 6, rand_int).concat(tile(right, 11, 4, 6, rand_int)).map(r => r.text);
   shuffle(reads, rand_int);
-  return { sentence: sentence, target: [left, right], reads: reads, rows: reads.length };
+  return { sentence: sentence, target: [left, right], reads: reads, rows: reads.length, focus: [gap[0] - 1, gap[1]] };
 }
 
 //only one read: a stretch of about 42 letters tiled twice with 12-letter reads overlapping by 4, the second layer
@@ -1810,7 +1823,7 @@ function single_puzzle(rand_int) {
   if (spots.length === 0) {
     console.warn("no letter for the 'only one read' puzzle: it has no error");
     const reads = shuffle(layer1.map(r => r.text), rand_int);
-    return { sentence: sentence, target: [sentence], reads: reads, rows: 6, values: { wrong_word: "", right_word: "" } };
+    return { sentence: sentence, target: [sentence], reads: reads, rows: 6, focus: [], values: { wrong_word: "", right_word: "" } };
   }
   const spot = spots[rand_int(0, spots.length - 1)];
   const at = spot.read.start + spot.pos;
@@ -1819,7 +1832,7 @@ function single_puzzle(rand_int) {
     .filter(r => at < r.start || at >= r.start + r.text.length);
   const target = sentence.slice(0, at) + spot.read.text[spot.pos] + sentence.slice(at + 1);
   const reads = shuffle(layer1.concat(layer2).map(r => r.text), rand_int);
-  return { sentence: sentence, target: [target], reads: reads, rows: 6,
+  return { sentence: sentence, target: [target], reads: reads, rows: 6, focus: [at],
            values: { wrong_word: esc(word_at(target, at)), right_word: esc(word_at(sentence, at)) } };
 }
 
@@ -1841,7 +1854,8 @@ function errors_puzzle(rand_int) {
   if (!bridged) console.warn("errors puzzle: not every cut is bridged");
   const reads = pieces.map(p => ({ start: p.start, text: sentence.slice(p.start, p.end) }));
   const cols = add_errors(reads, 2, rand_int, 2);
-  return { target: [sentence], reads: shuffle(reads.map(r => r.text), rand_int), rows: 6, values: { n_errors: cols.length } };
+  return { target: [sentence], reads: shuffle(reads.map(r => r.text), rand_int), rows: 6, focus: cols,
+           values: { n_errors: cols.length } };
 }
 
 //the example k-mers in the text: in the first read, the last word of 4 or more letters that has a word after it
@@ -2180,6 +2194,7 @@ function make_board(area, puzzle) {
       <div class="label sticky depth-label" hidden>${words("label-depth")} <span class="key">${words("label-depth-note")}</span></div>
       <div class="depth" hidden></div>
     </div></div>
+    ${puzzle.ask_weakest ? `<div class="msg ask weakest" aria-live="polite" hidden></div>` : ""}
     ${note_part("note-board-" + puzzle.content)}`;
   const tray = area.querySelector(".tray");
   const board = area.querySelector(".board");
@@ -2188,8 +2203,10 @@ function make_board(area, puzzle) {
   const depth = area.querySelector(".depth");
   const feedback = area.querySelector(".msg");
   //what the message line says when there is nothing else to say
-  const start_text = words(puzzle.assemble || "assemble-this", puzzle.values);
-  if (!puzzle.assemble) area.querySelector(".sentence").textContent = dots(sentence);
+  const start_text = words(puzzle.assemble || (puzzle.hide_sentence ? "assemble-hidden" : "assemble-this"), puzzle.values);
+  //the sequence line: the sentence, or (hide_sentence) question marks until the board is solved
+  const sentence_box = puzzle.assemble ? null : area.querySelector(".sentence");
+  const weakest = area.querySelector(".weakest");
   board.style.width = ncol * cell + "px";
   board.style.height = nrow * rowh + "px";
   board.style.backgroundSize = "100% " + rowh + "px";
@@ -2208,6 +2225,8 @@ function make_board(area, puzzle) {
   let majority = [];
   let lifted = null;   //keyboard: the read being moved, and a copy of where it was before
   let solved = false;
+  let ever_solved = false;
+  let asking = false;  //ask_weakest: true while the "which base would you trust least?" question is open
   let drag = null;     //mouse and touch: the read being dragged
   let demo_on = false; //true while the demo's pretend cursor drives the board (real pointer and keys are ignored)
   const selector = area.querySelector(".strand-controls select");
@@ -2409,8 +2428,9 @@ function make_board(area, puzzle) {
     const first = used.indexOf(true);
     const last = used.lastIndexOf(true);
     depth.innerHTML = columns.map((c, k) => k < first || k > last ? "<span></span>" :
-      `<span class="d${Math.min(c.length, 2)}">${c.length}</span>`).join("");
+      `<span class="d${Math.min(c.length, 2)}"${asking ? ` tabindex="0" role="button" data-col="${k}"` : ""}>${c.length}</span>`).join("");
     check(first, last);
+    if (sentence_box) sentence_box.textContent = puzzle.hide_sentence && !solved ? dots(sentence).replace(/[^·]/g, "?") : dots(sentence);
   }
 
   //check after every move: once all reads are placed, compare the consensus (split at empty columns) with the target's pieces
@@ -2439,6 +2459,11 @@ function make_board(area, puzzle) {
     else if (same) {
       say(words(puzzle.success, puzzle.values), "good");
       solved = true;
+      if (!ever_solved) {
+        ever_solved = true;
+        if (puzzle.ask_weakest) ask_weakest();
+        if (puzzle.on_solved) puzzle.on_solved();
+      }
       //mark consensus letters that differ from the true sentence (an error nothing could outvote)
       if (puzzle.target.length === 1) {
         [...puzzle.target[0]].forEach((ch, k) => { if (ch !== sentence[k]) consensus.children[first + k].classList.add("err"); });
@@ -2465,26 +2490,31 @@ function make_board(area, puzzle) {
   area.querySelector(".hint").addEventListener("click", () => {
     put_back();
     if (nhint === 0) {
-      if (selector) set_orientation(0, puzzle.reads[0]);
-      const start = start_read();
-      //line it up with reads already on the board, if any of them sit in a known place
-      let offset = null;
-      placed.forEach((p, j) => {
-        const k = sentence.indexOf(reads[j]);
-        if (p && k >= 0 && j !== start && offset === null) offset = Math.max(0, p.col - k);
-      });
-      if (offset === null) offset = margin;
-      let row = 0;
-      while (row < nrow - 1 && collides(start, row, offset)) row++;
-      placed[start] = { row: row, col: offset };
-      render();
-      tiles[start].scrollIntoView({ block: "nearest", inline: "nearest" });
+      place_start();
       say(words("hint-start"));
     } else {
       say(hints[Math.min(nhint - 1, hints.length - 1)]);
     }
     nhint = nhint + 1;
   });
+
+  //place the read that starts the sentence, the way round it was read
+  function place_start() {
+    if (selector) set_orientation(0, puzzle.reads[0]);
+    const start = start_read();
+    //line it up with reads already on the board, if any of them sit in a known place
+    let offset = null;
+    placed.forEach((p, j) => {
+      const k = sentence.indexOf(reads[j]);
+      if (p && k >= 0 && j !== start && offset === null) offset = Math.max(0, p.col - k);
+    });
+    if (offset === null) offset = margin;
+    let row = 0;
+    while (row < nrow - 1 && collides(start, row, offset)) row++;
+    placed[start] = { row: row, col: offset };
+    render();
+    tiles[start].scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
 
   //text editor open: solve the board at once
   area.querySelector(".solve").addEventListener("click", () => solve());
@@ -2493,9 +2523,8 @@ function make_board(area, puzzle) {
       puzzle.reads.forEach((seq, i) => set_orientation(i, seq));
       select_read(0);
     }
-    placed = reads.map(() => null);
+    start_layout();
     lifted = null;
-    nhint = 0;
     render();
     say("");
   });
@@ -2544,19 +2573,65 @@ function make_board(area, puzzle) {
     });
   }
 
-  //solve: every read in its place (the puzzle's solution, or where it best matches the sentence), in free rows
+  //put read i in its place (the puzzle's solution, or where it best matches the sentence), in the first free row
+  function put_in_place(i) {
+    if (puzzle.solution) { placed[i] = { row: puzzle.solution[i].row, col: margin + puzzle.solution[i].col }; return; }
+    const col = margin + best_fit(reads[i], sentence);
+    let row = 0;
+    while (row < nrow - 1 && collides(i, row, col)) row++;
+    placed[i] = { row: row, col: col };
+  }
+
+  //solve: every read in its place
   function solve() {
     if (selector) puzzle.solution.forEach((p, i) => set_orientation(i, sentence.slice(p.col, p.col + reads[i].length)));
     placed = reads.map(() => null);
-    reads.forEach((r, i) => {
-      if (puzzle.solution) { placed[i] = { row: puzzle.solution[i].row, col: margin + puzzle.solution[i].col }; return; }
-      const col = margin + best_fit(r, sentence);
-      let row = 0;
-      while (row < nrow - 1 && collides(i, row, col)) row++;
-      placed[i] = { row: row, col: col };
-    });
+    reads.forEach((r, i) => put_in_place(i));
     lifted = null;
     render();
+  }
+
+  //how the board starts: every read in the tray; or (preplace) every read in its place except those over the
+  //puzzle's focus columns; or (place_first) the start read placed
+  function start_layout() {
+    placed = reads.map(() => null);
+    if (puzzle.preplace) {
+      reads.forEach((r, i) => {
+        const col = best_fit(r, sentence);
+        if (!puzzle.focus.some(f => col <= f && f < col + r.length)) put_in_place(i);
+      });
+    }
+    if (puzzle.place_first) place_start();
+    //the hint's first step (placing the start read) is skipped once that read is on the board
+    nhint = placed[start_read()] ? 1 : 0;
+  }
+
+  //ask_weakest: once solved, the learner clicks the base they would trust least; right if no base has fewer reads
+  function ask_weakest() {
+    asking = true;
+    weakest.hidden = false;
+    weakest.className = "msg ask weakest";
+    weakest.innerHTML = words("weakest-ask");
+    //redraw once this render is done, so the coverage numbers can take keyboard focus
+    requestAnimationFrame(render);
+  }
+  function pick_weakest(e) {
+    const span = e.target.closest("span");
+    if (!asking || !span) return;
+    const k = [...span.parentNode.children].indexOf(span);
+    const counts = [...depth.children].map(d => d.textContent === "" ? Infinity : Number(d.textContent));
+    if (counts[k] === Infinity) return;
+    const right = counts[k] === Math.min(...counts);
+    weakest.className = "msg weakest " + (right ? "good" : "bad");
+    weakest.innerHTML = words(right ? "weakest-right" : "weakest-wrong", { depth: counts[k], base: consensus.children[k].textContent });
+    if (right) {
+      asking = false;
+      render();
+    }
+  }
+  if (weakest) {
+    [depth, consensus].forEach(row => row.addEventListener("click", pick_weakest));
+    depth.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick_weakest(e); } });
   }
 
   //demo: a pretend cursor drags the start read onto the board, then a read that overlaps it one column out, then
@@ -2663,6 +2738,7 @@ function make_board(area, puzzle) {
     watcher.observe(scroll);
   }
 
+  start_layout();
   say("");
   render();
   return solve;
@@ -6796,7 +6872,7 @@ function show_paired(area) {
   const target = phix_bases.slice(fragment_at, fragment_at + fragment_length + 7);
   const b_at = 10, b_end = target.length - read_length;
   const puzzle = {
-    content: "paired", rows: 4, target: [target], assemble: "pair-board-start",
+    content: "paired", rows: 4, target: [target], assemble: "pair-board-start", place_first: true,
     reads: [r1, reverse_complement(target.slice(b_end)), r2, target.slice(b_at, b_at + read_length)],
     strand_names: ["A R1", "B R1", "A R2", "B R2"],
     solution: [0, b_end, offset, b_at].map((col, row) => ({ col, row })),
@@ -6944,13 +7020,23 @@ function build_stage(n) {
   sec.querySelector(".after").innerHTML = (s.points ? key_points(s.points) : "") + (s.after ? `<div class="next-up">${words(s.after)}</div>` : "");
   if (s.activity === "sequencing") return show_sequencing(area);
   if (s.activity === "olc") {
-    const solvers = s.puzzles.map(layout => {
+    const boxes = [];
+    const solvers = s.puzzles.map((layout, i) => {
       //the puzzle's content (reads, target...) and how it is shown (intro, hints...)
       const puzzle = Object.assign({}, puzzles[layout.content], layout);
       const box = document.createElement("div");
       box.className = "puzzle";
       box.innerHTML = `${puzzle.intro ? words(puzzle.intro, puzzle.values) : ""}<div class="board-area"></div>`;
       area.appendChild(box);
+      boxes.push(box);
+      //one board at a time: each board appears once the one before it is solved
+      box.hidden = Boolean(s.one_at_a_time) && i > 0;
+      puzzle.on_solved = () => {
+        const next = boxes[i + 1];
+        if (!next || !next.hidden) return;
+        next.hidden = false;
+        if (!fastforward) next.scrollIntoView({ block: "start", behavior: reduced_motion ? "auto" : "smooth" });
+      };
       return make_board(box.querySelector(".board-area"), puzzle);
     });
     return () => solvers.forEach(solve => solve());
