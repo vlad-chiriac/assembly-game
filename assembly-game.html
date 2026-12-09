@@ -406,6 +406,8 @@ footer li { margin-bottom: 4px; }
 .depth span.d0 { color: var(--error-line); font-weight: bold; }
 .depth span.d1 { color: var(--look-line); font-weight: bold; }
 .buttons { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* a slideshow's buttons sit between its text and its picture */
+.slide-text + .buttons { margin-bottom: 12px; }
 .small-note { font-size: var(--small); color: var(--muted); margin-left: 6px; }
 .timer { font: bold 14px "Courier New", monospace; margin-left: 6px; }
 .compare-answer { margin: 8px 0; }
@@ -6125,13 +6127,14 @@ function make_slides(area, slides, options = {}) {
   const replay_btn = options.replay ? text_button("seq-again", "slide-replay", "hidden") : "";
   //detail_key: a "More detail" toggle; slides marked optional show only while it is on
   const detail_btn = options.detail_key ? `<button class="btn slide-detail" aria-pressed="false"></button>` : "";
+  //the buttons sit between the text and the picture, so they stay put whatever the picture and the rows under it do
   area.insertAdjacentHTML("afterbegin", `<div class="tint-card${card_cls}">
     <div class="slide-text" aria-live="polite"></div>
-    <div class="slide-panel"></div>
-    <div class="slide-below"></div>
     <div class="buttons">${text_button("nav-back", "slide-back")}
       ${text_button("slide-play", "fill slide-play", "hidden")}${text_button("seq-continue", "fill slide-next")}${replay_btn}${detail_btn}${listen_button()}
-      <span class="small-note slide-count"></span></div></div>`);
+      <span class="small-note slide-count"></span></div>
+    <div class="slide-panel"></div>
+    <div class="slide-below"></div></div>`);
   const panel = area.querySelector(".slide-panel");
   const below = area.querySelector(".slide-below");
   const text = area.querySelector(".slide-text");
