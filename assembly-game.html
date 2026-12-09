@@ -6162,6 +6162,12 @@ function make_slides(area, slides, options = {}) {
   let entry_view;       //the view the slide before left (panel.dataset.view), kept for a replay
   let start_play = null;
   let detail = Boolean(options.detail_on);
+  //Play sits before Continue; as Replay (Continue showing beside it) it moves after Continue
+  const place_play = as_replay => {
+    play.innerHTML = words(as_replay ? "slide-replay" : "slide-play");
+    if (as_replay) next.after(play);
+    else next.before(play);
+  };
   const shown = () => slides.filter(slide => !slide.optional || detail);
   //the text box keeps the height of the longest slide text (measured again when its width changes), so the picture and
   //the buttons under it stay put from slide to slide
@@ -6226,7 +6232,7 @@ function make_slides(area, slides, options = {}) {
     //comes back (a replay keeps Continue)
     play.hidden = !animated;
     play.disabled = false;
-    play.innerHTML = words("slide-play");
+    place_play(replaying);
     next.hidden = animated && !replaying;
     start_play = animated ? async () => {
       play.disabled = true;
@@ -6235,7 +6241,7 @@ function make_slides(area, slides, options = {}) {
       await animations_done(hold);
       if (my_draw !== draw_id) return;
       play.disabled = false;
-      play.innerHTML = words("slide-replay");
+      place_play(true);
       next.hidden = false;
       start_play = null;
     } : null;

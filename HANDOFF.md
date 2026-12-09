@@ -182,6 +182,8 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
   read as two separate reads.
 - Stage 5: a hidden sentence shows a short blank line per letter (dots between words kept) instead of question
   marks, which looked like a broken font.
+- Slideshows: once a slide has played, Replay animation sits after Continue (Back | Continue | Replay); before it
+  plays, Play animation keeps its place where Continue will be.
 - Bloom's taxonomy review of the whole flow (Astra, review only): `docs/2026-12-09-bloom-review.md`. Main points:
   the strongest climb is stage 3 (crossing read) -> 10 (forks) -> 17 (questioning N50); stage 17 could ask which
   assembly to report before the reference is shown (Evaluate); the opening is the longest stretch with no learner
