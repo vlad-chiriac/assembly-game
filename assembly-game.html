@@ -29,7 +29,7 @@
   --repeat-bg: #fff1b0; --repeat-ink: #665000;
   --error-bg: #f6bdb5; --error-ink: #8f1d10; --error-line: #b3261a;
   /* the sequencer's dyes: the colour each base lights up as it is added (as genome browsers colour bases) */
-  --dye-A: #2fa84f; --dye-C: #2b6fd6; --dye-G: #f0a400; --dye-T: #e0332b;
+  --dye-A: #2fa84f; --dye-C: #2b6fd6; --dye-G: #f0a400; --dye-T: #8e44ad;
   /* size of the main text, and of labels and small notes */
   --text: 16px; --small: 13px;
 }
@@ -41,7 +41,7 @@ html[data-palette="rg"] {
   --look-bg: #ffcb2e; --look-line: #946200;
   --repeat-bg: #b9bcc0; --repeat-ink: #222;
   --error-bg: #8a2f00; --error-ink: #fff; --error-line: #6e2000;
-  --dye-A: #56b4e9; --dye-C: #0b3d91; --dye-G: #f0e442; --dye-T: #9a5a00;
+  --dye-A: #56b4e9; --dye-C: #0b3d91; --dye-G: #f0e442; --dye-T: #cc79a7;
 }
 html[data-palette="by"] {
   --c0: #ffd3fa; --c1: #f3ee6e; --c2: #dcebae; --c3: #c3c0f7;
@@ -49,7 +49,7 @@ html[data-palette="by"] {
   --look-bg: #f797b4; --look-line: #bf3a72;
   --repeat-bg: #c4bdbd; --repeat-ink: #222;
   --error-bg: #8a0f32; --error-ink: #fff; --error-line: #6e0a26;
-  --dye-A: #7fd6d6; --dye-C: #006666; --dye-G: #f6a3c0; --dye-T: #b3003c;
+  --dye-A: #7fd6d6; --dye-C: #006666; --dye-G: #f6a3c0; --dye-T: #4d4d4d;
 }
 /* purple buttons (a redder, darker purple in the red-green safe palette, where this one looks like the blue for matches) */
 html[data-accent="purple"] { --accent: #6b3591; }
@@ -194,6 +194,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
 .prep-scene text { fill:var(--ink); font:13px system-ui; }
 .strand-slides .slide-panel { position:relative; }
 .flow-note { position:absolute; top:8px; left:8px; max-width:min(300px, 48%); z-index:6; font-size:var(--small); }
+.flow-note-right { left:auto; right:8px; }
 /* on a narrow screen the note sits above the picture instead of over it */
 @media (max-width: 640px) { .flow-note { position:static; max-width:none; margin-bottom:8px; } }
 .strand-arrow path { stroke:var(--accent); fill:var(--accent); }
@@ -214,6 +215,16 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
 .prep-legend { display:flex; justify-content:center; flex-wrap:wrap; gap:6px 18px; font-size:calc(var(--small) * 1.2); }
 .prep-legend span::before { content:""; display:inline-block; width:1em; margin-right:.35em;
   vertical-align:middle; border-top:3px solid var(--key); }
+/* F and R: which strand is which, a dark tag for forward and a light one for reverse (the legend shows the same) */
+.strand-tag circle { stroke: var(--ink); stroke-width: 1.2; }
+.strand-tag text { font: bold 9px system-ui; text-anchor: middle; }
+.strand-tag.F circle, .tag-key b.F { fill: var(--ink); background: var(--ink); color: var(--card); }
+.strand-tag.F text { fill: var(--card); }
+.strand-tag.R circle, .tag-key b.R { fill: var(--card); background: var(--card); color: var(--ink); }
+.strand-tag.R text { fill: var(--ink); }
+.prep-legend .tag-key::before { content: none; }
+.tag-key b { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; margin-right: .35em; border-radius: 50%;
+  border: 1.5px solid var(--ink); font-size: .85em; vertical-align: middle; }
 @media (prefers-reduced-motion: no-preference) {
   .strand-motion .prep-focus .prep-other { animation: prep-fade-out .55s ease-out both; }
   .strand-motion .prep-cut .prep-piece { animation: prep-cut 1.6s ease-in-out both; }
@@ -1090,7 +1101,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-turn">[stand-in] Read 1 is washed off, but its letters are already saved. Each forward strand bends over and is copied again, as in the bridge, and the forward strands are then cut away, leaving reverse strands.</div>
   <div data-key="pair-step-reads">[stand-in] These are the two reads from one fragment: <b>Read 1</b> from one end and <b>Read 2</b> from the other. We know they belong together, but not where in the genome they came from. Every cluster gives a pair like this. The sequencer saves every Read 1 in one file (R1) and every Read 2 in another (R2), in the same order, so the pairs can be matched up again.</div>
   <div data-key="pair-r1-note">A single read is usually shorter than the fragment it comes from, so it can't cover the whole fragment. That's why the sequencer also reads the fragment from its other end: <b>Read 2</b>.</div>
-  <div data-key="pair-step-phasing">[stand-in] Over many cycles, a few strands in the cluster fall a step behind. Their light shows the colour of the base before, so the spot gets blurred. The sequencer becomes less sure of each letter towards the end of the read, records how sure it is (a <b>quality score</b>), and now and then calls the wrong base.</div>
+  <div data-key="pair-step-phasing">[stand-in] Over many cycles, a few strands in the cluster fall a step behind (<b>phasing</b>) and a few jump a step ahead (<b>pre-phasing</b>). Their lights show the colour of the base before or after, so the spot gets blurred. The sequencer becomes less sure of each letter towards the end of the read, records how sure it is (a <b>quality score</b>), and now and then calls the wrong base.</div>
   <div data-key="slides-detail">More detail</div>
   <div data-key="slides-detail-on">Less detail</div>
   <div data-key="pair-step-r2">[stand-in] A primer binds near the free end of every reverse strand, so <b>Read 2</b> starts from the fragment’s other end and runs the other way. The two reads look different because they come from partner strands, read in opposite directions.</div>
@@ -1109,6 +1120,10 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-part-insert">[stand-in] insert</div>
   <div data-key="pair-forward-strand">FORWARD</div>
   <div data-key="pair-reverse-strand">REVERSE</div>
+  <div data-key="pair-tag-F">[stand-in] forward strand</div>
+  <div data-key="pair-tag-R">[stand-in] reverse strand</div>
+  <div data-key="pair-card-behind">[stand-in] <b>Phasing:</b> this strand missed a cycle, so it is a base behind. Its light shows the colour of the base before.</div>
+  <div data-key="pair-card-ahead">[stand-in] <b>Pre-phasing:</b> this strand added two bases in one cycle, so it is a base ahead. Its light shows the colour of the next base.</div>
   <div data-key="pair-card-strands">[stand-in] These two strands are partners. The <b>forward</b> strand has the same sequence as the strand we followed onto the glass, and the <b>reverse</b> strand is its <b>reverse complement</b>: each base swapped for its partner, read the other way. Read 1 will come from the forward strands, and Read 2 from the reverse strands.</div>
   <div data-key="pair-site">Primer-binding site</div>
   <div data-key="pair-insert">DNA insert</div>
@@ -6589,13 +6604,17 @@ function make_strand(group, bases, cfg) {
     <text dy=".35em"><textPath href="#${arrow_id}" startOffset="30%"></textPath></text></g>`);
   const [shaft, head] = group.querySelectorAll(".strand-arrow path");
   const arrow_text = group.querySelector(".strand-arrow textPath");
+  //the tag at the free end saying which strand it is: F (forward) or R (reverse)
+  group.insertAdjacentHTML("beforeend", `<g class="strand-tag"><circle r="7"/><text y="3.2">F</text></g>`);
+  const tag_mark = group.querySelector(".strand-tag");
     //pitch: room per base; squeeze: how much room an index or primer-binding-site base gets (1: the same); detail: how
   //clearly those bases show; from, to: the bases shown; side: tiles to the left of travel (1) or the right (-1); fixed: the strand
   //is joined to the glass (a stalk down to it)
   //tiles: how clearly any tile shows (0: a plain coloured strand); arrow: how clearly the arrow shows, pointing the way
-  //the strand is read (from its free end down to the glass), with the words arrow_key along it
+  //the strand is read (from its free end down to the glass), with the words arrow_key along it; tag: "F" or "R" at the
+  //free end ("" for none)
   return ({ pose, pitch, squeeze = 1, detail = 1, from = 0, to = bases.length, side = 1, opacity = 1, fixed = false,
-            tiles: shade = 1, glow = -1, arrow = 0, arrow_key = "" }) => {
+            tiles: shade = 1, glow = -1, arrow = 0, arrow_key = "", tag = "" }) => {
     const k = pitch / cfg.pitch;
     const gap = cfg.tile_gap * k * side;
     const at = strand_positions(bases, pitch, squeeze);
@@ -6615,6 +6634,13 @@ function make_strand(group, bases, cfg) {
     arrow_text.textContent = arrow_key ? words(arrow_key) : "";
     arrow_text.parentNode.style.fontSize = (13 * k).toFixed(2) + "px";
     group.querySelector(".strand-arrow").style.opacity = arrow;
+    tag_mark.style.display = tag && to > 0 ? "" : "none";
+    if (tag && to > 0) {
+      const tip = pose(at[to]);
+      tag_mark.setAttribute("class", "strand-tag " + tag);
+      tag_mark.lastElementChild.textContent = tag;
+      tag_mark.setAttribute("transform", `translate(${(tip.x + tip.dx * 10 * k).toFixed(2)} ${(tip.y + tip.dy * 10 * k).toFixed(2)}) scale(${k.toFixed(3)})`);
+    }
     const foot = pose(0);
     const glass_at = pose(-cfg.flow.stalk);
     stalk.setAttribute("d", fixed && to > 0 ? `M${foot.x} ${foot.y}L${glass_at.x} ${glass_at.y}` : "");
@@ -6775,6 +6801,11 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         const aspect = aspect_now();
         const scene = frame(t, start, state);
         const placed = {};
+        //the legend names the F and R tags once strands carry them
+        if (!panel.querySelector(".tag-key") && scene.strands.some(st => st.tag)) {
+          panel.querySelector(".prep-legend")?.insertAdjacentHTML("beforeend", ["F", "R"].map(tag =>
+            `<span class="tag-key"><b class="${tag}">${tag}</b>${words("pair-tag-" + tag)}</span>`).join(""));
+        }
         //camera: the glass seen from above (scene.tilt), with each strand placed on it
         const camera = scene.tilt !== undefined ? flow_camera(scene.tilt, cfg) : null;
         const depth = {};
@@ -6807,7 +6838,7 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         const gone = leaving.length ? 1 - Math.min(...leaving.map(st => st.opacity)) : 0;
         //an enzyme sits across both strands where it works, turned to the way it moves
         //lights: the newest base of each read, glowing in the colour of its base's dye
-        enzymes.innerHTML = (scene.lights || []).map(l => `<circle class="flow-light" style="--dye:var(--dye-${l.base})"
+        enzymes.innerHTML = (scene.lights || []).map(l => `<circle class="flow-light" data-lag="${l.lag || 0}" style="--dye:var(--dye-${l.base})"
           cx="${l.x.toFixed(2)}" cy="${l.y.toFixed(2)}" r="${(geo.off * .45).toFixed(2)}" stroke-width="${k}"/>`).join("")
           + (scene.enzymes || []).map(e => `<ellipse transform="translate(${e.x} ${e.y})
           rotate(${Math.atan2(e.dy, e.dx) * 180 / Math.PI})" rx="${16 * k}" ry="${(cfg.rail_bottom - cfg.rail_top) * k}"
@@ -6980,8 +7011,8 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
   const gap = geo.off * .3;
   const spot_x = g => geo.xa + g * geo.lawn_step;
   const spot_at = st => ({ x0: spot_x(st.g), z0: st.gz * geo.lawn_step, h: 0 });
-  let standing = [{ key: "reverse", g: 0, gz: 0, bases: geo.reverse, forward: false },
-                  { key: "forward", g: f.lawn, gz: 0, bases: geo.forward, forward: true }];
+  let standing = [{ key: "reverse", g: 0, gz: 0, bases: geo.reverse, forward: false, tag: "R" },
+                  { key: "forward", g: f.lawn, gz: 0, bases: geo.forward, forward: true, tag: "F" }];
   const taken = new Set(standing.map(st => st.g + "," + st.gz));
   const arch = bridge_poses(0, f.arch * Math.SQRT2 * geo.lawn_step, geo.length, gap, geo.foot, -1);
   const rounds = [];
@@ -6995,7 +7026,7 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         .find(([dg, dz]) => !taken.has((parent.g + dg * f.arch) + "," + (parent.gz + dz * f.arch)));
       if (!dir) return;
       const child = { key: `c${k}-${pairs.length}`, g: parent.g + dir[0] * f.arch, gz: parent.gz + dir[1] * f.arch,
-                      bases: geo.partner(parent.bases), forward: !parent.forward };
+                      bases: geo.partner(parent.bases), forward: !parent.forward, tag: parent.forward ? "R" : "F" };
       taken.add(child.g + "," + child.gz);
       pairs.push({ parent, child, place: { ...spot_at(parent), h: Math.atan2(dir[1], dir[0]) } });
     });
@@ -7033,21 +7064,25 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
   //sees it. more.note: key of a note under the cycle controls; more.finale: the last slide, where the picture fades
   //out and the read rows move up into the middle of the panel
   function read_slide(id, prefix, bases, xs, read, label, above, more = {}) {
-    const products = reads_at(xs, bases, read.seq.length);
+    //(a strand that jumps ahead needs one base more than the read)
+    const products = reads_at(xs, bases, read.seq.length + (more.phasing ? 1 : 0));
+    const first_off = read.seq.length - (more.phasing || 0) + 1;
     return flow_slide(id, cfg, geo, 1400, (time, _, state) => {
       //the finale opens on the reads as they ended
       const t = more.finale ? 1 : time;
       const n = state.cycle ?? read.seq.length;
       const made = products[0].primer + (t < 1 ? 0 : n);
       const shown = Math.round(products[0].primer * t) + (t < 1 ? 0 : n);
-      //phasing: every third strand is a base behind in the last cycles, so its light shows the base before
-      const lag = i => more.phasing && t === 1 && i % 3 === 1 && n > read.seq.length - more.phasing ? 1 : 0;
+      //in the last cycles, phasing: a strand is a base behind, so its light shows the base before (lag 1); and
+      //pre-phasing: one is a base ahead, so its light shows the next base (lag -1)
+      const lag = i => !more.phasing || t < 1 || n < first_off ? 0 : i % 3 === 1 ? 1 : i % 3 === 2 ? -1 : 0;
       return {
-        strands: xs.map((x, i) => ({ key: prefix + i, bases, pose: up_at(x), ...plain }))
+        strands: xs.map((x, i) => ({ key: prefix + i, bases, pose: up_at(x), ...plain, tag: prefix === "f" ? "F" : "R" }))
           .concat(products.map((product, i) => read_strand(product, i, shown - lag(i)))),
         pairs: [],
         lights: t < 1 || n === 0 ? [] : products.map((product, i) => ({
-          ...product.pose(geo.middle_of(product.bases, made - 1 - lag(i))), base: read.seq[n - 1 - lag(i)] })),
+          ...product.pose(geo.middle_of(product.bases, made - 1 - lag(i))), base: product.bases[made - 1 - lag(i)].letter,
+          lag: lag(i) })),
         //the primer named on the left of the first read, clear of the other strands
         labels: t < 1 ? [] : [{ ...products[0].pose(geo.middle_of(products[0].bases, 1)), dx: 0, dy: 1, key: "pair-primer" }]
       };
@@ -7075,9 +7110,14 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         //the cycles start once the camera has glided and the primers have paired
         let stop = null;
         const card = panel.closest(".tint-card");
-        const begin = () => { stop = play_cycles(card.querySelector(".slide-below"), read, n => { state.cycle = n; repaint(); }, motion); };
+        //phasing: the cycles pause where strands first get out of step, while two notes point at them
+        let untell = null;
+        const pause = more.phasing ? { at: first_off, ms: 5000, show: () => { untell = tell_phasing(panel); } } : null;
+        const begin = () => { stop = play_cycles(card.querySelector(".slide-below"), read, n => { state.cycle = n; repaint(); }, motion, pause); };
+        //the read's letters are not there until its cycles run
+        if (motion) card.querySelectorAll(".slide-below .called").forEach(cell => { cell.hidden = true; });
         const wait = motion ? slide_timer(glide_ms + 1450, begin) : (begin(), null);
-        return () => { wait?.(); stop?.(); };
+        return () => { wait?.(); stop?.(); untell?.(); };
       }
     });
   }
@@ -7093,6 +7133,21 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     ["reverse", "forward"].forEach(key => point_arrow(note, () => panel.querySelector(`.flow-strands [data-key="${key}"] .strand-arrow`)));
     panel.querySelectorAll(".flow-strands g[data-key]").forEach(g => g.classList.add("flow-picked"));
     return () => note.remove();
+  };
+
+  //two notes, each with an arrow to a strand out of step: one behind (phasing), one ahead (pre-phasing); returns what
+  //removes them
+  const tell_phasing = panel => {
+    const notes = [["1", "pair-card-behind", ""], ["-1", "pair-card-ahead", " flow-note-right"]].map(([lag, key, side]) => {
+      const note = document.createElement("div");
+      note.className = "card flow-note" + side;
+      note.innerHTML = words(key);
+      if (matchMedia("(max-width: 640px)").matches) panel.before(note);
+      else panel.append(note);
+      point_arrow(note, () => panel.querySelector(`.flow-light[data-lag="${lag}"]`));
+      return note;
+    });
+    return () => notes.forEach(note => note.remove());
   };
 
   return [
@@ -7139,9 +7194,9 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
       const arrow = ease(t, .8, 1);
       return {
         strands: [{ key: "reverse", bases: geo.reverse, pose: geo.reverse_at(Math.PI * (1 - t)), ...settled,
-                    arrow, arrow_key: "pair-reverse-strand" },
+                    arrow, arrow_key: "pair-reverse-strand", tag: "R" },
                   { key: "forward", bases: geo.forward, pose: geo.forward_at(Math.PI * (1 - t)), ...settled,
-                    arrow, arrow_key: "pair-forward-strand" }]
+                    arrow, arrow_key: "pair-forward-strand", tag: "F" }]
       };
     }, null, {
       mount: (panel, repaint, state, motion) => {
@@ -7173,13 +7228,13 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         const turn = Math.PI * (bend - part);
         drawn[parent.key] = { ...drawn[parent.key], pose: arch.parent(turn), place };
         drawn[child.key] = { ...child, ...look, pose: arch.child(turn), place, opacity: mix(.3, 1, bend),
-                             to: Math.round(mix(geo.tip, geo.n, grow)) };
+                             to: Math.round(mix(geo.tip, geo.n, grow)), tag: grow > 0 ? child.tag : "" };
       }));
       return { strands: Object.values(drawn), tilt: f.tilt * angle, plate };
     }),
     //7. the reverse strands are cut away, leaving the forward strands
     flow_slide("pick", cfg, geo, 1600, t => ({
-      strands: standing.map(st => ({ ...plain, key: st.key, bases: st.bases,
+      strands: standing.map(st => ({ ...plain, key: st.key, bases: st.bases, tag: st.tag,
         ...(st.forward ? { pose: up_at(spot_x(st.g)) }
                        : { pose: up_at(spot_x(st.g), 30 * t), away: 30 * t, fixed: t === 0, opacity: 1 - t }) }))
     })),
@@ -7197,9 +7252,9 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
       const r1s = reads_at(forward_x, geo.forward, reads.r1.length);
       return {
         strands: turnarounds.flatMap((bridge, i) => [
-          { ...plain, key: "f" + i, bases: geo.forward, opacity: 1 - cut, fixed: cut === 0, away: 30 * cut,
+          { ...plain, key: "f" + i, bases: geo.forward, tag: "F", opacity: 1 - cut, fixed: cut === 0, away: 30 * cut,
             pose: cut > 0 ? up_at(forward_x[i], 30 * cut) : bridge.parent(turn) },
-          { ...plain, key: "r" + i, bases: geo.reverse, pose: bridge.child(turn), to: made, opacity: mix(.3, 1, bend) },
+          { ...plain, key: "r" + i, bases: geo.reverse, tag: grow > 0 ? "R" : "", pose: bridge.child(turn), to: made, opacity: mix(.3, 1, bend) },
           read_strand(r1s[i], i, r1s[i].bases.length,
                       { opacity: 1 - wash, away: 30 * wash, pose: s => ({ ...r1s[i].pose(s), y: r1s[i].pose(s).y - 30 * wash }) })]),
         pairs: []
@@ -7259,8 +7314,9 @@ const scores_of = quality => [...quality].map(ch => String(ch.charCodeAt(0) - 33
 const fastq_text = records => records.map(r => `${r.header}\n${r.seq}\n+\n${r.quality}`).join("\n");
 
 // adds a read's bases one cycle at a time, once: the row's .called cells show them, left to right, as the sequencer
-// records them (the newest outlined in its dye), and on_cycle(n) redraws the picture; returns what stops it
-function play_cycles(panel, read, on_cycle, motion) {
+// records them (the newest filled with its dye), and on_cycle(n) redraws the picture; pause: { at, ms, show } waits ms
+// after cycle at, calling show; returns what stops it
+function play_cycles(panel, read, on_cycle, motion, pause = null) {
   const track = [...panel.querySelectorAll(".called")];
   const total = read.seq.length;
   function show_cycle(n) {
@@ -7277,12 +7333,17 @@ function play_cycles(panel, read, on_cycle, motion) {
   //the slide's Continue button waits until the last cycle
   const hold = slide_hold;
   hold?.start();
-  const end = () => { clearInterval(clock); if (n !== Infinity) hold?.stop(); n = Infinity; };
-  const clock = setInterval(() => {
+  let timer = null;
+  const end = () => { clearTimeout(timer); if (n !== Infinity) hold?.stop(); n = Infinity; };
+  const tick = () => {
     n += 1;
     show_cycle(n);
-    if (n === total) end();
-  }, 420);
+    if (n === total) return end();
+    let wait = 420;
+    if (pause && n === pause.at) { pause.show(); wait = pause.ms; }
+    timer = setTimeout(tick, wait);
+  };
+  timer = setTimeout(tick, 420);
   return end;
 }
 
@@ -7349,7 +7410,7 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
   const flow_deck = flow_steps.map(step => {
     const drawn = on_flow_cell.find(slide => slide.id === step);
     //the cut-away strands and the finale's rows only move into place: they play at once
-    return { ...drawn, optional: illumina_detail_slides.includes(step), auto: ["pick", "reads"].includes(step),
+    return { ...drawn, optional: illumina_detail_slides.includes(step), auto: step === "reads",
              on_mount: (panel, motion) => { last_prep_view = null; return drawn.on_mount(panel, motion); } };
   });
   return [...prep_slides, ...flow_deck];

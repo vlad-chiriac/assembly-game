@@ -184,6 +184,20 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
   marks, which looked like a broken font.
 - Slideshows: once a slide has played, Replay animation sits after Continue (Back | Continue | Replay); before it
   plays, Play animation keeps its place where Continue will be.
+- Illumina slide 11 (pick): the reverse strands' fade waits for Play animation. Slides 12-13 (and Read 2): the
+  read's letters are not shown until Play starts the cycles.
+- F and R tags: from the split onwards every strand carries a small tag at its free end (dark F = forward, light
+  R = reverse; a copy gets its tag once it starts growing), and the legend under the picture names both.
+- T's dye is no longer red, so it cannot be mistaken for the primer: purple (standard), reddish purple (red-green
+  safe), dark grey (blue-yellow safe).
+- Slide 13 (phasing): one strand in three falls a base behind (phasing) and one jumps a base ahead (pre-phasing) in
+  the last cycles. The cycles pause for 5 s where this first happens, while two notes, each with an arrow to the
+  strand's light, say what it is. The slide text names both.
+- Pacing review (Astra, review only): `docs/2026-12-09-pacing-review.md`, 10 ranked changes. In a follow-up it
+  softened its stage 6 advice: keep the timed board for the first student trial and watch when students say
+  "I know how to do this, but finding the next read is taking ages" before tuning the timer or showing the pair count.
+  Slides 12 (Read 1) and 13 (phasing) run the same cycles; 13 differs only in its last cycles, so they are a
+  candidate to merge (or 13 behind More detail) when cutting for time.
 - Bloom's taxonomy review of the whole flow (Astra, review only): `docs/2026-12-09-bloom-review.md`. Main points:
   the strongest climb is stage 3 (crossing read) -> 10 (forks) -> 17 (questioning N50); stage 17 could ask which
   assembly to report before the reference is shown (Evaluate); the opening is the longest stretch with no learner
