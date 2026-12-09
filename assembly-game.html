@@ -230,8 +230,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
 }
 .strand-bases small { display: block; font: 10px/1 system-ui; }
 /* fastq records: the header and + lines as text, the bases and qualities in the read-row grid */
-.fastq-record + .fastq-record, .label + .fastq-record { margin-top: 4px; }
-.fastq-record { margin-bottom: 12px; }
+.fastq-record { margin-bottom: 14px; }
 .fastq-line { font: clamp(12px,2.2vw,15px)/1.6 monospace; color: var(--muted); overflow-wrap: anywhere; }
 .strand-bases > button { grid-row: 1; padding: 5px 0; font: bold clamp(12px,2.5vw,18px)/1.3 monospace; color: var(--ink);
   background: var(--soft); border: none; border-block: 1px solid var(--edge); cursor: pointer; }
@@ -258,7 +257,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
   .strand-motion .flip b { animation: reverse-base 1s ease-in-out backwards; }
   .strand-motion .flip b::before { content: attr(data-was); position: absolute; inset: 0; padding-top: 5px;
     color: var(--ink); background: var(--soft); animation: replace-base .45s ease-in calc(1.3s + var(--delay)) both; }
-  .strand-motion .slide b { animation: slide-base 1.2s ease-in-out .3s backwards; }
+  .strand-motion .slide :is(b, .fastq-line) { animation: slide-base 1.2s ease-in-out .3s backwards; }
   .strand-motion .appear b { animation: incorporate-base .4s ease-out calc(1.7s + var(--delay)) backwards; }
   .strand-motion .complement b::before { content: attr(data-was); position: absolute; inset: 0; padding-top: 5px;
     color: var(--ink); background: var(--soft); animation: replace-base .45s ease-in var(--delay) both; }
@@ -418,6 +417,8 @@ footer li { margin-bottom: 4px; }
 .msg + .board-wrap { margin-top: 8px; }
 /* the OLC demo's notes float over the bottom of the board, above the consensus, so the top rows stay in view */
 .board-wrap { position: relative; }
+/* room between the coverage numbers and the scrollbar under them */
+.board-wrap .scroll { padding-bottom: 14px; }
 .board-wrap .overlay { align-items: flex-end; padding: 0 0 70px; }
 /*stage 7's k-mers grow from the top-left corner, so its notes sit at the bottom*/
 .fg.chain .overlay { align-items: flex-end; padding: 0 0 12px; }
@@ -1044,8 +1045,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="slides-detail">More detail</div>
   <div data-key="slides-detail-on">Less detail</div>
   <div data-key="pair-step-r2">[stand-in] A primer binds near the free end of every reverse strand, so <b>Read 2</b> starts from the fragment’s other end and runs the other way. The two reads look different because they come from partner strands, read in opposite directions.</div>
-  <div data-key="pair-step-reverse">[stand-in] Read 2 was read in the opposite direction to Read 1. To line them up, the first step is to <b>reverse</b> Read 2: write its bases in the opposite order, so its last base comes first. The letters stay the same; only their order changes.</div>
-  <div data-key="pair-step-complement">[stand-in] Read 2 also came off the partner strand, so its letters are the partners of the ones in Read 1. The second step is to <b>complement</b> it: replace each base with its partner, A with T and C with G. Reversed and then complemented, Read 2 is now its <b>reverse complement</b>: the same strand and direction as Read 1.</div>
+  <div data-key="pair-step-reverse">[stand-in] Read 2 was read in the opposite direction to Read 1. To line them up, the first step is to <b>reverse</b> Read 2: write its bases in the opposite order, so its last base comes first. The letters stay the same; only their order changes. [stand-in] Each quality score belongs to its base, so the quality line is reversed too.</div>
+  <div data-key="pair-step-complement">[stand-in] Read 2 also came off the partner strand, so its letters are the partners of the ones in Read 1. The second step is to <b>complement</b> it: replace each base with its partner, A with T and C with G. Reversed and then complemented, Read 2 is now its <b>reverse complement</b>: the same strand and direction as Read 1. [stand-in] The quality scores don't change: each says how sure the sequencer was at that position, whichever letter we write there.</div>
   <div data-key="pair-step-overlap">Both rows now show <code>{overlap}</code> in the same {overlap_length} columns. As on the Shakespeare board, that overlap tells us how the reads fit together. Counting the {overlap_length} shared bases only once, the two {read_length}-base reads give us the whole {fragment_length}-base insert. [stand-in] The consensus row is the same as on the overlap boards.</div>
   <div data-key="pair-upper">Upper strand · 5′ → 3′</div>
   <div data-key="pair-lower">Lower strand · 3′ → 5′</div>
@@ -1068,7 +1069,10 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-consensus">Consensus · the assembled fragment, {fragment_length} bp</div>
   <div data-key="pair-board-title">Try it on the overlap board</div>
   <div data-key="pair-board-open">Assemble the reads ▶</div>
-  <div data-key="pair-files">[stand-in] The sequencer saved our fragment's two reads in two FASTQ files: Read 1 in the R1 file and Read 2 in the R2 file. Each record starts with <code>@</code> and the read's name: the instrument, run, flow cell, lane and tile, then the x:y position of the cluster. Both reads have the same name; only the number after the space (1 or 2) differs, so we know they are mates. (These reads are simulated, so the names are made up.) Under the bases, after the <code>+</code> line, is a quality for each base: the Phred stage explains it. Read 2 came from the partner strand and runs the other way, so its letters don't match Read 1 yet.</div>
+  <div data-key="pair-files-seq">[stand-in] The sequencer read our fragment from both ends: these are Read 1 and Read 2, {read_length} bases each. Read 2 came from the partner strand and runs the other way, so its letters don't match Read 1 yet. Every Read 1 is saved in one file (R1) and every Read 2 in another (R2), each as a <b>FASTQ</b> record of four lines. The bases are the second line.</div>
+  <div data-key="pair-files-header">[stand-in] The first line is the read's name, starting with <code>@</code>: the instrument, run, flow cell, lane and tile, then the x:y position of the cluster on the tile. Both reads have the same name; only the number after the space (1 or 2) differs. That is how we know they are mates. (These reads are simulated, so the names are made up.)</div>
+  <div data-key="pair-files-plus">[stand-in] The third line is just a <code>+</code>. It separates the bases from the line under them.</div>
+  <div data-key="pair-files-quality">[stand-in] The fourth line gives each base a <b>quality score</b>: how sure the sequencer was of that base. Higher is surer. The file stores each score as a single character; for now we show the numbers. The next stage explains them.</div>
   <div data-key="pair-file-r1">R1 file</div>
   <div data-key="pair-file-r2">R2 file</div>
   <div data-key="pair-board-intro"><p>Your turn. Fragments A and B each gave you a pair of reads. Assemble them into one sequence by lining up the overlapping letters.</p><p>If a read faces the wrong way, select it and press <b>R</b> or use the reverse-complement control. Then try the overlap again.</p></div>
@@ -1132,7 +1136,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="trim-adapter-right">[stand-in] ✔ Yes: from here on the read is adapter, not genome. Those {adapter_length} bases are trimmed, even though the sequencer read them well.</div>
   <div data-key="trim-adapter-early">[stand-in] That base is still part of the insert. Look further along for the start of <code>{adapter}</code>.</div>
   <div data-key="trim-adapter-late">[stand-in] That base is adapter, but the adapter starts earlier. Look for its first letters.</div>
-  <div data-key="trim-quality"><h3>[stand-in] Low-quality ends</h3><p>[stand-in] This is Read 2 from the Phred stage, with its scores. fastp cuts bases from the end of a read while their score is below a cut-off, here Q{trim_q}.</p></div>
+  <div data-key="trim-quality"><h3>[stand-in] Low-quality ends</h3><p>[stand-in] This is Read 2 from the Phred stage, with its scores as numbers. fastp cuts bases from the end of a read while their score is below a cut-off, here Q{trim_q}.</p></div>
   <div data-key="trim-q-button">Trim bases below Q{trim_q} from the end ✂</div>
   <div data-key="trim-q-done">[stand-in] ✔ The last {n_cut} bases were below Q{trim_q}, so they're gone. Bases further in stay: trimming works in from the end and stops at the first base of Q{trim_q} or above.</div>
   <div data-key="trim-chart"><h3>[stand-in] The whole run</h3><p>[stand-in] FastQC shows the mean quality at each position in the reads, across all of them. Here are {n_qc_reads} <b>simulated</b> reads from the same run. Quality drops along the read, as on the phasing slide of the Illumina slideshow.</p></div>
@@ -1461,8 +1465,9 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 // a "recall" stage asks every question in the TEXT section whose key starts with its `questions`, then shows its points
 // stages 1, 2, 5 and 10 use the reads of the whole genome; the others use short lines from it
 // (stage 8 always uses its own line)
-// the real dna stages can follow the practical's order (R1 and R2 files, FastQC, fastp, Unicycler, QUAST) by moving
-// their entries to: paired, phred, trim, dna-overlaps, dna-kmers, n50, recall. No text or code depends on the order.
+// the real dna stages follow the practical's order (R1 and R2 files, FastQC, fastp, Unicycler, QUAST): paired, phred,
+// trim, dna-overlaps, dna-kmers, n50, recall. Paired's slides say "the next stage" explains the scores, so phred stays
+// right after it; no code depends on the order.
 
 const stages = [
   {
@@ -1600,6 +1605,16 @@ const stages = [
     activity: "paired"
   },
   {
+    name: "phred",
+    text: "phred",
+    activity: "phred"
+  },
+  {
+    name: "trim",
+    text: "trim",
+    activity: "trim"
+  },
+  {
     name: "dna-overlaps",
     text: "dna-overlaps",
     activity: "olc",
@@ -1622,16 +1637,6 @@ const stages = [
     line: phix_kmer_line,
     header: "dna-kmers-header",
     ks: dna_ks
-  },
-  {
-    name: "phred",
-    text: "phred",
-    activity: "phred"
-  },
-  {
-    name: "trim",
-    text: "trim",
-    activity: "trim"
   },
   {
     name: "n50",
@@ -6980,24 +6985,31 @@ function strand_row(label, seq, start = 0, options = {}) {
       ? `<small>${options.ends === "raw" ? i + 1 : seq.length - i}</small>` : "";
     const was = options.reversed ? options.reversed[i] || "" : "";
     const unsure = options.unsure && i >= seq.length - options.unsure ? " unsure" : "";
-    return `<b class="${shared ? "shared" : options.called ? "called" : ""}${unsure}" style="${style}" data-was="${was}">${base}${number}</b>`;
+    const tag = options.buttons ? `button type="button" aria-pressed="false"` : "b";
+    return `<${tag} class="${shared ? "shared" : options.called ? "called" : ""}${unsure}" style="${style}" data-was="${was}">${base}${number}</${tag.split(" ")[0]}>`;
   }).join("");
-  return `<div class="strand-row ${options.motion || ""} ${options.kind || ""}"><div class="label">${words(label)}</div><div class="strand-bases">${cells}</div></div>`;
+  const label_part = label ? `<div class="label">${words(label)}</div>` : "";
+  return `<div class="strand-row ${options.motion || ""} ${options.kind || ""}">${label_part}<div class="strand-bases">${cells}</div></div>`;
 }
 
-//a fastq record in the read-row design: the header, the bases, the + line and a quality for each base (its character,
-//or with as_scores its score); with buttons, each base is a button
+//a read as a fastq record in the read-row design: its name, its bases, the + line and a quality for each base (a
+//character, or a score from scores_of). lines says how many of the four show (the paired slides add them one at a
+//time), start shifts the record along, motion animates all of it, and bases and qualities are options for their rows
+//(with buttons, each base is a button)
 function fastq_record(header, seq, quality, options = {}) {
-  const bases = [...seq].map((base, i) => options.buttons
-    ? `<button type="button" style="grid-column:${i + 1}" aria-pressed="false">${base}</button>`
-    : `<b style="grid-column:${i + 1}">${base}</b>`).join("");
-  const quals = [...quality].map((ch, i) =>
-    `<b style="grid-column:${i + 1}">${options.as_scores ? ch.charCodeAt(0) - 33 : esc(ch)}</b>`).join("");
-  return `<div class="fastq-record"><div class="fastq-line">${esc(header)}</div>
-    <div class="strand-bases fastq-bases">${bases}</div>
-    <div class="fastq-line">+</div>
-    <div class="strand-bases fastq-quality">${quals}</div></div>`;
+  const lines = options.lines || 4;
+  const start = options.start || 0;
+  //the name and + lines start over the record's first column (the read rows have fragment_length columns)
+  const at = 100 * start / fragment_length;
+  const text_line = text => `<div class="fastq-line" style="padding-left:${at}%;--shift:${-at}%">${esc(text)}</div>`;
+  return `<div class="fastq-record ${options.motion || ""}">${options.label ? `<div class="label">${words(options.label)}</div>` : ""}
+    ${lines >= 2 ? text_line(header) : ""}
+    ${strand_row(null, seq, start, { ...options.bases, kind: "fastq-bases" })}
+    ${lines >= 3 ? text_line("+") : ""}
+    ${lines >= 4 ? strand_row(null, quality, start, { ...options.qualities, kind: "fastq-quality" }) : ""}</div>`;
 }
+//the scores a quality line stands for (phred+33), to show as numbers
+const scores_of = quality => [...quality].map(ch => String(ch.charCodeAt(0) - 33));
 //reads as the text of a fastq file: four lines per read
 const fastq_text = records => records.map(r => `${r.header}\n${r.seq}\n+\n${r.quality}`).join("\n");
 
@@ -7092,27 +7104,36 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
 
 //read 2 is turned round to match read 1, and the two overlap into the fragment
 function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts }) {
+  //the reads' quality scores, as numbers until the phred stage shows the characters; read 2's reversed with its bases
+  const r1_scores = scores_of(r1_quality), r2_scores = scores_of(r2_quality);
+  const reversed_scores = r2_scores.slice().reverse();
+  const header_1 = fastq_header(1, 1), header_2 = fastq_header(1, 2);
+  //the two files' records, the first `lines` lines of each: the bases, then the name, the + line and the qualities
+  const files_slide = (key, lines) => ({
+    id: key, text_key: key,
+    render: () => fastq_record(header_1, r1, r1_scores, { lines, label: "pair-file-r1" })
+      + fastq_record(header_2, r2, r2_scores, { lines, label: "pair-file-r2" })
+  });
   return [
+    files_slide("pair-files-seq", 1),
+    files_slide("pair-files-header", 2),
+    files_slide("pair-files-plus", 3),
+    files_slide("pair-files-quality", 4),
     {
-      //the two files the reads are saved in: the fragment's read in each, under the same name
-      id: "compare-files",
-      text_key: "pair-files",
-      render: () => `<div class="label">${words("pair-file-r1")}</div>${fastq_record(fastq_header(1, 1), r1, r1_quality)}
-        <div class="label">${words("pair-file-r2")}</div>${fastq_record(fastq_header(1, 2), r2, r2_quality)}`
-    },
-    {
-      //step 1: Read 2's bases change order (each slides to its mirror place)
+      //step 1: Read 2's bases change order (each slides to its mirror place), and its qualities with them
       id: "compare-reverse",
       text_key: "pair-step-reverse",
-      render: () => strand_row("pair-r1", r1, 0, row_opts)
-        + strand_row("pair-reversed", reversed, 0, { ...row_opts, motion: "reverse", called: true })
+      render: () => fastq_record(header_1, r1, r1_scores, { label: "pair-r1", bases: row_opts })
+        + fastq_record(header_2, reversed, reversed_scores, { label: "pair-reversed", motion: "reverse",
+                                                              bases: { ...row_opts, called: true } })
     },
     {
-      //step 2: each base of the reversed read becomes its partner
+      //step 2: each base of the reversed read becomes its partner; the qualities stay
       id: "compare-complement",
       text_key: "pair-step-complement",
-      render: () => strand_row("pair-r1", r1, 0, row_opts)
-        + strand_row("pair-aligned", oriented, 0, { ...row_opts, reversed, motion: "complement", called: true })
+      render: () => fastq_record(header_1, r1, r1_scores, { label: "pair-r1", bases: row_opts })
+        + fastq_record(header_2, oriented, reversed_scores, { label: "pair-aligned",
+                                                              bases: { ...row_opts, reversed, motion: "complement", called: true } })
     },
     {
       //the reverse complement slides along until it overlaps Read 1, then the consensus appears below, as on the
@@ -7120,8 +7141,10 @@ function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts
       id: "compare-assembled",
       text_key: "pair-step-overlap",
       next_key: "pair-board-open",
-      render: () => strand_row("pair-r1", r1, 0, { ...row_opts, mark: true })
-        + strand_row("pair-aligned", oriented, offset, { ...row_opts, mark: true, motion: "slide", shift: offset })
+      render: () => fastq_record(header_1, r1, r1_scores, { label: "pair-r1", bases: { ...row_opts, mark: true } })
+        + fastq_record(header_2, oriented, reversed_scores, { label: "pair-aligned", start: offset, motion: "slide",
+                                                              bases: { ...row_opts, mark: true, shift: offset },
+                                                              qualities: { shift: offset } })
         + strand_row("pair-consensus", fragment, 0, { ...row_opts, mark: true, motion: "appear", kind: "consensus-row" })
     }
   ];
@@ -7183,7 +7206,7 @@ function show_phred(area) {
     `<tr><td><code>${esc(ch)}</code></td><td>Q${score_of(ch)}</td><td>${chance_of(score_of(ch))}%</td></tr>`).join("");
   area.innerHTML = `<div class="tint-card">
     <div class="label record-label"></div>
-    ${fastq_record(fastq_header(1, 2), practice_r2, quality, { buttons: true, as_scores: true })}
+    ${fastq_record(fastq_header(1, 2), practice_r2, scores_of(quality), { bases: { buttons: true } })}
     <p class="msg" aria-live="polite"></p>
     ${words("phred-scale")}
     <table class="phred-table phred-scale"><tr><th>${words("phred-table-score")}</th><th>${words("phred-scale-chance")}</th>
@@ -7303,10 +7326,10 @@ function show_trim(area) {
   const mark_from = (part, from, classes) => part.querySelectorAll(".strand-bases").forEach(row =>
     [...row.children].forEach((cell, i) => { if (i >= from) cell.classList.add(...classes); }));
   area.innerHTML = `<div class="tint-card trim-part">${words("trim-adapter", values)}
-      <div class="trim-adapter">${fastq_record(fastq_header(3, 1), short_read, "I".repeat(read_length), { buttons: true })}</div>
+      <div class="trim-adapter">${fastq_record(fastq_header(3, 1), short_read, "I".repeat(read_length), { bases: { buttons: true } })}</div>
       <p class="msg adapter-msg" aria-live="polite"></p></div>
     <div class="tint-card trim-part">${words("trim-quality", values)}
-      <div class="trim-quality">${fastq_record(fastq_header(1, 2), practice_r2, r2_quality, { as_scores: true })}</div>
+      <div class="trim-quality">${fastq_record(fastq_header(1, 2), practice_r2, scores_of(r2_quality))}</div>
       <div class="buttons">${text_button("trim-q-button", "fill trim-q", "", values)}</div>
       <p class="msg quality-msg" aria-live="polite"></p></div>
     <div class="tint-card trim-part">${words("trim-chart", values)}

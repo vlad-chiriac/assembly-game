@@ -38,17 +38,21 @@
   (`fastq` on the puzzle); stage 15 has a FASTA header over the line; stage 16 is Read 2's record (click a base; the
   quality line shows scores, then characters); stage 17 uses records for both reads; stage 18's FASTA uses Unicycler's
   contig names. Nothing can be downloaded. Coverage numbers on the boards are larger (15 px).
+- Real DNA now runs in the practical's order: 13 Paired reads, 14 Phred scores, 15 Trimming, 16 DNA overlaps, 17 DNA
+  k-mers, 18 Assembly report, 19 Active Recall. Stage 13 builds the record one line per slide (bases, then the name,
+  then +, then the scores; `pair-files-seq`, `-header`, `-plus`, `-quality`) and keeps the full record on every later
+  slide; Read 2's scores reverse with its bases and slide with it. Scores show as numbers there (`scores_of`).
+  `fastq_record` is built on `strand_row` (which can now draw cells as buttons and skip the label). OLC boards have
+  14 px under the scroll area so the scrollbar clears the coverage numbers.
 
 ## Checks done
 
 Syntax check after each change; each part tried in the browser; every stage built with fastforward and with direct
-entry, in the current order and in the practical's order (paired, phred, trim, dna-overlaps, dna-kmers, n50,
-recall), including the report at k = 5: no errors, no unfilled `{placeholders}`.
+entry, in the practical's order (paired, phred, trim, dna-overlaps, dna-kmers, n50, recall), including the report at k = 5: no errors, no unfilled `{placeholders}`.
 
 ## For the teacher
 
 - Every new or changed caption is marked `[stand-in]` for your human pass.
-- To get the practical's order, move the Real DNA entries in `stages` as the comment above it says.
 - Still open: Task 7 (Sol's captions), timing and cuts after a test run, stages 8-11's arrow wording (TODO.md).
 
 # Earlier handoff: text, pacing and layout review (2026-12-08)
