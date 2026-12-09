@@ -133,6 +133,26 @@ The tickbox, the passage textarea, `own_text`, `pick_kmer_reads`, `repeat_chunk`
 A comment above `stages` gives the order: paired → phred → trim → dna-overlaps → dna-kmers → n50 → recall. Moving
 those entries is the whole change; no text or code assumes the order.
 
+## Amendments after Astra's builder check
+
+1. **Say what is simplified.** The DNA k-mer stage (like the Shakespeare repeats stage) chops a known stretch, not
+   reads; its text says so ("an assembler chops every read; here we chop the stretch they came from, to keep the
+   graph small"). The QC chart's 40 reads are labelled as simulated reads from the same run.
+2. **The forced join, exactly:** at k = 4 the contigs are 10, 4, 11 and 9 bp (total 34; N50 10). The join walks the
+   10-bp contig, through the 4-bp repeat contig, into the 9-bp contig, counting each three-base overlap once: one
+   17-bp contig (TTAACACTTTCTGATGA); the 11-bp contig stays. New total 28, N50 17. A note explains why the bars add
+   up to more than the 26-base stretch (contigs share k − 1 bases where they meet). The check is against "the known
+   stretch". No claim that one contig is a good assembly; at k = 5 there is no join to force (button hidden).
+3. **Film core route:** the whole bridge demonstration is optional (`bend`, `copy`, `split`, with `index` and `tip`).
+   The core goes attach → extend → cluster → pick, and `pair-step-pick` names forward and reverse strands itself.
+   The paired stage's files slide shows two labelled strips (R1 file, R2 file) with the same fragment name, not
+   three rows of file contents.
+4. **One read-support decision at the first fork** of the build-a-graph stage (10): the learner chooses between the
+   possible next k-mers, then sees which the reads support.
+5. **Acceptance checks:** Phred accepts either of the two Q10 bases at the end. The post-trim chart takes each
+   position's mean from the calls that survive and shows how many remain. Test direct entry and fastforward in both
+   stage orders, including the report at k = 5.
+
 ## Text
 
 New and changed captions are drafted by Claude in the teacher's style and marked `[stand-in]`, as before, for the
