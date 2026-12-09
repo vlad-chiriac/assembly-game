@@ -214,7 +214,7 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
   "one contig of what?" before N50). Protect 13-15 as a sequence; the FASTQ "+" slide and the full ASCII table are
   easier cuts than either trimming exercise.
 - Reading settings: the cream background (was easier reading's) is now the default for everyone. Easier reading
-  only adds space between letters, words and lines; it no longer enlarges the text or shows code as plain text.
+  keeps the rest: larger text, more space between letters, words and lines, and code as plain text.
 - Bloom's taxonomy review of the whole flow (Astra, review only): `docs/2026-12-09-bloom-review.md`. Main points:
   the strongest climb is stage 3 (crossing read) -> 10 (forks) -> 17 (questioning N50); stage 17 could ask which
   assembly to report before the reference is shown (Evaluate); the opening is the longest stretch with no learner

@@ -54,10 +54,12 @@ html[data-palette="by"] {
 /* purple buttons (a redder, darker purple in the red-green safe palette, where this one looks like the blue for matches) */
 html[data-accent="purple"] { --accent: #6b3591; }
 html[data-accent="purple"][data-palette="rg"] { --accent: #5a1f4a; }
-/* easier reading: more space between letters, words and lines */
+/* easier reading: larger text, with more space between letters, words and lines */
+html[data-reading="easier"] { --text: 18px; --small: 15px; }
 html[data-reading="easier"] :is(.stage p, .stage li, .answer, .card, .msg, .graph-msg, .tip) { letter-spacing: .05em; word-spacing: .16em; line-height: 1.8; }
-/* code: monospace on grey */
-code { font: inherit; white-space: nowrap; font-family: Consolas, "Courier New", monospace; background: color-mix(in srgb, currentColor 13%, transparent); border-radius: 4px; padding: 1px 5px; }
+/* code: monospace on grey (plain text with easier reading) */
+code { font: inherit; white-space: nowrap; }
+html:not([data-reading="easier"]) code { font-family: Consolas, "Courier New", monospace; background: color-mix(in srgb, currentColor 13%, transparent); border-radius: 4px; padding: 1px 5px; }
 /* the read aloud button, beside headings and on cards */
 .listen { border: none; background: none; font-size: 16px; padding: 2px 6px; cursor: pointer; border-radius: 6px; }
 .listen:hover, .listen.on { background: var(--line); }
