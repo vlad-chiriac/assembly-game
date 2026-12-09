@@ -209,6 +209,8 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 /* on a narrow screen the note sits above the picture instead of over it */
 @media (max-width: 640px) { .flow-note { position:static; max-width:none; margin-bottom:8px; } }
 .flow-light { fill: var(--dye); stroke: var(--ink); filter: drop-shadow(0 0 4px var(--dye)); }
+/* a base still moving in: its dye not lit yet */
+.flow-light.flow-dark { filter: none; opacity: .5; }
 .flow-picked { filter: drop-shadow(0 0 2px var(--look-line)) drop-shadow(0 0 1px var(--look-line)); }
 .slide-scale-note { position:absolute; top:8px; right:12px; font-size:11px; font-weight:600; letter-spacing:.04em; color:var(--muted); pointer-events:none; }
 .prep-scene .prep-base { fill:currentColor; font:bold 8px monospace; text-anchor:middle; }
@@ -1106,7 +1108,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-split">When the two strands separate, each stays attached to the surface by one end. Each can now bend over to form another bridge, so the next round of copying can start from both strands.</div>
   <div data-key="pair-step-cluster">[stand-in] The copy bends over to a second surface strand, forming a <b>bridge</b>, and is copied again. Round after round, the DNA from one fragment forms a small patch called a <b>cluster</b>. The copies stay close together, so when they are sequenced, their signals add up to a bright spot the camera can detect.</div>
   <div data-key="pair-step-pick">[stand-in] The cluster holds two kinds of strand. <b>Forward</b> strands have the same sequence as the strand we followed onto the flow cell; <b>reverse</b> strands are their partners. Before reading, the reverse strands are cut off and washed away, so every strand left is a forward strand. [stand-in] The cut only works on strands held by adapter 1's kind of surface strand, which is why it takes the reverse strands and leaves the forward ones.</div>
-  <div data-key="pair-step-r1">[stand-in] The forward strands are read first. A <b>primer</b> binds near the free end of every forward strand. Each cycle, every strand adds one base, the partner of the next base along, and each kind of base glows its own colour. The camera records the colour as a letter, building <b>Read 1</b>. [stand-in] Over many cycles a strand can fall a step behind the rest (<b>phasing</b>), so the spot gets blurred. The sequencer becomes less sure of each letter towards the end of the read, records how sure it is (a <b>quality score</b>), and now and then calls the wrong base.</div>
+  <div data-key="pair-step-r1">[stand-in] The forward strands are read first. A <b>primer</b> binds near the free end of every forward strand. [stand-in] Each cycle, an enzyme (DNA polymerase) brings in one base for every strand, the partner of the next base along. Each kind of base carries its own coloured dye, which glows once the base is in, and the camera records the colour as a letter, building <b>Read 1</b>. <span class="only-simple">[stand-in] Sometimes things go out of phase, and the signal gets muddled.</span><span class="only-detail">[stand-in] Over many cycles a few strands fall a step behind (<b>phasing</b>) and a few jump a step ahead (<b>pre-phasing</b>), so the spot gets blurred.</span> The sequencer becomes less sure of each letter towards the end of the read, records how sure it is (a <b>quality score</b>), and now and then calls the wrong base.</div>
   <div data-key="pair-step-turn">[stand-in] Read 1 is washed off, but its letters are already saved. Each forward strand bends over and is copied again, as in the bridge, and the forward strands are then cut away, leaving reverse strands.</div>
   <div data-key="pair-step-reads">[stand-in] These are the two reads from one fragment: <b>Read 1</b> from one end and <b>Read 2</b> from the other. We know they belong together, but not where in the genome they came from. Every cluster gives a pair like this. The sequencer saves every Read 1 in one file (R1) and every Read 2 in another (R2), in the same order, so the pairs can be matched up again.</div>
   <div data-key="pair-r1-note">A single read is usually shorter than the fragment it comes from, so it can't cover the whole fragment. That's why the sequencer also reads the fragment from its other end: <b>Read 2</b>.</div>
@@ -1130,7 +1132,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-part-insert">[stand-in] insert</div>
   <div data-key="pair-tag-F">forward strand</div>
   <div data-key="pair-tag-R">reverse strand</div>
-  <div data-key="pair-card-phase">[stand-in] Sometimes a strand goes out of phase: a base behind the rest. Its light shows the wrong colour, so the signal can get muddled.</div>
+  <div data-key="pair-card-phase"><span class="only-simple">[stand-in] Sometimes a strand goes out of phase: a base behind the rest. Its light shows the wrong colour, so the signal can get muddled.</span><span class="only-detail">[stand-in] Sometimes strands go out of phase: one falls a base behind (<b>phasing</b>), another jumps a base ahead (<b>pre-phasing</b>). Their lights show the wrong colours, so the signal can get muddled.</span></div>
   <div data-key="pair-card-strands">[stand-in] These two strands are partners. The <b>forward</b> strand has the same sequence as the strand we followed onto the flow cell, and the <b>reverse</b> strand is its <b>reverse complement</b>: each base swapped for its partner, read the other way. Read 1 will come from the forward strands, and Read 2 from the reverse strands.</div>
   <div data-key="pair-site">Primer-binding site</div>
   <div data-key="pair-insert">DNA insert</div>
@@ -6767,8 +6769,8 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         const leaving = framed.filter(st => st.away && st.opacity > 0 && st.opacity < 1);
         const gone = leaving.length ? 1 - Math.min(...leaving.map(st => st.opacity)) : 0;
         //an enzyme sits across both strands where it works, turned to the way it moves
-        //lights: the newest base of each read, glowing in the colour of its base's dye
-        enzymes.innerHTML = (scene.lights || []).map(l => `<circle class="flow-light" data-lag="${l.lag || 0}" style="--dye:var(--dye-${l.base})"
+        //lights: the newest base of each read, glowing in the colour of its base's dye (dark: still moving in, not lit)
+        enzymes.innerHTML = (scene.lights || []).map(l => `<circle class="flow-light${l.dark ? " flow-dark" : ""}" data-lag="${l.lag || 0}" style="--dye:var(--dye-${l.base})"
           cx="${l.x.toFixed(2)}" cy="${l.y.toFixed(2)}" r="${(geo.off * .45).toFixed(2)}" stroke-width="${k}"/>`).join("")
           + (scene.enzymes || []).map(e => `<ellipse transform="translate(${e.x} ${e.y})
           rotate(${Math.atan2(e.dy, e.dx) * 180 / Math.PI})" rx="${16 * k}" ry="${(cfg.rail_bottom - cfg.rail_top) * k}"
@@ -6994,32 +6996,46 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
   const r1_primer = primer_of(geo.forward, forward_x, reads.r1.length);
   const r1_row = strand_row("pair-r1", reads.r1, 0, { ...reads.row_opts, primer: r1_primer });
   const read_2 = ["r", geo.reverse, reverse_x, { name: "R2", seq: reads.r2 }, "pair-raw", r1_row];
+  //how long the enzyme takes to bring each cycle's base in (ms)
+  const arrive_ms = 350;
 
-  //a read slide: on every strand of the cluster each cycle adds one base, lit as the camera sees it: first the primer's
-  //bases, then the read's. more.note: key of a note under the cycle controls; more.finale: the last slide, where the picture fades
+  //a read slide: on every strand of the cluster the primer moves in and binds, then each cycle the enzyme brings in one
+  //base, whose dye glows as the camera sees it. more.note: key of a note under the cycle controls; more.finale: the last slide, where the picture fades
   //out and the read rows move up into the middle of the panel
   function read_slide(id, prefix, bases, xs, read, label, above, more = {}) {
     //(a strand that jumps ahead needs one base more than the read)
     const products = reads_at(xs, bases, read.seq.length + (more.phasing ? 1 : 0));
     const first_off = read.seq.length - (more.phasing || 0) + 1;
     const primer = products[0].primer;
+    //how far to the left the primer, and each cycle's enzyme and base, start before they move in
+    const reach = 2.5 * geo.off;
+    const shifted = (at, d) => ({ ...at, x: at.x - d });
     return flow_slide(id, cfg, geo, 1400, (time, _, state) => {
       //the finale opens on the reads as they ended
       const t = more.finale ? 1 : time;
-      //cycles so far (c), counting the primer's bases first, and the read's cycles (n)
-      const c = state.cycle ?? (t < 1 ? 0 : primer + read.seq.length);
-      const n = c - primer;
-      //in the last cycles, phasing: one strand is a base behind, so its light shows the base before (lag 1)
-      const lag = i => !more.phasing || n < first_off ? 0 : i === 1 ? 1 : 0;
+      //the read's cycles so far, and how far this cycle's base has moved in (1: in place, its dye lit)
+      const n = state.cycle ?? (t < 1 ? 0 : read.seq.length);
+      const a = state.arrive ?? 1;
+      const arriving = n > 0 && a < 1;
+      //in the last cycles, phasing: one strand is a base behind, so its light shows the base before (lag 1); with
+      //More detail another is a base ahead too (pre-phasing), so its light shows the next base (lag -1)
+      const lag = i => !more.phasing || n < first_off ? 0 : i === 1 ? 1 : state.detail && i === 3 ? -1 : 0;
+      //bases on read i once this cycle's base is in: the primer's, then the read's
+      const made = i => primer + n - lag(i);
       return {
         strands: xs.map((x, i) => ({ key: prefix + i, bases, pose: up_at(x), ...plain, tag: prefix === "f" ? "F" : "R" }))
-          .concat(products.map((product, i) => read_strand(product, i, c - lag(i)))),
+          //the primer moves in and binds as one piece; the base moving in joins once it is in place
+          .concat(products.map((product, i) => read_strand(product, i, made(i) - (arriving ? 1 : 0),
+            t < 1 ? { pose: s => shifted(product.pose(s), reach * (1 - t)), opacity: t } : {}))),
         pairs: [],
-        lights: c === 0 ? [] : products.map((product, i) => ({
-          ...product.pose(geo.middle_of(product.bases, c - 1 - lag(i))), base: product.bases[c - 1 - lag(i)].letter,
-          lag: lag(i) })),
+        lights: n === 0 ? [] : products.map((product, i) => ({
+          ...shifted(product.pose(geo.middle_of(product.bases, made(i) - 1)), reach * (1 - a)),
+          base: product.bases[made(i) - 1].letter, lag: lag(i), dark: arriving })),
+        //the enzyme brings each base in with it, then leaves it to glow
+        enzymes: arriving ? products.map((product, i) =>
+          shifted(polymerase(geo, product.pose, product.bases, made(i), 1).enzymes[0], reach * (1 - a))) : [],
         //the primer named on the left of the first read, clear of the other strands
-        labels: c < primer ? [] : [{ ...products[0].pose(geo.middle_of(products[0].bases, 1)), dx: 0, dy: 1, key: "pair-primer" }]
+        labels: t < 1 ? [] : [{ ...products[0].pose(geo.middle_of(products[0].bases, 1)), dx: 0, dy: 1, key: "pair-primer" }]
       };
     }, null, {
       below: () => above + strand_row(label, read.seq, 0, { ...reads.row_opts, called: true, unsure: more.phasing || 0,
@@ -7042,19 +7058,29 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         [...panel.children].forEach(el => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: "forwards" }));
         return slide_timer(750, settle);
       } : (panel, repaint, state, motion, glide_ms) => {
-        //the cycles start once the camera has glided
+        //the cycles start once the camera has glided and the primers have bound
         let stop = null;
         const card = panel.closest(".tint-card");
-        //phasing: the cycles pause where a strand first gets out of step, while a note points at it
+        state.detail = card.classList.contains("detail-on");
+        //phasing: the cycles pause where strands first get out of step, while a note points at them
         let untell = null;
-        const pause = more.phasing ? { at: primer + first_off, ms: 5000, show: () => { untell = tell_phasing(panel); } } : null;
-        //the row's cells take the primer's bases, then the read's
-        const cycled = { ...read, seq: primer_of(bases, xs, read.seq.length) + read.seq };
-        const begin = () => { stop = play_cycles(card.querySelector(".slide-below"), cycled, c => { state.cycle = c; repaint(); }, motion, pause); };
-        //the primer's and the read's letters are not there until the cycles run
-        if (motion) card.querySelectorAll(".slide-below .called").forEach(cell => { cell.hidden = true; });
-        const wait = motion ? slide_timer(glide_ms + 50, begin) : (begin(), null);
-        return () => { wait?.(); stop?.(); untell?.(); };
+        const pause = more.phasing ? { at: first_off, ms: 5000, show: () => { untell = tell_phasing(panel, state.detail); } } : null;
+        //each cycle the enzyme brings the base in (arrive_ms), then its dye glows and its letter is recorded
+        let moving = null;
+        const on_cycle = n => {
+          state.cycle = n;
+          moving?.();
+          moving = motion ? animate_progress(arrive_ms, a => { state.arrive = a; repaint(); }) : (repaint(), null);
+        };
+        const below = card.querySelector(".slide-below");
+        const begin = () => {
+          below.querySelectorAll(".bound").forEach(cell => { cell.hidden = false; });
+          stop = play_cycles(below, read, on_cycle, motion, pause, motion ? arrive_ms : 0);
+        };
+        //the primer's letters show once it has bound, the read's as its cycles run
+        if (motion) below.querySelectorAll(".called, .bound").forEach(cell => { cell.hidden = true; });
+        const wait = motion ? slide_timer(glide_ms + 1450, begin) : (begin(), null);
+        return () => { wait?.(); stop?.(); moving?.(); untell?.(); };
       }
     });
   }
@@ -7072,14 +7098,14 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     return () => note.remove();
   };
 
-  //a note with an arrow to the strand out of step; returns what removes it
-  const tell_phasing = panel => {
+  //a note with an arrow to each strand out of step (one behind; with More detail also one ahead); returns what removes it
+  const tell_phasing = (panel, detail) => {
     const note = document.createElement("div");
     note.className = "card flow-note";
     note.innerHTML = words("pair-card-phase");
     if (matchMedia("(max-width: 640px)").matches) panel.before(note);
     else panel.append(note);
-    point_arrow(note, () => panel.querySelector('.flow-light[data-lag="1"]'));
+    (detail ? ["1", "-1"] : ["1"]).forEach(lag => point_arrow(note, () => panel.querySelector(`.flow-light[data-lag="${lag}"]`)));
     return () => note.remove();
   };
 
@@ -7208,7 +7234,7 @@ function strand_row(label, seq, start = 0, options = {}) {
   const label_part = label ? `<div class="label">${words(label)}</div>` : "";
   if (!primer) return `<div class="strand-row ${options.motion || ""} ${options.kind || ""}">${label_part}<div class="strand-bases">${cells}</div></div>`;
   //with a primer: its letters first, then a line under the row naming each part
-  const primer_cells = [...primer].map((base, i) => `<b class="primer${options.called ? " called" : ""}" style="grid-column:${1 + i}">${base}</b>`).join("");
+  const primer_cells = [...primer].map((base, i) => `<b class="primer${options.called ? " bound" : ""}" style="grid-column:${1 + i}">${base}</b>`).join("");
   const parts = `<span class="part primer-part" style="grid-column:1 / span ${primer.length}">${words("pair-part-primer")}</span>`
     + `<span class="part" style="grid-column:${1 + primer.length + start} / span ${seq.length}">${words("pair-part-insert")}</span>`;
   return `<div class="strand-row ${options.motion || ""} ${options.kind || ""}">${label_part}
@@ -7240,17 +7266,19 @@ const fastq_text = records => records.map(r => `${r.header}\n${r.seq}\n+\n${r.qu
 
 // adds a read's bases one cycle at a time, once: the row's .called cells show them, left to right, as the sequencer
 // records them (the newest filled with its dye), and on_cycle(n) redraws the picture; pause: { at, ms, show } waits ms
-// after cycle at, calling show; returns what stops it
-function play_cycles(panel, read, on_cycle, motion, pause = null) {
+// after cycle at, calling show; lead: how long after a cycle starts its letter is recorded (ms); returns what stops it
+function play_cycles(panel, read, on_cycle, motion, pause = null, lead = 0) {
   const track = [...panel.querySelectorAll(".called")];
   const total = read.seq.length;
+  const record = n => track.forEach((cell, i) => {
+    cell.hidden = i >= n;
+    cell.classList.toggle("cycle-base", i === n - 1);
+    cell.style.setProperty("--dye", `var(--dye-${read.seq[i]})`);
+  });
   function show_cycle(n) {
-    track.forEach((cell, i) => {
-      cell.hidden = i >= n;
-      cell.classList.toggle("cycle-base", i === n - 1);
-      cell.style.setProperty("--dye", `var(--dye-${read.seq[i]})`);
-    });
     on_cycle(n);
+    if (lead) setTimeout(() => record(n), lead);
+    else record(n);
   }
   if (!motion) { show_cycle(total); return () => {}; }
   let n = 1;
@@ -7264,11 +7292,11 @@ function play_cycles(panel, read, on_cycle, motion, pause = null) {
     n += 1;
     show_cycle(n);
     if (n === total) return end();
-    let wait = 420;
+    let wait = 420 + lead;
     if (pause && n === pause.at) { pause.show(); wait = pause.ms; }
     timer = setTimeout(tick, wait);
   };
-  timer = setTimeout(tick, 420);
+  timer = setTimeout(tick, 420 + lead);
   return end;
 }
 

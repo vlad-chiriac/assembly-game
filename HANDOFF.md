@@ -225,9 +225,12 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
 - Page layout: the stage list is a column at the left edge, always open (each block's name over its stages; the hover
   opening is gone) and stays in view as the page scrolls; the Text / Buttons / Colours settings are a column at the
   right edge (right-aligned); the stage stays centred between them, up to 920 px wide. Under 1180 px the settings sit above the stage; under 720 px (phones) everything stacks, settings first.
-- Read 1 and phasing are one slide (`phasing` slide removed): the cycles pause where one strand falls a base behind,
-  with the note pointing at its light. The primer is now read cycle by cycle like the insert, in the picture and
-  in the read row (on Read 2 too). Simplified route: 13 slides (11 is Read 1, 12 Read 2, 13 the two reads); with
+- Read 1 and phasing are one slide (`phasing` slide removed): the cycles pause where strands get out of step, with
+  the note pointing at them. Without More detail one strand falls behind and the text just says things go out of
+  phase; with it, one falls behind and one jumps ahead, and the text and note name phasing and pre-phasing. On both
+  read slides the primer moves in and binds as one piece (its letters show at once), then each cycle the polymerase
+  brings a base in from the side (dye dark, `arrive_ms`), and its dye glows once it is in; the letter is recorded then
+  (`lead` in `play_cycles`). Simplified route: 13 slides (11 is Read 1, 12 Read 2, 13 the two reads); with
   More detail, 20.
 - Bloom's taxonomy review of the whole flow (Astra, review only): `docs/2026-12-09-bloom-review.md`. Main points:
   the strongest climb is stage 3 (crossing read) -> 10 (forks) -> 17 (questioning N50); stage 17 could ask which
