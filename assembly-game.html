@@ -180,8 +180,6 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
 .quality-chart .count { fill: var(--muted); }
 .read-note { margin: 12px 0 0; font-size: var(--text); }
 .strand-bases .unsure { text-decoration: underline wavy var(--look-line); text-underline-offset: 3px; }
-.predict { margin-top: 12px; }
-.predict p { margin: 0; }
 .slide-detail[aria-pressed="true"] { background: var(--match-bg); color: var(--match-ink); }
 .prep-scene { display:block; width:min(100%,588px); height:auto; margin:auto; }
 .prep-scene text { fill:var(--ink); font:13px system-ui; }
@@ -666,6 +664,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="seq-slide-8">Overlaps are the clues that let us reconstruct the original sequence. Your dataset contains {n_reads} reads from {copies} copies of the genome. Next: OLC assembly.</div>
   <div data-key="seq-continue">Continue ▶</div>
   <div data-key="seq-again">Start again</div>
+  <div data-key="slide-play">Play animation ▶</div>
+  <div data-key="slide-replay">Replay animation ↺</div>
   <div data-key="copy-label">copy {n}</div>
 
   <!-- stage: olc -->
@@ -1080,9 +1080,6 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-reads">[stand-in] These are the two reads from one fragment: <b>Read 1</b> from one end and <b>Read 2</b> from the other. We know they belong together, but not where in the genome they came from. Every cluster gives a pair like this. The sequencer saves every Read 1 in one file (R1) and every Read 2 in another (R2), in the same order, so the pairs can be matched up again.</div>
   <div data-key="pair-r1-note">A single read is usually shorter than the fragment it comes from, so it can't cover the whole fragment. That's why the sequencer also reads the fragment from its other end: <b>Read 2</b>.</div>
   <div data-key="pair-step-phasing">[stand-in] Over many cycles, a few strands in the cluster fall a step behind. Their light shows the colour of the base before, so the spot gets blurred. The sequencer becomes less sure of each letter towards the end of the read, records how sure it is (a <b>quality score</b>), and now and then calls the wrong base.</div>
-  <div data-key="pair-predict">[stand-in] Before the first cycle: the first base of the forward strand after the primer is <b>{base}</b>. Which base will be added to the primer?</div>
-  <div data-key="pair-predict-right">[stand-in] ✔ Yes: the new base pairs with {base}. Watch the cycles.</div>
-  <div data-key="pair-predict-wrong">[stand-in] {pick} pairs with {partner}, not {base}. Which base pairs with {base}?</div>
   <div data-key="slides-detail">More detail</div>
   <div data-key="slides-detail-on">Less detail</div>
   <div data-key="pair-step-r2">[stand-in] A primer binds near the free end of every reverse strand, so <b>Read 2</b> starts from the fragment’s other end and runs the other way. The two reads look different because they come from partner strands, read in opposite directions.</div>
@@ -2242,7 +2239,7 @@ function show_sequencing(area) {
   //cut the drawn copies apart, the gaps opening up when animated
   function cut(animate) {
     if (!animate || reduced_motion || fastforward) copies_box.classList.add("cut");
-    else setTimeout(() => copies_box.classList.add("cut"), 50);
+    else slide_timer(50, () => copies_box.classList.add("cut"));
   }
   //two reads from different copies that overlap, with their shared letters marked
   function mark_overlap() {
@@ -6055,18 +6052,61 @@ progress.addEventListener("focusout", e => {
 
 const should_animate = (animate = true) => animate && !reduced_motion && !fastforward;
 
+//a slide drawn with motion waits for its Play button: while it is being drawn (and in anything its animations start
+//later) slide_hold is its hold. Animations register with it (start, stop), wait for hold.played before they run, and
+//hold.on_idle is called when none is running. null: animations run at once, as everywhere else in the game
+let slide_hold = null;
+function make_hold() {
+  const hold = { running: 0, used: false, on_idle: null };
+  hold.played = new Promise(go => { hold.play = go; });
+  hold.start = () => { hold.used = true; hold.running++; };
+  hold.stop = () => { hold.running--; if (hold.running === 0 && hold.on_idle) hold.on_idle(); };
+  return hold;
+}
+//run fn after ms (counted from when the slide plays); fn runs with the same hold, so what it starts is waited for too.
+//Returns what cancels it
+function slide_timer(ms, fn) {
+  const hold = slide_hold;
+  let timer = null, done = false;
+  const run = () => {
+    done = true;
+    const was = slide_hold;
+    slide_hold = hold;
+    fn();
+    slide_hold = was;
+    hold?.stop();
+  };
+  hold?.start();
+  if (hold) hold.played.then(() => { if (!done) timer = setTimeout(run, ms); });
+  else timer = setTimeout(run, ms);
+  return () => { clearTimeout(timer); if (!done) { done = true; hold?.stop(); } };
+}
+
 // All frame-based slide transitions share timing, easing and cancellation.
 function animate_progress(duration, paint) {
-  let raf;
-  const start = performance.now();
+  let raf = null, done = false;
+  const hold = slide_hold;
   paint(0);
-  function tick(now) {
-    const p = Math.min(1, Math.max(0, (now - start) / duration));
-    paint(p * p * (3 - 2 * p));
-    if (p < 1) raf = requestAnimationFrame(tick);
+  hold?.start();
+  const finish = () => { if (!done) { done = true; hold?.stop(); } };
+  function begin() {
+    if (done) return;
+    const start = performance.now();
+    function tick(now) {
+      const p = Math.min(1, Math.max(0, (now - start) / duration));
+      //what the last frame starts (the glide's last frame starts the slide) belongs to the same slide
+      const was = slide_hold;
+      slide_hold = hold;
+      paint(p * p * (3 - 2 * p));
+      slide_hold = was;
+      if (p < 1) raf = requestAnimationFrame(tick);
+      else finish();
+    }
+    raf = requestAnimationFrame(tick);
   }
-  raf = requestAnimationFrame(tick);
-  return () => cancelAnimationFrame(raf);
+  if (hold) hold.played.then(begin);
+  else begin();
+  return () => { cancelAnimationFrame(raf); finish(); };
 }
 
 function animate_viewbox(svg, from_box, to_box, duration = 1500) {
@@ -6087,7 +6127,7 @@ function make_slides(area, slides, options = {}) {
     <div class="slide-panel"></div>
     <div class="slide-below"></div>
     <div class="buttons">${text_button("nav-back", "slide-back")}
-      ${text_button("seq-continue", "fill slide-next")}${replay_btn}${detail_btn}${listen_button()}
+      ${text_button("slide-play", "fill slide-play", "hidden")}${text_button("seq-continue", "fill slide-next")}${replay_btn}${detail_btn}${listen_button()}
       <span class="small-note slide-count"></span></div></div>`);
   const panel = area.querySelector(".slide-panel");
   const below = area.querySelector(".slide-below");
@@ -6097,23 +6137,44 @@ function make_slides(area, slides, options = {}) {
   const count = area.querySelector(".slide-count");
   const replay = area.querySelector(".slide-replay");
   const detail_button = area.querySelector(".slide-detail");
+  const play = area.querySelector(".slide-play");
+  const card = area.querySelector(".tint-card");
   let frame = 0;
   let cleanup = null;
+  let draw_id = 0;
+  let entry_view;       //the view the slide before left (panel.dataset.view), kept for a replay
+  let start_play = null;
   let detail = Boolean(options.detail_on);
   const shown = () => slides.filter(slide => !slide.optional || detail);
 
-  function draw(at, animate) {
+  //replaying: the same slide again, from the view it was first reached from, playing at once
+  function draw(at, animate, replaying = false) {
     if (cleanup) { cleanup(); cleanup = null; }
+    if (replaying) {
+      if (entry_view) panel.dataset.view = entry_view;
+      else delete panel.dataset.view;
+    }
+    else entry_view = panel.dataset.view;
     frame = at;
+    const my_draw = ++draw_id;
     const list = shown();
     const slide = list[at];
     const motion = should_animate(animate);
+    //with motion the slide's animations wait for Play (see slide_hold)
+    const hold = motion ? make_hold() : null;
+    slide_hold = hold;
     panel.classList.toggle("strand-motion", motion);
     panel.innerHTML = slide.render();
     below.innerHTML = slide.below ? slide.below() : "";
     if (options.scale_note) panel.insertAdjacentHTML("beforeend", `<div class="slide-scale-note">${options.scale_note}</div>`);
     text.innerHTML = words(slide.text_key, slide.values);
     if (slide.on_mount) cleanup = slide.on_mount(panel, motion) || null;
+    slide_hold = null;
+    //css and web animations stop on their first frame until Play
+    const paused = hold ? card.getAnimations({ subtree: true }) : [];
+    paused.forEach(a => a.pause());
+    const animated = hold && (hold.used || paused.length > 0);
+    if (hold && !animated) hold.play();
     //the view the slide before ended on (panel.dataset.view) is kept for this slide only
     delete panel.dataset.view;
     count.textContent = `${at + 1} / ${list.length}`;
@@ -6121,8 +6182,43 @@ function make_slides(area, slides, options = {}) {
     const last = at === list.length - 1;
     next.innerHTML = words(slide.next_key || (last ? "seq-again" : "seq-continue"));
     if (replay) replay.hidden = !last;
+    //a slide that animates shows Play in place of Continue; once it has played, Play becomes Replay and Continue
+    //comes back (a replay keeps Continue)
+    play.hidden = !animated;
+    play.disabled = false;
+    play.innerHTML = words("slide-play");
+    next.hidden = animated && !replaying;
+    start_play = animated ? async () => {
+      play.disabled = true;
+      hold.play();
+      paused.forEach(a => a.play());
+      await animations_done(hold);
+      if (my_draw !== draw_id) return;
+      play.disabled = false;
+      play.innerHTML = words("slide-replay");
+      next.hidden = false;
+      start_play = null;
+    } : null;
+    if (replaying) start_play?.();
     options.on_draw?.(slide, at, last);
   }
+
+  //everything the slide started has finished: nothing registered with the hold is running, and no css or web animation
+  //(other than endless ones) is still playing
+  async function animations_done(hold) {
+    while (true) {
+      if (hold.running > 0) await new Promise(go => { hold.on_idle = go; });
+      hold.on_idle = null;
+      const live = card.getAnimations({ subtree: true }).filter(a => a.playState !== "finished"
+        && a.effect && a.effect.getComputedTiming().endTime !== Infinity);
+      if (!live.length && hold.running === 0) return;
+      await Promise.all(live.map(a => a.finished.catch(() => null)));
+    }
+  }
+  play.addEventListener("click", () => {
+    if (start_play) start_play();
+    else draw(frame, true, true);
+  });
 
   back.addEventListener("click", () => draw(frame - 1, false));
   next.addEventListener("click", () => {
@@ -6884,10 +6980,7 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
       };
     }, null, {
       below: () => above + strand_row(label, read.seq, 0, { ...reads.row_opts, called: true, unsure: more.phasing || 0 })
-        + (more.note ? `<p class="read-note">${words(more.note)}</p>` : "")
-        + (more.predict ? `<div class="predict"><p>${words("pair-predict", { base: dna_partner[read.seq[0]] })}</p>
-          <div class="buttons">${["A", "C", "G", "T"].map(b => `<button class="btn" data-base="${b}">${b}</button>`).join("")}</div>
-          <p class="msg ask" aria-live="polite"></p></div>` : ""),
+        + (more.note ? `<p class="read-note">${words(more.note)}</p>` : ""),
       mount: more.finale ? (panel, _, __, motion) => {
         const below = panel.closest(".tint-card").querySelector(".slide-below");
         const settle = () => {
@@ -6903,33 +6996,14 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         };
         if (!motion) { settle(); return null; }
         [...panel.children].forEach(el => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: "forwards" }));
-        const wait = setTimeout(settle, 750);
-        return () => clearTimeout(wait);
+        return slide_timer(750, settle);
       } : (panel, repaint, state, motion, glide_ms) => {
         //the cycles start once the camera has glided and the primers have paired
         let stop = null;
         const card = panel.closest(".tint-card");
         const begin = () => { stop = play_cycles(card.querySelector(".slide-below"), read, n => { state.cycle = n; repaint(); }, motion); };
-        //predict: the cycles wait until the learner has picked the first base (fastforward skips the question)
-        const gate = more.predict && !fastforward ? card.querySelector(".predict") : null;
-        if (gate) {
-          state.cycle = 0;
-          card.querySelectorAll(".slide-below .called").forEach(cell => { cell.hidden = true; });
-          const say = gate.querySelector(".msg");
-          const base = dna_partner[read.seq[0]];
-          gate.querySelectorAll("button").forEach(button => button.addEventListener("click", () => {
-            const pick = button.dataset.base;
-            const right = pick === read.seq[0];
-            say.className = "msg " + (right ? "good" : "bad");
-            say.innerHTML = words(right ? "pair-predict-right" : "pair-predict-wrong", { base, pick, partner: dna_partner[pick] });
-            if (!right) return;
-            gate.querySelectorAll("button").forEach(b => { b.disabled = true; });
-            begin();
-          }));
-          return () => stop?.();
-        }
-        const wait = motion ? setTimeout(begin, glide_ms + 1450) : (begin(), null);
-        return () => { clearTimeout(wait); stop?.(); };
+        const wait = motion ? slide_timer(glide_ms + 1450, begin) : (begin(), null);
+        return () => { wait?.(); stop?.(); };
       }
     });
   }
@@ -6998,8 +7072,8 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     }, null, {
       mount: (panel, repaint, state, motion) => {
         let untell = null;
-        const wait = setTimeout(() => { untell = tell_strands(panel); }, motion ? 1900 : 0);
-        return () => { clearTimeout(wait); untell?.(); };
+        const wait = slide_timer(motion ? 1900 : 0, () => { untell = tell_strands(panel); });
+        return () => { wait(); untell?.(); };
       }
     }),
     //6. the arrows fade, then the strands bridge, copy and let go, round after round
@@ -7036,7 +7110,7 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
                        : { pose: up_at(spot_x(st.g), 30 * t), away: 30 * t, fixed: t === 0, opacity: 1 - t }) }))
     })),
     //8. Read 1 on every forward strand
-    read_slide("r1", "f", geo.forward, forward_x, { name: "R1", seq: reads.r1 }, "pair-r1", "", { note: "pair-r1-note", predict: true }),
+    read_slide("r1", "f", geo.forward, forward_x, { name: "R1", seq: reads.r1 }, "pair-r1", "", { note: "pair-r1-note" }),
     //8b. the same cycles again: in the last ones a few strands fall behind, and the last letters are less sure
     read_slide("phasing", "f", geo.forward, forward_x, { name: "R1", seq: reads.r1 }, "pair-r1", "", { phasing: phasing_cycles }),
     //9. Read 1 is washed off; every forward strand bridges to the surface strand beside it, is copied, and is cut
@@ -7116,12 +7190,16 @@ function play_cycles(panel, read, on_cycle, motion) {
   if (!motion) { show_cycle(total); return () => {}; }
   let n = 1;
   show_cycle(n);
+  //the slide's Continue button waits until the last cycle
+  const hold = slide_hold;
+  hold?.start();
+  const end = () => { clearInterval(clock); if (n !== Infinity) hold?.stop(); n = Infinity; };
   const clock = setInterval(() => {
     n += 1;
     show_cycle(n);
-    if (n === total) clearInterval(clock);
+    if (n === total) end();
   }, 420);
-  return () => clearInterval(clock);
+  return end;
 }
 
 function mount_prep_legend(panel, site_mode, prep_step) {
@@ -7149,6 +7227,7 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
 
   let last_prep_view = null;
   let last_prep_idx = -1;
+  const entry_views = [];   //the view each prep slide glided from when it was reached (a replay glides from it again)
   let last_strand_matrix;
   const prep_slides = PREP_STAGES.map((step, idx) => ({
     id: step,
@@ -7161,7 +7240,8 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
       const svg = panel.querySelector(".prep-scene");
       const target_view = svg.dataset.view.split(",").map(Number);
       //glide from the prep slide shown just before (with the optional slides hidden, it may not be the one before in the list)
-      const from_view = idx !== last_prep_idx ? last_prep_view : null;
+      const from_view = idx !== last_prep_idx ? last_prep_view : entry_views[idx];
+      entry_views[idx] = from_view;
       last_prep_view = target_view;
       last_prep_idx = idx;
       let cancel;
