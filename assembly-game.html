@@ -231,6 +231,10 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
 @media (prefers-reduced-motion: no-preference) {
 }
 .strand-bases small { display: block; font: 10px/1 system-ui; }
+/* the consensus and coverage rows under the reads, as on the overlap boards */
+.strand-row.consensus-row b { background: var(--match-bg); color: var(--match-ink); border-top: none; border-bottom: 2px solid var(--line); }
+.strand-row.depth-row b { background: none; border: none; color: var(--muted); font-weight: normal; text-decoration: none; }
+.strand-row.depth-row b.shared { color: var(--match-ink); font-weight: bold; }
 .strand-board .tray { padding-bottom: 22px; row-gap: 22px; }
 .tile[data-read]::after { content: attr(data-read); position: absolute; top: 100%; left: 0;
   font: bold 12px/16px system-ui; color: var(--ink); white-space: nowrap; pointer-events: none; }
@@ -252,16 +256,6 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
 @keyframes replace-base { to { opacity: 0; } }
 @keyframes slide-base { from { transform: translateX(var(--shift)); } }
 .practice-fastq { display: block; width: 100%; box-sizing: border-box; font: inherit; }
-.pair-figure { margin: 0 0 16px; }
-.pair-figure figcaption { margin-top: 6px; }
-.pair-diagram { display: grid; grid-template-columns: repeat(var(--bases), minmax(0, 1fr)); gap: 4px 0; text-align: center; }
-.pair-diagram span { padding: 3px 0; }
-.pair-diagram .fragment { grid-column: 1 / -1; background: var(--card); border: 1px solid var(--edge); }
-.pair-diagram .r1 { grid-column: 1 / span var(--read); grid-row: 2; }
-.pair-diagram .r2 { grid-column: span var(--read) / -1; grid-row: 3; }
-.pair-diagram :is(.r1, .r2) { background: var(--accent); color: #fff; }
-.pair-diagram .gap { grid-column: calc(var(--read) + 1) / calc(var(--bases) - var(--read) + 1); grid-row: 2 / 4;
-  align-content: center; background: var(--card); border: 1px dashed var(--edge); font-size: var(--small); }
 .phred-bases .btn { padding: 4px 8px; }
 .phred-table { border-collapse: collapse; margin: 8px 0; }
 .phred-scale tr.picked td { background: var(--look-bg); }
@@ -1042,7 +1036,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-r2">[stand-in] A primer binds near the free end of every reverse strand, so <b>Read 2</b> starts from the fragment’s other end and runs the other way. The two reads look different because they come from partner strands, read in opposite directions.</div>
   <div data-key="pair-step-reverse">[stand-in] Read 2 was read in the opposite direction to Read 1. To line them up, the first step is to <b>reverse</b> Read 2: write its bases in the opposite order, so its last base comes first. The letters stay the same; only their order changes.</div>
   <div data-key="pair-step-complement">[stand-in] Read 2 also came off the partner strand, so its letters are the partners of the ones in Read 1. The second step is to <b>complement</b> it: replace each base with its partner, A with T and C with G. Reversed and then complemented, Read 2 is now its <b>reverse complement</b>: the same strand and direction as Read 1.</div>
-  <div data-key="pair-step-overlap">Both rows now show <code>{overlap}</code> in the same {overlap_length} columns. As on the Shakespeare board, that overlap tells us how the reads fit together. Counting the {overlap_length} shared bases only once, the two {read_length}-base reads give us the whole {fragment_length}-base insert.</div>
+  <div data-key="pair-step-overlap">Both rows now show <code>{overlap}</code> in the same {overlap_length} columns. As on the Shakespeare board, that overlap tells us how the reads fit together. Counting the {overlap_length} shared bases only once, the two {read_length}-base reads give us the whole {fragment_length}-base insert. [stand-in] The consensus and coverage rows are the same as on the overlap boards: {overlap_length} columns are covered by both reads.</div>
   <div data-key="pair-upper">Upper strand · 5′ → 3′</div>
   <div data-key="pair-lower">Lower strand · 3′ → 5′</div>
   <div data-key="pair-cluster">Copies of one strand on the flow cell</div>
@@ -1061,16 +1055,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-raw">R2 as recorded · 5′ → 3′</div>
   <div data-key="pair-reversed">R2 in reverse order · 3′ → 5′</div>
   <div data-key="pair-aligned">Reverse complement of R2 · 5′ → 3′</div>
-  <div data-key="pair-assembled">Assembled fragment · {fragment_length} bp</div>
+  <div data-key="pair-consensus">Consensus · the assembled fragment, {fragment_length} bp</div>
+  <div data-key="pair-coverage">Coverage · how many reads cover each base</div>
   <div data-key="pair-board-title">Try it on the overlap board</div>
   <div data-key="pair-board-open">Assemble the reads ▶</div>
-  <div data-key="paired-fragment">{n} bp fragment</div>
-  <div data-key="paired-gap">Gap</div>
   <div data-key="pair-files">[stand-in] The sequencer saved our fragment's two reads in two files: Read 1 in the R1 file and Read 2 in the R2 file, under the same name, so we know they are mates. Read 2 came from the partner strand and runs the other way, so its letters don't match Read 1 yet.</div>
   <div data-key="pair-file-r1">R1 file · @fragment/1</div>
   <div data-key="pair-file-r2">R2 file · @fragment/2</div>
-  <div data-key="pair-gap">[stand-in] Most fragments are longer than two reads, so the mates don't overlap and leave a gap. They are still useful: we know roughly how far apart they are, so mates that land on either side of a repeat show which pieces belong together.</div>
-  <div data-key="paired-gap-caption">On this {gap_fragment_length}-base fragment, two {read_length}-base reads leave {gap_length} bases in the middle unread. Mates that land uniquely on opposite sides of a repeat can support a scaffold linking the two sides.</div>
   <div data-key="pair-board-intro"><p>Your turn. Fragments A and B each gave you a pair of reads. Assemble them into one sequence by lining up the overlapping letters.</p><p>If a read faces the wrong way, select it and press <b>R</b> or use the reverse-complement control. Then try the overlap again.</p></div>
   <div data-key="pair-board-start">Find an overlap. Try both orientations when the letters clash.</div>
   <div data-key="pair-board-read">Read to turn</div>
@@ -1192,19 +1183,16 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="recall-practice-4"><p>[stand-in] A read's letters clash with every other read wherever you put it. What could be wrong?</p>
     <ul><li>✔ It came off the other strand. <i>Turn it round (reverse complement) and it may fit.</i></li>
     <li>It is from a different genome. <i>Possible, but first check the other strand: reads come from both.</i></li></ul></div>
-  <div data-key="recall-practice-5"><p>Two mates land uniquely on either side of a repeat, with the expected orientation and distance. What do they tell you?</p>
-    <ul><li>✔ The flanks are likely linked. <i>The pair supports the join even if its reads don't cover the middle.</i></li>
-    <li>Every base in the gap is known. <i>The mates only give the sequence at their ends.</i></li></ul></div>
-  <div data-key="recall-practice-6"><p>[stand-in] In the phiX stretch, why did k = {dna_k_high} give one contig when k = {dna_k_low} gave several?</p>
+  <div data-key="recall-practice-5"><p>[stand-in] In the phiX stretch, why did k = {dna_k_high} give one contig when k = {dna_k_low} gave several?</p>
     <ul><li>✔ Nothing that long repeats there, so the graph doesn't fork. <i>At k = {dna_k_low}, {repeat} turns up twice; no {dna_k_high}-letter k-mer does.</i></li>
     <li>Longer k-mers correct sequencing errors. <i>There were no errors here: the fork came from a repeat.</i></li></ul></div>
-  <div data-key="recall-practice-7"><p>[stand-in] Why do real assemblers use k-mers of 21 letters or more, not 4?</p>
+  <div data-key="recall-practice-6"><p>[stand-in] Why do real assemblers use k-mers of 21 letters or more, not 4?</p>
     <ul><li>✔ Short k-mers turn up many times in DNA by chance. <i>With only four letters, a 4-mer is found every few hundred bases.</i></li>
     <li>Longer k-mers are faster to count. <i>Speed isn't the reason: short k-mers aren't unique, so the graph tangles.</i></li></ul></div>
-  <div data-key="recall-practice-8"><p>An unsupported join raises N50. What improved?</p>
+  <div data-key="recall-practice-7"><p>An unsupported join raises N50. What improved?</p>
     <ul><li>✔ The measured contiguity. <i>N50 measures lengths. Check read support to assess the join.</i></li>
     <li>The evidence that the assembly is correct. <i>A longer contig can contain a wrong join.</i></li></ul></div>
-  <div data-key="practice-points"><ul><li>[stand-in] <b>R1 and R2 files:</b> the two reads of each fragment, in the same order.</li><li>[stand-in] <b>FastQC:</b> Phred scores estimate the chance a base call is wrong; quality falls towards the end of a read.</li><li>[stand-in] <b>fastp:</b> trims adapter and low-quality ends; a second FastQC run checks the result.</li><li>[stand-in] <b>Unicycler (SPAdes):</b> builds De Bruijn graphs from k-mers at several k, using each read and its reverse complement. Repeats longer than k fork the graph and split contigs; read pairs can link contigs across them.</li><li>[stand-in] <b>QUAST:</b> contigs, total length and N50. A bigger N50 means a better assembly only when the joins are supported.</li></ul></div>
+  <div data-key="practice-points"><ul><li>[stand-in] <b>R1 and R2 files:</b> the two reads of each fragment, in the same order.</li><li>[stand-in] <b>FastQC:</b> Phred scores estimate the chance a base call is wrong; quality falls towards the end of a read.</li><li>[stand-in] <b>fastp:</b> trims adapter and low-quality ends; a second FastQC run checks the result.</li><li>[stand-in] <b>Unicycler (SPAdes):</b> builds De Bruijn graphs from k-mers at several k, using each read and its reverse complement. Repeats longer than k fork the graph and split contigs.</li><li>[stand-in] <b>QUAST:</b> contigs, total length and N50. A bigger N50 means a better assembly only when the joins are supported.</li></ul></div>
 
   <!-- the comparisons line (whole passage) -->
   <div data-key="compare-question">How many comparisons would a computer make?</div>
@@ -1395,8 +1383,6 @@ const short_insert_at = 40;
 const short_insert_length = 8;
 const trim_q = 20;
 const n_qc_reads = 40;
-//the "mates don't overlap" diagram: a longer fragment leaves a gap between the reads
-const gap_fragment_length = 32;
 const practice_fragment = phix_bases.slice(fragment_at, fragment_at + fragment_length);
 const practice_r1 = practice_fragment.slice(0, read_length);
 const practice_r2 = reverse_complement(practice_fragment.slice(-read_length));
@@ -2066,7 +2052,6 @@ function make_game() {
     read_length: read_length, fragment_length: fragment_length,
     dna_n_reads: dna_reads.length, dna_stretch_length: phix_stretch.length,
     overlap: practice_r1.slice(fragment_length - read_length), overlap_length: 2 * read_length - fragment_length,
-    gap_fragment_length: gap_fragment_length, gap_length: gap_fragment_length - 2 * read_length,
     dna_line_length: phix_kmer_line.length, dna_k_high: dna_ks[dna_ks.length - 1], dna_k_low: dna_ks[0],
     repeat: kmers_of(phix_kmer_line, dna_ks[0]).find((kmer, i, all) => all.indexOf(kmer) !== i)
   }, kmer_example_values(kmer_reads[0]));
@@ -5948,14 +5933,6 @@ progress.addEventListener("focusout", e => {
   if (!progress.contains(e.relatedTarget) && !pointer_at) open_stages(null);
 });
 
-function pair_diagram(bases, read, caption, gap = "") {
-  return `<figure class="pair-figure">
-    <div class="pair-diagram" style="--bases:${bases}; --read:${read}" aria-hidden="true">
-      <span class="fragment">${words("paired-fragment", { n: bases })}</span>
-      <span class="r1">R1 →</span><span class="r2">← R2</span>${gap}
-    </div>
-    <figcaption>${caption}</figcaption></figure>`;
-}
 
 const should_animate = (animate = true) => animate && !reduced_motion && !fastforward;
 
@@ -6978,7 +6955,7 @@ function strand_row(label, seq, start = 0, options = {}) {
     const unsure = options.unsure && i >= seq.length - options.unsure ? " unsure" : "";
     return `<b class="${shared ? "shared" : options.called ? "called" : ""}${unsure}" style="${style}" data-was="${was}">${base}${number}</b>`;
   }).join("");
-  return `<div class="strand-row ${options.motion || ""}"><div class="label">${words(label)}</div><div class="strand-bases">${cells}</div></div>`;
+  return `<div class="strand-row ${options.motion || ""} ${options.kind || ""}"><div class="label">${words(label)}</div><div class="strand-bases">${cells}</div></div>`;
 }
 
 // adds a read's bases one cycle at a time, once: the row's .called cells show them, left to right, as the sequencer
@@ -7072,6 +7049,8 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
 
 //read 2 is turned round to match read 1, and the two overlap into the fragment
 function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts }) {
+  //how many of the two reads cover each base of the fragment
+  const coverage = [...fragment].map((base, i) => (i < r1.length) + (i >= offset)).join("");
   return [
     {
       //the two files the reads are saved in: the fragment's read in each, under the same name
@@ -7094,19 +7073,15 @@ function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts
         + strand_row("pair-aligned", oriented, 0, { ...row_opts, reversed, motion: "complement", called: true })
     },
     {
-      //the reverse complement slides along until it overlaps Read 1, then the whole insert appears below
+      //the reverse complement slides along until it overlaps Read 1, then the consensus and coverage appear below, as on
+      //the overlap boards
       id: "compare-assembled",
       text_key: "pair-step-overlap",
+      next_key: "pair-board-open",
       render: () => strand_row("pair-r1", r1, 0, { ...row_opts, mark: true })
         + strand_row("pair-aligned", oriented, offset, { ...row_opts, mark: true, motion: "slide", shift: offset })
-        + strand_row("pair-assembled", fragment, 0, { ...row_opts, mark: true, motion: "appear" })
-    },
-    {
-      //most fragments are longer than two reads: the mates leave a gap
-      id: "compare-gap",
-      text_key: "pair-gap",
-      next_key: "pair-board-open",
-      render: () => pair_diagram(gap_fragment_length, r1.length, words("paired-gap-caption"), `<span class="gap">${words("paired-gap")}</span>`)
+        + strand_row("pair-consensus", fragment, 0, { ...row_opts, mark: true, motion: "appear", kind: "consensus-row" })
+        + strand_row("pair-coverage", coverage, 0, { ...row_opts, mark: true, motion: "appear", kind: "depth-row" })
     }
   ];
 }

@@ -12,13 +12,13 @@
 - [x] Stage 1 Illumina slideshow: core route of 16 slides with a More detail toggle (21), predict-the-first-base, phasing slide (revision branch)
 - [ ] Test-run the Illumina slideshow's core route: is it short enough, and is anything in the detail slides needed?
 - [ ] Cut stages down to fit the two 30-minute game blocks (break after stage 7), after a test run
-- [ ] Paired stage's gap slide: tie it to the assembly report's forced join, or cut it with recall question 5
+- [x] Paired stage's gap slide cut, with its recall question (revision branch)
 - [ ] Human pass of every `[stand-in]` text (the revision added many)
 - [ ] Stages 8–11: what an arrow means drifts (next window; seen side by side; possible but unseen); one read-support guess at the first fork is in
 - [ ] Human pass check at the move to the DNA graph (Astra): can a learner point to the reads that support an arrow, and say what the assembler knew before anyone checked the reference?
 
 **Later topics**
-- [x] Forward and reverse reads (paired stage: R1/R2 files, flip, overlap, the mates' gap)
+- [x] Forward and reverse reads (paired stage: R1/R2 files, reverse, complement, overlap)
 - [x] Phred scores (per-letter quality, FASTQ / FastQC)
 - [x] Trimming bad read ends and adapters (fastp): trimming stage
 - [ ] FASTA files

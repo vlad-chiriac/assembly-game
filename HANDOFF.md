@@ -28,6 +28,10 @@
   be clicked, and places any pick under the original with its shared letters marked (wrong picks too); stage 13
   reverses and complements Read 2 on two slides, then slides it along to its overlap; stage 14 starts with reads 1
   and 3 placed (`start_placed`).
+- stage 11: reads of 26-30 letters and coverage up to 15 (`dbg_max_copies`), so k = 14-16 rebuilds the whole speech;
+  a challenge line, and a message naming the longest repeat when one contig spells it (`longest_repeat`).
+- stage 13: the gap slide and its recall question cut; the overlap slide ends with the boards' consensus and coverage
+  rows (`kind` on `strand_row`).
 
 ## Checks done
 
