@@ -171,6 +171,8 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-index:#d
 .strand-bases .cycle-base { outline: 4px solid var(--dye); outline-offset: -4px; text-decoration: underline; }
 /* a note under the read rows, in the same style as the slide text */
 .trim-part { margin-bottom: 14px; }
+.strand-reads { font: clamp(12px,2.2vw,15px)/1.6 monospace; margin: 0 0 8px; overflow-x: auto; }
+.strand-reads .turned { color: var(--match-ink); }
 .trim-charts { display: flex; flex-wrap: wrap; gap: 12px; }
 .trim-charts figure { flex: 1 1 300px; margin: 0; }
 .trim-charts figcaption { font-weight: bold; margin-bottom: 4px; }
@@ -1110,7 +1112,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- stage: dna k-mers (the repeats activity on a stretch of phix174) -->
   <div data-key="dna-kmers-short">DNA k-mers</div>
   <div data-key="dna-kmers-title">K-mers in real DNA</div>
-  <div data-key="dna-kmers"><p>[stand-in] DNA has only four letters, so short stretches turn up again by chance. Chop these {dna_line_length} bases of phiX174 into k-mers and see what happens to the graph. (An assembler chops every read; here we chop the stretch the reads came from, to keep the graph small.)</p></div>
+  <div data-key="dna-kmers"><p>[stand-in] DNA has only four letters, so short stretches turn up again by chance. Chop these {dna_line_length} bases of phiX174 into k-mers and see what happens to the graph. (An assembler chops every read; here we start with the stretch itself, to keep the graph small, and chop reads at the end.)</p></div>
   <div data-key="dna-kmers-more"><p>[stand-in] With only four letters, a short k-mer such as {repeat} can appear twice just by chance. Both copies share one box, so the graph loops. Real assemblers use k-mers of 21 letters or more, so that most of them are found only once in a genome.</p></div>
   <div data-key="dna-kmers-header">&gt;{phix_accession}:{dna_line_from}-{dna_line_to} Escherichia phage phiX174</div>
   <div data-key="dna-kmers-chop">1. Chop into k-mers ▶</div>
@@ -1122,6 +1124,14 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dna-kmers-contigs-note">[stand-in] So the assembler stops at the repeat and reports separate contigs.</div>
   <div data-key="dna-kmers-k-note">[stand-in] In English, a repeat is usually a word or phrase. In DNA, short k-mers repeat just by chance, because there are only 4 letters to choose from. That's why assemblers use longer k-mers, and why Unicycler tries several values of k and keeps the best graph.</div>
   <div data-key="dna-kmers-rerun-note">[stand-in] Try k = {dna_k_high}, then run the three steps again.</div>
+  <div data-key="dna-strands"><h3>[stand-in] Both strands</h3><p>[stand-in] Real reads come off both strands, like Read 1 and Read 2 in stage 13. Here are four reads of the same {dna_line_length} bases: reads 2 and 4 came off the other strand, so they are written as its reverse complement. An assembler chops every read into k-mers, here with k = {strand_k}.</p></div>
+  <div data-key="dna-strands-as-read">4. Chop the reads as sequenced ▶</div>
+  <div data-key="dna-strands-add">5. Add each read's reverse complement ▶</div>
+  <div data-key="dna-strands-line">phiX</div>
+  <div data-key="dna-strands-read">read {n}</div>
+  <div data-key="dna-strands-turned">read {n} turned</div>
+  <div data-key="dna-strands-pieces">[stand-in] {n} contigs. The k-mers of reads 2 and 4 are written on the other strand, so they never overlap the k-mers of reads 1 and 3, and the graph falls into pieces.</div>
+  <div data-key="dna-strands-joined">[stand-in] ✔ With each read's reverse complement added, every k-mer is there on both strands and the pieces join: one contig spells the whole stretch, the other spells its reverse complement, the same DNA read from the other strand. Unicycler builds its graph from both strands like this and reports each contig once.</div>
   <div data-key="dna-kmers-longer-note">[stand-in] No loop: with {k}-letter k-mers, nothing in this stretch appears twice.</div>
   <div data-key="phred-short">Phred scores</div>
   <div data-key="phred-title">Phred scores</div>
@@ -1384,6 +1394,13 @@ const phix_bases = "GAGTTTTATCGCTTCCATGACGCAGAAGTTAACACTTTCGGATATTTCTGATGA";
 const kmer_line_at = 28;
 const phix_kmer_line = phix_bases.slice(kmer_line_at, kmer_line_at + 26);
 const dna_ks = [4, 5];
+//the dna k-mer stage's strand step: four reads of that line (where each starts, how long it is), the 2nd and 4th off
+//the other strand; at k = 5 the line has no repeat and shares no k-mer with its reverse complement
+const strand_reads = [
+  { at: 0, length: 11 }, { at: 5, length: 11, other_strand: true },
+  { at: 10, length: 11 }, { at: 15, length: 11, other_strand: true }
+];
+const strand_k = 5;
 //the illumina slideshow and the paired stage follow one fragment of phix: R1 reads its first bases, R2 the other strand from its end
 const fragment_at = 6;
 const fragment_length = 19;
@@ -1449,6 +1466,7 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   line      - a fixed sequence to chop (no box to type a sentence, no second graph below)
 //   ks        - the k buttons (default 4 and 6)
 //   keys      - what its texts' keys start with instead of "repeats" (e.g. "dna-kmers-chop")
+//   strands   - true adds the strand step below (reads from both strands, then with their reverse complements)
 // the names, headings and texts can use {placeholders}, e.g. {genome_name}
 // an "olc" stage has a list of puzzles, each with:
 //   content   - which puzzle: "olc", "gap", "single", "errors" (each a line of the passage) or "whole" (the reads
@@ -1621,7 +1639,8 @@ const stages = [
     keys: "dna-kmers",
     line: phix_kmer_line,
     header: "dna-kmers-header",
-    ks: dna_ks
+    ks: dna_ks,
+    strands: true
   },
   {
     name: "n50",
@@ -2051,7 +2070,7 @@ function make_game() {
     passage_credit: words("passage-credit"),
     read_length: read_length, fragment_length: fragment_length,
     overlap: practice_r1.slice(fragment_length - read_length), overlap_length: 2 * read_length - fragment_length,
-    dna_line_length: phix_kmer_line.length, phix_accession: phix_accession,
+    dna_line_length: phix_kmer_line.length, phix_accession: phix_accession, strand_k: strand_k,
     dna_line_from: kmer_line_at + 1, dna_line_to: kmer_line_at + phix_kmer_line.length, dna_k_high: dna_ks[dna_ks.length - 1], dna_k_low: dna_ks[0],
     repeat: kmers_of(phix_kmer_line, dna_ks[0]).find((kmer, i, all) => all.indexOf(kmer) !== i)
   }, kmer_example_values(kmer_reads[0]));
@@ -4665,6 +4684,108 @@ function show_build(area) {
 }
 
 
+//the strand step of the dna k-mer stage: the graph of the reads as sequenced falls into pieces; with each read's
+//reverse complement added, one contig spells the line and another spells its reverse complement. Each k-mer has its
+//own spot: its place along the line (top) or along the line's reverse complement (bottom), snaking in rows of 8
+function show_strands(part) {
+  const line = phix_kmer_line;
+  const k = strand_k;
+  const pieces = strand_reads.map(r => line.slice(r.at, r.at + r.length));
+  const sequenced = pieces.map((piece, i) => strand_reads[i].other_strand ? reverse_complement(piece) : piece);
+  const turned = sequenced.map(reverse_complement);
+  part.innerHTML = `${words("dna-strands")}
+    <pre class="strand-reads"></pre>
+    <div class="buttons">${text_button("dna-strands-as-read")}${text_button("dna-strands-add", "fill", "disabled")}</div>
+    <div class="fg"></div>${spelled_part("label-contigs")}<p class="msg strands-msg" aria-live="polite"></p>`;
+  const [read_button, add_button] = part.querySelectorAll(".buttons button");
+  const reads_box = part.querySelector(".strand-reads");
+  const graph = part.querySelector(".fg");
+  const spelled_box = part.querySelector(".spelled");
+  const msg = part.querySelector(".strands-msg");
+  let run_id = 0;
+
+  //the line, then each read under its place in the line (the turned ones too, once added)
+  function show_reads(with_turned) {
+    const names = [words("dna-strands-line"), ...pieces.map((p, i) => words("dna-strands-read", { n: i + 1 })),
+                   ...pieces.map((p, i) => words("dna-strands-turned", { n: i + 1 }))];
+    const width = Math.max(...names.map(n => n.length)) + 2;
+    const row = (name, seq, at, cls = "") => `<span class="${cls}">${esc(name.padEnd(width) + " ".repeat(at) + seq)}</span>`;
+    reads_box.innerHTML = [row(names[0], line, 0),
+      ...sequenced.map((seq, i) => row(names[i + 1], seq, strand_reads[i].at)),
+      ...(with_turned ? turned.map((seq, i) => row(names[i + 5], seq, strand_reads[i].at, "turned")) : [])].join("\n");
+  }
+
+  //where a k-mer goes: along the line in the top half, along its reverse complement in the bottom half
+  const per_row = 8;
+  const n_rows = Math.ceil((line.length - k + 1) / per_row);
+  function spot(km) {
+    let at = line.indexOf(km);
+    let half = 0;
+    if (at < 0) { at = reverse_complement(line).indexOf(km); half = 1; }
+    const row = Math.floor(at / per_row);
+    const col = row % 2 ? per_row - 1 - at % per_row : at % per_row;
+    return { x: 60 + 95 * col, y: 40 + 70 * row + half * (70 * n_rows + 50), order: half * 1000 + at };
+  }
+
+  //build the graph from some reads, box by box, then show its contigs
+  async function build(reads, done_key) {
+    const my_run = ++run_id;
+    const gone = () => my_run !== run_id || !part.isConnected;
+    read_button.disabled = add_button.disabled = true;
+    msg.innerHTML = "";
+    msg.className = "msg strands-msg";
+    spelled_box.parentElement.replaceChildren(spelled_box);
+    draw_spelled(spelled_box, "", 0);
+    const fg = make_force_graph(graph, graph_height, true);
+    fg.heads = false;
+    const nodes = new Map();
+    const links = new Map();
+    for (const read of reads) {
+      let prev = null;
+      for (const km of kmers_of(read, k)) {
+        if (!nodes.has(km)) {
+          const s = spot(km);
+          nodes.set(km, fg.add_node(km, s.x, s.y));
+        }
+        const n = nodes.get(km);
+        if (prev && !links.has(prev.km + km.slice(-1))) links.set(prev.km + km.slice(-1), fg.add_link(prev, n, 1));
+        prev = n;
+      }
+      fg.update();
+      await sleep(400);
+      if (gone()) return;
+    }
+    fg.finish(false);
+    //the contigs, top half first, each on its own line, its boxes and arrows in the path colour
+    const paths = find_contigs([...nodes.keys()], count_kmers(reads, k + 1)).sort((a, b) => spot(a[0]).order - spot(b[0]).order);
+    for (const [i, path] of paths.entries()) {
+      let row = spelled_box;
+      if (i) {
+        row = document.createElement("div");
+        row.className = "letters";
+        spelled_box.parentElement.appendChild(row);
+      }
+      path.forEach((km, j) => {
+        nodes.get(km).cls = "done";
+        if (j) fg.walk_link(links.get(path[j - 1] + km.slice(-1)));
+      });
+      fg.update();
+      draw_spelled(row, spell(path), spell(path).length);
+      await sleep(300);
+      if (gone()) return;
+    }
+    msg.innerHTML = words(done_key, { n: paths.length });
+    if (done_key === "dna-strands-joined") msg.className = "msg strands-msg good";
+    read_button.disabled = false;
+    add_button.disabled = false;
+  }
+
+  read_button.addEventListener("click", () => { show_reads(false); build(sequenced, "dna-strands-pieces"); });
+  add_button.addEventListener("click", () => { show_reads(true); build([...sequenced, ...turned], "dna-strands-joined"); });
+  show_reads(false);
+  make_force_graph(graph, graph_height, true);
+}
+
 //repeats: chop a sentence into k-mers, build the graph from them (identical k-mers glued into one box), then walk it
 function show_repeats(area, stage) {
   //the stage's own texts and tutorial cards (the shakespeare stage keeps the plain "repeats" ones)
@@ -4902,6 +5023,13 @@ function show_repeats(area, stage) {
   new_sentence();
   //a fixed line can show its fasta header over its letters
   if (stage.header) letters.closest(".sentence").insertAdjacentHTML("beforebegin", `<div class="fasta-line">${words(stage.header)}</div>`);
+  //the strand step, below the graph
+  if (stage.strands) {
+    const strand_part = document.createElement("div");
+    strand_part.className = "strand-step";
+    area.appendChild(strand_part);
+    show_strands(strand_part);
+  }
   //then a longer line that repeats itself, as a graph (not for a fixed line)
   if (!stage.line) {
     const fork_part = document.createElement("div");

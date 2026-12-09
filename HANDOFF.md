@@ -44,6 +44,18 @@
   slide; Read 2's scores reverse with its bases and slide with it. Scores show as numbers there (`scores_of`).
   `fastq_record` is built on `strand_row` (which can now draw cells as buttons and skip the label). OLC boards have
   14 px under the scroll area so the scrollbar clears the coverage numbers.
+- DNA overlaps cut (with the board options `ask_weakest` and `start_placed`); Real DNA is now 13 Paired reads, 14 Phred
+  scores, 15 Trimming, 16 DNA k-mers, 17 Assembly report, 18 Active Recall. Recall question 4 now points at stage 13's
+  board.
+- Phred: everything shows at once. Read 2 has varied scores (`r2_quality` = 40 39 41 37 38 35 31 18 27 33 14 8); its
+  record with numbers, then a short ASCII explanation, the same record with characters, and the whole Phred+33 table
+  (Q0-Q41, Read 2's characters outlined). A base's highlight runs down over its + line and score (CSS `::after`), and
+  clicking the score picks the base.
+- Trimming: draggable scissors (`add_scissors`, also arrow keys) grey out and strike through the bases after them; a
+  Trim button checks the cut (adapter start; fastp's rule, with the Q18 dip mid-read left alone).
+- DNA k-mers ends with a strand step (`strands` on the stage, `show_strands`, `strand_reads`, `strand_k`): four reads,
+  two off the other strand, give four pieces; adding each read's reverse complement gives the stretch and its reverse
+  complement as two whole contigs.
 
 ## Checks done
 
