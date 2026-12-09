@@ -273,16 +273,15 @@ html[data-palette="by"] .strand-film { --prep-adapter:#008778; --prep-index:#d95
 .tint-card .small-note:first-child { margin-left: 0; }
 footer { font-size: var(--small); color: var(--muted); }
 footer li { margin-bottom: 4px; }
-/* the options line at the very bottom: fastforward, your own text, seed */
+/* the options line at the very bottom: fastforward, seed */
 .options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 40px; font-size: var(--small); color: var(--muted); }
 .options label { cursor: pointer; }
 .restart { margin-top: 18px; font-size: 12px; padding: 4px 10px; }
 .options .restart { margin-top: 0; }
 .options input[type=number] { width: 64px; font-size: 12px; padding: 1px 4px; }
 
-/* the passage, and the box for your own text */
+/* the passage */
 .passage { white-space: pre-line; font-family: Georgia, serif; font-size: 17px; line-height: 1.7; background: var(--soft); border-left: 3px solid var(--accent); padding: 12px 16px; }
-.own-text { display: block; width: 100%; box-sizing: border-box; min-height: 160px; font: 16px/1.6 Georgia, serif; padding: 10px 14px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 4px; background: var(--soft); resize: vertical; }
 
 /* sequencing */
 .copy { display: flex; flex-wrap: wrap; row-gap: 3px; margin-bottom: 10px; }
@@ -524,7 +523,7 @@ body:not(.editing) .edit-only { display: none !important; }
   html. Copy those rows into this section (or ask Claude to).
   - each piece has a data-key; the script finds it by that key, so keep the keys as they are
   - words in {curly brackets} are filled in automatically, e.g. {copies} or {n}
-  - {genome_name} is "speech" for the Shakespeare passage and "text" for your own text
+  - {genome_name} is "speech"
   - each stage starts with its name in the progress bar (-short) and its heading (-title)
   - the first press of Hint places the read that starts the sentence; later presses show the hint lists below,
     one more each time (add or remove <li> lines freely)
@@ -551,12 +550,9 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="block-olc">OLC</div>
   <div data-key="block-dbg">De Bruijn graphs</div>
   <div data-key="block-dna">Real DNA</div>
-  <div data-key="unsupported">Not available with your own text</div>
   <div data-key="fastforward">Fastforward</div>
-  <div data-key="own-text">Use your own text</div>
   <div data-key="seed">Seed</div>
   <div data-key="genome-name-default">speech</div>
-  <div data-key="genome-name-own">text</div>
 
   <!-- stage: genome -->
   <div data-key="genome-short">Genome</div>
@@ -565,14 +561,6 @@ body:not(.editing) .edit-only { display: none !important; }
     Imagine that this {genome_name} represents our genome: one very long string of characters. For the purposes of this analogy, we're treating every character, including spaces and punctuation, as if it were a genetic "base".
   </div>
   <div data-key="genome-length">Genome length: {genome_length} letters (counting spaces and punctuation).</div>
-  <div data-key="own-text-help">Type or paste your own text ({own_min}–{own_max} characters, at least {own_min_letters} of
-    them letters a–z), then press the button. It is turned into lower case with single spaces, and every stage is made
-    again from it.</div>
-  <div data-key="own-text-button">Use this text</div>
-  <div data-key="own-text-used">✔ Your custom text is now used across the game</div>
-  <div data-key="own-text-short">Too short: after tidying it up it has {n} characters and {letters} letters a–z.
-    It needs at least {own_min} characters and {own_min_letters} letters.</div>
-  <div data-key="own-text-long">Too long: after tidying it up it has {n} characters; the most is {own_max}.</div>
 
   <!-- stage: sequencing (a slideshow: one line of text per slide, above the panel) -->
   <div data-key="sequencing-short">Sequencing</div>
@@ -703,7 +691,6 @@ body:not(.editing) .edit-only { display: none !important; }
        <b>fork</b>: the graph shows every route, but not which one to take first.</p>
     <p>Try a bigger k and see what happens to the forks.</p></div>
   <div data-key="fork-quote-default">"Double, double toil and trouble; fire burn and cauldron bubble" (<i>Macbeth</i>)</div>
-  <div data-key="fork-quote-own">"{line}" (the stretch of your text with the most repeats)</div>
   <div data-key="graphs-kinfo">{kmers} different k-mers, {forks} forks</div>
   <div data-key="graphs-consensus-ok">✔ Following the arrows spells the whole line.</div>
   <div data-key="graphs-consensus-walk">Guessing at each fork (letters in a different colour):</div>
@@ -1207,7 +1194,6 @@ body:not(.editing) .edit-only { display: none !important; }
   <footer id="footer"></footer>
   <div class="options">
     <label id="fastforward" class="edit-only"><input type="checkbox" autocomplete="off"> <span></span></label>
-    <label id="own-text"><input type="checkbox" autocomplete="off"> <span></span></label>
     <label id="seed"><span></span> <input type="number" step="1" autocomplete="off"></label>
     <button class="btn restart" id="restart-all"></button>
   </div>
@@ -1219,7 +1205,6 @@ body:not(.editing) .edit-only { display: none !important; }
 // =====================================================================
 
 //the "genome": mark antony's speech, julius caesar act 3 scene 2 (mit shakespeare text, public domain)
-//students can swap in their own text with the tickbox at the bottom of the page
 const passage = `Friends, Romans, countrymen, lend me your ears;
 I come to bury Caesar, not to praise him.
 The evil that men do lives after them;
@@ -1266,7 +1251,7 @@ const build_k = 4;        //k-mer size
 const build_copies = 3;   //copies of the line that are cut into reads
 const build_errors = 2;   //reads that get a sequencing error
 
-//examples used with the Shakespeare passage (your own text gets examples picked from it)
+//examples used with the Shakespeare passage
 const default_kmer_reads = ["i come to bury caesar", "so let it be with caesar"];
 const default_fork_line = "double, double toil and trouble; fire burn and cauldron bubble";   //macbeth
 const default_build_line = "though this be madness, yet there is method in't";                 //hamlet
@@ -1285,7 +1270,7 @@ const dna_reads = [
 ];   //the repeats stage starts with this line (students can type their own)
 
 //lines the puzzles use when they are in the genome (the Shakespeare passage); the seed decides where the reads are
-//cut and where errors go. With your own text, each puzzle picks a stretch of it instead.
+//cut and where errors go.
 const puzzle_lines = {
   olc: "i come to bury caesar, not to praise him.",
   gap: "the evil that men do lives after them;",           //the gap falls on " do "
@@ -1293,10 +1278,6 @@ const puzzle_lines = {
   errors: "friends, romans, countrymen, lend me your ears"
 };
 
-//your own text, after tidying it up: at most own_max characters, at least own_min, with at least own_min_letters a-z
-const own_max = 500;
-const own_min = 120;
-const own_min_letters = 40;
 
 //links used in the text (as {galaxy_intro_url} and {galaxy_dbg_url})
 const galaxy_intro_url = "https://training.galaxyproject.org/training-material/topics/assembly/tutorials/general-introduction/tutorial.html";
@@ -1315,13 +1296,13 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   after     - (optional) key of text shown below the activity
 //   tutorial  - (optional) true for a stage with tutorial cards: adds a button that restarts them
 // a "repeats" stage can also have (the shakespeare one uses the defaults):
-//   line      - a fixed sequence to chop (no box to type your own, no second graph below)
+//   line      - a fixed sequence to chop (no box to type a sentence, no second graph below)
 //   ks        - the k buttons (default 4 and 6)
 //   keys      - what its texts' keys start with instead of "repeats" (e.g. "dna-kmers-chop")
 // the names, headings and texts can use {placeholders}, e.g. {genome_name}
 // an "olc" stage has a list of puzzles, each with:
-//   content   - which puzzle: "olc", "gap", "single", "errors" (hand-made for the passage, made from your own text
-//               otherwise) or "whole" (the reads from the sequencing stage)
+//   content   - which puzzle: "olc", "gap", "single", "errors" (each a line of the passage) or "whole" (the reads
+//               from the sequencing stage)
 //   intro     - (optional) key of text shown above this puzzle
 //   assemble  - (optional) key of text used instead of "assemble this sentence: ..." (the whole passage uses this)
 //   hints, success, wrong (optional) - keys of text in the TEXT section
@@ -1510,7 +1491,6 @@ const fill_values = {
   copies: copies, read_mean: Math.round((read_min + read_max) / 2),
   dbg_read_min: dbg_read_min, dbg_read_max: dbg_read_max, dbg_copies: dbg_copies,
   kmer_k: kmer_k, build_k: build_k, build_copies: build_copies, build_errors: build_errors,
-  own_max: own_max, own_min: own_min, own_min_letters: own_min_letters,
   galaxy_intro_url: galaxy_intro_url, galaxy_dbg_url: galaxy_dbg_url
 };
 
@@ -1747,32 +1727,8 @@ function make_dbg_reads(rand_int, n_copies) {
 
 
 // =====================================================================
-// examples and puzzles made from your own text
+// the olc puzzles
 // =====================================================================
-
-//places where a word starts in the genome
-const word_starts = () => [...Array(genome.length).keys()].filter(i => genome[i] !== " " && (i === 0 || genome[i - 1] === " "));
-
-//a stretch of the genome from `from`, about len letters long, ending at the end of a word if one is near
-function chunk_at(from, len) {
-  let end = Math.min(genome.length, from + len);
-  const space = genome.lastIndexOf(" ", end);
-  if (end < genome.length && space > from + len * 2 / 3) end = space;
-  return genome.slice(from, end).trim();
-}
-
-//the puzzle's own line if the genome has it, else a stretch of about len letters starting at a random word
-function puzzle_chunk(name, len, rand_int) {
-  if (genome.includes(puzzle_lines[name])) return puzzle_lines[name];
-  return random_chunk(len, rand_int);
-}
-
-//a stretch of about len letters starting at a random word
-function random_chunk(len, rand_int) {
-  let starts = word_starts().filter(i => i + len <= genome.length);
-  if (starts.length === 0) starts = [0];
-  return chunk_at(starts[rand_int(0, starts.length - 1)], len);
-}
 
 //reads of len letters along a text, each overlapping the one before by lo to hi letters; the last one ends at the end
 function tile(text, len, lo, hi, rand_int) {
@@ -1796,7 +1752,7 @@ function word_at(text, pos) {
 
 //olc: a stretch of about 40 letters, tiled with 12-letter reads that overlap by 5 or 6
 function olc_puzzle(rand_int) {
-  const sentence = puzzle_chunk("olc", 40, rand_int);
+  const sentence = puzzle_lines.olc;
   const reads = shuffle(tile(sentence, 12, 5, 6, rand_int).map(r => r.text), rand_int);
   return { target: [sentence], reads: reads, rows: reads.length };
 }
@@ -1804,7 +1760,7 @@ function olc_puzzle(rand_int) {
 //not enough reads: a stretch of about 38 letters with a gap near the middle that no read covers (a short word with
 //its spaces, or else 4 letters); each side is tiled with its own reads
 function gap_puzzle(rand_int) {
-  const sentence = puzzle_chunk("gap", 38, rand_int);
+  const sentence = puzzle_lines.gap;
   const mid = sentence.length / 2;
   let gap = [Math.round(mid) - 2, Math.round(mid) + 2];
   let nearest = Infinity;
@@ -1827,8 +1783,7 @@ function gap_puzzle(rand_int) {
 //only one read: a stretch of about 42 letters tiled twice with 12-letter reads overlapping by 4, the second layer
 //shifted by 6; the second layer leaves out the reads over one letter, so only one read covers it, with an error there
 function single_puzzle(rand_int) {
-  let sentence = puzzle_chunk("single", 42, rand_int);
-  for (let tries = 0; tries < 20 && !/[a-z]/.test(sentence.slice(15, -15)); tries++) sentence = random_chunk(42, rand_int);
+  const sentence = puzzle_lines.single;
   const layer1 = tile(sentence, 12, 4, 4, rand_int);
   //letters covered by one read of layer 1: not the first read (the hint needs a clean start), not near a read's ends
   const depth = [...sentence].map((ch, i) => layer1.filter(r => r.start <= i && i < r.start + r.text.length).length);
@@ -1856,7 +1811,7 @@ function single_puzzle(rand_int) {
 
 //plenty of reads: 3 copies of a stretch of about 46 letters cut into reads, with 2 errors in different columns
 function errors_puzzle(rand_int) {
-  const sentence = puzzle_chunk("errors", 46, rand_int);
+  const sentence = puzzle_lines.errors;
   let pieces = [];
   let bridged = false;
   for (let attempt = 0; attempt < 500 && !bridged; attempt++) {
@@ -1875,26 +1830,6 @@ function errors_puzzle(rand_int) {
   return { target: [sentence], reads: shuffle(reads.map(r => r.text), rand_int), rows: 6, values: { n_errors: cols.length } };
 }
 
-//a stretch of about 20-24 letters around position pos: from a word start up to 12 letters before it, to the end of
-//a word at least 20 letters on (and after pos + 4)
-function read_around(pos) {
-  const from = pos <= 12 ? 0 : genome.lastIndexOf(" ", pos - 12) + 1;
-  const to = genome.indexOf(" ", Math.max(pos + 4, from + 20));
-  return genome.slice(from, to < 0 ? genome.length : to);
-}
-
-//two reads for the k-mers and graphs stages: stretches that share a 4-mer, or else two neighbouring stretches that overlap
-function pick_kmer_reads() {
-  for (const km of kmers_of(genome, 4)) {
-    if (!/^[a-z]{4}$/.test(km)) continue;
-    const at = find_all(genome, km);
-    if (at.length > 1 && at[at.length - 1] - at[0] >= 30) return [read_around(at[0]), read_around(at[at.length - 1])];
-  }
-  const first = chunk_at(0, 22);
-  const from = genome.lastIndexOf(" ", first.length - 6) + 1;
-  return [first, chunk_at(from, 22)];
-}
-
 //the example k-mers in the text: in the first read, the last word of 4 or more letters that has a word after it
 function kmer_example_values(read) {
   const ws = read.split(" ");
@@ -1905,54 +1840,17 @@ function kmer_example_values(read) {
   return { kmer_example: esc(example), kmer_4: esc(kmer_4), kmer_3: esc(kmer_4.slice(0, 3)) };
 }
 
-//how many k-mers occur more than once in a text
-const n_repeated = (text, k) => [...count_kmers([text], k).values()].filter(c => c > 1).length;
-
-//the graphs stage's branching line: the stretch of about 60 letters with the most repeated 3-mers
-function repeat_chunk() {
-  let best = chunk_at(0, 60);
-  word_starts().forEach(i => {
-    const c = chunk_at(i, 60);
-    if (c.length >= 40 && n_repeated(c, 3) > n_repeated(best, 3)) best = c;
-  });
-  return best;
-}
-
-//the build-a-graph line: 27-48 letters, no repeated k-mer (so one path spells it) and the most repeated (k-1)-mers
-//(so the graph forks); if every stretch repeats a k-mer, the one with fewest repeats
-function build_chunk() {
-  let best = null;
-  let best_score = null;
-  word_starts().forEach(i => {
-    find_all(genome, " ").concat([genome.length]).forEach(end => {
-      if (end - i < 27 || end - i > 48) return;
-      const c = genome.slice(i, end).trim();
-      const score = [n_repeated(c, build_k), -n_repeated(c, build_k - 1)];
-      if (!best || score[0] < best_score[0] || (score[0] === best_score[0] && score[1] < best_score[1])) {
-        best = c;
-        best_score = score;
-      }
-    });
-  });
-  if (!best) best = chunk_at(0, 48);
-  if (best_score && best_score[0] > 0) console.warn("build a graph: every line repeats a k-mer, so it can't be spelled in one path");
-  return best;
-}
-
-
 // =====================================================================
 // the game: the genome and everything made from it
 // =====================================================================
 
 let genome = clean_text(passage);   //the text the game works on: lower case, single spaces
-let own_text = false;               //true while students use their own text
 let passage_reads = [];             //reads of the whole genome
 let dbg_reads = [];                 //reads for the de bruijn stage
 let puzzles = {};                   //the content of each olc puzzle
 let kmer_reads = [];                //the two reads of the k-mers and graphs stages
 let fork_line = "";                 //the graphs stage's branching line
 let build_line = "";                //the line sequenced in the build-a-graph stage
-let unsupported = new Set();        //stages (by number) that can't be made from your own text
 
 //(re)make everything that depends on the genome and the seed; every random stream starts afresh from the seed,
 //so the same text and seed always give the same game
@@ -1975,15 +1873,9 @@ function make_game() {
   const rand_int = make_rand_int(make_random(seed + puzzle_seed_offset));
   puzzles = { olc: olc_puzzle(rand_int), gap: gap_puzzle(rand_int), single: single_puzzle(rand_int),
               errors: errors_puzzle(rand_int), dna: dna_puzzle() };
-  if (own_text) {
-    kmer_reads = pick_kmer_reads();
-    fork_line = repeat_chunk();
-    build_line = build_chunk();
-  } else {
-    kmer_reads = default_kmer_reads;
-    fork_line = default_fork_line;
-    build_line = default_build_line;
-  }
+  kmer_reads = default_kmer_reads;
+  fork_line = default_fork_line;
+  build_line = default_build_line;
   //the whole genome: copy c goes on row 2c in the give-up solution
   puzzles.whole = {
     target: [genome],
@@ -1992,21 +1884,13 @@ function make_game() {
     timer: Math.max(whole_timer, whole_reads.length),
     solution: whole_reads.map(r => ({ row: r.copy * 2, col: r.start }))
   };
-  //stages your own text can't support: a gap puzzle too short to tile, a letter only one read covers that can't be
-  //found, or a build-a-graph line that repeats a k-mer (so no path spells it)
-  unsupported = new Set();
-  if (own_text) {
-    const gap_too_short = puzzles.gap.target.some(t => t.length < 11);
-    if (gap_too_short || puzzles.single.values.wrong_word === "") unsupported.add(stages.findIndex(s => s.name === "coverage"));
-    if (n_repeated(build_line, build_k) > 0) unsupported.add(stages.findIndex(s => s.activity === "build_graph"));
-  }
-  fill_values.genome_name = words(own_text ? "genome-name-own" : "genome-name-default");
+  fill_values.genome_name = words("genome-name-default");
   Object.assign(fill_values, {
     genome_length: genome.length, n_reads: passage_reads.length, dbg_n_reads: dbg_reads.length,
     whole_n_reads: whole_reads.length, whole_copies: whole_copies,
     k_minus_1: build_k - 1,
-    fork_quote: own_text ? words("fork-quote-own", { line: esc(fork_line) }) : words("fork-quote-default"),
-    passage_credit: own_text ? "" : words("passage-credit")
+    fork_quote: words("fork-quote-default"),
+    passage_credit: words("passage-credit")
   }, kmer_example_values(kmer_reads[0]));
 }
 
@@ -2045,46 +1929,10 @@ function first_time(name) {
 //a pause (none while fastforwarding)
 const sleep = ms => new Promise(r => setTimeout(r, fastforward ? 0 : ms));
 
-//a message to show in stage 1 the next time it is drawn (after trying your own text)
-let own_note = null;
-
-//passage: the genome as written, plus its length; with "use your own text" ticked, a box to type it in instead
+//passage: the genome as written, plus its length
 function show_passage(area) {
   area.innerHTML = `<div class="passage"></div><p class="small-note" style="margin:8px 0 0">${words("genome-length")}</p>`;
-  area.querySelector(".passage").textContent = own_text ? genome : passage;
-  if (!own_box.checked) return;
-
-  //your own text: the box starts with the text in use; the button checks it and remakes every stage from it
-  area.querySelector(".passage").remove();
-  area.insertAdjacentHTML("afterbegin", `<p>${words("own-text-help")}</p>
-    <textarea class="own-text" maxlength="${own_max}" aria-label="${words("own-text")}"></textarea>
-    <div class="buttons">${text_button("own-text-button")}</div>
-    <div class="msg ask" aria-live="polite"></div>`);
-  const box = area.querySelector("textarea");
-  const feedback = area.querySelector(".msg");
-  box.value = own_text ? genome : passage;
-  if (own_note) {
-    feedback.innerHTML = own_note.html;
-    feedback.className = "msg " + own_note.kind;
-    own_note = null;
-  }
-  area.querySelector("button").addEventListener("click", () => {
-    const text = clean_text(box.value);
-    const letters = (text.match(/[a-z]/g) || []).length;
-    if (text.length > own_max) own_note = { html: words("own-text-long", { n: text.length }), kind: "bad" };
-    else if (text.length < own_min || letters < own_min_letters) {
-      own_note = { html: words("own-text-short", { n: text.length, letters: letters }), kind: "bad" };
-    } else {
-      genome = text;
-      own_text = true;
-      own_note = { html: words("own-text-used"), kind: "good" };
-      remake();
-      return;
-    }
-    feedback.innerHTML = own_note.html;
-    feedback.className = "msg bad";
-    own_note = null;
-  });
+  area.querySelector(".passage").textContent = passage;
 }
 
 //active recall: the stage's questions one at a time, with why each answer is right or wrong. Missed questions come back
@@ -4152,8 +4000,8 @@ function show_build(area) {
 
   //cut the copies into reads of about 6-10 letters and put a wrong letter in a few reads; re-roll until the lesson
   //works: every neighbouring pair is in some read, each error is outvoted, there are at least 3 forks (some on each
-  //side of the seed), one of them caused by an error, and the best-supported path spells the line; if no roll manages that (a line from your own
-  //text may not allow it), settle for one where the best path spells the line, or else one with all its errors
+  //side of the seed), one of them caused by an error, and the best-supported path spells the line; if no roll manages
+  //that, settle for one where the best path spells the line, or else one with all its errors
   function sequence() {
     let cs = [];
     let fallback = null;
@@ -5738,7 +5586,7 @@ const sections = stages.map((s, n) => {
     const block = progress.lastElementChild;
     //clicking a block steps through its stages: its first, or the next after the one shown (round again at the end)
     block.querySelector(".block-name").addEventListener("click", () => {
-      const own = stage_buttons.map((b, i) => i).filter(i => block.contains(stage_buttons[i]) && !unsupported.has(i));
+      const own = stage_buttons.map((b, i) => i).filter(i => block.contains(stage_buttons[i]));
       if (own.length) go(own[(own.indexOf(current) + 1) % own.length]);
     });
   }
@@ -7137,8 +6985,6 @@ function remake() {
   document.getElementById("footer").innerHTML = words("footer");
   stage_buttons.forEach((b, n) => {
     b.innerHTML = `${n + 1} ${words(stages[n].name + "-short")}`;
-    b.disabled = unsupported.has(n);
-    b.dataset.tip = unsupported.has(n) ? words("unsupported").replace(/<[^>]*>/g, "") : "";
   });
   built.fill(false);
   go(current);
@@ -7156,29 +7002,12 @@ fastforward_box.addEventListener("change", () => {
   go(current);
 });
 
-//your own text: ticking shows the box in the passage stage; unticking goes back to the Shakespeare passage
-const own_box = document.querySelector("#own-text input");
-own_box.checked = false;
-document.querySelector("#own-text span").innerHTML = words("own-text");
-const passage_stage = stages.findIndex(s => s.name === "genome");
-own_box.addEventListener("change", () => {
-  current = passage_stage;
-  if (!own_box.checked && own_text) {
-    genome = clean_text(passage);
-    own_text = false;
-    remake();
-    return;
-  }
-  built[passage_stage] = false;
-  go(passage_stage);
-});
-
 //restart every tutorial
 const restart_all = document.getElementById("restart-all");
 restart_all.innerHTML = words("restart-all");
 restart_all.addEventListener("click", () => restart_tutorials([...stages.keys()].filter(n => stages[n].tutorial)));
 
-//seed: a different seed gives different reads (and different puzzles for your own text)
+//seed: a different seed gives different reads
 const seed_box = document.querySelector("#seed input");
 document.querySelector("#seed span").innerHTML = words("seed");
 seed_box.value = seed;
@@ -7207,14 +7036,9 @@ window.addEventListener("scroll", show_scroll, { passive: true });
 window.addEventListener("resize", show_scroll);
 new ResizeObserver(show_scroll).observe(document.body);
 
-//back and next skip stages your own text can't support
-function step_to(from, dir) {
-  let n = from + dir;
-  while (unsupported.has(n)) n = n + dir;
-  if (n >= 0 && n < stages.length) go(n);
-}
-back_button.addEventListener("click", () => step_to(current, -1));
-next_button.addEventListener("click", () => step_to(current, 1));
+//back and next
+back_button.addEventListener("click", () => go(current - 1));
+next_button.addEventListener("click", () => go(current + 1));
 remake();
 </script>
 
