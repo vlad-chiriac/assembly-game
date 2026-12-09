@@ -77,6 +77,8 @@ h1 { font-size: 22px; margin: 0; }
 /* its box (soft background, 3px left edge, same padding) is reused for solved text, in the "correct" colour, without its font */
 .sentence, .solved { background: var(--box-bg, var(--soft)); border-left: 3px solid var(--box-edge, var(--accent)); padding: 6px 10px; margin: 0 0 10px; white-space: pre-wrap; }
 .sentence { font-family: "Courier New", monospace; font-weight: bold; font-size: 16px; }
+/* a letter not shown yet: a short line at the foot of its place */
+.sentence .blank { background: linear-gradient(currentColor, currentColor) center bottom / 70% 2px no-repeat; }
 .solved { display: block; --box-bg: var(--match-bg); --box-edge: var(--match-ink); }
 .sentence.grid { white-space: normal; padding: 8px 10px; container-type: inline-size; }
 .sentence.grid .letters { display: flex; flex-wrap: wrap; row-gap: 6px; min-height: 26px; }
@@ -372,7 +374,6 @@ footer li { margin-bottom: 4px; }
 .cross-rows .row { font-family: "Courier New", monospace; white-space: pre; }
 .cross-rows .original { color: var(--muted); }
 .cross-rows .piece { outline: 1px solid var(--edge); }
-.cross-rows .piece + .piece { box-shadow: inset 3px 0 var(--accent); }
 .cross-rows mark { background: var(--look-bg); color: inherit; }
 .seq-analogy { margin: 0 0 12px; }
 .ask-mark { font: bold 18px system-ui, sans-serif; color: var(--accent); align-self: center; }
@@ -2299,7 +2300,8 @@ function show_sequencing(area) {
       const picked = pick ? [pick] : [];
       copies_box.querySelector(".cross-rows").innerHTML = `
         <span class="label">${words("cross-original")}</span><span class="row original">${esc(dots(genome.slice(from, to)))}</span>
-        <span class="label">${words("copy-label", { n: 1 })}</span><span class="row">${" ".repeat(cross.left.start - from)}${placed(cross.left, picked)}${placed(cross.right, picked)}</span>
+        <span class="label">${words("copy-label", { n: 1 })}</span><span class="row">${" ".repeat(cross.left.start - from)}${placed(cross.left, picked)}
+${" ".repeat(cross.right.start - from)}${placed(cross.right, picked)}</span>
         <span class="label">${words("cross-placed")}</span><span class="row">${pick ? " ".repeat(pick.start - from) + placed(pick, [cross.left, cross.right]) : "?"}</span>`;
     }
     copies_box.innerHTML = `<div class="cross-rows"></div>
@@ -2635,7 +2637,9 @@ function make_board(area, puzzle) {
     depth.innerHTML = columns.map((c, k) => k < first || k > last ? "<span></span>" :
       `<span class="d${Math.min(c.length, 2)}">${c.length}</span>`).join("");
     check(first, last);
-    if (sentence_box) sentence_box.textContent = puzzle.hide_sentence && !solved ? dots(sentence).replace(/[^·]/g, "?") : dots(sentence);
+    //a hidden sentence shows a blank for each letter (the dots between words stay)
+    if (sentence_box) sentence_box.innerHTML = puzzle.hide_sentence && !solved
+      ? [...dots(sentence)].map(ch => ch === "·" ? ch : `<span class="blank"> </span>`).join("") : esc(dots(sentence));
   }
 
   //check after every move: once all reads are placed, compare the consensus (split at empty columns) with the target's pieces
@@ -6787,9 +6791,14 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         //an enzyme only if it says framed: true. So the polymerase does not move the camera; the view keeps room round
         //the strands for it (reach). away: how far up a strand being removed has moved; the camera frames it where it
         //was, so it never follows what is leaving
-        const points = scene.strands.filter(st => st.framed !== false)
+        const framed = scene.strands.filter(st => st.framed !== false);
+        const points_of = strands => strands
           .flatMap(st => (placed[st.key] || []).filter(p => p).map(p => [p.x, p.y + (st.away || 0)]))
           .concat((scene.enzymes || []).filter(e => e.framed).flatMap(e => [[e.x - reach, e.y - reach], [e.x + reach, e.y + reach]]));
+        const points = points_of(framed);
+        //strands being cut away hand the camera over to what stays as they fade (gone: 0 still there, 1 faded out)
+        const leaving = framed.filter(st => st.away && st.opacity > 0 && st.opacity < 1);
+        const gone = leaving.length ? 1 - Math.min(...leaving.map(st => st.opacity)) : 0;
         //an enzyme sits across both strands where it works, turned to the way it moves
         //lights: the newest base of each read, glowing in the colour of its base's dye
         enzymes.innerHTML = (scene.lights || []).map(l => `<circle class="flow-light" style="--dye:var(--dye-${l.base})"
@@ -6811,6 +6820,11 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         const corners = plate.map(([x, z]) => camera(x, cfg.flow.surface, z));
         const front = corners.reduce((a, b) => (b.y > a.y ? b : a), { y: -Infinity });
         let view = fit_view(points, cfg, aspect, true, 10 + reach);
+        const staying_points = points_of(framed.filter(st => !leaving.includes(st)));
+        if (gone > 0 && staying_points.length) {
+          const staying = fit_view(staying_points, cfg, aspect, true, 10 + reach);
+          view = view.map((v, i) => v + (staying[i] - v) * gone);
+        }
         if (seen > 0) {
           const tall = plate.map(([x, z]) => camera(x, geo.foot - geo.length, z));
           const whole = fit_view(corners.concat(tall).map(q => [q.x, q.y]).concat([[front.x, front.y + 20]]), cfg, aspect);
@@ -6835,10 +6849,11 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         const bottom = cfg.flow.surface + 24 * zoom;
         const lawn_k = geo.pitch / cfg.pitch;
         const stub = geo.tip * lawn_k * cfg.pitch;
-        //where strands stand on the glass (along it, and back into it), so the lawn leaves those spots free
+        //where strands stand on the glass (along it, and back into it), so the lawn leaves those spots free; a strand
+        //being cut away (lifting off and fading) gives its spot back as it fades (the third number: how solid it is)
         const feet = scene.strands.filter(st => st.opacity !== 0 && st.pose(0).y > geo.foot - stub).map(st => {
           const pl = st.place || no_place, x = st.pose(0).x;
-          return [pl.x0 + x * Math.cos(pl.h), pl.z0 + x * Math.sin(pl.h)];
+          return [pl.x0 + x * Math.cos(pl.h), pl.z0 + x * Math.sin(pl.h), st.away ? st.opacity ?? 1 : 1];
         });
         const fill = "color-mix(in srgb, var(--muted) 13%, var(--card))";
         const lawn_svg = (lawn, stalks, opacity) => `<g opacity="${(.3 * opacity).toFixed(3)}">`
@@ -6847,15 +6862,25 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         let band = "", sheet = "";
         if (seen < 1) {
           let lawn = "", stalks = "";
+          //spots given back by strands being cut away, by how far they have faded in
+          const freed = {};
           for (let x = geo.xa + Math.ceil((view[0] - geo.xa) / step) * step; x < view[0] + view[2]; x += step) {
-            if (feet.some(([fx]) => Math.abs(fx - x) < geo.off * .6)) continue;
+            const cover = Math.max(0, ...feet.filter(([fx]) => Math.abs(fx - x) < geo.off * .6).map(f => f[2]));
+            if (cover === 1) continue;
+            if (cover > 0) {
+              const spot = freed[cover] = freed[cover] || { lawn: "", stalks: "" };
+              spot.lawn += `M${x} ${geo.foot}v${-stub}`;
+              spot.stalks += `M${x} ${cfg.flow.surface}V${geo.foot}`;
+              continue;
+            }
             lawn += `M${x} ${geo.foot}v${-stub}`;
             stalks += `M${x} ${cfg.flow.surface}V${geo.foot}`;
           }
           band = `<g opacity="${1 - seen}"><rect x="${view[0]}" y="${cfg.flow.surface}" width="${view[2]}"
               height="${bottom - cfg.flow.surface}" fill="${fill}"/>`
             + svg_path(`M${view[0]} ${cfg.flow.surface}h${view[2]}`, cfg.colours.muted).replace('stroke-width="4"', `stroke-width="${1.5 * zoom}"`)
-            + "</g>" + lawn_svg(lawn, stalks, 1 - seen);
+            + "</g>" + lawn_svg(lawn, stalks, 1 - seen)
+            + Object.entries(freed).map(([cover, spot]) => lawn_svg(spot.lawn, spot.stalks, (1 - seen) * (1 - cover))).join("");
         }
         if (seen > 0) {
           //the plate, with its lawn in a grid. Rows of the lawn stand one behind the other, so the further the camera

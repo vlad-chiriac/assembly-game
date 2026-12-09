@@ -164,16 +164,29 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
   the view keeps a fixed margin round the strands for it. The camera still follows the strands' shape (2× in as the
   copy bends over, 2× out as the strands stand up). Holding it still was tried and dropped: one frame for the whole
   bridge makes the letters about 6 px, too small to read.
-- Cluster slide: the glass and its lawn now run past every edge of the view (a plate far larger than the view; only
-  the surface strands in view are drawn, at most 20 rows either way). Rounds of bridging go on until every surface
-  strand in a block is taken (`flow.rounds` along the glass either side of the first strands, as wide as the cluster
-  seen side on later, and `flow.rows` = 2 back and forward: 50 strands, 9 rounds, about 16 s). Seen from above, the
-  camera follows the strands, zooming out as the cluster grows. Six rows each way (130 strands) was tried and was
-  too slow (frames of 0.4-1 s). The read slides after it are unchanged.
+- Cluster slide: an endless lawn (a plate far larger than the view, rounds of bridging until a 50-strand block was
+  full) was tried and reverted at the teacher's request: the finite patch round the cluster reads better.
 - Paired reads slideshow: lines of the FASTQ record not shown yet keep their space (`.fastq-unshown`), and the
   records sit at the top of the panel, so the bases no longer move down as the name, + and scores are added, or
   when the consensus row appears. In every slideshow the text box keeps the height of the longest text (measured
   on a hidden copy, again when its width changes), so the picture and the buttons stay put.
+- Slideshow buttons sit between the text and the picture (text, buttons, panel, rows under it), so they stay put
+  whatever the picture and the read rows under it do. This also settles the audit item where the buttons dropped
+  as read rows appeared (Illumina slides 12-16).
+- Illumina read rows: the base just read fills with its dye's colour (white letter, dark halo) instead of an
+  outline. The primer's letters sit in front of each read, outlined in the primer red, and a line under the row
+  names the primer and the insert.
+- Illumina slides 11 (pick) and 14 (turnaround): strands being cut away hand the camera over to the strands that stay
+  as they fade (no jump on the last frame), and the lawn fades back in under them instead of popping in.
+- Stage 3 crossing question: copy 1's two reads sit on two lines (still under their place in the original), so they
+  read as two separate reads.
+- Stage 5: a hidden sentence shows a short blank line per letter (dots between words kept) instead of question
+  marks, which looked like a broken font.
+- Bloom's taxonomy review of the whole flow (Astra, review only): `docs/2026-12-09-bloom-review.md`. Main points:
+  the strongest climb is stage 3 (crossing read) -> 10 (forks) -> 17 (questioning N50); stage 17 could ask which
+  assembly to report before the reference is shown (Evaluate); the opening is the longest stretch with no learner
+  decision; stage 6's repeated placements are the first cut for a shorter session; the Active Recall blocks mostly
+  test recognition and understanding.
 
 ## Checks done
 
