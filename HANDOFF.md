@@ -69,6 +69,7 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
   offered as soon as the chosen k has a repeat, and the evidence question follows the join straight away.
 - FASTA headers (stage 2's genome, stage 12's line) sit inside the sequence block, as the first line.
 - Stage 3's slideshow card has its own class (`read-slides`): no fixed panel height (that is for stage 1's flow-cell diagrams), so the panel is as tall as the read records, which start at the top. 3.2 shows from the start, not only after 3.1's last slide. On the board the selected read carries a ↶ button just right of it (drawn above other reads) that reverse-complements it (same as R and the select + button).
+- Trimming chart (5.3): no read-count row under the x axis (its 40s read like Q40s); the y axis is labelled Q0-Q40.
 
 ## Checks done
 

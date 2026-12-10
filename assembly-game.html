@@ -200,7 +200,6 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .trim-charts figure { flex: 1 1 300px; margin: 0; }
 .trim-charts figcaption { font-weight: bold; margin-bottom: 4px; }
 .quality-chart { width: 100%; height: auto; font: 11px system-ui, sans-serif; fill: var(--ink); }
-.quality-chart .count { fill: var(--muted); }
 .read-note { margin: 12px 0 0; font-size: var(--text); }
 .strand-bases .unsure { text-decoration: underline wavy var(--look-line); text-underline-offset: 3px; }
 .slide-detail[aria-pressed="true"] { background: var(--match-bg); color: var(--match-ink); }
@@ -1238,9 +1237,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="trim-chart"><h3>[stand-in] The whole run</h3><p>[stand-in] FastQC shows the mean quality at each position in the reads, across all of them. Here are {n_qc_reads} <b>simulated</b> reads from the same run. Quality drops along the read, as on the Read 1 slide of the Illumina slideshow.</p></div>
   <div data-key="trim-chart-before">Before trimming</div>
   <div data-key="trim-chart-after-title">After trimming</div>
-  <div data-key="trim-chart-key"><p class="small-note">[stand-in] Each dot is the mean score at that position; the number under it is how many reads still have a base there. Green: Q28 and above (good). Yellow: Q{trim_q} to 28. Red: below Q{trim_q}.</p></div>
+  <div data-key="trim-chart-key"><p class="small-note">[stand-in] Each dot is the mean Q score of the reads' bases at that position. Green: Q28 and above (good). Yellow: Q{trim_q} to 28. Red: below Q{trim_q}.</p></div>
   <div data-key="trim-chart-x">Position in read (base)</div>
-  <div data-key="trim-chart-n">reads</div>
   <div data-key="trim-chart-label">Mean quality score at each position along the reads</div>
   <div data-key="trim-chart-point">Position {position}: mean Q{mean} from {n} reads</div>
   <div data-key="trim-all-button">Trim all the reads ✂</div>
@@ -7491,18 +7489,16 @@ function quality_chart(reads, length) {
   const y = q => bottom - q * (bottom - top) / 42;
   const band = (from, to, colour) => `<rect x="${x0}" width="${x1 - x0}" y="${y(to)}" height="${y(from) - y(to)}" fill="var(${colour})" opacity=".45"/>`;
   const grid = [0, 10, 20, 30, 40].map(q => `<line x1="${x0}" x2="${x1}" y1="${y(q)}" y2="${y(q)}" stroke="var(--line)" stroke-width=".5"/>
-    <text x="${x0 - 6}" y="${y(q) + 4}" text-anchor="end">${q}</text>`).join("");
+    <text x="${x0 - 6}" y="${y(q) + 4}" text-anchor="end">Q${q}</text>`).join("");
   const shown = columns.map((c, p) => ({ ...c, p })).filter(c => c.mean !== null);
   const line = shown.map(c => `${x(c.p).toFixed(1)},${y(c.mean).toFixed(1)}`).join(" ");
   const points = shown.map(c => `<circle cx="${x(c.p).toFixed(1)}" cy="${y(c.mean).toFixed(1)}" r="4" fill="var(--ink)" stroke="var(--card)" stroke-width="2">
     <title>${words("trim-chart-point", { position: c.p + 1, mean: c.mean.toFixed(1), n: c.n })}</title></circle>`).join("");
-  const labels = columns.map((c, p) => `<text x="${x(p)}" y="${bottom + 15}" text-anchor="middle">${p + 1}</text>
-    <text class="count" x="${x(p)}" y="${bottom + 31}" text-anchor="middle">${c.n}</text>`).join("");
-  return `<svg class="quality-chart" viewBox="0 0 400 222" role="img" aria-label="${esc(words("trim-chart-label"))}">
+  const labels = columns.map((c, p) => `<text x="${x(p)}" y="${bottom + 15}" text-anchor="middle">${p + 1}</text>`).join("");
+  return `<svg class="quality-chart" viewBox="0 0 400 206" role="img" aria-label="${esc(words("trim-chart-label"))}">
     ${band(0, trim_q, "--error-bg")}${band(trim_q, 28, "--look-bg")}${band(28, 42, "--match-bg")}${grid}
     <polyline points="${line}" fill="none" stroke="var(--ink)" stroke-width="2"/>${points}${labels}
-    <text x="${x0 - 6}" y="${bottom + 31}" text-anchor="end" class="count">${words("trim-chart-n")}</text>
-    <text x="${(x0 + x1) / 2}" y="${bottom + 50}" text-anchor="middle">${words("trim-chart-x")}</text></svg>`;
+    <text x="${(x0 + x1) / 2}" y="${bottom + 34}" text-anchor="middle">${words("trim-chart-x")}</text></svg>`;
 }
 
 //scissors over a fastq record (in part, as its only content): drag them, or use the arrow keys, to a place between
