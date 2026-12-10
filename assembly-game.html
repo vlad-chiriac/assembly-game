@@ -684,8 +684,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="seq-slide-6">Instead, we sequence many copies of the genome. Because each copy is broken up randomly, the fragments start and end in different places.</div>
   <div data-key="seq-slide-7">Now reads from different copies <b>overlap</b>: [stand-in] every base is in {copies} reads, so the coverage is {copies}×.</div>
   <div data-key="seq-cross">[stand-in] Here are two neighbouring reads from copy 1, with the cut between them, under the original text (in a real run we never see the original; it is here so you can check). Which read from copy 2 crosses that cut and shows how the two join?</div>
-  <div data-key="seq-cross-right">[stand-in] ✔ Yes: the marked letters show its start matches the end of the first read and its end matches the start of the second, so it joins them across the cut.</div>
-  <div data-key="seq-cross-wrong">[stand-in] The marked letters show that this read matches only one of the two, so it can't tell us how they join. Try another: look for one that matches both.</div>
+  <div data-key="seq-cross-right">[stand-in] ✔ Yes: the marked bases show its start matches the end of the first read and its end matches the start of the second, so it joins them across the cut.</div>
+  <div data-key="seq-cross-wrong">[stand-in] The marked bases show that this read matches only one of the two, so it can't tell us how they join. Try another: look for one that matches both.</div>
   <div data-key="cross-original">Original</div>
   <div data-key="cross-placed">Your pick</div>
   <div data-key="cross-choose">[stand-in] 👆 Copy 2's reads: click one to place it under the original.</div>
@@ -768,21 +768,23 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="kmers-short">K-mers</div>
   <div data-key="kmers-title">K-mers</div>
   <div data-key="kmers">
-    <p>A <b>k-mer</b> is a fragment of sequence that is <b>k</b> letters long. The <b>k</b> is the length, and <b>mer</b> simply means a sequence fragment. In <code>"caesar"</code>, <b>caes</b> and <b>esar</b> are both 4-mers, and <b>aes</b> is a 3-mer.</p>
+    <p>A <b>k-mer</b> is a fragment of sequence that is <b>k</b> bases long. The <b>k</b> is the length, and <b>mer</b> simply means a sequence fragment. In <code>GATTGC</code>, <b>GATT</b> and <b>TTGC</b> are both 4-mers, and <b>ATT</b> is a 3-mer.</p>
 &nbsp;
 <p>Rather than comparing entire reads with one another, De Bruijn assemblers break reads into k-mers. This lets them capture the overlap information needed for assembly much more efficiently because they allow us to keep track of overlaps without having to compare every read against every other read.</p>
 &nbsp;
-<p>To get k-mers, we slide a window k letters wide along a read, one letter at a time, and each stop gives one k-mer. Each k-mer overlaps the next by <code>k − 1</code> letters.</p></div>
+<p>To get k-mers, we slide a window k bases wide along a read, one base at a time, and each stop gives one k-mer. Each k-mer overlaps the next by <code>k − 1</code> bases.</p>
+&nbsp;
+<p>[stand-in] Real short-read assemblers use k-mers of 21 bases or more, so we start with k = 25. Press 5 to see what short k-mers look like.</p></div>
   <div data-key="kmers-one"><h3>Chop a read into k-mers</h3></div>
-  <div data-key="kmers-one-done">✔ A read of {length} letters gives {n} {kmer_k}-mers.</div>
+  <div data-key="kmers-one-done">✔ A read of {length} bases gives {n} {kmer_k}-mers.</div>
   <div data-key="button-chop">Chop ▶</div>
   <div data-key="kmers-walk">Build graph ▶</div>
   <div data-key="kmers-walk-intro">Two k-mers are joined when the end of one matches the start of the next. We start with
     <b>{first}</b>. Which k-mer can follow it?</div>
   <div data-key="kmers-walk-wrong"><b>{b}</b> starts with "<b>{start}</b>", but <b>{a}</b> ends with
-    "<b>{end}</b>": the marked letters don't match, so they don't overlap and there is no arrow.</div>
+    "<b>{end}</b>": the marked bases don't match, so they don't overlap and there is no arrow.</div>
   <div data-key="kmers-walk-right"><b>{b}</b> starts with "<b>{shared}</b>", and <b>{a}</b> ends with the same
-    letters. They share <code>k − 1</code> letters, so an arrow joins them: it says that <b>{b}</b> can follow <b>{a}</b>.</div>
+    bases. They share <code>k − 1</code> bases, so an arrow joins them: it says that <b>{b}</b> can follow <b>{a}</b>.</div>
   <div data-key="kmers-walk-done">✔ Every k-mer is joined to the next by an arrow.</div>
   <div data-key="note-kmers-graph"></div>
 
@@ -795,24 +797,26 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="label-pool-plain">k-mer pool</div>
   <div data-key="label-spelled">Assembled contig:</div>
   <div data-key="label-contigs">Assembled contigs:</div>
-  <div data-key="contig-note">This box shows the <b>assembled contig</b>: the letters the graph spells as it is walked,
-    one new letter for each step. "Contig" is short for <i>contiguous</i>: one unbroken stretch of sequence, put back
+  <div data-key="contig-note">This box shows the <b>assembled contig</b>: the bases the graph spells as it is walked,
+    one new base for each step. "Contig" is short for <i>contiguous</i>: one unbroken stretch of sequence, put back
     together from reads that overlap. An assembler rarely gets a whole genome in one piece; it reports many contigs,
     each ending where the graph forks or the reads run out.</div>
 
   <!-- stage: graphs -->
 
   <div data-key="graphs-chain"><h3>From k-mers to a graph</h3>
-<p>Each unique k-mer becomes a box in the graph. Arrows connect k-mers whose sequences overlap. We're still using overlaps to assemble the sequence, but now we're looking for overlaps between k-mers rather than whole reads.</p><p>Hover over a k-mer to see its overlaps: a <b style="color:var(--match-ink)">line above</b> the letters it shares with a k-mer that can come before it, and a <b style="color:var(--look-line)">line below</b> the ones it shares with a k-mer that can come after it. Click one to find it in the reads.</p></div>
+<p>Each unique k-mer becomes a box in the graph. Arrows connect k-mers whose sequences overlap. We're still using overlaps to assemble the sequence, but now we're looking for overlaps between k-mers rather than whole reads.</p><p>Hover over a k-mer to see its overlaps: a <b style="color:var(--match-ink)">line above</b> the bases it shares with a k-mer that can come before it, and a <b style="color:var(--look-line)">line below</b> the ones it shares with a k-mer that can come after it. Click one to find it in the reads.</p></div>
 
   <!-- stage: build a graph -->
   <div data-key="build-short">Build a graph</div>
   <div data-key="build-title">Build a graph</div>
   <div data-key="build">
-    <p>{build_copies} copies of a line are cut into reads at random spots, and {build_errors} reads get a sequencing error. Chop the
+    <p>{build_copies} copies of a stretch of phiX are cut into reads at random spots, and {build_errors} reads get a sequencing error. Chop the
        reads into k-mers (k = {build_k}), then build the graph one k-mer at a time. A graph has no start marked on it,
        so it grows from a k-mer in the middle of the line: forwards to the end, then back to the beginning. Where more
        than one k-mer could come next, you choose.</p>
+    <p>[stand-in] Here k is small on purpose: with short k-mers, this short stretch has forks to choose at. Real
+       assemblers use k = 21 or more on much longer reads.</p>
   </div>
   <div data-key="build-seq">1. Sequence at {copies}× coverage ▶</div>
   <div data-key="build-again">1. Sequence at {copies}× coverage again ▶</div>
@@ -820,11 +824,11 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="build-grow">3. Build the graph ▶</div>
   <div data-key="note-build-graph"></div>
   <div data-key="build-seq-done">{copies} copies cut into {n} reads. {n_errors} of them have a sequencing error.</div>
-  <div data-key="build-short-note">This read is only {n} letters long, shorter than k = {k}, so it gives no k-mers at
-    all. Its letters are lost to the graph: other reads have to cover them.</div>
+  <div data-key="build-short-note">This read is only {n} bases long, shorter than k = {k}, so it gives no k-mers at
+    all. Its bases are lost to the graph: other reads have to cover them.</div>
   <div data-key="build-chop-done">{n} different k-mers in the pool. Now build the graph.</div>
   <div data-key="build-auto-note">Only one k-mer in the pool, "<b>{next}</b>", starts with "<b>{suffix}</b>"
-    (the last {k_minus_1} letters of "{cur}"). There's no choice to make, so it's picked for you.</div>
+    (the last {k_minus_1} bases of "{cur}"). There's no choice to make, so it's picked for you.</div>
   <div data-key="build-auto">Only one k-mer starts with "{shared}": picked for you.</div>
   <div data-key="build-auto-back">Only one k-mer ends with "{shared}": picked for you.</div>
   <div data-key="build-seed-note">A De Bruijn graph has no start marked on it: any k-mer could be the beginning. So,
@@ -833,8 +837,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="build-turn">Nothing more follows: back to "{seed}" to grow the other way.</div>
   <div data-key="build-back-note">Nothing follows "<b>{end}</b>": that's the end of the line. But we started in the
     middle, so the beginning is still missing. Back to "<b>{seed}</b>" to grow the graph the other way: now each step
-    looks for k-mers that <b>end</b> with the first letters of the current one ("<b>{prefix}</b>" for this one), and
-    adds the letter before.</div>
+    looks for k-mers that <b>end</b> with the first bases of the current one ("<b>{prefix}</b>" for this one), and
+    adds the base before.</div>
   <div data-key="build-fork-note">More than one k-mer could come after "<b>{a}</b>": {options}. Each one starts with
     "<b>{suffix}</b>", so each one fits. This is a <b>fork</b>. Which one is right?</div>
   <div data-key="build-guess">[stand-in] Which would you pick? Click a box, then we'll see what the reads say.</div>
@@ -878,48 +882,48 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="repeats-short">Repeats</div>
   <div data-key="repeats-title">Repeats and loops</div>
   <div data-key="repeats-start">
-    <p>"To be" appears twice in this line. Let's see what that does to the graph.</p>
+    <p>[stand-in] This stretch of phiX holds the same 11 bases, <code>AAAGAGATTGC</code>, twice. Let's see what that does to the graph, with k = 11.</p>
   </div>
   <div data-key="repeats">
-    <p>Why the loop? Both copies of "to be" get chopped into the same k-mers, so they share the same boxes. When the
-       walk reaches the second "to be", it ends up back at the first. The assembler can't be sure what comes next, so it
-       gives you separate contigs instead of the whole sentence.</p>
-    <p>A longer k-mer also includes some of the letters around "to be", which are different for each copy. Set k to 6
-       and run the steps again.</p>
+    <p>Why the loop? Both copies of AAAGAGATTGC get chopped into the same k-mers, so they share the same boxes. When the
+       walk reaches the second copy, it ends up back at the first. The assembler can't be sure what comes next, so it
+       gives you separate contigs instead of the whole stretch.</p>
+    <p>A longer k-mer also includes some of the bases around the repeat, which are different for each copy. Set k to 12
+       (or 25) and run the steps again.</p>
   </div>
   <div data-key="repeats-chop">1. Chop into k-mers ▶</div>
   <div data-key="repeats-grow">2. Build the graph ▶</div>
   <div data-key="repeats-walk">3. Walk the graph ▶</div>
   <div data-key="note-repeats-graph"></div>
-  <div data-key="repeats-thick-note">This arrow is thicker because "to be" appears twice, so we've seen these two k-mers next
+  <div data-key="repeats-thick-note">This arrow is thicker because the repeat appears twice, so we've seen these two k-mers next
     to each other twice. The more often we see a connection, the more support it has.</div>
   <div data-key="repeats-loop-note">We're stuck in a loop! The arrows have led back to a k-mer we've already visited, so
-    the graph could spell "to be or not to be or not to be…" forever.</div>
+    the graph could go round the stretch between the two copies of AAAGAGATTGC forever.</div>
   <div data-key="repeats-contigs-note">So a real assembler doesn't guess. It stops where the path forks and gives you the
-    pieces it's sure of, as separate contigs. Both pieces are right, but because "to be" is repeated, nothing in the graph
+    pieces it's sure of, as separate contigs. Both pieces are right, but because AAAGAGATTGC is repeated, nothing in the graph
     says how they fit together. This is why <b>repeats make genomes so hard to assemble</b>.</div>
-  <div data-key="repeats-k-note">The graph knows these sequences overlap, but it can't tell whether "to be" appears once,
+  <div data-key="repeats-k-note">The graph knows these sequences overlap, but it can't tell whether AAAGAGATTGC appears once,
     twice, or more. If we use longer k-mers, the repeated copies become distinguishable. Once the k-mers are longer than
-    the repeat itself, each copy of "to be" gets its own boxes in the graph.</div>
-  <div data-key="repeats-rerun-note">Let's try it. Scroll up, change k to <b>6</b>, then run the three steps again.</div>
-  <div data-key="repeats-longer-note"><p>No loop this time! These k-mers are {k} letters long and "to be" is only 5, so no
+    the repeat itself, each copy of the repeat gets its own boxes in the graph.</div>
+  <div data-key="repeats-rerun-note">Let's try it. Scroll up, change k to <b>12</b> (one more than the repeat) or <b>25</b> (what real assemblers use), then run the three steps again.</div>
+  <div data-key="repeats-longer-note"><p>No loop this time! These k-mers are {k} bases long and the repeat is only 11, so no
     k-mer appears twice and there's only one way through.</p>
-    <p>So why not always use long k-mers? <b>A k-mer can't be longer than a read</b>, and real repeats often are. Longer
+    <p>So why not always use long k-mers? <b>A k-mer can't be longer than a read</b>, and real repeats often are: [stand-in] a bacterial genome has repeats thousands of bases long. Longer
     k-mers also mean fewer from each read, so each connection has less support, and each sequencing error ruins more of
     them.</p></div>
 
   <!-- stage: de bruijn graph, whole genome -->
-  <div data-key="dbg-short">Whole passage</div>
+  <div data-key="dbg-short">Whole stretch</div>
   <div data-key="dbg-title">De Bruijn graph</div>
   <div data-key="dbg">
     <p>Now the computer does it all for the whole {genome_name}: chop every read into k-mers, join the k-mers that
-       overlap, weight the joins by the reads, and follow the arrows to rebuild the text.</p>
+       overlap, weight the joins by the reads, and follow the arrows to rebuild the sequence.</p>
     <p>Press the buttons in turn to watch the steps an assembler goes through: sequence, count k-mers, build, walk.
        Counting k-mers is the name of the second step, and assemblers such as SPAdes and Velvet do it first. Move the
        sliders to change k or the coverage: it starts again.</p>
     <p>[stand-in] <b>Challenge:</b> find a k and a coverage that rebuild the whole {genome_name} as one contig.</p>
   </div>
-  <div data-key="dbg-reads-label">The reads: the {genome_name} cut into {dbg_n_reads} pieces of about {dbg_read_min}–{dbg_read_max} letters
+  <div data-key="dbg-reads-label">The reads: the {genome_name} cut into {dbg_n_reads} pieces of about {dbg_read_min}–{dbg_read_max} bases
     ({dbg_copies} copies).</div>
   <div data-key="dbg-k-label">k-mer size (k):</div>
   <div data-key="dbg-help">Move over a graph to zoom in where you point; click a k-mer to see where it is in the {genome_name}. With Zoom controls: scroll or +/− to zoom, drag the background to pan.
@@ -932,13 +936,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dbg-step-chop">2. Count k-mers ▶</div>
   <div data-key="dbg-step-build">3. Build the graph ▶</div>
   <div data-key="dbg-step-walk">4. Walk the graph ▶</div>
-  <div data-key="dbg-seq-done">The {genome_name} copied {copies} times and cut into <b>{n}</b> reads ({n_errors} with a wrong letter,
+  <div data-key="dbg-seq-done">The {genome_name} copied {copies} times and cut into <b>{n}</b> reads ({n_errors} with a wrong base,
     underlined).</div>
   <div data-key="dbg-chop-done"><b>{kmers}</b> different k-mers counted in {n} reads; a count shows a k-mer seen more than once.</div>
   <div data-key="dbg-build-seed">The graph has no start marked on it, so the assembler picks a k-mer at random, "<b>{seed}</b>", and
     grows the graph from it both ways.</div>
-  <div data-key="dbg-build-no">"<b>{b}</b>" doesn't overlap "<b>{a}</b>" (the underlined letters don't match): back to the pool.</div>
-  <div data-key="dbg-build-yes">"<b>{b}</b>" overlaps "<b>{a}</b>" (shared letters coloured): an arrow joins them.</div>
+  <div data-key="dbg-build-no">"<b>{b}</b>" doesn't overlap "<b>{a}</b>" (the underlined bases don't match): back to the pool.</div>
+  <div data-key="dbg-build-yes">"<b>{b}</b>" overlaps "<b>{a}</b>" (shared bases coloured): an arrow joins them.</div>
   <div data-key="dbg-build-fast">Now every open end grows at once: each round, every k-mer in the pool that overlaps one on the
     graph joins it.</div>
   <div data-key="dbg-build-new-seed">Nothing on the graph overlaps the k-mers left in the pool: a new seed starts a separate piece.</div>
@@ -946,10 +950,10 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dbg-walk-drop"><b>{n}</b> k-mers were seen only once: most likely read errors, so the assembler throws them away
     (faded).</div>
   <div data-key="dbg-walk">Now it walks each unbranched run of k-mers: a coloured line follows the arrows it takes, and the contig is spelled
-    out below the graph, one letter per step.</div>
+    out below the graph, one base per step.</div>
   <div data-key="dbg-coverage-label">Coverage:</div>
-  <div data-key="dbg-whole">[stand-in] ✔ One contig spells the whole {genome_name}. Its longest repeat, "{repeat_text}", is {repeat_length} letters: k is longer than that, so the repeat no longer merges into one path, and the reads are long enough to link every k-mer.</div>
-  <div data-key="dbg-step4-status"><b>{contigs}</b> contigs; the longest is <b>{longest}</b> letters.
+  <div data-key="dbg-whole">[stand-in] ✔ One contig spells the whole {genome_name}. Its longest repeat, "{repeat_text}", is {repeat_length} bases: k is longer than that, so the repeat no longer merges into one path, and the reads are long enough to link every k-mer.</div>
+  <div data-key="dbg-step4-status"><b>{contigs}</b> contigs; the longest is <b>{longest}</b> bases.
     ({hidden} rare k-mers thrown away.)</div>
   <div data-key="note-dbg-step3"></div>
   <div data-key="dbg-contigs-label">Contigs, longest first (hover or click to find one in the {genome_name} and in the graph)</div>
@@ -1018,16 +1022,16 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>More reads mean more errors to fix. <i>More reads make it easier to outvote errors.</i></li>
     <li>The genome gets longer. <i>The genome stays the same, however many reads we have.</i></li>
     </ul></div>
-  <div data-key="recall-dbg-1"><p>A read is 5 letters long and k is 6. How many k-mers does it give?</p>
+  <div data-key="recall-dbg-1"><p>A read is 5 bases long and k is 6. How many k-mers does it give?</p>
     <ul>
     <li>✔ None <i>A k-mer can't be longer than the read.</i></li>
-    <li>One <i>One k-mer needs 6 letters, and the read only has 5.</i></li>
-    <li>Five <i>Each k-mer is 6 letters long, not one.</i></li>
+    <li>One <i>One k-mer needs 6 bases, and the read only has 5.</i></li>
+    <li>Five <i>Each k-mer is 6 bases long, not one.</i></li>
     </ul></div>
   <div data-key="recall-dbg-2"><p>When does an arrow join two k-mers?</p>
     <ul>
-    <li>✔ When the last <code>k − 1</code> letters of one are the first <code>k − 1</code> letters of the other. <i>That's their overlap.</i></li>
-    <li>When they share any letter. <i>They have to share <code>k − 1</code> letters, at the end of one and the start of the other.</i></li>
+    <li>✔ When the last <code>k − 1</code> bases of one are the first <code>k − 1</code> bases of the other. <i>That's their overlap.</i></li>
+    <li>When they share any base. <i>They have to share <code>k − 1</code> bases, at the end of one and the start of the other.</i></li>
     <li>Only when a read has them side by side. <i>Every overlap is joined, even one that no read has.</i></li>
     </ul></div>
   <div data-key="recall-dbg-3"><p>True or false: a De Bruijn assembler doesn't need to compare reads in pairs.</p>
@@ -1072,7 +1076,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- real dna block -->
   <div data-key="paired-short">Paired reads</div>
   <div data-key="paired-title">Paired-end sequencing</div>
-  <div data-key="paired"><p>In the Shakespeare assembly, every read faced the same way. With <b>paired-end sequencing</b>, we read a DNA fragment from both ends. To look for an overlap on the board, we first need to put the two reads in the same orientation.</p></div>
+  <div data-key="paired"><p>[stand-in] With <b>paired-end sequencing</b>, we read a DNA fragment from both ends. The two reads face opposite ways, so to look for an overlap between them, we first need to put them in the same orientation.</p></div>
   <div data-key="pair-step-overview">We start with a long DNA molecule. As you zoom in, you can see its two strands and the pairs of bases that form the rungs of the ladder.</div>
   <div data-key="pair-zoom">Zoom in</div>
   <div data-key="pair-step-whole">If you pick an A on either strand and look across the ladder, you’ll find a T. In the same way, C pairs with G. These pairing rules mean that knowing the sequence of one strand tells us the sequence of the other.</div>
@@ -1101,7 +1105,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-r2">[stand-in] Next the reverse strands are read. A primer binds near the free end of every reverse strand, so <b>Read 2</b> starts from the fragment’s other end and runs the other way. The two reads look different because they come from partner strands, read in opposite directions.</div>
   <div data-key="pair-step-reverse">[stand-in] Read 2 was read in the opposite direction to Read 1. To line them up, the first step is to <b>reverse</b> Read 2: write its bases in the opposite order, so its last base comes first. The letters stay the same; only their order changes. [stand-in] Each quality score belongs to its base, so the quality line is reversed too.</div>
   <div data-key="pair-step-complement">[stand-in] Read 2 also came off the partner strand, so its letters are the partners of the ones in Read 1. The second step is to <b>complement</b> it: replace each base with its partner, A with T and C with G. Reversed and then complemented, Read 2 is now its <b>reverse complement</b>: the same strand and direction as Read 1. [stand-in] The quality scores don't change: each says how sure the sequencer was at that position, whichever letter we write there.</div>
-  <div data-key="pair-step-overlap">Both rows now show <code>{overlap}</code> in the same {overlap_length} columns. As on the Shakespeare board, that overlap tells us how the reads fit together. Counting the {overlap_length} shared bases only once, the two {read_length}-base reads give us the whole {fragment_length}-base insert. [stand-in] The consensus row is the same as on the overlap boards.</div>
+  <div data-key="pair-step-overlap">Both rows now show <code>{overlap}</code> in the same {overlap_length} columns. [stand-in] That overlap tells us how the reads fit together. Counting the {overlap_length} shared bases only once, the two {read_length}-base reads give us the whole {fragment_length}-base insert. [stand-in] The consensus row reads down each column; the overlap stages later use it too.</div>
   <div data-key="pair-upper">Upper strand · 5′ → 3′</div>
   <div data-key="pair-lower">Lower strand · 3′ → 5′</div>
   <div data-key="pair-cluster">Copies of one strand on the flow cell</div>
@@ -1149,7 +1153,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dna-kmers-short">DNA k-mers</div>
   <div data-key="dna-kmers-title">K-mers in real DNA</div>
   <div data-key="dna-kmers"><p>[stand-in] DNA has only four letters, so short stretches turn up again by chance. Chop these {dna_line_length} bases of phiX174 into k-mers and see what happens to the graph. (An assembler chops every read; here we start with the stretch itself, to keep the graph small, and chop reads at the end.)</p></div>
-  <div data-key="dna-kmers-more"><p>[stand-in] With only four letters, a short k-mer such as {repeat} can appear twice just by chance. Both copies share one box, so the graph loops. Real assemblers use k-mers of 21 letters or more, so that most of them are found only once in a genome.</p></div>
+  <div data-key="dna-kmers-more"><p>[stand-in] With only four letters, a short k-mer such as {repeat} can appear twice just by chance. Both copies share one box, so the graph loops. Real assemblers use k-mers of 21 bases or more, so that most of them are found only once in a genome.</p></div>
   <div data-key="dna-kmers-header">&gt;{phix_accession}:{dna_line_from}-{dna_line_to} Escherichia phage phiX174</div>
   <div data-key="dna-kmers-chop">1. Chop into k-mers ▶</div>
   <div data-key="dna-kmers-grow">2. Build the graph ▶</div>
@@ -1158,9 +1162,9 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dna-kmers-thick-note">[stand-in] This arrow is thicker: the same connection was seen more than once.</div>
   <div data-key="dna-kmers-loop-note">[stand-in] A loop! {repeat} appears twice, so the walk comes back to a box it has already visited.</div>
   <div data-key="dna-kmers-contigs-note">[stand-in] So the assembler stops at the repeat and reports separate contigs.</div>
-  <div data-key="dna-kmers-k-note">[stand-in] In English, a repeat is usually a word or phrase. In DNA, short k-mers repeat just by chance, because there are only 4 letters to choose from. That's why assemblers use longer k-mers, and why Unicycler tries several values of k and keeps the best graph.</div>
+  <div data-key="dna-kmers-k-note">[stand-in] In DNA, short k-mers repeat just by chance, because there are only 4 letters to choose from. That's why assemblers use longer k-mers, and why Unicycler tries several values of k and keeps the best graph.</div>
   <div data-key="dna-kmers-rerun-note">[stand-in] Try k = {dna_k_high}, then run the three steps again.</div>
-  <div data-key="dna-strands"><h3>[stand-in] Both strands</h3><p>[stand-in] Real reads come off both strands, like Read 1 and Read 2 in stage 13. Here are four reads of the same {dna_line_length} bases: reads 2 and 4 came off the other strand, so they are written as its reverse complement. An assembler chops every read into k-mers, here with k = {strand_k}.</p></div>
+  <div data-key="dna-strands"><h3>[stand-in] Both strands</h3><p>[stand-in] Real reads come off both strands, like Read 1 and Read 2 in stage 3. Here are four reads of the same {dna_line_length} bases: reads 2 and 4 came off the other strand, so they are written as its reverse complement. An assembler chops every read into k-mers, here with k = {strand_k}.</p></div>
   <div data-key="dna-strands-as-read">4. Chop the reads as sequenced ▶</div>
   <div data-key="dna-strands-add">5. Add each read's reverse complement ▶</div>
   <div data-key="dna-strands-line">phiX</div>
@@ -1256,9 +1260,9 @@ body:not(.editing) .edit-only { display: none !important; }
     <ul><li>✔ It came off the other strand. <i>Turn it round (reverse complement) and it may fit.</i></li>
     <li>It is from a different genome. <i>Possible, but first check the other strand: reads come from both.</i></li></ul></div>
   <div data-key="recall-practice-5"><p>[stand-in] In the phiX stretch, why did k = {dna_k_high} give one contig when k = {dna_k_low} gave several?</p>
-    <ul><li>✔ Nothing that long repeats there, so the graph doesn't fork. <i>At k = {dna_k_low}, {repeat} turns up twice; no {dna_k_high}-letter k-mer does.</i></li>
+    <ul><li>✔ Nothing that long repeats there, so the graph doesn't fork. <i>At k = {dna_k_low}, {repeat} turns up twice; no {dna_k_high}-base k-mer does.</i></li>
     <li>Longer k-mers correct sequencing errors. <i>There were no errors here: the fork came from a repeat.</i></li></ul></div>
-  <div data-key="recall-practice-6"><p>[stand-in] Why do real assemblers use k-mers of 21 letters or more, not 4?</p>
+  <div data-key="recall-practice-6"><p>[stand-in] Why do real assemblers use k-mers of 21 bases or more, not 4?</p>
     <ul><li>✔ Short k-mers turn up many times in DNA by chance. <i>With only four letters, a 4-mer is found every few hundred bases.</i></li>
     <li>Longer k-mers are faster to count. <i>Speed isn't the reason: short k-mers aren't unique, so the graph tangles.</i></li></ul></div>
   <div data-key="recall-practice-7"><p>An unsupported join raises N50. What improved?</p>
@@ -1396,7 +1400,7 @@ const n_errors = 3;    //how many reads get one wrong letter
 const whole_timer = 90;   //seconds on the whole-passage board before the "how many comparisons" note (at least 1 per read)
 
 //reads for the de bruijn graph stage: the same genome, cut up again. Its longest repeat is 11 bases, so k of 12 or
-//more gets past it, and reads well over k link the k-mers: with 40-60 bases, k = 25 rebuilds the stretch as one contig
+//more gets past it; at k = 25 the stage opens with a few contigs, and more coverage (about 15) joins them into one
 const dbg_copies = 6;      //coverage: how many copies of the genome are cut up
 const dbg_max_copies = 15; //highest coverage on the slider
 const dbg_read_min = 40;   //shortest read, in bases (the last read of a copy can be longer)
@@ -1419,11 +1423,11 @@ const build_errors = 2;     //reads that get a sequencing error
 const build_read_min = 8;   //shortest read, in bases
 const build_read_max = 12;  //longest read, in bases
 
-//stretches of the genome used by the k-mer stages: two reads to chop, and the line with the repeat twice in it (the
-//repeats and build-a-graph stages)
+//stretches of the genome used by the k-mer stages: two reads to chop, the line with the repeat twice in it (repeats
+//stage), and a line with no repeated 5-mer but a few repeated 4-mers, so the graph forks (build-a-graph stage)
 const default_kmer_reads = [phix_genome.slice(4, 34), phix_genome.slice(112, 142)];
 const repeats_line = phix_genome.slice(30, 85);
-const default_build_line = repeats_line;
+const default_build_line = phix_genome.slice(60, 105);
 const repeats_ks = [11, 12, 25];
 //real dna: the first 54 bases of phix174 (NCBI J02482), the virus every illumina run adds as a control
 const phix_bases = "GAGTTTTATCGCTTCCATGACGCAGAAGTTAACACTTTCGGATATTTCTGATGA";
@@ -2044,16 +2048,6 @@ function errors_puzzle(rand_int) {
            values: { n_errors: cols.length } };
 }
 
-//the example k-mers in the text: in the first read, the last word of 4 or more letters that has a word after it
-function kmer_example_values(read) {
-  const ws = read.split(" ");
-  let i = ws.length - 2;
-  while (i >= 0 && ws[i].length < 4) i--;
-  const example = i >= 0 ? ws[i] + " " + ws[i + 1] : read;
-  const kmer_4 = i >= 0 ? ws[i].slice(0, 4) : dots(read.slice(0, 4));
-  return { kmer_example: esc(example), kmer_4: esc(kmer_4), kmer_3: esc(kmer_4.slice(0, 3)) };
-}
-
 // =====================================================================
 // the game: the genome and everything made from it
 // =====================================================================
@@ -2097,7 +2091,7 @@ function make_game() {
     genome_from: genome_from, genome_to: genome_from + genome.length - 1,
     dna_line_from: kmer_line_at + 1, dna_line_to: kmer_line_at + phix_kmer_line.length, dna_k_high: dna_ks[dna_ks.length - 1], dna_k_low: dna_ks[0],
     repeat: kmers_of(phix_kmer_line, dna_ks[0]).find((kmer, i, all) => all.indexOf(kmer) !== i)
-  }, kmer_example_values(kmer_reads[0]));
+  });
 }
 
 
@@ -4178,7 +4172,7 @@ function show_build(area) {
     return { spelled: spell(used), forks: forks, forks_back: forks_back, error_fork: error_fork, tie: tie };
   }
 
-  //cut the copies into reads of about 6-10 letters and put a wrong letter in a few reads; re-roll until the lesson
+  //cut the copies into reads of build_read_min to build_read_max bases and put a wrong base in a few reads; re-roll until the lesson
   //works: every neighbouring pair is in some read, each error is outvoted, there are at least 3 forks (some on each
   //side of the seed), one of them caused by an error, and the best-supported path spells the line; if no roll manages
   //that, settle for one where the best path spells the line, or else one with all its errors
