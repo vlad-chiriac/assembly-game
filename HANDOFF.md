@@ -68,7 +68,7 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
   a tutorial card (over the graph panels) explaining it (`n50-help-*`, named after the row keys). 17.2 Force a join is
   offered as soon as the chosen k has a repeat, and the evidence question follows the join straight away.
 - FASTA headers (stage 2's genome, stage 12's line) sit inside the sequence block, as the first line.
-- Stage 3's slideshow card has its own class (`read-slides`): no fixed panel height (that is for stage 1's flow-cell diagrams), so the panel is as tall as the read records, which start at the top. 3.2 shows from the start, not only after 3.1's last slide. On the board the selected read carries a ↶ button under its right end that reverse-complements it (same as R and the select + button).
+- Stage 3's slideshow card has its own class (`read-slides`): no fixed panel height (that is for stage 1's flow-cell diagrams), so the panel is as tall as the read records, which start at the top. 3.2 shows from the start, not only after 3.1's last slide. On the board the selected read carries a ↶ button just right of it (drawn above other reads) that reverse-complements it (same as R and the select + button).
 
 ## Checks done
 
@@ -220,7 +220,9 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
   two off the other strand, give four pieces; adding each read's reverse complement gives the stretch and its reverse
   complement as two whole contigs.
 - Phred, after feedback: no "This one" button (each click answers which base to confirm), the record sits under the
-  Q10-Q40 table, and the characters record has a button that swaps its scores between characters and numbers.
+  Q10-Q40 table. Every fastq record (stages 3, 4, 5) has a button on its right (`quality-swap`, built into
+  `fastq_record`) that swaps its qualities between the ASCII characters and Q scores ("Q40"); `numbers: true` starts
+  it on Q scores. Records keep that column (`--quality-swap-w`), and the scissors and 3.1's consensus row allow for it.
 - Assembly report: a small graph for each k at the top (click it to pick k; the repeated k-mer in the repeat colour),
   the contigs as letter rows as in the k-mer stages, and the QUAST table to their right.
 - Slideshows (all decks on `make_slides`): a slide that animates shows **Play animation** in place of Continue, so a
