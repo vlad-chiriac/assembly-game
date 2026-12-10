@@ -8,6 +8,8 @@
 - [ ] Only if comparing reads is the problem: a coloured shape for each base in the DNA stages, with its letter inside
 
 **Restructure (Illumina slideshow first, then Shakespeare, then real DNA)**
+- [x] just-dna branch: the whole game on phiX DNA, no Shakespeare; k-mer stages at k = 25 (see HANDOFF)
+- [ ] Choose between `revision` (Shakespeare, then DNA) and `just-dna` after a test run
 - [x] The Shakespeare sequencing slideshow: shorter intro, analogy table, a "which read crosses the cut?" question (revision branch)
 - [x] Stage 1 Illumina slideshow: core route of 16 slides with a More detail toggle (21), predict-the-first-base, phasing slide (revision branch)
 - [ ] Test-run the Illumina slideshow's core route: is it short enough, and is anything in the detail slides needed?

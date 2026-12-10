@@ -1,3 +1,61 @@
+# Handoff: the just-dna branch (2026-12-10)
+
+Branch `just-dna`, made from `revision` at `12c25db`. Not pushed or merged. The whole game now uses DNA: the
+Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gone.
+
+## Stage order (18 stages)
+
+| # | Stage | Notes |
+|---|---|---|
+| 1 | Illumina | the Illumina slideshow, unchanged |
+| 2 | Genome | new: "A small viral genome", phiX174 and the stretch as a FASTA record |
+| 3 | Paired reads | now before the OLC stages, so its texts no longer mention Shakespeare |
+| 4 | Phred scores | |
+| 5 | Trimming | |
+| 6 | Coverage | new, small: 5 of the old sequencing slides, ending "every base is in 4 reads, so 4× coverage" |
+| 7 | OLC | 12-base reads overlapping 6-7 bases, with a tip to look for 5 or more matching bases |
+| 8 | Coverage & errors | gap puzzle: 10-base reads, a 4-base gap (DNA has no spaces to leave out) |
+| 9 | Whole stretch | the whole-passage board on the phiX stretch |
+| 10 | Active recall | OLC questions, now about bases |
+| 11 | K-mers | opens at k = 25 (one straight chain), with a 5 button |
+| 12 | DNA k-mers | moved up from later; k 4 and 5 on 26 bases, to show chance repeats |
+| 13 | Repeats | the real 11-base phiX repeat AAAGAGATTGC; k 11 / 12 / 25 |
+| 14 | Build a graph | k = 5 on purpose, so the graph forks; reads 8-12 bases |
+| 15 | Whole stretch (De Bruijn) | opens at k = 25, 6× coverage, reads 40-60 bases |
+| 16 | Active recall | De Bruijn questions |
+| 17 | Assembly report | N50 on the DNA k-mers line, unchanged |
+| 18 | Active recall | practice questions |
+
+## Decisions
+
+- The genome is phiX174 (NCBI NC_001422.1) bases 3381-3530, 150 bases. This stretch was picked because it holds a
+  real repeat: AAAGAGATTGC, 11 bases, twice. phiX has no repeat longer than 12 bases anywhere, so at k = 25 every
+  phiX graph is a single line; the repeats stage shows the break at k = 11 and the fix at k = 12.
+- phiX is not the practical's data: it is the control virus Illumina adds to every run, and the page offers no
+  download.
+- The build-a-graph stage keeps k = 5. At k = 25 nothing forks, and the stage is about choosing at forks. Its line
+  is phiX bases 60-105 of the stretch: no 5-mer repeats (so the best-supported walk can spell it) but a few 4-mers
+  do (so the graph forks). The repeats line could not be used there: its 11-base repeat means a k-mer appears twice.
+- De Bruijn stage at k = 25: tested over 30 random read sets. At 6× it gives one contig in 6/30, at 10× 21/30, at
+  15× 28/30; at k = 11 it never does (the repeat). So the challenge ("find a k and a coverage that give one contig")
+  is solved by raising coverage, and k below 12 fails.
+- The DNA k-mers stage and the report stage still use k 4 and 5 on a 26-base line: their point is that short k-mers
+  repeat by chance in DNA.
+- Credits: the Julius Caesar line is replaced by a link to the phiX record.
+- New student text is marked `[stand-in]`.
+
+## Checks done
+
+- All 18 stages build with no console warnings or errors; no `{placeholder}` left unfilled.
+- OLC puzzles 7-9 solve with the right success texts.
+- Build stage: 8 rebuilds, no fallback warning.
+
+## Open
+
+- A teacher pass over the `[stand-in]` texts on this branch.
+- Timing: the stage count is the same as before; a test run will show whether DNA boards are slower than English.
+- The single-coverage puzzle (stage 8) can deal two identical reads (it did before too).
+
 # Handoff: the revision branch (2026-12-09)
 
 **Status:** built and checked on branch `revision` (from `restructure`); never push or merge. Design:

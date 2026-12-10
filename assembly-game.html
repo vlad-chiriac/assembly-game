@@ -1219,7 +1219,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="phred-score">Base <b>{position} ({base})</b>: <b>Q{score}</b>, an estimated <b>{chance}%</b> chance that this base call is wrong. [stand-in] The file writes it as <code>{quality}</code> ({code} in ASCII).</div>
   <div data-key="n50-short">Assembly report</div>
   <div data-key="n50-title">[stand-in] The assembly report</div>
-  <div data-key="n50"><p>[stand-in] In the practical, <b>QUAST</b> reports how the assembly turned out: how many contigs, the largest, the total length and the <b>N50</b>. Here is that report for the phiX stretch from the k-mer stage. The N50 describes how long the pieces are: add up the contig lengths, starting with the longest, and the N50 is the length of the contig that takes the running total to at least half of all the assembled bases. Which contig is it?</p></div>
+  <div data-key="n50"><p>[stand-in] In the practical, <b>QUAST</b> reports how the assembly turned out: how many contigs, the largest, the total length and the <b>N50</b>. Here is that report for the phiX stretch from the DNA k-mers stage. The N50 describes how long the pieces are: add up the contig lengths, starting with the longest, and the N50 is the length of the contig that takes the running total to at least half of all the assembled bases. Which contig is it?</p></div>
   <div data-key="n50-fasta">Show assembly FASTA</div>
   <div data-key="n50-row-metric">Statistic</div>
   <div data-key="n50-col">k = {k}</div>
@@ -1256,7 +1256,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="recall-practice-3"><p>[stand-in] The last bases of a read are Q40, but they are adapter. Should they be trimmed?</p>
     <ul><li>✔ Yes. <i>They were read well, but they aren't from the genome.</i></li>
     <li>No. <i>A high score only says the base was read correctly; adapter still isn't genome.</i></li></ul></div>
-  <div data-key="recall-practice-4"><p>[stand-in] A read's letters clash with every other read wherever you put it. What could be wrong?</p>
+  <div data-key="recall-practice-4"><p>[stand-in] A read's bases clash with every other read wherever you put it. What could be wrong?</p>
     <ul><li>✔ It came off the other strand. <i>Turn it round (reverse complement) and it may fit.</i></li>
     <li>It is from a different genome. <i>Possible, but first check the other strand: reads come from both.</i></li></ul></div>
   <div data-key="recall-practice-5"><p>[stand-in] In the phiX stretch, why did k = {dna_k_high} give one contig when k = {dna_k_low} gave several?</p>
@@ -1309,11 +1309,11 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="msg-wrong">The reads agree, but they don't spell the line yet. Is every overlap a real one?</div>
   <div data-key="msg-taken">That spot is taken by another read.</div>
 
-  <!-- credits, at the bottom of the page ({passage_credit} is shown only with the Shakespeare passage) -->
+  <!-- credits, at the bottom of the page -->
   <div data-key="footer">
     <p><b>Credits.</b> Content adapted from the Galaxy Training Network, licensed
        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY 4.0</a>.
-       Changes: rebuilt as an interactive drag-and-drop activity using Shakespeare's text.</p>
+       Changes: rebuilt as an interactive drag-and-drop activity using the DNA of phage phiX174.</p>
     <ul>
       <li>Simon Gladman, <a href="{galaxy_intro_url}" target="_blank" rel="noopener"><i>An Introduction to Genome Assembly</i></a> (Galaxy Training Materials).</li>
       <li>Simon Gladman, Helena Rasche, Saskia Hiltemann, <a href="{galaxy_dbg_url}" target="_blank" rel="noopener"><i>De Bruijn Graph Assembly</i></a> (Galaxy Training Materials).</li>
@@ -1322,11 +1322,10 @@ body:not(.editing) .edit-only { display: none !important; }
       <li>Batut et al. (2018) Community-driven data analysis training for biology. <i>Cell Systems</i>.
           <a href="https://doi.org/10.1016/j.cels.2018.05.012" target="_blank" rel="noopener">doi:10.1016/j.cels.2018.05.012</a></li>
     </ul>
-    <p>{passage_credit} Graph drawn with <a href="https://d3js.org" target="_blank" rel="noopener">D3</a> v4.8.0 (© Mike Bostock, BSD licence).</p>
+    <p>{dna_credit} Graph drawn with <a href="https://d3js.org" target="_blank" rel="noopener">D3</a> v4.8.0 (© Mike Bostock, BSD licence).</p>
   </div>
-  <div data-key="passage-credit">Text: <i>Julius Caesar</i>, Act 3 Scene 2 (public domain). The "friends, romans" sentence and its errors
-       in the Coverage and errors stage come from the Galaxy slides.
-       </div>
+  <div data-key="dna-credit">DNA: the genome of <i>Escherichia</i> phage phiX174, NCBI RefSeq
+       <a href="https://www.ncbi.nlm.nih.gov/nuccore/{phix_accession}" target="_blank" rel="noopener">{phix_accession}</a>.</div>
 
 </div>
 <!-- =================================== end of TEXT =================================== -->
@@ -2084,10 +2083,10 @@ function make_game() {
     genome_length: genome.length, n_reads: passage_reads.length, dbg_n_reads: dbg_reads.length,
     whole_n_reads: whole_reads.length, whole_copies: whole_copies,
     k_minus_1: build_k - 1,
-    passage_credit: words("passage-credit"),
     read_length: read_length, fragment_length: fragment_length,
     overlap: practice_r1.slice(fragment_length - read_length), overlap_length: 2 * read_length - fragment_length,
     dna_line_length: phix_kmer_line.length, phix_accession: phix_accession, strand_k: strand_k,
+    dna_credit: words("dna-credit", { phix_accession: phix_accession }),
     genome_from: genome_from, genome_to: genome_from + genome.length - 1,
     dna_line_from: kmer_line_at + 1, dna_line_to: kmer_line_at + phix_kmer_line.length, dna_k_high: dna_ks[dna_ks.length - 1], dna_k_low: dna_ks[0],
     repeat: kmers_of(phix_kmer_line, dna_ks[0]).find((kmer, i, all) => all.indexOf(kmer) !== i)
@@ -4721,7 +4720,7 @@ function show_strands(part) {
 
 //repeats: chop a sentence into k-mers, build the graph from them (identical k-mers glued into one box), then walk it
 function show_repeats(area, stage) {
-  //the stage's own texts and tutorial cards (the shakespeare stage keeps the plain "repeats" ones)
+  //the stage's own texts and tutorial cards (the repeats stage keeps the plain "repeats" ones)
   const key = name => (stage.keys || "repeats") + "-" + name;
   const card = name => stage.keys ? stage.keys + "-" + name : name;
   const ks = stage.ks || [4, 6];
