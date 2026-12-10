@@ -289,7 +289,6 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .ascii-cell code { font: bold 18px/1.2 monospace; background: none; }
 .ascii-cell small { font-size: 11px; color: var(--muted); }
 .ascii-cell span { font-size: 12px; }
-.ascii-cell.in-read { outline: 2px solid var(--accent); outline-offset: -2px; }
 .ascii-cell.picked { background: var(--look-bg); color: var(--ink); outline: 3px solid var(--ink); outline-offset: -3px; }
 .strand-bases .trimmed { opacity: .35; text-decoration: line-through; }
 /* scissors over a record in the trimming stage: drag them between two bases; a dashed line runs down from them */
@@ -1196,7 +1195,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="phred-meaning"><h3>[stand-in] What a score means</h3><p>[stand-in] The higher the score, the surer the sequencer was. Q30 means a 1 in 1,000 chance that the base is wrong; scores of 30 and above count as good.</p></div>
   <div data-key="phred-numbers"><h3>[stand-in] The weakest base</h3><p>[stand-in] Here is Read 2 with its scores. Click a base to see its score. Which base would you most want another read to check?</p></div>
   <div data-key="phred-chars"><h3>[stand-in] Scores as characters</h3><p>[stand-in] The FASTQ file doesn't store the numbers. It stores each score as one character: the score plus 33, looked up in a table called <b>ASCII</b>. Click a base to see its character turned back into a score.</p></div>
-  <div data-key="phred-ascii"><h3>[stand-in] The whole table</h3><p>[stand-in] Every score from Q0 to Q41, with its character and ASCII number. The characters in Read 2 are outlined.</p></div>
+  <div data-key="phred-ascii"><h3>[stand-in] The whole table</h3><p>[stand-in] Every score from Q0 to Q41, with its character and ASCII number.</p></div>
   <div data-key="phred-swap-numbers">Show the scores as numbers ⇄</div>
   <div data-key="phred-swap-chars">Show the scores as characters ⇄</div>
   <div data-key="phred-base">Base {position}: {base}, quality character {quality}</div>
@@ -7372,7 +7371,7 @@ function show_phred(area) {
   //the whole phred+33 table as illumina reads use it: scores 0 to 41, characters ! to J
   const ascii_cells = [...Array(42).keys()].map(score => {
     const ch = String.fromCharCode(score + 33);
-    return `<div class="ascii-cell${quality.includes(ch) ? " in-read" : ""}" data-score="${score}">
+    return `<div class="ascii-cell" data-score="${score}">
       <code>${esc(ch)}</code><small>${score + 33}</small><span>Q${score}</span></div>`;
   }).join("");
   //four cards, one idea each

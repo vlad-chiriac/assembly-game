@@ -212,7 +212,7 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
   board.
 - Phred: everything shows at once. Read 2 has varied scores (`r2_quality` = 40 39 41 37 38 35 31 18 27 33 14 8); its
   record with numbers, then a short ASCII explanation, the same record with characters, and the whole Phred+33 table
-  (Q0-Q41, Read 2's characters outlined). A base's highlight runs down over its + line and score (CSS `::after`), and
+  (Q0-Q41, no outlines; only a clicked base's score is lit). A base's highlight runs down over its + line and score (CSS `::after`), and
   clicking the score picks the base.
 - Trimming: draggable scissors (`add_scissors`, also arrow keys) grey out and strike through the bases after them; a
   Trim button checks the cut (adapter start; fastp's rule, with the Q18 dip mid-read left alone).
