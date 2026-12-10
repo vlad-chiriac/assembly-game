@@ -260,22 +260,19 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 }
 .strand-bases small { display: block; font: 10px/1 system-ui; }
 /* fastq records: the header and + lines as text, the bases and qualities in the read-row grid */
-:root { --quality-swap-w: 84px; }
-.fastq-record { position: relative; margin-bottom: 14px; --fastq-text: clamp(12px,2.2vw,15px); display: grid;
-  grid-template-columns: minmax(0,1fr) var(--quality-swap-w); }
-.fastq-record > * { grid-column: 1; }
-/* the button that swaps a record's qualities between the characters and their Q scores: just after the quality row's
-   last cell (--swap-at: where the read ends, as a share of the row), in the free column if the read runs to the end */
-.fastq-record > .quality-swap { position: absolute; left: calc(var(--swap-at) * (100% - var(--quality-swap-w)) + 8px);
-  top: 50%; transform: translateY(-50%); width: calc(var(--quality-swap-w) - 8px);
+.fastq-record { margin-bottom: 14px; --fastq-text: clamp(12px,2.2vw,15px); }
+/* from stage 4.3 on, a button swaps a record's qualities between the characters and their Q scores; it sits just after
+   the quality row's last cell (--swap-at: where the read ends, as a share of the row; the reads there are shorter than
+   the row) */
+.fastq-record.has-swap { position: relative; display: grid; grid-template-columns: minmax(0,1fr); }
+.fastq-record > .quality-swap { position: absolute; left: calc(var(--swap-at) * 100% + 8px); top: 50%;
+  transform: translateY(-50%); width: 76px;
   padding: 4px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink);
   font: 13px/1.2 system-ui; cursor: pointer; }
 .fastq-record > .quality-swap:hover { border-color: var(--accent); }
 .fastq-record > .quality-swap:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* Q scores take three letters, so they are a little smaller than the characters */
 .fastq-record.as-numbers .fastq-quality b { font-size: clamp(9px,1.7vw,14px); }
-/* rows shown under records (the consensus) leave the same column free, so their bases line up */
-.read-slides .slide-panel > .strand-row { margin-right: var(--quality-swap-w); }
 .fastq-line { font: var(--fastq-text)/1.6 monospace; color: var(--muted); overflow-wrap: anywhere; }
 .fastq-unshown { visibility: hidden; }
 .strand-bases > button { grid-row: 1; padding: 5px 0; font: bold clamp(12px,2.5vw,18px)/1.3 monospace; color: var(--ink);
@@ -337,7 +334,6 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
   .strand-motion .flip b::before { content: attr(data-was); position: absolute; inset: 0; padding-top: 5px;
     color: var(--ink); background: var(--soft); animation: replace-base .45s ease-in calc(1.3s + var(--delay)) both; }
   .strand-motion .slide :is(b, .fastq-line) { animation: slide-base 1.2s ease-in-out .3s backwards; }
-  .strand-motion .slide > .quality-swap { animation: slide-swap 1.2s ease-in-out .3s backwards; }
   .strand-motion .appear b { animation: incorporate-base .4s ease-out calc(1.7s + var(--delay)) backwards; }
   .strand-motion .complement b::before { content: attr(data-was); position: absolute; inset: 0; padding-top: 5px;
     color: var(--ink); background: var(--soft); animation: replace-base .45s ease-in var(--delay) both; }
@@ -346,7 +342,6 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 @keyframes reverse-base { from { transform: translateX(var(--travel)); } }
 @keyframes replace-base { to { opacity: 0; } }
 @keyframes slide-base { from { transform: translateX(var(--shift)); } }
-@keyframes slide-swap { from { left: calc(var(--swap-from) * (100% - var(--quality-swap-w)) + 8px); } }
 .phred-table { border-collapse: collapse; margin: 8px 0; }
 .phred-table th, .phred-table td { padding: 2px 12px; text-align: center; border-bottom: 1px solid var(--line); }
 /* the assembly report: a small graph for each k (click one to pick it), then the contigs beside the quast table, on
@@ -7173,7 +7168,8 @@ function strand_row(label, seq, start = 0, options = {}) {
 //a read as a fastq record in the read-row design: its name, its bases, the + line and a quality for each base. lines
 //says how many of the four show (the paired slides add them one at a time), start shifts the record along, motion
 //animates all of it, and bases and qualities are options for their rows (with buttons, each base is a button).
-//quality is the characters; numbers shows them as Q scores at first, and the button on the right swaps the two
+//quality is the characters, and numbers shows them as Q scores. swap adds a button that swaps the two (only from stage
+//4.3 on, where the characters are explained)
 function fastq_record(header, seq, quality, options = {}) {
   const lines = options.lines || 4;
   const start = options.start || 0;
@@ -7183,18 +7179,18 @@ function fastq_record(header, seq, quality, options = {}) {
   //lines not shown yet keep their space, so the record does not move as they are added
   const shown = (n, html) => lines >= n ? html : `<div class="fastq-unshown">${html}</div>`;
   const numbers = options.numbers;
-  //the swap button sits just after the read's end (and, on a sliding record, starts after where the read starts out)
-  const shift = options.qualities?.shift || 0;
-  const swap = `<button type="button" class="quality-swap" style="grid-row:${options.label ? 5 : 4};
-    --swap-at:${(start + seq.length) / fragment_length};--swap-from:${(start - shift + seq.length) / fragment_length}">
+  //the swap button sits just after the read's end
+  const swap = `<button type="button" class="quality-swap"
+    style="grid-row:${options.label ? 5 : 4};--swap-at:${(start + seq.length) / fragment_length}">
     ${words(numbers ? "quality-to-chars" : "quality-to-numbers")}</button>`;
-  return `<div class="fastq-record ${options.motion || ""}${numbers ? " as-numbers" : ""}" data-quality="${esc(quality)}">
+  const classes = [options.motion || "", numbers ? "as-numbers" : "", options.swap ? "has-swap" : ""].join(" ");
+  return `<div class="fastq-record ${classes}" data-quality="${esc(quality)}">
     ${options.label ? `<div class="label">${words(options.label)}</div>` : ""}
     ${shown(2, text_line(header))}
     ${strand_row(null, seq, start, { ...options.bases, kind: "fastq-bases" })}
     ${shown(3, text_line("+"))}
     ${shown(4, strand_row(null, numbers ? scores_of(quality) : quality, start, { ...options.qualities, kind: "fastq-quality" }))}
-    ${lines >= 4 ? swap : ""}</div>`;
+    ${options.swap && lines >= 4 ? swap : ""}</div>`;
 }
 //the scores a quality line stands for (phred+33), as Q scores
 const scores_of = quality => [...quality].map(ch => "Q" + (ch.charCodeAt(0) - 33));
@@ -7430,7 +7426,7 @@ function show_phred(area) {
       ${fastq_record(fastq_header(1, 2), practice_r2, quality, { numbers: true, bases: { buttons: true } })}
       <p class="msg decide-msg" aria-live="polite"></p></div>
     <div class="tint-card step-card chars-part">${words("phred-chars")}
-      ${fastq_record(fastq_header(1, 2), practice_r2, quality, { bases: { buttons: true } })}
+      ${fastq_record(fastq_header(1, 2), practice_r2, quality, { swap: true, bases: { buttons: true } })}
       <p class="msg ask pick-msg" aria-live="polite"></p></div>
     <div class="tint-card step-card chars-part">${words("phred-ascii")}
       <div class="ascii-table">${ascii_cells}</div></div>`;
@@ -7520,8 +7516,8 @@ function add_scissors(part, n) {
   let at = n;
   function place(to) {
     at = Math.max(0, Math.min(n, to));
-    //the record's rows have fragment_length columns, and leave a column on the right for the quality swap button
-    handle.style.left = line.style.left = `calc((100% - var(--quality-swap-w)) * ${at / fragment_length})`;
+    //the record's rows have fragment_length columns
+    handle.style.left = line.style.left = 100 * at / fragment_length + "%";
     handle.setAttribute("aria-valuenow", at);
     handle.setAttribute("aria-valuetext", words("trim-scissors-at", { n: n - at }));
     rows.forEach(row => [...row.children].forEach((cell, i) => cell.classList.toggle("trimmed", i >= at)));
@@ -7559,11 +7555,11 @@ function show_trim(area) {
   const mark_from = (part, from, classes) => part.querySelectorAll(".strand-bases").forEach(row =>
     [...row.children].forEach((cell, i) => { if (i >= from) cell.classList.add(...classes); }));
   area.innerHTML = `<div class="tint-card step-card">${words("trim-adapter", values)}
-      <div class="trim-adapter">${fastq_record(fastq_header(3, 1), short_read, "I".repeat(read_length))}</div>
+      <div class="trim-adapter">${fastq_record(fastq_header(3, 1), short_read, "I".repeat(read_length), { swap: true })}</div>
       <div class="buttons">${text_button("trim-button", "fill trim-a")}</div>
       <p class="msg adapter-msg" aria-live="polite"></p></div>
     <div class="tint-card step-card">${words("trim-quality", values)}
-      <div class="trim-quality">${fastq_record(fastq_header(1, 2), practice_r2, r2_quality, { numbers: true })}</div>
+      <div class="trim-quality">${fastq_record(fastq_header(1, 2), practice_r2, r2_quality, { numbers: true, swap: true })}</div>
       <div class="buttons">${text_button("trim-button", "fill trim-q")}</div>
       <p class="msg quality-msg" aria-live="polite"></p></div>
     <div class="tint-card step-card">${words("trim-chart", values)}

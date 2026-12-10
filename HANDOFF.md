@@ -221,11 +221,10 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
   two off the other strand, give four pieces; adding each read's reverse complement gives the stretch and its reverse
   complement as two whole contigs.
 - Phred, after feedback: no "This one" button (each click answers which base to confirm), the record sits under the
-  Q10-Q40 table. Every fastq record (stages 3, 4, 5) has a button on its right (`quality-swap`, built into
-  `fastq_record`) that swaps its qualities between the ASCII characters and Q scores ("Q40"); `numbers: true` starts
-  it on Q scores. The button sits just after the quality row's last cell (`--swap-at`; on 3.1's sliding record it slides
-  with the read, `--swap-from`). Records keep a free column on the right (`--quality-swap-w`) for reads that run to
-  the end, and the scissors and 3.1's consensus row allow for it.
+  Q10-Q40 table. From 4.3 on (4.3's characters record, both stage 5 records) a fastq record can have a button
+  (`swap: true` in `fastq_record`) that swaps its qualities between the ASCII characters and Q scores ("Q40"); it
+  sits just after the quality row's last cell. Never before 4.3, where the characters are first explained: stage 3
+  and 4.2 show Q scores with no button. `numbers: true` starts a record on Q scores.
 - Assembly report: a small graph for each k at the top (click it to pick k; the repeated k-mer in the repeat colour),
   the contigs as letter rows as in the k-mer stages, and the QUAST table to their right.
 - Slideshows (all decks on `make_slides`): a slide that animates shows **Play animation** in place of Continue, so a
