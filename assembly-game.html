@@ -171,8 +171,9 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
   overflow:auto;
 }
 .strand-slides .slide-panel > * { flex:none; }
-/* read records start at the top, so a row added below them (the consensus) does not move them */
-.strand-slides .slide-panel:has(> .fastq-record) { justify-content:flex-start; }
+/* read records start at the top, so a row added below them (the consensus) does not move them; the panel is only as
+   tall as the records, so a tall window leaves no empty space under them */
+.strand-slides .slide-panel:has(> .fastq-record) { justify-content:flex-start; height:auto; }
 .strand-slides .slide-panel > .prep-scene { flex:1 1 0; min-height:0; }
 .strand-slides .slide-panel > .flow-scene { width:100%; }
 /* the read diagram takes the room the legend leaves (the rows and slider sit under the panel) */
