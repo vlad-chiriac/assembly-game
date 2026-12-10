@@ -45,10 +45,15 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
 - New student text is marked `[stand-in]`.
 - Phred stage in the Trimming stage's layout: a two-line intro, then four cards, one idea each: what a score means
   (the Q10-Q40 table), the weakest base (Read 2 with numbers, and the question), scores as characters (Read 2 as the
-  file stores it), and the whole Q0-Q41 table. The last two appear once the weakest base is found, with no scrolling.
-  The two records no longer share a selection. Dropped: the accuracy column, the FASTQ-lines paragraph (the paired
+  file stores it), and the whole Q0-Q41 table, all shown from the start. The two records no longer share a selection;
+  a base picked in 4.3 (and its character in 4.4) is yellow with a black edge, so it isn't taken for 4.2's green
+  right answer. Dropped: the accuracy column, the FASTQ-lines paragraph (the paired
   stage covers it) and the record labels.
 - Every success text (one starting with ✔, also after "[stand-in]") sits on the green card, in every stage.
+- Each activity in a stage sits on its own card (`.step-card`), and `build_stage` numbers the cards' headings after
+  the stage: 3.1-3.2 (slides, board), 4.1-4.4, 5.1-5.3, 8.1-8.3 (the three boards), 11.1-11.2 (chop, graph),
+  12.1-12.2 (graph, both strands), 17.1-17.2 (find the N50, force a join). Stages with one activity have no cards.
+  A card's read-aloud button reads its heading and the text under it.
 
 ## Checks done
 

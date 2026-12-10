@@ -276,6 +276,11 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
   height: calc(100% + 2px + 1.6 * var(--fastq-text)); mix-blend-mode: multiply; }
 .fastq-bases .strand-bases > button:hover::after { background: var(--look-bg); }
 .fastq-bases .strand-bases > button[aria-pressed="true"]::after { background: var(--match-bg); }
+/* phred's characters card: the picked base is yellow with a black edge, so it isn't taken for the green right answer */
+.chars-part .strand-bases > button[aria-pressed="true"] { background: var(--look-bg); color: var(--ink);
+  box-shadow: inset 2px 0 var(--ink), inset -2px 0 var(--ink), inset 0 2px var(--ink); }
+.chars-part .fastq-bases .strand-bases > button[aria-pressed="true"]::after { background: var(--look-bg);
+  border: 2px solid var(--ink); border-top: none; box-sizing: border-box; }
 /* the phred+33 table: one box per character, with its ascii number and the score it stands for */
 .ascii-table { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 4px; margin: 8px 0 12px; }
 .ascii-cell { display: flex; flex-direction: column; align-items: center; padding: 4px 0; background: var(--card);
@@ -284,7 +289,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .ascii-cell small { font-size: 11px; color: var(--muted); }
 .ascii-cell span { font-size: 12px; }
 .ascii-cell.in-read { outline: 2px solid var(--accent); outline-offset: -2px; }
-.ascii-cell.picked { background: var(--match-bg); color: var(--match-ink); }
+.ascii-cell.picked { background: var(--look-bg); color: var(--ink); outline: 3px solid var(--ink); outline-offset: -3px; }
 .strand-bases .trimmed { opacity: .35; text-decoration: line-through; }
 /* scissors over a record in the trimming stage: drag them between two bases; a dashed line runs down from them */
 .scissor-part { position: relative; padding-top: 34px; }
@@ -1130,6 +1135,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-reversed">R2 in reverse order · 3′ → 5′</div>
   <div data-key="pair-aligned">Reverse complement of R2 · 5′ → 3′</div>
   <div data-key="pair-consensus">Consensus · the assembled fragment, {fragment_length} bp</div>
+  <div data-key="pair-slides-title">[stand-in] How a pair of reads is made</div>
   <div data-key="pair-board-title">Try it on the overlap board</div>
   <div data-key="pair-board-open">Assemble the reads ▶</div>
   <div data-key="pair-files-seq">[stand-in] The sequencer read our fragment from both ends: these are Read 1 and Read 2, {read_length} bases each. Read 2 came from the partner strand and runs the other way, so its letters don't match Read 1 yet. Every Read 1 is saved in one file (R1) and every Read 2 in another (R2), each as a <b>FASTQ</b> record of four lines. The bases are the second line.</div>
@@ -1153,6 +1159,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dna-kmers-short">DNA k-mers</div>
   <div data-key="dna-kmers-title">K-mers in real DNA</div>
   <div data-key="dna-kmers"><p>[stand-in] DNA has only four letters, so short stretches turn up again by chance. Chop these {dna_line_length} bases of phiX174 into k-mers and see what happens to the graph. (An assembler chops every read; here we start with the stretch itself, to keep the graph small, and chop reads at the end.)</p></div>
+  <div data-key="dna-kmers-graph-title"><h3>[stand-in] Chop the stretch into k-mers</h3></div>
   <div data-key="dna-kmers-more"><p>[stand-in] With only four letters, a short k-mer such as {repeat} can appear twice just by chance. Both copies share one box, so the graph loops. Real assemblers use k-mers of 21 bases or more, so that most of them are found only once in a genome.</p></div>
   <div data-key="dna-kmers-header">&gt;{phix_accession}:{dna_line_from}-{dna_line_to} Escherichia phage phiX174</div>
   <div data-key="dna-kmers-chop">1. Chop into k-mers ▶</div>
@@ -1189,7 +1196,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="trim-short">Trimming</div>
   <div data-key="trim-title">[stand-in] Trimming the reads</div>
   <div data-key="trim"><p>[stand-in] Before assembly, the reads are cleaned up. In the practical, <b>fastp</b> does this, and a second <b>FastQC</b> run checks the result. Two things get trimmed: adapter that a read ran into, and low-quality bases at the end of a read.</p></div>
-  <div data-key="trim-adapter"><h3>[stand-in] Adapter</h3><p>[stand-in] This fragment's insert was only {insert_length} bases long, but the sequencer still ran {read_length} cycles. After the insert, it read on into the adapter, which starts <code>{adapter}</code>. Drag the scissors to where the adapter starts, then press <b>Trim</b>.</p></div>
+  <div data-key="trim-adapter"><h3>[stand-in] Adapter trimming</h3><p>[stand-in] This fragment's insert was only {insert_length} bases long, but the sequencer still ran {read_length} cycles. After the insert, it read on into the adapter, which starts <code>{adapter}</code>. Drag the scissors to where the adapter starts, then press <b>Trim</b>.</p></div>
   <div data-key="trim-adapter-right">[stand-in] ✔ Yes: from here on the read is adapter, not genome. Those {adapter_length} bases are trimmed, even though the sequencer read them well.</div>
   <div data-key="trim-adapter-early">[stand-in] That cut would take some of the insert too. Move the scissors along to the start of <code>{adapter}</code>.</div>
   <div data-key="trim-adapter-late">[stand-in] Some adapter is still in front of the scissors. Move them back to the adapter's first letters.</div>
@@ -1226,6 +1233,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="n50-row-n50">N50 (bp)</div>
   <div data-key="n50-overlap-note">[stand-in] The contigs add up to {total} bp, more than the {line_length}-base stretch, because neighbouring contigs share {k_minus_1} bases where they meet.</div>
   <div data-key="n50-bar">Contig {id} · {length} bp {found}</div>
+  <div data-key="n50-find-title"><h3>[stand-in] Find the N50</h3></div>
+  <div data-key="n50-join-title"><h3>[stand-in] Force a join</h3></div>
   <div data-key="n50-panels">[stand-in] The graph of the stretch at each k. Click one to see its assembly report.</div>
   <div data-key="n50-panel">k = {k} · contigs: {n}</div>
   <div data-key="n50-yes">✔ The total reaches {sum} bp here. N50 is <b>{length} bp</b>, the length of this contig.</div>
@@ -3032,6 +3041,12 @@ const listen_button = () => window.speechSynthesis ?
 //what a button reads: its card (or the active recall question), or the text from its heading to the next heading
 function text_to_read(button) {
   const card = button.closest(".card, .tint-card:not(.keypoints)") || button.closest("section").querySelector(".recall");
+  const heading = card && card.matches(".step-card") && card.querySelector("h3");
+  if (heading) {
+    const parts = [heading];
+    for (let el = heading.nextElementSibling; el && el.matches("p:not(.msg), .slide-text"); el = el.nextElementSibling) parts.push(el);
+    return parts;
+  }
   if (card) return [card.firstElementChild];
   const all = [...button.closest("section").querySelectorAll("h2, h3, p, li")]
     .filter(el => el.offsetParent && !el.closest(".card, .tint-card:not(.keypoints)"));
@@ -3919,19 +3934,21 @@ function make_force_graph(el, height, still) {
 //k-mers: pick a read (the buttons choose the read, its k-mer pile and its graph), chop it, and see its k-mers as a graph
 function show_kmers(area) {
   const reads = kmer_reads;
-  area.innerHTML = `${words("kmers-one")}
+  area.innerHTML = `<div class="tint-card step-card">${words("kmers-one")}
     <div class="choice">${reads.map((r, i) => `<button class="btn" data-r="${i}"></button>`).join("")}</div>
     ${seq_part()}
     <div class="choice"><span class="k-pick"></span>
       ${text_button("button-chop", "fill chop")}
       ${solve_button()}</div>
-    ${pool_part("label-pool-plain")}<div class="msg"></div><div class="graph-part"></div>`;
+    ${pool_part("label-pool-plain")}<div class="msg chop-msg"></div></div>
+    <div class="tint-card step-card"><div class="graph-part"></div><div class="msg graph-msg-line"></div></div>`;
   area.querySelectorAll("[data-r]").forEach(b => { b.textContent = dots(reads[+b.dataset.r]); });
   //the sequence box, with a row under its letters where each new k-mer appears
   const r = area.querySelector(".sentence.grid");
   r.insertAdjacentHTML("beforeend", `<div class="klist"></div>`);
   const pile = area.querySelector(".kpile");
-  const msg = area.querySelector(".msg");
+  const msg = area.querySelector(".chop-msg");
+  const graph_msg = area.querySelector(".graph-msg-line");
   const chain = show_chain_graph(area.querySelector(".graph-part"), pile);
   let picked = 0;
   let k = kmer_k;
@@ -3974,19 +3991,19 @@ function show_kmers(area) {
   //2. build: the k-mers fly from the pile onto the graph one by one
   async function build_step(gone) {
     await chain.build(gone);
-    if (!gone()) msg.innerHTML = words("kmers-walk-done");
+    if (!gone()) graph_msg.innerHTML = words("kmers-walk-done");
   }
   const read_buttons = [...area.querySelectorAll("[data-r]")];
   const k_choice = k_buttons(area.querySelector(".k-pick"), kmer_ks, k, new_k => { k = new_k; steps.clear(0); });
   const solve = area.querySelector(".solve");
   const steps = make_steps(area, msg, [
     { run: chop_step, clear: () => { pile.innerHTML = ""; r.querySelector(".klist").innerHTML = ""; } },
-    { run: build_step, clear: () => chain.clear(reads[picked], k) }
+    { run: build_step, clear: () => { chain.clear(reads[picked], k); graph_msg.innerHTML = ""; } }
   ], [[area.querySelector(".chop"), 0, 0], [area.querySelector(".build"), 1, 1]], [...read_buttons, ...k_choice, solve]);
   solve.addEventListener("click", () => {
     steps.clear(1);
     chain.solve();
-    msg.innerHTML = words("kmers-walk-done");
+    graph_msg.innerHTML = words("kmers-walk-done");
   });
 
   //pick a read: show its letters, an empty pile and an empty graph
@@ -4720,7 +4737,7 @@ function show_repeats(area, stage) {
   const key = name => (stage.keys || "repeats") + "-" + name;
   const card = name => stage.keys ? stage.keys + "-" + name : name;
   const ks = stage.ks || [4, 6];
-  area.innerHTML = `
+  const steps_html = `
     <div class="more" hidden>${words(stage.keys ? key("more") : "repeats")}</div>
     ${seq_part()}
     <div class="more choice" hidden><span class="k-pick"></span></div>
@@ -4733,6 +4750,8 @@ function show_repeats(area, stage) {
       ${text_button(key("walk"), "fill", "disabled")}
     </div>
     <div class="fg ring"></div>${spelled_part("label-contigs")}${note_part("note-" + key("graph"))}`;
+  //with the strand step after it, the graph is the first of two activity cards
+  area.innerHTML = stage.strands ? `<div class="tint-card step-card">${words(key("graph-title"))}${steps_html}</div>` : steps_html;
   const [chop_button, grow_button, walk_button] = area.querySelectorAll(".buttons button");
   const letters = area.querySelector(".seq");
   const pile = area.querySelector(".kpile");
@@ -4942,7 +4961,7 @@ function show_repeats(area, stage) {
   //the strand step, below the graph
   if (stage.strands) {
     const strand_part = document.createElement("div");
-    strand_part.className = "strand-step";
+    strand_part.className = "tint-card step-card strand-step";
     area.appendChild(strand_part);
     show_strands(strand_part);
   }
@@ -5948,7 +5967,9 @@ function make_slides(area, slides, options = {}) {
   //detail_key: a "More detail" toggle; slides marked optional show only while it is on
   const detail_btn = options.detail_key ? `<button class="btn slide-detail" aria-pressed="false"></button>` : "";
   //the buttons sit between the text and the picture, so they stay put whatever the picture and the rows under it do
-  area.insertAdjacentHTML("afterbegin", `<div class="tint-card${card_cls}">
+  //title: a heading over the slides, as one activity card among others in the stage
+  const title = options.title ? `<h3>${options.title}</h3>` : "";
+  area.insertAdjacentHTML("afterbegin", `<div class="tint-card${card_cls}${title ? " step-card" : ""}">${title}
     <div class="slide-text" aria-live="polite"></div>
     <div class="buttons">${text_button("nav-back", "slide-back")}
       ${text_button("slide-play", "fill slide-play", "hidden")}${text_button("seq-continue", "fill slide-next")}${replay_btn}${detail_btn}${listen_button()}
@@ -7282,7 +7303,7 @@ function show_paired(area) {
   const pair = practice_pair();
   const { r1, r2, oriented, offset, fragment } = pair;
 
-  area.innerHTML = `<div class="paired-exercise" hidden><h3 tabindex="-1">${words("pair-board-title")}</h3>
+  area.innerHTML = `<div class="tint-card step-card paired-exercise" hidden><h3 tabindex="-1">${words("pair-board-title")}</h3>
     ${words("pair-board-intro")}<div class="board-area"></div></div>`;
   const exercise = area.querySelector(".paired-exercise");
   // Same fragment A in the illumina slideshow and on the board. Fragment B was sequenced in the opposite orientation.
@@ -7302,6 +7323,7 @@ function show_paired(area) {
   const solve = make_board(exercise.querySelector(".board-area"), puzzle);
   const deck = make_slides(area, compare_slides(pair), {
     card_class: "strand-slides",
+    title: words("pair-slides-title"),
     replay: true,
     scale_note: "*NOT TO SCALE",
     on_draw: (_, __, last) => { exercise.hidden = !last; },
@@ -7327,17 +7349,17 @@ function show_phred(area) {
     return `<div class="ascii-cell${quality.includes(ch) ? " in-read" : ""}" data-score="${score}">
       <code>${esc(ch)}</code><small>${score + 33}</small><span>Q${score}</span></div>`;
   }).join("");
-  //four cards, one idea each; the last two (the file's characters) appear once the weakest base is found
+  //four cards, one idea each
   area.innerHTML = `<div class="tint-card step-card">${words("phred-meaning")}
       <table class="phred-table"><tr><th>${words("phred-table-score")}</th><th>${words("phred-scale-chance")}</th></tr>${scale_rows}</table></div>
     <div class="tint-card step-card numbers-part">${words("phred-numbers")}
       ${fastq_record(fastq_header(1, 2), practice_r2, scores_of(quality), { bases: { buttons: true } })}
       <p class="msg decide-msg" aria-live="polite"></p></div>
-    <div class="tint-card step-card chars-part" hidden>${words("phred-chars")}
+    <div class="tint-card step-card chars-part">${words("phred-chars")}
       ${fastq_record(fastq_header(1, 2), practice_r2, quality, { bases: { buttons: true } })}
       <div class="buttons">${text_button("phred-swap-numbers", "swap")}</div>
       <p class="msg ask pick-msg" aria-live="polite"></p></div>
-    <div class="tint-card step-card chars-part" hidden>${words("phred-ascii")}
+    <div class="tint-card step-card chars-part">${words("phred-ascii")}
       <div class="ascii-table">${ascii_cells}</div></div>`;
   const lowest = Math.min(...[...quality].map(score_of));
   const values_of = i => ({ position: i + 1, base: practice_r2[i], quality: quality[i], score: score_of(quality[i]),
@@ -7353,8 +7375,6 @@ function show_phred(area) {
     const right = score_of(quality[i]) === lowest;
     decide_msg.className = "msg decide-msg " + (right ? "good" : "bad");
     decide_msg.innerHTML = words(right ? "phred-decide-right" : "phred-decide-wrong", values_of(i));
-    //found: the characters cards appear below (no scrolling)
-    if (right) area.querySelectorAll(".chars-part").forEach(c => { c.hidden = false; });
   }
   number_bases.forEach((button, i) => {
     button.setAttribute("aria-label", words("phred-base-number", values_of(i)).replace(/<[^>]*>/g, ""));
@@ -7381,7 +7401,7 @@ function show_phred(area) {
     char_quals.forEach((q, i) => { q.textContent = as_numbers ? score_of(quality[i]) : quality[i]; });
     swap.innerHTML = words(as_numbers ? "phred-swap-chars" : "phred-swap-numbers");
   });
-  //finished: the weakest base found, so every card is shown
+  //finished: the weakest base found
   return () => decide([...quality].findIndex(ch => score_of(ch) === lowest));
 }
 
@@ -7565,7 +7585,7 @@ function show_n50(area) {
     return { sorted, total, n50, largest: sorted[0].length };
   }
 
-  area.innerHTML = `<div class="tint-card">
+  area.innerHTML = `<div class="tint-card step-card">${words("n50-find-title")}
     ${words("n50-panels")}
     <div class="k-panels">${dna_ks.map(k => `<div class="k-panel" role="button" tabindex="0" aria-pressed="false" data-k="${k}">
       <div class="label">${words("n50-panel", { k, n: contigs_at(k).length })}</div><div class="fg"></div></div>`).join("")}</div>
@@ -7574,14 +7594,14 @@ function show_n50(area) {
       <table class="phred-table report"></table></div>
     <p class="small-note overlap-note"></p>
     <p class="msg bar-msg" aria-live="polite"></p>
-    <div class="join-part" hidden>
+    <details><summary>${words("n50-fasta")}</summary><pre></pre></details></div>
+    <div class="tint-card step-card join-part" hidden>${words("n50-join-title")}
       <div class="buttons">${text_button("n50-join", "fill join")}</div>
       <div class="evidence" hidden>${words("n50-evidence")}
         <div class="buttons">${["n50-ev-none", "n50-ev-reads", "n50-ev-longer"].map(key => text_button(key, "ev", `data-key="${key}"`)).join("")}</div>
         <p class="msg evidence-msg" aria-live="polite"></p></div>
       <div class="buttons check-row" hidden>${text_button("n50-check", "fill check")}</div>
-      <p class="msg check-msg" aria-live="polite"></p></div>
-    <details><summary>${words("n50-fasta")}</summary><pre></pre></details></div>`;
+      <p class="msg check-msg" aria-live="polite"></p></div>`;
   const table = area.querySelector(".report");
   const bars = area.querySelector(".bars");
   const bar_msg = area.querySelector(".bar-msg");
@@ -7728,6 +7748,15 @@ function build_stage(n) {
   sec.querySelector("h2").innerHTML = `${n + 1}. ${words(s.name + "-title")}`;
   sec.querySelector(".intro").innerHTML = words(s.text);
   sec.querySelector(".after").innerHTML = (s.points ? key_points(s.points) : "") + (s.after ? `<div class="next-up">${words(s.after)}</div>` : "");
+  const finish = build_activity(s, area);
+  //each activity card's heading is numbered after the stage: 5.1, 5.2...
+  area.querySelectorAll(".step-card").forEach((card, i) => {
+    card.querySelector("h3")?.insertAdjacentText("afterbegin", `${n + 1}.${i + 1} `);
+  });
+  return finish;
+}
+//the stage's activity; returns a function that shows it finished, if it has one
+function build_activity(s, area) {
   if (s.activity === "sequencing") return show_sequencing(area, s);
   if (s.activity === "olc") {
     const boxes = [];
@@ -7735,7 +7764,7 @@ function build_stage(n) {
       //the puzzle's content (reads, target...) and how it is shown (intro, hints...)
       const puzzle = Object.assign({}, puzzles[layout.content], layout);
       const box = document.createElement("div");
-      box.className = "puzzle";
+      box.className = s.puzzles.length > 1 ? "puzzle tint-card step-card" : "puzzle";
       box.innerHTML = `${puzzle.intro ? words(puzzle.intro, puzzle.values) : ""}<div class="board-area"></div>`;
       area.appendChild(box);
       boxes.push(box);
