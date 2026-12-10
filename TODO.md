@@ -19,6 +19,12 @@
 - [ ] Stages 8–11: what an arrow means drifts (next window; seen side by side; possible but unseen); one read-support guess at the first fork is in
 - [ ] Human pass check at the move to the DNA graph (Astra): can a learner point to the reads that support an arrow, and say what the assembler knew before anyone checked the reference?
 
+**Slideshows: the words next to the change** (see HANDOFF, "Next: slideshow words")
+- [ ] Pick the design from B (label at the change, change lit up), C (pointer card) and E (side notes), or a mix
+- [ ] Mock one stage 1 flow-cell slide in the chosen design before building (the diagrams fill the panel there)
+- [ ] Build it once in `make_slides`, so every slideshow (stage 1 and 3.1) uses the same design and code
+- [ ] Rewrite each slide's text to fit it: a few words at the change, the rest in a short line or note (about 30 slides)
+
 **Later topics**
 - [x] Forward and reverse reads (paired stage: R1/R2 files, reverse, complement, overlap)
 - [x] Phred scores (per-letter quality, FASTQ / FastQC)

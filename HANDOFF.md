@@ -83,6 +83,32 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
 - Timing: the stage count is the same as before; a test run will show whether DNA boards are slower than English.
 - The single-coverage puzzle (stage 8) can deal two identical reads (it did before too).
 
+## Next: slideshow words next to the change (2026-12-10)
+
+The problem: in both slideshows (stage 1, the Illumina slideshow, and 3.1) the slide text sits above the buttons and
+the picture, so the words are a button row and a picture away from what just changed, and nothing joins them.
+
+What the research says: words placed next to the part of the picture they describe (Mayer's spatial contiguity
+principle) is one of the best-supported results (median d about 1.1). Words arriving with the change (temporal
+contiguity) and cues that show where to look (signaling: lighting the change up, dimming the rest, arrows) help less
+(d about 0.38, r about 0.17), but more for animations and for learners new to the topic.
+
+Mocked on 3.1's slides 1 and 2 (the mock-ups were throwaway and are not in the repo):
+- A, as now: text above, buttons, picture.
+- B, label at the change: buttons on top; what changed turns the "look" colour and the rest fades; a few words sit
+  right beside it (3.1's 12-base reads leave 7 empty columns on the right of each row for them); one small line of the
+  rest under the picture. Slide 2 marks the 1 / 2 in the two read names.
+- C, pointer card: the whole slide text in a card whose arrow points at the change, like the tutorial cards
+  (`explain`). Clear, but with today's long texts it covers half the picture.
+- D, numbered markers on the picture with the same numbers on short points under it (not chosen).
+- E, side notes: a notes column beside the picture, each note level with the row it describes, joined by a dashed
+  line; the picture gets narrower, and on a phone the notes drop under each row.
+
+The teacher likes B, C and E and has not picked one yet. Decided: every slideshow uses the same design and code
+(`make_slides`), and the Illumina slideshow may change to fit. Costs to weigh: stage 1's diagrams fill the panel, so
+B's labels would sit on the drawing and E's column would squeeze the flow cell (mock one flow-cell slide first); B and
+E need each slide's text cut to a few words; C keeps the text but covers the picture.
+
 # Handoff: the revision branch (2026-12-09)
 
 **Status:** built and checked on branch `revision` (from `restructure`); never push or merge. Design:
