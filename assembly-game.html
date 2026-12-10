@@ -887,14 +887,14 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="repeats-short">Repeats</div>
   <div data-key="repeats-title">Repeats and loops</div>
   <div data-key="repeats-start">
-    <p>[stand-in] This stretch of phiX holds the same 11 bases, <code>AAAGAGATTGC</code>, twice. Let's see what that does to the graph, with k = 11.</p>
+    <p>[stand-in] This short, made-up stretch of DNA holds the same {repeats_k} bases, <code>{repeats_repeat}</code>, twice. Let's see what that does to the graph, with k = {repeats_k}.</p>
   </div>
   <div data-key="repeats">
-    <p>Why the loop? Both copies of AAAGAGATTGC get chopped into the same k-mers, so they share the same boxes. When the
+    <p>Why the loop? Both copies of {repeats_repeat} get chopped into the same k-mers, so they share the same boxes. When the
        walk reaches the second copy, it ends up back at the first. The assembler can't be sure what comes next, so it
        gives you separate contigs instead of the whole stretch.</p>
-    <p>A longer k-mer also includes some of the bases around the repeat, which are different for each copy. Set k to 12
-       (or 25) and run the steps again.</p>
+    <p>A longer k-mer also includes some of the bases around the repeat, which are different for each copy. Set k to {repeats_k_more}
+       and run the steps again.</p>
   </div>
   <div data-key="repeats-chop">1. Chop into k-mers ▶</div>
   <div data-key="repeats-grow">2. Build the graph ▶</div>
@@ -903,15 +903,15 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="repeats-thick-note">This arrow is thicker because the repeat appears twice, so we've seen these two k-mers next
     to each other twice. The more often we see a connection, the more support it has.</div>
   <div data-key="repeats-loop-note">We're stuck in a loop! The arrows have led back to a k-mer we've already visited, so
-    the graph could go round the stretch between the two copies of AAAGAGATTGC forever.</div>
+    the graph could go round the stretch between the two copies of {repeats_repeat} forever.</div>
   <div data-key="repeats-contigs-note">So a real assembler doesn't guess. It stops where the path forks and gives you the
-    pieces it's sure of, as separate contigs. Both pieces are right, but because AAAGAGATTGC is repeated, nothing in the graph
+    pieces it's sure of, as separate contigs. Both pieces are right, but because {repeats_repeat} is repeated, nothing in the graph
     says how they fit together. This is why <b>repeats make genomes so hard to assemble</b>.</div>
-  <div data-key="repeats-k-note">The graph knows these sequences overlap, but it can't tell whether AAAGAGATTGC appears once,
+  <div data-key="repeats-k-note">The graph knows these sequences overlap, but it can't tell whether {repeats_repeat} appears once,
     twice, or more. If we use longer k-mers, the repeated copies become distinguishable. Once the k-mers are longer than
     the repeat itself, each copy of the repeat gets its own boxes in the graph.</div>
-  <div data-key="repeats-rerun-note">Let's try it. Scroll up, change k to <b>12</b> (one more than the repeat) or <b>25</b> (what real assemblers use), then run the three steps again.</div>
-  <div data-key="repeats-longer-note"><p>No loop this time! These k-mers are {k} bases long and the repeat is only 11, so no
+  <div data-key="repeats-rerun-note">Let's try it. Scroll up, change k to <b>{repeats_k_more}</b> (one more than the repeat), then run the three steps again.</div>
+  <div data-key="repeats-longer-note"><p>No loop this time! These k-mers are {k} bases long and the repeat is only {repeats_k}, so no
     k-mer appears twice and there's only one way through.</p>
     <p>So why not always use long k-mers? <b>A k-mer can't be longer than a read</b>, and real repeats often are: [stand-in] a bacterial genome has repeats thousands of bases long. Longer
     k-mers also mean fewer from each read, so each connection has less support, and each sequencing error ruins more of
@@ -1380,7 +1380,8 @@ body:not(.editing) .edit-only { display: none !important; }
 
 
 //the genome: 150 bases of phix174 (NCBI NC_001422.1, bases 3381-3530), the small virus every illumina run adds as a
-//control. Its longest repeat here, AAAGAGATTGC, is 11 bases long and turns up twice, so k-mers of 12 or more get past it
+//control (500 bases made the de bruijn graph too slow and too busy). Its longest repeat, AAAGAGATTGC, is 11 bases
+//long and turns up twice, so k-mers of 12 or more get past it
 const genome_from = 3381;
 const phix_genome = "CAAAAAGAGCTTACTAAAATGCAACTGGACAATCAGAAAGAGATTGCCGAGATGCAAAATGAGACTCAAAAAGAGATTGCTGGCATTCAGTCGG" +
                     "CGACTTCACGCCAGAATACGAAAGACCAGGTATATGCACAAAATGAGATGCTTGCT";
@@ -1427,12 +1428,15 @@ const build_errors = 2;     //reads that get a sequencing error
 const build_read_min = 8;   //shortest read, in bases
 const build_read_max = 12;  //longest read, in bases
 
-//stretches of the genome used by the k-mer stages: two reads to chop, the line with the repeat twice in it (repeats
-//stage), and a line with no repeated 5-mer but a few repeated 4-mers, so the graph forks (build-a-graph stage)
+//stretches of the genome used by the k-mer stages: two reads to chop, and a line with no repeated 5-mer but a few
+//repeated 4-mers, so the graph forks (build-a-graph stage)
 const default_kmer_reads = [phix_genome.slice(4, 34), phix_genome.slice(112, 142)];
-const repeats_line = phix_genome.slice(30, 85);
 const default_build_line = phix_genome.slice(60, 105);
-const repeats_ks = [11, 12, 25];
+//repeats stage: a made-up line shaped like "to be or not to be, that is the question": it starts with GATC and has
+//it again later, and no other 4-mer repeats (no 5-mer at all). At k = 4 the graph is one loop and one straight
+//tail (two contigs); at k = 5 it is one line
+const repeats_line = "GATCACTGAGGATCGTACATGCCA";
+const repeats_ks = [4, 5, 6];
 //real dna: the first 54 bases of phix174 (NCBI J02482), the virus every illumina run adds as a control
 const phix_bases = "GAGTTTTATCGCTTCCATGACGCAGAAGTTAACACTTTCGGATATTTCTGATGA";
 //the dna k-mer stage and the assembly report use bases 29-54: "TTTC" turns up twice mid-line, so at k = 4 the graph
@@ -2094,7 +2098,9 @@ function make_game() {
     dna_credit: words("dna-credit", { phix_accession: phix_accession }),
     genome_from: genome_from, genome_to: genome_from + genome.length - 1,
     dna_line_from: kmer_line_at + 1, dna_line_to: kmer_line_at + phix_kmer_line.length, dna_k_high: dna_ks[dna_ks.length - 1], dna_k_low: dna_ks[0],
-    repeat: kmers_of(phix_kmer_line, dna_ks[0]).find((kmer, i, all) => all.indexOf(kmer) !== i)
+    repeat: kmers_of(phix_kmer_line, dna_ks[0]).find((kmer, i, all) => all.indexOf(kmer) !== i),
+    repeats_repeat: kmers_of(repeats_line, repeats_ks[0]).find((kmer, i, all) => all.indexOf(kmer) !== i),
+    repeats_k: repeats_ks[0], repeats_k_more: repeats_ks[0] + 1
   });
 }
 

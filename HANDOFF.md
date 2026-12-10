@@ -19,7 +19,7 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
 | 10 | Active recall | OLC questions, now about bases |
 | 11 | K-mers | opens at k = 25 (one straight chain), with a 5 button |
 | 12 | DNA k-mers | moved up from later; k 4 and 5 on 26 bases, to show chance repeats |
-| 13 | Repeats | the real 11-base phiX repeat AAAGAGATTGC; k 11 / 12 / 25 |
+| 13 | Repeats | a made-up 24-base line with GATC twice; k 4 / 5 / 6 |
 | 14 | Build a graph | k = 5 on purpose, so the graph forks; reads 8-12 bases |
 | 15 | Whole stretch (De Bruijn) | opens at k = 25, 6× coverage, reads 40-60 bases |
 | 16 | Active recall | De Bruijn questions |
@@ -28,9 +28,16 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
 
 ## Decisions
 
-- The genome is phiX174 (NCBI NC_001422.1) bases 3381-3530, 150 bases. This stretch was picked because it holds a
-  real repeat: AAAGAGATTGC, 11 bases, twice. phiX has no repeat longer than 12 bases anywhere, so at k = 25 every
-  phiX graph is a single line; the repeats stage shows the break at k = 11 and the fix at k = 12.
+- The genome is phiX174 (NCBI NC_001422.1) bases 3381-3530, 150 bases. Its longest repeat is AAAGAGATTGC, 11
+  bases, twice. phiX has no repeat longer than 12 bases anywhere, so at k = 25 every phiX graph is a single line.
+- 500 bases (3381-3880) was tried and dropped: at 15× the De Bruijn stage had about 500 boxes and blocked the page
+  for 2.5 s of a 36 s run (hitches up to 0.36 s; none at 150 bases), its default seed ended on 2 contigs, and the
+  whole-stretch board had 89 reads. 150 bases makes the same points.
+- The repeats stage (13) no longer uses phiX: k = 11 made boxes too long to read. Its line is made up,
+  GATCACTGAGGATCGTACATGCCA, shaped like "to be or not to be, that is the question": it starts with GATC and has it
+  again later, and no other 4-mer repeats (no 5-mer at all). At k = 4 the graph is one loop and one straight tail,
+  giving two contigs (ATCACTGAGGATC, ATCGTACATGCCA); at k = 5 or 6 it is one contig. Its texts fill the repeat and the k's in from `repeats_line` and
+  `repeats_ks`.
 - phiX is not the practical's data: it is the control virus Illumina adds to every run, and the page offers no
   download.
 - The build-a-graph stage keeps k = 5. At k = 25 nothing forks, and the stage is about choosing at forks. Its line
