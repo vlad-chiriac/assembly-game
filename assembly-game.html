@@ -171,9 +171,9 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
   overflow:auto;
 }
 .strand-slides .slide-panel > * { flex:none; }
-/* read records start at the top, so a row added below them (the consensus) does not move them; the panel is only as
-   tall as the records, so a tall window leaves no empty space under them */
-.strand-slides .slide-panel:has(> .fastq-record) { justify-content:flex-start; height:auto; }
+/* stage 3's slides hold only read records, so its panel has no fixed height (that is for stage 1's flow-cell
+   diagrams): it is as tall as the records, which start at the top, so the consensus row added below moves nothing */
+.read-slides .slide-panel { height:auto; justify-content:flex-start; }
 .strand-slides .slide-panel > .prep-scene { flex:1 1 0; min-height:0; }
 .strand-slides .slide-panel > .flow-scene { width:100%; }
 /* the read diagram takes the room the legend leaves (the rows and slider sit under the panel) */
@@ -310,6 +310,13 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
   font: bold 12px/16px system-ui; color: var(--ink); white-space: nowrap; pointer-events: none; }
 .strand-board .tray .tile { position: relative; }
 .tile.strand-selected { outline: 2px solid var(--accent); }
+/* the turn button sits under the selected read's right end, on the line of its name (the top would be cut off on
+   the board's first row) */
+.tile .flip-icon { position: absolute; top: calc(100% + 1px); right: 0; width: 28px; height: 18px; padding: 0; z-index: 3;
+  border: 1px solid var(--accent); border-radius: 9px; background: var(--card); color: var(--ink);
+  font: bold 14px/1 system-ui; cursor: pointer; }
+.tile .flip-icon:hover { background: var(--accent); color: var(--card); }
+.tile.dragging .flip-icon { display: none; }
 .strand-controls select { font: inherit; color: var(--ink); background: var(--card); }
 @media (prefers-reduced-motion: no-preference) {
   .strand-motion .reverse b { animation: reverse-base 1s ease-in-out backwards; }
@@ -1153,7 +1160,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-files-quality">[stand-in] The fourth line gives each base a <b>quality score</b>: how sure the sequencer was of that base. Higher is surer. The file stores each score as a single character; for now we show the numbers. The next stage explains them.</div>
   <div data-key="pair-file-r1">R1 file</div>
   <div data-key="pair-file-r2">R2 file</div>
-  <div data-key="pair-board-intro"><p>Your turn. Fragments A and B each gave you a pair of reads. Assemble them into one sequence by lining up the overlapping letters.</p><p>If a read faces the wrong way, select it and press <b>R</b> or use the reverse-complement control. Then try the overlap again.</p></div>
+  <div data-key="pair-board-intro"><p>Your turn. Fragments A and B each gave you a pair of reads. Assemble them into one sequence by lining up the overlapping letters.</p><p>If a read faces the wrong way, click it and press its <b>↶</b> button (or <b>R</b>) to reverse-complement it. Then try the overlap again.</p></div>
   <div data-key="pair-board-start">Find an overlap. Try both orientations when the letters clash.</div>
   <div data-key="pair-board-read">Read to turn</div>
   <div data-key="pair-board-flip">Reverse-complement read</div>
@@ -2471,16 +2478,26 @@ function make_board(area, puzzle) {
     //wrong letters, found from where the read belongs, get the wavy underline and a tooltip
     const col = puzzle.solution ? puzzle.solution[i].col : best_fit(r, sentence);
     t.innerHTML = [...r].map(ch => `<span>${esc(show(ch))}</span>`).join("");
-    if (!strand_names) mark_errors([...t.children], r, sentence.slice(col));
+    if (!strand_names) mark_errors([...t.querySelectorAll("span")], r, sentence.slice(col));
     if (selector) t.addEventListener("focus", () => select_read(i));
     t.addEventListener("pointerdown", e => start_drag(e, i));
     t.addEventListener("keydown", e => key_move(e, i));
     return t;
   });
 
+  //the selected read carries the turn button
+  const flip_icon = document.createElement("button");
+  flip_icon.type = "button";
+  flip_icon.className = "flip-icon";
+  flip_icon.tabIndex = -1;
+  flip_icon.textContent = "↶";
+  flip_icon.title = flip_icon.ariaLabel = words("pair-board-flip");
+  flip_icon.addEventListener("pointerdown", e => e.stopPropagation());
+  flip_icon.addEventListener("click", () => { if (!demo_on) turn_read(selector.selectedIndex); });
   function select_read(i) {
     selector.selectedIndex = i;
     tiles.forEach((tile, j) => tile.classList.toggle("strand-selected", j === i));
+    tiles[i].appendChild(flip_icon);
   }
   function set_orientation(i, sequence) {
     reads[i] = sequence;
@@ -2489,7 +2506,7 @@ function make_board(area, puzzle) {
     tiles[i].dataset.read = strand_names[i] + (turned ? " ↶" : "");
     tiles[i].setAttribute("aria-label", label + " " + sequence);
     selector.options[i].textContent = label;
-    [...tiles[i].children].forEach((base, j) => { base.textContent = sequence[j]; });
+    tiles[i].querySelectorAll("span").forEach((base, j) => { base.textContent = sequence[j]; });
   }
   function turn_read(i) {
     if (drag) return;
@@ -2633,7 +2650,7 @@ function make_board(area, puzzle) {
       t.classList.toggle("lifted", lifted !== null && lifted.i === i);
       //each letter in a column with 2 or more reads: match if every letter in the column matches it, repeat if some
       //match it and some don't, error if none match it
-      const spans = [...t.children];
+      const spans = [...t.querySelectorAll("span")];
       spans.forEach(s => { s.className = s.title || s.dataset.tip ? "err" : ""; });
       if (!p) return;
       spans.forEach((s, k) => {
@@ -7328,7 +7345,7 @@ function show_paired(area) {
   const pair = practice_pair();
   const { r1, r2, oriented, offset, fragment } = pair;
 
-  area.innerHTML = `<div class="tint-card step-card paired-exercise" hidden><h3 tabindex="-1">${words("pair-board-title")}</h3>
+  area.innerHTML = `<div class="tint-card step-card paired-exercise"><h3 tabindex="-1">${words("pair-board-title")}</h3>
     ${words("pair-board-intro")}<div class="board-area"></div></div>`;
   const exercise = area.querySelector(".paired-exercise");
   // Same fragment A in the illumina slideshow and on the board. Fragment B was sequenced in the opposite orientation.
@@ -7347,11 +7364,10 @@ function show_paired(area) {
   };
   const solve = make_board(exercise.querySelector(".board-area"), puzzle);
   const deck = make_slides(area, compare_slides(pair), {
-    card_class: "strand-slides",
+    card_class: "strand-slides read-slides",
     title: words("pair-slides-title"),
     replay: true,
     scale_note: "*NOT TO SCALE",
-    on_draw: (_, __, last) => { exercise.hidden = !last; },
     on_finish: () => {
       exercise.scrollIntoView({ block: "start" });
       exercise.querySelector("h3").focus({ preventScroll: true });

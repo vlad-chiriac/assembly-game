@@ -68,7 +68,7 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
   a tutorial card (over the graph panels) explaining it (`n50-help-*`, named after the row keys). 17.2 Force a join is
   offered as soon as the chosen k has a repeat, and the evidence question follows the join straight away.
 - FASTA headers (stage 2's genome, stage 12's line) sit inside the sequence block, as the first line.
-- 3.1 slide panel: once it shows read records it is only as tall as they are (no fixed height), records start at the top, and the consensus row grows the panel downward; nothing above it moves.
+- Stage 3's slideshow card has its own class (`read-slides`): no fixed panel height (that is for stage 1's flow-cell diagrams), so the panel is as tall as the read records, which start at the top. 3.2 shows from the start, not only after 3.1's last slide. On the board the selected read carries a ↶ button under its right end that reverse-complements it (same as R and the select + button).
 
 ## Checks done
 
