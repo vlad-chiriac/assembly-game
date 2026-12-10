@@ -61,8 +61,9 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
   the stage: 3.1-3.2 (slides, board), 4.1-4.4, 5.1-5.3, 8.1-8.3 (the three boards), 11.1-11.2 (chop, graph),
   12.1-12.2 (graph, both strands), 17.1-17.2 (find the N50, force a join). Stages with one activity have no cards.
   A card's read-aloud button reads its heading and the text under it.
-- Report stage (17.1): each k's graph panel uses the De Bruijn stage's physics (boxes start scattered round the
-  middle and settle into a tangle), so it looks like the stage 15 graph instead of a tidy snake of rows.
+- Report stage (17.1): the graph panels stand still. A k with repeats (k = 4) is a tangle like stage 15's: stage 15's
+  physics settle it out of sight from a seeded scatter, then it is frozen. A k that gives one contig (k = 5) is a
+  snake of rows in reading order. The contigs and the QUAST table sit on the same two columns as the panels.
 
 ## Checks done
 

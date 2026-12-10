@@ -327,8 +327,10 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 @keyframes slide-base { from { transform: translateX(var(--shift)); } }
 .phred-table { border-collapse: collapse; margin: 8px 0; }
 .phred-table th, .phred-table td { padding: 2px 12px; text-align: center; border-bottom: 1px solid var(--line); }
-/* the assembly report: a small graph for each k (click one to pick it), then the contigs beside the quast table */
-.k-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 14px; }
+/* the assembly report: a small graph for each k (click one to pick it), then the contigs beside the quast table, on
+   the same two columns as the graphs, so the contigs sit under the first graph and the table under the second */
+.k-panels, .report-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.k-panels { margin-bottom: 14px; }
 .k-panel { padding: 6px 8px 8px; background: var(--card); border: 2px solid var(--line); border-radius: 10px; cursor: pointer; }
 .k-panel:hover { border-color: var(--look-line); }
 .k-panel[aria-pressed="true"] { border-color: var(--accent); }
@@ -336,10 +338,12 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .k-panel .label { margin: 0; }
 .k-panel .fg { pointer-events: none; resize: none; margin-top: 4px; }
 .k-panel .zoom-ctl { display: none; }
-.report-row { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-start; }
-/* as wide as the longest contig there can be (the whole stretch, --n bases), so the table beside it stays put */
-.contig-list { flex: 0 1 auto; min-width: 0; width: calc(var(--n, 0) * 13.4px + 14px); max-width: 100%; }
-.report-row .report { flex: 0 0 auto; margin: 0; }
+.report-row { align-items: start; }
+/* the contigs' heading and letters, and the table's first column, line up with the text inside the graph panels */
+.contig-list { min-width: 0; padding-left: 3px; }
+.contig-list > .label { margin-top: 0; padding-left: 7px; }
+.report-row .report { width: 100%; margin: 0; }
+.report-row .report :is(th, td):first-child { text-align: left; padding-left: 10px; }
 .contig-row { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 100%; margin: 4px 0; padding: 4px 6px;
   font: inherit; color: var(--ink); text-align: left; background: none; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
 .contig-row:hover { border-color: var(--look-line); }
@@ -7597,7 +7601,7 @@ function show_n50(area) {
     <div class="k-panels">${dna_ks.map(k => `<div class="k-panel" role="button" tabindex="0" aria-pressed="false" data-k="${k}">
       <div class="label">${words("n50-panel", { k, n: contigs_at(k).length })}</div><div class="fg"></div></div>`).join("")}</div>
     <div class="report-row">
-      <div class="contig-list" style="--n: ${line.length}"><div class="label">${words("label-contigs")}</div><div class="bars"></div></div>
+      <div class="contig-list"><div class="label">${words("label-contigs")}</div><div class="bars"></div></div>
       <table class="phred-table report"></table></div>
     <p class="small-note overlap-note"></p>
     <p class="msg bar-msg" aria-live="polite"></p>
@@ -7677,25 +7681,34 @@ function show_n50(area) {
     area.querySelectorAll(".ev").forEach(b => { b.disabled = false; });
     draw();
   }
-  //each k's graph in its panel, with stage 15's physics so the two look alike: the k-mers start scattered round the
-  //middle and the arrows and the push between boxes settle them into a tangle (a repeated one in the repeat colour).
-  //Clicking the panel (or Enter or space on it) picks that k
+  //each k's graph in its panel, standing still. A k that gives one contig is laid out in reading order, snaking in
+  //rows of 6, so the clean line shows; one with a repeat is a tangle like stage 15's: the boxes start scattered round
+  //the middle (seeded) and stage 15's pushes and pulls settle them out of sight, then they stay where they ended up.
+  //A repeated k-mer is in the repeat colour. Clicking the panel (or Enter or space on it) picks that k
   area.querySelectorAll(".k-panel").forEach(panel => {
     const panel_k = +panel.dataset.k;
     const box = panel.querySelector(".fg");
-    const fg = make_force_graph(box, 220);
+    const tidy = contigs_at(panel_k).length === 1;
+    const fg = make_force_graph(box, 220, tidy);
     const rand_int = make_rand_int(make_random(seed + panel_k));
     const middle = { x: box.clientWidth / 2, y: box.clientHeight / 2 };
     const counts = count_kmers([line], panel_k);
-    const nodes = new Map([...counts.keys()].map(km => {
-      const n = fg.add_node(km, middle.x + rand_int(-120, 120), middle.y + rand_int(-80, 80), counts.get(km) > 1 ? "shared" : "");
-      n.tx = middle.x;
-      n.ty = middle.y;
+    const nodes = new Map([...counts.keys()].map((km, i) => {
+      const row = Math.floor(i / 6);
+      const col = row % 2 ? 5 - i % 6 : i % 6;
+      const at = tidy ? { x: 50 + 85 * col, y: 30 + 55 * row }
+                      : { x: middle.x + rand_int(-120, 120), y: middle.y + rand_int(-80, 80) };
+      const n = fg.add_node(km, at.x, at.y, counts.get(km) > 1 ? "shared" : "");
+      if (!tidy) { n.tx = middle.x; n.ty = middle.y; }
       return [km, n];
     }));
     count_kmers([line], panel_k + 1).forEach((n, pair) => fg.add_link(nodes.get(pair.slice(0, -1)), nodes.get(pair.slice(1)), n));
-    fg.reheat = true;
     fg.update();
+    if (!tidy) {
+      for (let i = 0; i < 300; i++) box.sim.tick();
+      fg.nodes.forEach(n => { n.tx = n.x; n.ty = n.y; n.vx = 0; n.vy = 0; });
+      box.sim.force("link", null).force("charge", null).force("collide", null);
+    }
     fg.finish(false);
     panel.addEventListener("click", () => pick_k(panel_k));
     panel.addEventListener("keydown", e => {
