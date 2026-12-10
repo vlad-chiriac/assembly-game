@@ -93,7 +93,7 @@ principle) is one of the best-supported results (median d about 1.1). Words arri
 contiguity) and cues that show where to look (signaling: lighting the change up, dimming the rest, arrows) help less
 (d about 0.38, r about 0.17), but more for animations and for learners new to the topic.
 
-Mocked on 3.1's slides 1 and 2 (pictures next to this file, `slideshow-mockup-A-as-now.png` to `-E-side-notes.png`):
+Mocked on 3.1's slides 1 and 2 (pictures next to this file, `slideshow-mockup-A-as-now.png` to `-F-label-in-pointy-box.png`):
 - A, as now: text above, buttons, picture.
 - B, label at the change: buttons on top; what changed turns the "look" colour and the rest fades; a few words sit
   right beside it (3.1's 12-base reads leave 7 empty columns on the right of each row for them); one small line of the
@@ -103,6 +103,10 @@ Mocked on 3.1's slides 1 and 2 (pictures next to this file, `slideshow-mockup-A-
 - D, numbered markers on the picture with the same numbers on short points under it (not chosen).
 - E, side notes: a notes column beside the picture, each note level with the row it describes, joined by a dashed
   line; the picture gets narrower, and on a phone the notes drop under each row.
+- F, B with pointy boxes: B's lit change, faded rest and short words, but each label sits in a small box whose point
+  touches the change (C's card, short enough not to cover the picture). Recommended: B/F's look built on `explain`'s
+  anchoring (each slide names its target element and label; the box sits beside the target where there is room, with
+  its point at it), plus one short line under the picture.
 
 The teacher likes B, C and E and has not picked one yet. Decided: every slideshow uses the same design and code
 (`make_slides`), and the Illumina slideshow may change to fit. Costs to weigh: stage 1's diagrams fill the panel, so
