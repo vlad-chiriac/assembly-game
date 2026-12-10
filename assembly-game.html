@@ -191,7 +191,8 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 /* the base just read takes its dye's colour; the dark halo keeps the letter readable on light dyes too */
 .strand-bases .cycle-base { background: var(--dye); color: white; text-shadow: 0 0 2px #000, 0 0 2px #000; text-decoration: underline; }
 /* a note under the read rows, in the same style as the slide text */
-.trim-part { margin-bottom: 14px; }
+/* a stage made of a few steps, one card each (phred, trimming) */
+.step-card { margin-bottom: 14px; }
 .strand-reads { font: clamp(12px,2.2vw,15px)/1.6 monospace; margin: 0 0 8px; overflow-x: auto; }
 .strand-reads .turned { color: var(--match-ink); }
 .trim-charts { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -1175,18 +1176,15 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dna-kmers-longer-note">[stand-in] No loop: with {k}-letter k-mers, nothing in this stretch appears twice.</div>
   <div data-key="phred-short">Phred scores</div>
   <div data-key="phred-title">Phred scores</div>
-  <div data-key="phred"><p>How sure was the sequencer about each letter? A <b>Phred score</b> gives the estimated chance that a base call is wrong. Every increase of 10 means a tenfold drop in that chance. Click a base in R2 to see its score.</p></div>
-  <div data-key="phred-record">[stand-in] Read 2's record, with each base's score written as a number.</div>
-  <div data-key="phred-record-chars">[stand-in] The same record as the R2 file stores it: one character per score.</div>
-  <div data-key="phred-ascii"><h3>[stand-in] From numbers to characters</h3><p>[stand-in] A FASTQ file doesn't store these numbers. Computers keep every character as a number, given by a table called <b>ASCII</b>: <code>A</code> is 65, <code>a</code> is 97 and <code>!</code> is 33. To store a score as one character, the file adds 33 to the score and writes the character with that number. Q40 becomes 40 + 33 = 73, which is <code>I</code>.</p></div>
+  <div data-key="phred"><p>[stand-in] The sequencer gives every base a <b>Phred score</b>: how sure it was of that base. Each 10 points makes an error ten times less likely.</p></div>
+  <div data-key="phred-numbers"><h3>[stand-in] Scores as numbers</h3><p>[stand-in] Click a base in Read 2 to see its score. Which base would you most want another read to check?</p></div>
+  <div data-key="phred-chars"><h3>[stand-in] Scores as characters</h3><p>[stand-in] The FASTQ file stores each score as one character: the score plus 33, looked up in a table called <b>ASCII</b>. Q40 is 40 + 33 = 73, which is <code>I</code>.</p></div>
+  <div data-key="phred-ascii-key"><p class="small-note">[stand-in] Every score from Q0 to Q41, with its ASCII number. Read 2's are outlined.</p></div>
   <div data-key="phred-swap-numbers">Show the scores as numbers ⇄</div>
   <div data-key="phred-swap-chars">Show the scores as characters ⇄</div>
-  <div data-key="phred-ascii-table"><p>[stand-in] The whole table for Illumina reads, Q0 to Q41. Each box shows a character, its ASCII number and the score it stands for (the number minus 33). The characters in Read 2 are outlined.</p></div>
-  <div data-key="phred-format"><p>In each FASTQ record, the first line names the read and the second gives its sequence. The <code>+</code> line separates the sequence from the fourth line, which gives one quality character per base in the same order.</p></div>
   <div data-key="phred-base">Base {position}: {base}, quality character {quality}</div>
   <div data-key="phred-base-number">Base {position}: {base}, Q{score}</div>
-  <div data-key="phred-decide"><p>[stand-in] Click a base to see its score. Which base would you most want another read to confirm?</p></div>
-  <div data-key="phred-decide-right">[stand-in] ✔ Yes: at Q{score}, base {position} has a {chance}% chance of being wrong, as high as any in this read. Another read covering it could outvote an error.</div>
+  <div data-key="phred-decide-right">[stand-in] ✔ Yes: at Q{score}, base {position} has a {chance}% chance of being wrong, the highest in this read.</div>
   <div data-key="phred-decide-wrong">[stand-in] Base {position} is Q{score}: a {chance}% chance of being wrong. Is there a base the sequencer was less sure of?</div>
   <div data-key="trim-short">Trimming</div>
   <div data-key="trim-title">[stand-in] Trimming the reads</div>
@@ -1213,10 +1211,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="trim-all-button">Trim all the reads ✂</div>
   <div data-key="trim-chart-done">[stand-in] After trimming, the means at the last positions go up, because the poor calls have gone. Fewer reads reach the end now: the numbers under the chart show how many are left at each position. This is what the second FastQC report shows after fastp.</div>
   <div data-key="phred-table-score">Score</div>
-  <div data-key="phred-scale"><p>Phred scores on Illumina reads run from 0 up to about 40. Each step of 10 makes an error ten times less likely, so a Q30 base is wrong about once in every 1,000 calls. Bases of Q30 and above are usually counted as good quality.</p></div>
   <div data-key="phred-scale-chance">Chance the base is wrong</div>
-  <div data-key="phred-scale-accuracy">Base call accuracy</div>
-  <div data-key="phred-score">Base <b>{position} ({base})</b>: <b>Q{score}</b>, an estimated <b>{chance}%</b> chance that this base call is wrong. [stand-in] The file writes it as <code>{quality}</code> ({code} in ASCII).</div>
+  <div data-key="phred-score">[stand-in] Base <b>{position} ({base})</b>: <code>{quality}</code> is {code} in ASCII, and {code} − 33 = <b>Q{score}</b>.</div>
   <div data-key="n50-short">Assembly report</div>
   <div data-key="n50-title">[stand-in] The assembly report</div>
   <div data-key="n50"><p>[stand-in] In the practical, <b>QUAST</b> reports how the assembly turned out: how many contigs, the largest, the total length and the <b>N50</b>. Here is that report for the phiX stretch from the DNA k-mers stage. The N50 describes how long the pieces are: add up the contig lengths, starting with the longest, and the N50 is the length of the contig that takes the running total to at least half of all the assembled bases. Which contig is it?</p></div>
@@ -1722,8 +1718,8 @@ function words(key, values) {
   const out = fill(el.innerHTML.trim(), values);
   if (!shown.has(key)) shown.set(key, new Map());
   shown.get(key).set(out, values);
-  //solved text (starting with a tick) sits on a soft card, everywhere it is shown
-  return out.startsWith("✔") ? `<span class="solved">${out}</span>` : out;
+  //solved text (starting with a tick, after any "[stand-in]") sits on a green card, everywhere it is shown
+  return out.replace(/^\[stand-in\]\s*/, "").startsWith("✔") ? `<span class="solved">${out}</span>` : out;
 }
 
 //a list of texts (e.g. hints) from a <ul> in the TEXT section
@@ -7322,34 +7318,26 @@ function show_phred(area) {
   //phred+33: a character's code minus 33 is its score; the score gives the chance the base is wrong
   const score_of = ch => ch.charCodeAt(0) - 33;
   const chance_of = score => (100 * 10 ** (-score / 10)).toFixed(2).replace(/\.?0+$/, "");
-  //the scale, one row per 10: the chance a base is wrong (1 in 10, 1 in 100...) and how often it is right
+  //the scale, one row per 10: the chance a base is wrong (1 in 10, 1 in 100...)
   const scale = [10, 20, 30, 40];
   const scale_rows = scale.map(score => `<tr data-score="${score}"><td>Q${score}</td>
-    <td>1 in ${(10 ** (score / 10)).toLocaleString("en-GB")}</td>
-    <td>${(100 - 100 * 10 ** (-score / 10)).toFixed(2).replace(/\.?0+$/, "")}%</td></tr>`).join("");
+    <td>1 in ${(10 ** (score / 10)).toLocaleString("en-GB")}</td></tr>`).join("");
   //the whole phred+33 table as illumina reads use it: scores 0 to 41, characters ! to J
   const ascii_cells = [...Array(42).keys()].map(score => {
     const ch = String.fromCharCode(score + 33);
     return `<div class="ascii-cell${quality.includes(ch) ? " in-read" : ""}" data-score="${score}">
       <code>${esc(ch)}</code><small>${score + 33}</small><span>Q${score}</span></div>`;
   }).join("");
-  area.innerHTML = `<div class="tint-card">
-    ${words("phred-scale")}
-    <table class="phred-table phred-scale"><tr><th>${words("phred-table-score")}</th><th>${words("phred-scale-chance")}</th>
-      <th>${words("phred-scale-accuracy")}</th></tr>${scale_rows}</table>
-    ${words("phred-decide")}
-    <div class="label">${words("phred-record")}</div>
-    ${fastq_record(fastq_header(1, 2), practice_r2, scores_of(quality), { bases: { buttons: true } })}
-    <p class="msg pick-msg" aria-live="polite"></p>
-    <p class="msg decide-msg" aria-live="polite"></p>
-    ${words("phred-ascii")}
-    <div class="label">${words("phred-record-chars")}</div>
-    <div class="ascii-record">${fastq_record(fastq_header(1, 2), practice_r2, quality, { bases: { buttons: true } })}</div>
-    <div class="buttons">${text_button("phred-swap-numbers", "swap")}</div>
-    <p class="msg pick-msg"></p>
-    ${words("phred-ascii-table")}
-    <div class="ascii-table">${ascii_cells}</div>
-    ${words("phred-format")}</div>`;
+  area.innerHTML = `<div class="tint-card step-card">${words("phred-numbers")}
+      <table class="phred-table phred-scale"><tr><th>${words("phred-table-score")}</th><th>${words("phred-scale-chance")}</th></tr>${scale_rows}</table>
+      ${fastq_record(fastq_header(1, 2), practice_r2, scores_of(quality), { bases: { buttons: true } })}
+      <p class="msg decide-msg" aria-live="polite"></p></div>
+    <div class="tint-card step-card">${words("phred-chars")}
+      <div class="ascii-record">${fastq_record(fastq_header(1, 2), practice_r2, quality, { bases: { buttons: true } })}</div>
+      <div class="buttons">${text_button("phred-swap-numbers", "swap")}</div>
+      <p class="msg ask pick-msg" aria-live="polite"></p>
+      <div class="ascii-table">${ascii_cells}</div>
+      ${words("phred-ascii-key")}</div>`;
   //the bases of both records are buttons: base i of either picks base i in both
   const records = [...area.querySelectorAll(".fastq-record")].map(r => [...r.querySelectorAll(".fastq-bases button")]);
   const decide_msg = area.querySelector(".decide-msg");
@@ -7357,13 +7345,15 @@ function show_phred(area) {
   const values_of = i => ({ position: i + 1, base: practice_r2[i], quality: quality[i], score: score_of(quality[i]),
                             code: quality.charCodeAt(i), chance: chance_of(score_of(quality[i])) });
 
-  function pick(i) {
+  //pick base i in both records; ask = clicked in the numbers record, which answers the question
+  function pick(i, ask) {
     records.forEach(bases => bases.forEach((b, j) => b.setAttribute("aria-pressed", String(j === i))));
     const score = score_of(quality[i]);
     //light up the base's row in the scale (scores of 10, 20, 30, 40) and its character in the table
     area.querySelectorAll(".phred-scale tr").forEach(row => row.classList.toggle("picked", +row.dataset.score === score));
     area.querySelectorAll(".ascii-cell").forEach(cell => cell.classList.toggle("picked", +cell.dataset.score === score));
-    area.querySelectorAll(".pick-msg").forEach(m => { m.innerHTML = words("phred-score", values_of(i)); });
+    area.querySelector(".pick-msg").innerHTML = words("phred-score", values_of(i));
+    if (!ask) return;
     //the question: the base to have another read confirm is one with the lowest score (any of them)
     const right = score === lowest;
     decide_msg.className = "msg decide-msg " + (right ? "good" : "bad");
@@ -7371,7 +7361,7 @@ function show_phred(area) {
   }
   records.forEach((bases, r) => bases.forEach((button, i) => {
     button.setAttribute("aria-label", words(r ? "phred-base" : "phred-base-number", values_of(i)).replace(/<[^>]*>/g, ""));
-    button.addEventListener("click", () => pick(i));
+    button.addEventListener("click", () => pick(i, r === 0));
   }));
   //the second record's quality line swaps between the characters and the numbers they stand for
   const swap = area.querySelector(".swap");
@@ -7383,7 +7373,7 @@ function show_phred(area) {
     swap.innerHTML = words(as_numbers ? "phred-swap-chars" : "phred-swap-numbers");
   });
   //finished: the lowest base picked
-  return () => pick([...quality].findIndex(ch => score_of(ch) === lowest));
+  return () => pick([...quality].findIndex(ch => score_of(ch) === lowest), true);
 }
 
 //the trimming stage's qc reads: each read's quality falls along it, some faster than others, with a little noise
@@ -7477,15 +7467,15 @@ function show_trim(area) {
   //mark columns from `from` on in a record (both its rows)
   const mark_from = (part, from, classes) => part.querySelectorAll(".strand-bases").forEach(row =>
     [...row.children].forEach((cell, i) => { if (i >= from) cell.classList.add(...classes); }));
-  area.innerHTML = `<div class="tint-card trim-part">${words("trim-adapter", values)}
+  area.innerHTML = `<div class="tint-card step-card">${words("trim-adapter", values)}
       <div class="trim-adapter">${fastq_record(fastq_header(3, 1), short_read, "I".repeat(read_length))}</div>
       <div class="buttons">${text_button("trim-button", "fill trim-a")}</div>
       <p class="msg adapter-msg" aria-live="polite"></p></div>
-    <div class="tint-card trim-part">${words("trim-quality", values)}
+    <div class="tint-card step-card">${words("trim-quality", values)}
       <div class="trim-quality">${fastq_record(fastq_header(1, 2), practice_r2, scores_of(r2_quality))}</div>
       <div class="buttons">${text_button("trim-button", "fill trim-q")}</div>
       <p class="msg quality-msg" aria-live="polite"></p></div>
-    <div class="tint-card trim-part">${words("trim-chart", values)}
+    <div class="tint-card step-card">${words("trim-chart", values)}
       <div class="trim-charts"><figure><figcaption>${words("trim-chart-before")}</figcaption>${quality_chart(sim, read_length)}</figure>
         <figure class="after" hidden><figcaption>${words("trim-chart-after-title")}</figcaption>${quality_chart(sim.map(trim_end), read_length)}</figure></div>
       ${words("trim-chart-key", values)}

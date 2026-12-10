@@ -43,6 +43,10 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
   repeat by chance in DNA.
 - Credits: the Julius Caesar line is replaced by a link to the phiX record.
 - New student text is marked `[stand-in]`.
+- Phred stage cut down to the Trimming stage's layout: a two-line intro, then two cards ("Scores as numbers" with
+  the question, "Scores as characters" with the ASCII table). Dropped: the accuracy column, the FASTQ-lines paragraph
+  (the paired stage covers it) and the record labels.
+- Every success text (one starting with ✔, also after "[stand-in]") sits on the green card, in every stage.
 
 ## Checks done
 
