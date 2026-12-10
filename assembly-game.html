@@ -261,11 +261,13 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .strand-bases small { display: block; font: 10px/1 system-ui; }
 /* fastq records: the header and + lines as text, the bases and qualities in the read-row grid */
 :root { --quality-swap-w: 84px; }
-.fastq-record { margin-bottom: 14px; --fastq-text: clamp(12px,2.2vw,15px); display: grid;
+.fastq-record { position: relative; margin-bottom: 14px; --fastq-text: clamp(12px,2.2vw,15px); display: grid;
   grid-template-columns: minmax(0,1fr) var(--quality-swap-w); }
 .fastq-record > * { grid-column: 1; }
-/* the button that swaps a record's qualities between the characters and their Q scores, right of the quality row */
-.fastq-record > .quality-swap { grid-column: 2; justify-self: end; align-self: center; width: calc(var(--quality-swap-w) - 8px);
+/* the button that swaps a record's qualities between the characters and their Q scores: just after the quality row's
+   last cell (--swap-at: where the read ends, as a share of the row), in the free column if the read runs to the end */
+.fastq-record > .quality-swap { position: absolute; left: calc(var(--swap-at) * (100% - var(--quality-swap-w)) + 8px);
+  top: 50%; transform: translateY(-50%); width: calc(var(--quality-swap-w) - 8px);
   padding: 4px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink);
   font: 13px/1.2 system-ui; cursor: pointer; }
 .fastq-record > .quality-swap:hover { border-color: var(--accent); }
@@ -335,6 +337,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
   .strand-motion .flip b::before { content: attr(data-was); position: absolute; inset: 0; padding-top: 5px;
     color: var(--ink); background: var(--soft); animation: replace-base .45s ease-in calc(1.3s + var(--delay)) both; }
   .strand-motion .slide :is(b, .fastq-line) { animation: slide-base 1.2s ease-in-out .3s backwards; }
+  .strand-motion .slide > .quality-swap { animation: slide-swap 1.2s ease-in-out .3s backwards; }
   .strand-motion .appear b { animation: incorporate-base .4s ease-out calc(1.7s + var(--delay)) backwards; }
   .strand-motion .complement b::before { content: attr(data-was); position: absolute; inset: 0; padding-top: 5px;
     color: var(--ink); background: var(--soft); animation: replace-base .45s ease-in var(--delay) both; }
@@ -343,6 +346,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 @keyframes reverse-base { from { transform: translateX(var(--travel)); } }
 @keyframes replace-base { to { opacity: 0; } }
 @keyframes slide-base { from { transform: translateX(var(--shift)); } }
+@keyframes slide-swap { from { left: calc(var(--swap-from) * (100% - var(--quality-swap-w)) + 8px); } }
 .phred-table { border-collapse: collapse; margin: 8px 0; }
 .phred-table th, .phred-table td { padding: 2px 12px; text-align: center; border-bottom: 1px solid var(--line); }
 /* the assembly report: a small graph for each k (click one to pick it), then the contigs beside the quast table, on
@@ -7179,7 +7183,10 @@ function fastq_record(header, seq, quality, options = {}) {
   //lines not shown yet keep their space, so the record does not move as they are added
   const shown = (n, html) => lines >= n ? html : `<div class="fastq-unshown">${html}</div>`;
   const numbers = options.numbers;
-  const swap = `<button type="button" class="quality-swap" style="grid-row:${options.label ? 5 : 4}">
+  //the swap button sits just after the read's end (and, on a sliding record, starts after where the read starts out)
+  const shift = options.qualities?.shift || 0;
+  const swap = `<button type="button" class="quality-swap" style="grid-row:${options.label ? 5 : 4};
+    --swap-at:${(start + seq.length) / fragment_length};--swap-from:${(start - shift + seq.length) / fragment_length}">
     ${words(numbers ? "quality-to-chars" : "quality-to-numbers")}</button>`;
   return `<div class="fastq-record ${options.motion || ""}${numbers ? " as-numbers" : ""}" data-quality="${esc(quality)}">
     ${options.label ? `<div class="label">${words(options.label)}</div>` : ""}
