@@ -7676,18 +7676,24 @@ function show_n50(area) {
     area.querySelectorAll(".ev").forEach(b => { b.disabled = false; });
     draw();
   }
-  //each k's graph in its panel: the k-mers in reading order, snaking in rows of 6, a repeated one in the repeat colour;
-  //clicking the panel (or Enter or space on it) picks that k
+  //each k's graph in its panel, with stage 15's physics so the two look alike: the k-mers start scattered round the
+  //middle and the arrows and the push between boxes settle them into a tangle (a repeated one in the repeat colour).
+  //Clicking the panel (or Enter or space on it) picks that k
   area.querySelectorAll(".k-panel").forEach(panel => {
     const panel_k = +panel.dataset.k;
-    const fg = make_force_graph(panel.querySelector(".fg"), 170, true);
+    const box = panel.querySelector(".fg");
+    const fg = make_force_graph(box, 220);
+    const rand_int = make_rand_int(make_random(seed + panel_k));
+    const middle = { x: box.clientWidth / 2, y: box.clientHeight / 2 };
     const counts = count_kmers([line], panel_k);
-    const nodes = new Map([...counts.keys()].map((km, i) => {
-      const row = Math.floor(i / 6);
-      const col = row % 2 ? 5 - i % 6 : i % 6;
-      return [km, fg.add_node(km, 50 + 85 * col, 30 + 55 * row, counts.get(km) > 1 ? "shared" : "")];
+    const nodes = new Map([...counts.keys()].map(km => {
+      const n = fg.add_node(km, middle.x + rand_int(-120, 120), middle.y + rand_int(-80, 80), counts.get(km) > 1 ? "shared" : "");
+      n.tx = middle.x;
+      n.ty = middle.y;
+      return [km, n];
     }));
     count_kmers([line], panel_k + 1).forEach((n, pair) => fg.add_link(nodes.get(pair.slice(0, -1)), nodes.get(pair.slice(1)), n));
+    fg.reheat = true;
     fg.update();
     fg.finish(false);
     panel.addEventListener("click", () => pick_k(panel_k));
