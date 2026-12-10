@@ -93,7 +93,7 @@ principle) is one of the best-supported results (median d about 1.1). Words arri
 contiguity) and cues that show where to look (signaling: lighting the change up, dimming the rest, arrows) help less
 (d about 0.38, r about 0.17), but more for animations and for learners new to the topic.
 
-Mocked on 3.1's slides 1 and 2 (the mock-ups were throwaway and are not in the repo):
+Mocked on 3.1's slides 1 and 2 (pictures next to this file, `slideshow-mockup-A-as-now.png` to `-E-side-notes.png`):
 - A, as now: text above, buttons, picture.
 - B, label at the change: buttons on top; what changed turns the "look" colour and the rest fades; a few words sit
   right beside it (3.1's 12-base reads leave 7 empty columns on the right of each row for them); one small line of the
