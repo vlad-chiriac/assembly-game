@@ -337,7 +337,8 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .k-panel .fg { pointer-events: none; resize: none; margin-top: 4px; }
 .k-panel .zoom-ctl { display: none; }
 .report-row { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-start; }
-.contig-list { flex: 0 1 auto; min-width: 0; }
+/* as wide as the longest contig there can be (the whole stretch, --n bases), so the table beside it stays put */
+.contig-list { flex: 0 1 auto; min-width: 0; width: calc(var(--n, 0) * 13.4px + 14px); max-width: 100%; }
 .report-row .report { flex: 0 0 auto; margin: 0; }
 .contig-row { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 100%; margin: 4px 0; padding: 4px 6px;
   font: inherit; color: var(--ink); text-align: left; background: none; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
@@ -7596,7 +7597,7 @@ function show_n50(area) {
     <div class="k-panels">${dna_ks.map(k => `<div class="k-panel" role="button" tabindex="0" aria-pressed="false" data-k="${k}">
       <div class="label">${words("n50-panel", { k, n: contigs_at(k).length })}</div><div class="fg"></div></div>`).join("")}</div>
     <div class="report-row">
-      <div class="contig-list"><div class="label">${words("label-contigs")}</div><div class="bars"></div></div>
+      <div class="contig-list" style="--n: ${line.length}"><div class="label">${words("label-contigs")}</div><div class="bars"></div></div>
       <table class="phred-table report"></table></div>
     <p class="small-note overlap-note"></p>
     <p class="msg bar-msg" aria-live="polite"></p>
