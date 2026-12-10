@@ -344,10 +344,14 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .contig-list > .label { margin-top: 0; padding-left: 7px; }
 .report-row .report { width: 100%; margin: 0; }
 .report-row .report :is(th, td):first-child { text-align: left; padding-left: 10px; }
+/* the ? beside each statistic opens a card explaining it; the card sits over the graph panels, so the table shows */
+.term-help { width: 20px; height: 20px; margin-left: 6px; padding: 0; border: 1px solid var(--line); border-radius: 50%;
+  background: var(--card); color: var(--ink); font: bold 12px/1 inherit; vertical-align: 2px; cursor: pointer; }
+.term-help:hover { border-color: var(--look-line); }
+.term-help:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.k-panels { position: relative; }
 .contig-row { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 100%; margin: 4px 0; padding: 4px 6px;
-  font: inherit; color: var(--ink); text-align: left; background: none; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
-.contig-row:hover { border-color: var(--look-line); }
-.contig-row[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); }
+  border: 1px solid transparent; }
 .contig-row small { font-size: 13px; color: var(--muted); }
 .contig-row .letters { flex-wrap: wrap; }
 .contig-row .letters span { width: 13px; font-size: 13px; }
@@ -1227,7 +1231,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="phred-score">[stand-in] Base <b>{position} ({base})</b>: <code>{quality}</code> is {code} in ASCII, and {code} − 33 = <b>Q{score}</b>.</div>
   <div data-key="n50-short">Assembly report</div>
   <div data-key="n50-title">[stand-in] The assembly report</div>
-  <div data-key="n50"><p>[stand-in] In the practical, <b>QUAST</b> reports how the assembly turned out: how many contigs, the largest, the total length and the <b>N50</b>. Here is that report for the phiX stretch from the DNA k-mers stage. The N50 describes how long the pieces are: add up the contig lengths, starting with the longest, and the N50 is the length of the contig that takes the running total to at least half of all the assembled bases. Which contig is it?</p></div>
+  <div data-key="n50"><p>[stand-in] In the practical, <b>QUAST</b> reports how the assembly turned out: how many contigs, the largest, the total length and the <b>N50</b>. Here is that report for the phiX stretch from the DNA k-mers stage. The N50 describes how long the pieces are: add up the contig lengths, starting with the longest, and the N50 is the length of the contig that takes the running total to at least half of all the assembled bases. Click a <b>?</b> in the table to see what each number means.</p></div>
   <div data-key="n50-fasta">Show assembly FASTA</div>
   <div data-key="n50-row-metric">Statistic</div>
   <div data-key="n50-col">k = {k}</div>
@@ -1236,17 +1240,27 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="n50-row-largest">Largest contig (bp)</div>
   <div data-key="n50-row-total">Total length (bp)</div>
   <div data-key="n50-row-n50">N50 (bp)</div>
+  <div data-key="n50-help-label">What does {term} mean?</div>
+  <div data-key="n50-help-contigs">[stand-in] A <b>contig</b> is a stretch of sequence the assembler is sure of: one
+    path through the graph with no forks. Where the graph forks (at a repeat), the assembler stops and starts a new
+    contig. Fewer contigs usually means a more complete assembly.</div>
+  <div data-key="n50-help-largest">[stand-in] The <b>largest contig</b> is the length of the longest contig, in base
+    pairs (bp): the biggest piece the assembler could put together.</div>
+  <div data-key="n50-help-total">[stand-in] The <b>total length</b> adds up the lengths of all the contigs. Compare it
+    with the size you expect: much shorter means parts are missing, and longer means some bases are counted twice
+    (here, the bases that neighbouring contigs share).</div>
+  <div data-key="n50-help-n50">[stand-in] The <b>N50</b> says how long the pieces are. Sort the contigs from longest to
+    shortest and add up their lengths: the N50 is the length of the contig that takes the running total to half the
+    total length or more. So half of the assembly is in contigs at least that long, and a bigger N50 means longer
+    pieces.</div>
   <div data-key="n50-overlap-note">[stand-in] The contigs add up to {total} bp, more than the {line_length}-base stretch, because neighbouring contigs share {k_minus_1} bases where they meet.</div>
   <div data-key="n50-bar">Contig {id} · {length} bp {found}</div>
-  <div data-key="n50-find-title"><h3>[stand-in] Find the N50</h3></div>
+  <div data-key="n50-find-title"><h3>[stand-in] Read the report</h3></div>
   <div data-key="n50-join-title"><h3>[stand-in] Force a join</h3></div>
   <div data-key="n50-panels">[stand-in] The graph of the stretch at each k. Click one to see its assembly report.</div>
   <div data-key="n50-panel">k = {k} · contigs: {n}</div>
-  <div data-key="n50-yes">✔ The total reaches {sum} bp here. N50 is <b>{length} bp</b>, the length of this contig.</div>
-  <div data-key="n50-no">The total reaches {sum} bp here. Which contig first takes you to at least {half} bp?</div>
-  <div data-key="n50-one">[stand-in] At this k nothing repeats, so the whole stretch is one contig and the N50 is the total length.</div>
   <div data-key="n50-join">Force a join across the repeat</div>
-  <div data-key="n50-joined">[stand-in] The assembler stopped at the repeat because the graph forked there. We have joined across it anyway, picking one way out. Find the new N50.</div>
+  <div data-key="n50-joined">[stand-in] The assembler stopped at the repeat because the graph forked there. We have joined across it anyway, picking one way out. Look at the N50 in the report now.</div>
   <div data-key="n50-evidence"><p>[stand-in] N50 went up. What new evidence did we gain for the join?</p></div>
   <div data-key="n50-ev-none">None: no read links the pieces that way</div>
   <div data-key="n50-ev-reads">More reads now support it</div>
@@ -2144,11 +2158,11 @@ function first_time(name) {
 //a pause (none while fastforwarding)
 const sleep = ms => new Promise(r => setTimeout(r, fastforward ? 0 : ms));
 
-//passage: the genome as a fasta record, plus its length
+//passage: the genome as a fasta record (its header line in the same block as the bases), plus its length
 function show_passage(area) {
-  area.innerHTML = `<div class="fasta-line">${words("genome-header")}</div><div class="passage"></div>
+  area.innerHTML = `<div class="passage"><div class="fasta-line">${words("genome-header")}</div><div class="bases"></div></div>
     <p class="small-note" style="margin:8px 0 0">${words("genome-length")}</p>`;
-  area.querySelector(".passage").textContent = genome;
+  area.querySelector(".passage .bases").textContent = genome;
 }
 
 //active recall: the stage's questions one at a time, with why each answer is right or wrong. Missed questions come back
@@ -4967,8 +4981,8 @@ function show_repeats(area, stage) {
   sentence = stage.line;
   make_letters(letters, sentence);
   steps.clear(0);
-  //a fixed line can show its fasta header over its letters
-  if (stage.header) letters.closest(".sentence").insertAdjacentHTML("beforebegin", `<div class="fasta-line">${words(stage.header)}</div>`);
+  //a fixed line can show its fasta header over its letters, in the same block
+  if (stage.header) letters.closest(".sentence").insertAdjacentHTML("afterbegin", `<div class="fasta-line">${words(stage.header)}</div>`);
   //the strand step, below the graph
   if (stage.strands) {
     const strand_part = document.createElement("div");
@@ -7604,10 +7618,10 @@ function show_n50(area) {
       <div class="contig-list"><div class="label">${words("label-contigs")}</div><div class="bars"></div></div>
       <table class="phred-table report"></table></div>
     <p class="small-note overlap-note"></p>
-    <p class="msg bar-msg" aria-live="polite"></p>
     <details><summary>${words("n50-fasta")}</summary><pre></pre></details></div>
     <div class="tint-card step-card join-part" hidden>${words("n50-join-title")}
       <div class="buttons">${text_button("n50-join", "fill join")}</div>
+      <p class="msg joined-msg" aria-live="polite"></p>
       <div class="evidence" hidden>${words("n50-evidence")}
         <div class="buttons">${["n50-ev-none", "n50-ev-reads", "n50-ev-longer"].map(key => text_button(key, "ev", `data-key="${key}"`)).join("")}</div>
         <p class="msg evidence-msg" aria-live="polite"></p></div>
@@ -7615,14 +7629,12 @@ function show_n50(area) {
       <p class="msg check-msg" aria-live="polite"></p></div>`;
   const table = area.querySelector(".report");
   const bars = area.querySelector(".bars");
-  const bar_msg = area.querySelector(".bar-msg");
   const join_part = area.querySelector(".join-part");
   const join = area.querySelector(".join");
   const evidence = area.querySelector(".evidence");
   const check_row = area.querySelector(".check-row");
   let k = dna_ks[0];
   let joined = false;    //the forced join is on
-  let found = false;     //the learner has found this view's N50
   let checked = false;   //the contigs have been checked against the known stretch
   let before_n50 = 0;    //the N50 before the join
 
@@ -7631,53 +7643,35 @@ function show_n50(area) {
     const contigs = joined ? force_join(plain, k) : plain;
     const r = report(contigs);
     const values = { k, total: r.total, line_length: line.length, k_minus_1: k - 1, before: before_n50, after: r.n50 };
-    const row = (key, value) => `<tr><td>${words(key)}</td><td>${value}</td></tr>`;
+    const row = (key, value) => `<tr><td>${words(key)}<button type="button" class="term-help"
+      data-help="${key.replace("-row-", "-help-")}" aria-label="${words("n50-help-label", { term: words(key) })}">?</button></td>
+      <td>${value}</td></tr>`;
     table.innerHTML = `<tr><th>${words("n50-row-metric")}</th><th>${words(joined ? "n50-col-joined" : "n50-col", values)}</th></tr>`
       + row("n50-row-contigs", r.sorted.length) + row("n50-row-largest", r.largest) + row("n50-row-total", r.total)
-      + row("n50-row-n50", found ? r.n50 : "?");
+      + row("n50-row-n50", r.n50);
     area.querySelector(".overlap-note").innerHTML = r.total > line.length ? words("n50-overlap-note", values) : "";
     area.querySelector("pre").textContent = r.sorted.map((c, i) => `>${i + 1} length=${c.length} depth=1.00x\n${c}`).join("\n");
     //the contigs as letter rows (as in the k-mer stages), marked once checked against the known stretch
     bars.innerHTML = "";
-    let sum = 0;
     r.sorted.forEach((c, i) => {
-      const length = c.length;
-      const correct = sum < r.total / 2 && sum + length >= r.total / 2;
-      sum += length;
-      const running = sum;
       const in_line = line.includes(c);
-      bars.insertAdjacentHTML("beforeend", `<button type="button" class="contig-row${checked && !in_line ? " not-found" : ""}"
-        aria-pressed="false"><small>${words("n50-bar", { id: i + 1, length,
-        found: checked ? words(in_line ? "n50-in-line" : "n50-not-in-line") : "" })}</small><span class="letters"></span></button>`);
+      bars.insertAdjacentHTML("beforeend", `<div class="contig-row${checked && !in_line ? " not-found" : ""}"><small>${words("n50-bar",
+        { id: i + 1, length: c.length, found: checked ? words(in_line ? "n50-in-line" : "n50-not-in-line") : "" })}</small>
+        <span class="letters"></span></div>`);
       draw_spelled(bars.lastElementChild.querySelector(".letters"), c, c.length);
-      bars.lastElementChild.addEventListener("click", event => {
-        for (const bar of bars.children) bar.setAttribute("aria-pressed", String(bar === event.currentTarget));
-        bar_msg.className = "msg bar-msg " + (correct ? "good" : "bad");
-        bar_msg.innerHTML = words(correct ? "n50-yes" : "n50-no", { sum: running, length, half: r.total / 2 });
-        if (correct && !found) {
-          found = true;
-          draw();
-          bar_msg.className = "msg bar-msg good";
-          bar_msg.innerHTML = words("n50-yes", { sum: running, length, half: r.total / 2 })
-            + (force_join(plain, k) ? "" : " " + words("n50-one", values));
-          //first N50 found: offer the join (where there is a repeat); after the join, ask what it was based on
-          join_part.hidden = !force_join(plain, k);
-          if (joined) evidence.hidden = false;
-        }
-      });
     });
     return values;
   }
   //a new k starts the report afresh
   function pick_k(new_k) {
     k = new_k;
-    joined = found = checked = false;
+    joined = checked = false;
     area.querySelectorAll(".k-panel").forEach(p => p.setAttribute("aria-pressed", String(+p.dataset.k === k)));
-    join_part.hidden = true;
+    join_part.hidden = !force_join(contigs_at(k), k);
     join.disabled = false;
     evidence.hidden = true;
     check_row.hidden = true;
-    area.querySelectorAll(".join-part .msg, .bar-msg").forEach(m => { m.innerHTML = ""; });
+    area.querySelectorAll(".join-part .msg").forEach(m => { m.innerHTML = ""; });
     area.querySelectorAll(".ev").forEach(b => { b.disabled = false; });
     draw();
   }
@@ -7717,12 +7711,20 @@ function show_n50(area) {
       pick_k(panel_k);
     });
   });
+  //a ? in the table: a card over the graph panels explains that statistic, with an arrow to the ?
+  table.addEventListener("click", event => {
+    const help = event.target.closest(".term-help");
+    if (!help) return;
+    const panels = area.querySelector(".k-panels");
+    panels.querySelectorAll(".overlay").forEach(o => o.remove());
+    explain(panels, words(help.dataset.help), () => help);
+  });
   join.addEventListener("click", () => {
     before_n50 = report(contigs_at(k)).n50;
     joined = true;
-    found = false;
     join.disabled = true;
-    bar_msg.innerHTML = words("n50-joined");
+    area.querySelector(".joined-msg").innerHTML = words("n50-joined");
+    evidence.hidden = false;
     draw();
   });
   area.querySelectorAll(".ev").forEach(b => b.addEventListener("click", () => {
@@ -7744,13 +7746,6 @@ function show_n50(area) {
     check_row.hidden = true;
   });
   pick_k(dna_ks[0]);
-  //finished: the first k's N50 found
-  return () => {
-    for (const bar of [...bars.children]) {
-      if (found) break;
-      bar.click();
-    }
-  };
 }
 
 //build (or rebuild) stage n: its text and its activity; returns a function that shows it finished, if it has one

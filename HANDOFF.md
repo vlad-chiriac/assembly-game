@@ -59,11 +59,15 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
 - Every success text (one starting with ✔, also after "[stand-in]") sits on the green card, in every stage.
 - Each activity in a stage sits on its own card (`.step-card`), and `build_stage` numbers the cards' headings after
   the stage: 3.1-3.2 (slides, board), 4.1-4.4, 5.1-5.3, 8.1-8.3 (the three boards), 11.1-11.2 (chop, graph),
-  12.1-12.2 (graph, both strands), 17.1-17.2 (find the N50, force a join). Stages with one activity have no cards.
+  12.1-12.2 (graph, both strands), 17.1-17.2 (read the report, force a join). Stages with one activity have no cards.
   A card's read-aloud button reads its heading and the text under it.
 - Report stage (17.1): the graph panels stand still. A k with repeats (k = 4) is a tangle like stage 15's: stage 15's
   physics settle it out of sight from a seeded scatter, then it is frozen. A k that gives one contig (k = 5) is a
   snake of rows in reading order. The contigs and the QUAST table sit on the same two columns as the panels.
+- Report stage: no N50 clicking game. The table shows every number, N50 included, and a ? beside each statistic opens
+  a tutorial card (over the graph panels) explaining it (`n50-help-*`, named after the row keys). 17.2 Force a join is
+  offered as soon as the chosen k has a repeat, and the evidence question follows the join straight away.
+- FASTA headers (stage 2's genome, stage 12's line) sit inside the sequence block, as the first line.
 
 ## Checks done
 
