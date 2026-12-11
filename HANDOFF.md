@@ -115,6 +115,16 @@ The teacher likes B, C and E and has not picked one yet. Decided: every slidesho
 B's labels would sit on the drawing and E's column would squeeze the flow cell (mock one flow-cell slide first); B and
 E need each slide's text cut to a few words; C keeps the text but covers the picture.
 
+Update 2026-12-11: the teacher chose F (pointy boxes drawn over the panel) for every slideshow, and boxes that point
+at a change before it plays, then follow it. A throwaway test (not in the repo; scratchpad `spike/assembly-game-spike.html`)
+has boxes on every slide and look → watch → explain steps on three (extend, Read 1, stage 3's reverse); the teacher
+found the box code fine, "a bit jank", the words poor, and some targets wrong. In `docs/2026-12-11-slideshow-boxes/`:
+`pedagogy.md` (research, and five pushbacks: steps only at event boundaries, the box holds still while its point
+follows, words only when paused, three predictions in all, boxes and slide text never repeat; not yet answered),
+`step-map.md` (every slide's steps and targets), `prose-brief.md` and `sol-box-prose.md` (Sol 6.2 medium's box words
+for every slide, with science sources and target notes). Also found: on this genome stage 6's overlap slide
+(`seq-slide-7`) marks no overlap (`mark_overlap` finds no pair).
+
 # Handoff: the revision branch (2026-12-09)
 
 **Status:** built and checked on branch `revision` (from `restructure`); never push or merge. Design:
