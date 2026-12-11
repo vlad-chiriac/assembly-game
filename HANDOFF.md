@@ -144,6 +144,13 @@ stalk; things near the target weigh 4×, backdrops nothing). It looks again once
 while it is still, moving only for a clearly better place. Checked headless in Edge (scratchpad `boxtest`): across
 all 37 boxes, the share of a box over things at its target fell from 13% to 0% on average (worst 3%).
 
+After playtesting, the teacher found boxes with sentences too heavy, so most boxes are now short labels. The sourced
+sentences moved into the slide texts above the panel, each in a `<span data-say="x">` with its key term in bold. A
+label is a `label-x` key (the exact bold term, no `[stand-in]`) and links to the span with the same `x`: hovering
+either lights both (`light()` in `make_slides`, underline plus a tint, not colour alone), and on step slides `put()`
+tints the sentences whose labels are on show. The six prediction questions stay as full boxes (`box-*` keys). The
+slide texts are longer for it (Read 1 most), which pushes the panel down a little.
+
 # Handoff: the revision branch (2026-12-09)
 
 **Status:** built and checked on branch `revision` (from `restructure`); never push or merge. Design:

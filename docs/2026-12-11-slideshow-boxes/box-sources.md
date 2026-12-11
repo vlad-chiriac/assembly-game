@@ -1,7 +1,8 @@
 # Where each pointy box's words come from
 
-Each box is a light rewording of a sentence from one of these sources. The words are in `assembly-game.html`,
-under the `box-*` keys.
+Each box is a light rewording of a sentence from one of these sources. Since the label change, those sentences sit
+in the slide texts (`<span data-say="x">`) and the boxes are short labels (`label-x` keys) that link to them; only
+the prediction questions are still full boxes (`box-*` keys). The table keeps the old box names.
 
 Sources:
 
