@@ -104,9 +104,11 @@ Mocked on 3.1's slides 1 and 2 (pictures next to this file, `slideshow-mockup-A-
 - E, side notes: a notes column beside the picture, each note level with the row it describes, joined by a dashed
   line; the picture gets narrower, and on a phone the notes drop under each row.
 - F, B with pointy boxes: B's lit change, faded rest and short words, but each label sits in a small box whose point
-  touches the change (C's card, short enough not to cover the picture). Recommended: B/F's look built on `explain`'s
-  anchoring (each slide names its target element and label; the box sits beside the target where there is room, with
-  its point at it), plus one short line under the picture.
+  touches the change (C's card, a few words long). Decided by the teacher: the boxes are drawn on top of the panel and
+  may cover things that don't matter to that box (on slide 2 the faded bases) or run past the panel's edge; they must
+  never cover the change itself. Recommended: B/F's look built on `explain`'s anchoring (each slide names its target
+  element and label; the box sits beside or under the target with its point at it), plus one short line under the
+  picture.
 
 The teacher likes B, C and E and has not picked one yet. Decided: every slideshow uses the same design and code
 (`make_slides`), and the Illumina slideshow may change to fit. Costs to weigh: stage 1's diagrams fill the panel, so
