@@ -125,6 +125,15 @@ follows, words only when paused, three predictions in all, boxes and slide text 
 for every slide, with science sources and target notes). Also found: on this genome stage 6's overlap slide
 (`seq-slide-7`) marks no overlap (`mark_overlap` finds no pair).
 
+Later on 2026-12-11 the boxes went into the real game (`just-dna`). The teacher found Sol's words "very AI-like", so
+the box words (`box-*` keys, all `[stand-in]`) are reworded from the Galaxy Training pages *Illumina MiSeq sequencing*
+and *Quality Control* (CC-BY 4.0, credited in the footer, not in the boxes); Illumina's documents and OpenStax were
+used only for facts. `pointy_box` and its pickers sit just before `make_slides`; each slide carries `boxes` (still) or
+`steps` (look, Play in the box, watch, explain). Steps: extend (2), copy (prediction), r1 (pauses at the phasing
+cycle, then the quality and Read 2 boxes), turn (2), stage 3's reverse and complement (predictions) and assembled
+(2). The Read 1 note and the strands and phasing cards are gone; their words are boxes now. The stage 6 overlap box
+falls back to a read in copy 2 while `mark_overlap` finds nothing.
+
 # Handoff: the revision branch (2026-12-09)
 
 **Status:** built and checked on branch `revision` (from `restructure`); never push or merge. Design:
