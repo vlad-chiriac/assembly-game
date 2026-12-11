@@ -134,6 +134,16 @@ cycle, then the quality and Read 2 boxes), turn (2), stage 3's reverse and compl
 (2). The Read 1 note and the strands and phasing cards are gone; their words are boxes now. The stage 6 overlap box
 falls back to a read in copy 2 while `mark_overlap` finds nothing.
 
+Then the box words were redone again, each from a named source sentence (GTN, NHGRI glossary, Illumina's NGS intro,
+indexing guide, FASTQ page and Q-score note); `docs/2026-12-11-slideshow-boxes/box-sources.md` maps each box to its
+source. The Illumina slides now mention the Index Read, say which strands stay by the surface strand holding them, and
+say that a pair only overlaps when the insert is shorter than both reads together. Placement: a box is moved every
+frame with its target (no CSS transition; `animate_progress` calls `move_boxes` right after it draws, so there is no
+frame of lag) and sits where it covers least (`best_spot`: each side, slid along it and stood off up to 130px with a
+stalk; things near the target weigh 4×, backdrops nothing). It looks again once the target settles and every second
+while it is still, moving only for a clearly better place. Checked headless in Edge (scratchpad `boxtest`): across
+all 37 boxes, the share of a box over things at its target fell from 13% to 0% on average (worst 3%).
+
 # Handoff: the revision branch (2026-12-09)
 
 **Status:** built and checked on branch `revision` (from `restructure`); never push or merge. Design:

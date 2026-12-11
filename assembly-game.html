@@ -209,10 +209,12 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .flow-light { fill: var(--dye); stroke: var(--ink); filter: drop-shadow(0 0 4px var(--dye)); }
 .flow-picked { filter: drop-shadow(0 0 2px var(--look-line)) drop-shadow(0 0 1px var(--look-line)); }
 /* a pointy box: words drawn over a slide's picture, its point on what they are about (--ax and --ay: where the point
-   sits along its edge); it glides when it has to move */
+   sits along its edge). It is moved every frame by pointy_box, so it has no transition of its own; a box standing off
+   from its target joins it with a stalk */
 .pointy-box { position:absolute; z-index:30; width:max-content; max-width:min(320px, 70%); background:var(--card);
   border:2px solid var(--accent); border-radius:8px; padding:6px 10px; font-size:var(--small); line-height:1.4;
-  color:var(--ink); box-shadow:0 4px 14px rgba(0,0,0,.25); pointer-events:none; transition:left .35s ease, top .35s ease; }
+  color:var(--ink); box-shadow:0 4px 14px rgba(0,0,0,.25); pointer-events:none; }
+.pointy-box .stalk { position:absolute; background:var(--accent); }
 .pointy-box .buttons { margin:6px 0 0; justify-content:flex-end; }
 .pointy-box button { pointer-events:auto; }
 .pointy-box::before, .pointy-box::after { content:""; position:absolute; border:solid transparent; }
@@ -6078,6 +6080,8 @@ function animate_progress(duration, paint) {
       slide_hold = hold;
       paint(p * p * (3 - 2 * p));
       slide_hold = was;
+      //boxes follow what was just drawn, in the same frame
+      move_boxes();
       if (p < 1) raf = requestAnimationFrame(tick);
       else finish();
     }
@@ -6095,45 +6099,144 @@ function animate_viewbox(svg, from_box, to_box, duration = 1500) {
   });
 }
 
-//a pointy box: words drawn over `host`, its point on `target`, kept there every frame (things move, panels scroll) until
-//the box is removed. target: a selector (looked for in host), or a function of host giving an element, a text range or
-//a rectangle. side: right, below, above or left; without one, the first of those with room. The box holds still while
-//the target stays near, so only its point moves
+//the pointy boxes on show, each with what moves it. animate_progress moves them again straight after it draws, so a box
+//is never a frame behind its target
+const box_moves = new Set();
+const move_boxes = () => box_moves.forEach(move => move());
+
+//how much two rectangles overlap (an area)
+const shared_area = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
+                          Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+
+//where a box of w by h goes beside the target's rectangle t: on one side (where), slid along it by along, gap away
+function box_spot(t, { where, along, gap }, w, h) {
+  const cx = t.left + t.width / 2, cy = t.top + t.height / 2;
+  if (where === "right") return { x: t.right + gap, y: cy - h / 2 + along };
+  if (where === "left") return { x: t.left - gap - w, y: cy - h / 2 + along };
+  return { x: cx - w / 2 + along, y: where === "below" ? t.bottom + gap : t.top - gap - h };
+}
+
+//what a box should not cover, each with how much it matters: what the panel draws, the slide's text and buttons, and
+//the other boxes. Things at the target count most, as they are what the slide is about; a backdrop counts not at all
+function box_obstacles(host, box, t) {
+  const panel = host.querySelector(".slide-panel")?.getBoundingClientRect();
+  const backdrop = panel ? panel.width * panel.height * .3 : Infinity;
+  const near = new DOMRect(t.left - 30, t.top - 30, t.width + 60, t.height + 60);
+  //whether an element and everything around it can be seen (remembered, as many elements share their parents)
+  const seen_map = new Map();
+  const seen = el => {
+    if (!el || el === host) return true;
+    if (!seen_map.has(el)) {
+      const style = getComputedStyle(el);
+      seen_map.set(el, style.display !== "none" && style.visibility !== "hidden" && +style.opacity > 0 && seen(el.parentElement));
+    }
+    return seen_map.get(el);
+  };
+  const els = host.querySelectorAll(`.slide-panel :is(path, line, rect, circle, ellipse, polygon, polyline, text),
+    .slide-panel :not(svg, svg *):not(:has(*)), .slide-below :not(:has(*)), :scope > .slide-text, :scope > .buttons button,
+    :scope > .pointy-box`);
+  //(a line of text counts as far as its words go, not the whole width of its line)
+  const range = document.createRange();
+  return [...els].filter(el => el !== box && seen(el)).map(el => {
+    const words_only = !(el instanceof SVGElement) && !el.matches(".pointy-box") && el.textContent.trim();
+    if (words_only) range.selectNodeContents(el);
+    const r = (words_only ? range : el).getBoundingClientRect();
+    return { r, weight: el.matches(".pointy-box") || shared_area(r, near) > 0 ? 4 : 1 };
+  }).filter(o => o.r.width * o.r.height > 0 && o.r.width * o.r.height < backdrop);
+}
+
+//the place near t that covers least, tried on each side, slid along it and stood off from it (further costs more);
+//side (if given) is preferred. With a place already (here), a box only moves for one that is clearly better
+function best_spot(host, box, t, side, w, h, here) {
+  const c = host.getBoundingClientRect();
+  const things = box_obstacles(host, box, t);
+  const tries = ["right", "below", "above", "left"].flatMap(where => {
+    const reach = Math.max(0, where === "right" || where === "left" ? h / 2 - 16 : w / 2 - 20);
+    return [12, 40, 80, 130].flatMap(gap => [0, -.6, .6].map(k => ({ where, along: k * reach, gap })));
+  });
+  const cost = (spot, i) => {
+    const { x, y } = box_spot(t, spot, w, h);
+    const r = { left: x - 4, top: y - 4, right: x + w + 4, bottom: y + h + 4 };
+    const covered = things.reduce((sum, o) => sum + o.weight * shared_area(r, o.r), 0);
+    const outside = (w + 8) * (h + 8) - shared_area(r, c);
+    return covered + 10 * outside + (side && spot.where !== side ? .1 * w * h : 0) + Math.abs(spot.along) +
+           (spot.gap - 12) * 40 + i;
+  };
+  const costs = tries.map(cost), least = Math.min(...costs);
+  if (here && cost(here, 0) <= least * 1.3 + 100) return here;
+  return tries[costs.indexOf(least)];
+}
+
+//a pointy box: words drawn over `host`, its point on `target`, moved with it every frame (things move, panels scroll)
+//until the box is removed. target: a selector (looked for in host), or a function of host giving an element, a text
+//range or a rectangle. side: right, below, above or left to prefer. The box sits where it covers least of the picture;
+//while the target moves the box goes with it. Once the target settles, and every second while it is still (things
+//fade in around it), the box looks again and glides to a clearly better place
 function pointy_box(host, target, html, side) {
   if (getComputedStyle(host).position === "static") host.style.position = "relative";
   const box = document.createElement("div");
   box.className = "pointy-box";
   box.innerHTML = html;
   host.appendChild(box);
-  let kept = null;
-  const timer = d3.timer(() => {
-    if (!box.isConnected) { timer.stop(); return; }
+  let spot = null, from = null, since = 0, last = null, moved_at = 0, unsettled = false, looked_at = 0;
+  const move = () => {
+    if (!box.isConnected) { timer.stop(); box_moves.delete(move); return; }
     const el = typeof target === "function" ? target(host) : host.querySelector(target);
     const t = el instanceof DOMRect ? el : el?.getBoundingClientRect();
     //hidden while its target is missing, hidden or scrolled out of sight
     const gone = !t || (!t.width && !t.height) || host.offsetParent === null || !in_sight(el);
     box.style.display = gone ? "none" : "";
     if (gone) return;
-    const c = host.getBoundingClientRect();
-    const w = box.offsetWidth, h = box.offsetHeight, gap = 12;
+    const c = host.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, now = performance.now();
+    //has the target moved since the last frame
+    if (last && Math.abs(t.left - last.left) + Math.abs(t.top - last.top) + Math.abs(t.width - last.width) +
+                Math.abs(t.height - last.height) > .5) {
+      unsettled = true;
+      moved_at = now;
+    }
+    last = { left: t.left, top: t.top, width: t.width, height: t.height };
+    //the first place, or a better one once the target has been still for a moment (and every second after)
+    if (!spot || (unsettled && now - moved_at > 150) || (!unsettled && !from && now - looked_at > 1000)) {
+      const next = best_spot(host, box, t, side, w, h, spot);
+      looked_at = now;
+      if (spot && next !== spot) { from = spot; since = now; }
+      spot = next;
+      unsettled = false;
+    }
+    let { x, y } = box_spot(t, spot, w, h);
+    //gliding from the old place to the new one
+    if (from) {
+      const k = Math.min(1, (now - since) / 300), ease = k * k * (3 - 2 * k);
+      const was = box_spot(t, from, w, h);
+      x = was.x + (x - was.x) * ease;
+      y = was.y + (y - was.y) * ease;
+      if (k === 1) from = null;
+    }
+    x = Math.min(Math.max(x, c.left + 4), c.right - 4 - w);
+    y = Math.min(Math.max(y, c.top + 4), c.bottom - 4 - h);
     const cx = t.left + t.width / 2, cy = t.top + t.height / 2;
-    const room = { right: c.right - 4 - (t.right + gap + w), left: t.left - gap - w - (c.left + 4),
-                   below: c.bottom - 4 - (t.bottom + gap + h), above: t.top - gap - h - (c.top + 4) };
-    const where = side || ["right", "below", "above", "left"].find(s => room[s] >= 0) || "below";
-    let x = where === "right" ? t.right + gap : where === "left" ? t.left - gap - w
-          : Math.min(Math.max(cx - w / 2, c.left + 4), c.right - 4 - w);
-    let y = where === "below" ? t.bottom + gap : where === "above" ? t.top - gap - h : cy - h / 2;
-    //stay put while the target is within reach
-    if (kept && kept.where === where && Math.abs(kept.x - (x - c.left)) < 60 && Math.abs(kept.y - (y - c.top)) < 60) {
-      x = kept.x + c.left;
-      y = kept.y + c.top;
-    } else kept = { where, x: x - c.left, y: y - c.top };
-    box.style.setProperty("--ax", Math.min(Math.max(cx - x, 14), w - 14) + "px");
-    box.style.setProperty("--ay", Math.min(Math.max(cy - y, 12), h - 12) + "px");
-    box.className = "pointy-box " + where;
+    const ax = Math.min(Math.max(cx - x, 14), w - 14), ay = Math.min(Math.max(cy - y, 12), h - 12);
+    box.style.setProperty("--ax", ax + "px");
+    box.style.setProperty("--ay", ay + "px");
+    box.className = "pointy-box " + spot.where;
     box.style.left = x - c.left + "px";
     box.style.top = y - c.top + "px";
-  });
+    //the stalk: from the tip of the point to the target's edge (the point's tip is 9px out from the box's edge, and the
+    //stalk is placed from inside the 2px border)
+    const where = spot.where, side_way = where === "right" || where === "left";
+    const reach = where === "right" ? x - t.right : where === "left" ? t.left - x - w
+                : where === "below" ? y - t.bottom : t.top - y - h;
+    stalk.style.display = reach - 9 > 2 ? "" : "none";
+    stalk.style.left = (where === "right" ? -2 - reach : where === "left" ? w + 7 : ax - 1) + "px";
+    stalk.style.top = (where === "below" ? -2 - reach : where === "above" ? h + 7 : ay - 1) + "px";
+    stalk.style.width = (side_way ? reach - 9 : 2) + "px";
+    stalk.style.height = (side_way ? 2 : reach - 9) + "px";
+  };
+  const stalk = document.createElement("div");
+  stalk.className = "stalk";
+  box.appendChild(stalk);
+  const timer = d3.timer(move);
+  box_moves.add(move);
   return box;
 }
 
