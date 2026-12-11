@@ -1145,61 +1145,61 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-turn">[stand-in] Read 1 is washed off, but its letters are already saved. Each forward strand bends over and is copied again, as in the bridge, and the forward strands are then cut away, leaving reverse strands.</div>
   <div data-key="pair-step-reads">[stand-in] These are the two reads from one fragment: <b>Read 1</b> from one end and <b>Read 2</b> from the other. We know they belong together, but not where in the genome they came from. Every cluster gives a pair like this. The sequencer saves every Read 1 in one file (R1) and every Read 2 in another (R2), in the same order, so the pairs can be matched up again.</div>
   <div data-key="pair-r1-note">A single read is usually shorter than the fragment it comes from, so it can't cover the whole fragment. That's why the sequencer also reads the fragment from its other end: <b>Read 2</b>.</div>
-  <div data-key="box-overview-1">[stand-in] Each rung is a <b>base pair</b>: two bases, one from each strand, held together by hydrogen bonds.</div>
-  <div data-key="box-overview-2">[stand-in] Each strand is a chain of bases joined by a sugar-phosphate backbone.</div>
-  <div data-key="box-whole">[stand-in] Strands that pair like this are called <b>complementary</b>. A and T are held together by two hydrogen bonds, C and G by three.</div>
-  <div data-key="box-cut-1">[stand-in] In library preparation the DNA is cut into small fragments. How small, and how they are cut, differs between kits and machines.</div>
-  <div data-key="box-cut-2">[stand-in] For each fragment in the library the sequencer makes a sequence, called a <b>read</b>, so the reads come from all over the genome.</div>
-  <div data-key="box-focus">[stand-in] Only the insert comes from the sample. Everything added to its ends is there for the sequencer.</div>
-  <div data-key="box-library">[stand-in] Adapters are added to both ends of every fragment. Together, the prepared fragments are called the <b>library</b>.</div>
-  <div data-key="box-sites">[stand-in] DNA polymerase can't start a new strand on its own. It can only add bases to a primer: a short strand already paired with the DNA it copies.</div>
-  <div data-key="box-index">[stand-in] The index is read on its own. After the run, the reads are sorted into one set of files per sample by their index. This is called <b>demultiplexing</b>.</div>
-  <div data-key="box-tip">[stand-in] The adapter tips are complementary to the oligos (short single strands of DNA) that cover the flow cell, so they can pair with them.</div>
-  <div data-key="box-denature-1">[stand-in] Heat or sodium hydroxide breaks the hydrogen bonds between the bases, but not the bonds along each strand.</div>
-  <div data-key="box-denature-2">[stand-in] The upper strand goes onto the flow cell too, and forms a cluster of its own somewhere else.</div>
-  <div data-key="box-attach">[stand-in] The flow cell is covered with oligos: small single strands of DNA. Our strand's tip is complementary to one of them, so the two pair up.</div>
-  <div data-key="box-extend-look-1">[stand-in] The oligo now acts as a primer. DNA polymerase will add bases to its free end, using our strand as the template.</div>
-  <div data-key="box-extend-1">[stand-in] The new strand is complementary to ours, and it is fixed to the flow cell by its other end.</div>
-  <div data-key="box-extend-look-2">[stand-in] Next the two strands are separated, and our original strand is washed away.</div>
-  <div data-key="box-extend-2">[stand-in] Only the copy is left on the flow cell. Every later copy in this cluster comes from it.</div>
-  <div data-key="box-bend">[stand-in] Copying across an arch like this is called <b>bridge amplification</b>.</div>
-  <div data-key="box-copy-look">[stand-in] The polymerase is about to pass an A on the bridge. Which base will it add opposite it?</div>
-  <div data-key="box-copy">[stand-in] A T: the polymerase always pairs A with T and C with G, so the new strand is complementary to the bridge strand.</div>
-  <div data-key="box-split-1">[stand-in] The <b>forward</b> strand has the same sequence as the strand we followed onto the flow cell.</div>
-  <div data-key="box-split-2">[stand-in] The <b>reverse</b> strand is its reverse complement. Read 1 will come from the forward strands, and Read 2 from the reverse strands.</div>
-  <div data-key="box-cluster">[stand-in] A flow cell holds millions of clusters, each grown from a different fragment of the library, and they are all sequenced at the same time.</div>
-  <div data-key="box-pick-1">[stand-in] The reverse strands are washed away, making the cluster single-stranded.</div>
-  <div data-key="box-pick-2">[stand-in] Only forward strands are left, so every strand in the cluster gives the same signal.</div>
-  <div data-key="box-r1-look">[stand-in] The camera photographs the light from every cluster at once. Turning each colour into a base is called <b>base calling</b>.</div>
-  <div data-key="box-r1-phasing">[stand-in] This copy has fallen a base behind, so it gives off the wrong colour. As more copies fall out of step, the cluster loses its synchrony and the signal starts to blur.</div>
-  <div data-key="box-r1-quality">[stand-in] The light also gets weaker with every cycle. The fading and the blurring are why quality drops towards the end of a read.</div>
-  <div data-key="box-turn-look-1">[stand-in] First, the strand built while reading Read 1 is washed off.</div>
-  <div data-key="box-turn-1">[stand-in] The forward strands are single again, just as they were before Read 1.</div>
-  <div data-key="box-turn-look-2">[stand-in] Now each forward strand bends over and is copied, as in bridge amplification.</div>
-  <div data-key="box-turn-2">[stand-in] This time the forward strands are cut away and the reverse strands stay. Illumina calls this the <b>paired-end turnaround</b>.</div>
-  <div data-key="box-r2-1">[stand-in] This all happens at the same place on the flow cell, so Read 1 and Read 2 come from the same fragment.</div>
-  <div data-key="box-r2-2">[stand-in] Read 2 is made in the same way as Read 1, and its quality also drops towards the end.</div>
-  <div data-key="box-reads-1">[stand-in] Read 1 is in the forward orientation.</div>
-  <div data-key="box-reads-2">[stand-in] Read 2 is in the reverse-complement orientation. The two reads are linked, and should always be processed together.</div>
-  <div data-key="box-files-seq-1">[stand-in] Read 1 reads the fragment in the forward orientation.</div>
-  <div data-key="box-files-seq-2">[stand-in] Read 2 is in the reverse-complement orientation, so it has to be turned round before we can compare it with Read 1.</div>
-  <div data-key="box-files-header-1">[stand-in] Line 1 always begins with @, followed by the read's name.</div>
-  <div data-key="box-files-header-2">[stand-in] Apart from this 1 or 2, the names in the two files are the same, so each read can be matched with its mate.</div>
-  <div data-key="box-files-plus">[stand-in] Line 3 always begins with a +. Sometimes the read's name is repeated after it.</div>
-  <div data-key="box-files-quality">[stand-in] Line 4 has one quality score for each base in line 2, so the two lines are always the same length.</div>
+  <div data-key="box-overview-1">[stand-in] A base pair is two complementary bases that pair up to form one “rung” of the DNA ladder.</div>
+  <div data-key="box-overview-2">[stand-in] DNA is made of two linked strands that wind around each other like a twisted ladder. Each strand has a backbone of alternating sugar (deoxyribose) and phosphate groups.</div>
+  <div data-key="box-whole">[stand-in] The two strands are held together by hydrogen bonds between the pairs of bases. Bases that pair up like this are called <b>complementary</b>.</div>
+  <div data-key="box-cut-1">[stand-in] During library preparation the DNA is broken at random into small fragments. How long the fragments are depends on the kit and the sequencing machine.</div>
+  <div data-key="box-cut-2">[stand-in] In shotgun sequencing the genome is broken up at random into small fragments, which are sequenced separately. A computer program then looks for overlaps between the sequences and uses them to put the fragments back in order.</div>
+  <div data-key="box-focus">[stand-in] The sample DNA fragment is called the <b>insert</b>, because it is “inserted” between two adapters. Inserts are typically 200–500 bp long, but can be longer.</div>
+  <div data-key="box-library">[stand-in] Adapters are short pieces of DNA joined to the 5′ and 3′ ends of every fragment. Together, the fragments with their adapters make up the sequencing <b>library</b>.</div>
+  <div data-key="box-sites">[stand-in] A primer is a short, single-stranded piece of DNA. DNA polymerase can't start a new strand on its own, so it needs a primer to add bases onto. During sequencing, the sequencing primer anneals (binds) here.</div>
+  <div data-key="box-index">[stand-in] An index is a unique DNA sequence, usually 8–12 bp, added to the fragments during library preparation. Libraries with different indexes can be pooled and sequenced in the same run. Afterwards, software sorts the reads by their index. This is called <b>demultiplexing</b>.</div>
+  <div data-key="box-tip">[stand-in] The adapters are complementary to the lawn of oligos (small single strands of DNA) that covers the flow cell.</div>
+  <div data-key="box-denature-1">[stand-in] The library goes into the flow cell single-stranded. Denaturing breaks the hydrogen bonds between the base pairs, but not the backbone of each strand.</div>
+  <div data-key="box-denature-2">[stand-in] The other strand goes into the flow cell too. It binds somewhere else and grows a cluster of its own.</div>
+  <div data-key="box-attach">[stand-in] As the library flows across the flow cell, single molecules bind to the oligos that are complementary to their adapter ends.</div>
+  <div data-key="box-extend-look-1">[stand-in] The oligo works as a primer. DNA polymerase will extend it, using our strand as the template.</div>
+  <div data-key="box-extend-1">[stand-in] The new strand is complementary to ours, and it is fixed to the flow cell at one end.</div>
+  <div data-key="box-extend-look-2">[stand-in] Next, the two strands are denatured and the original template strand is washed away.</div>
+  <div data-key="box-extend-2">[stand-in] Only the new copy stays on the flow cell. Every other copy in the cluster is made from it.</div>
+  <div data-key="box-bend">[stand-in] The free end of the strand bends over and “bridges” to another complementary oligo on the surface. That is why this is called <b>bridge amplification</b>.</div>
+  <div data-key="box-copy-look">[stand-in] The polymerase is about to reach an A on the bridge strand. Which base will it add opposite it?</div>
+  <div data-key="box-copy">[stand-in] T. Adenine always pairs with thymine, and cytosine with guanine.</div>
+  <div data-key="box-split-1">[stand-in] The bridge is denatured into two single strands, each tied to the surface at one end. The <b>forward</b> strand has the same sequence as the strand we followed in.</div>
+  <div data-key="box-split-2">[stand-in] The <b>reverse</b> strand is its reverse complement. Read 1 is sequenced from the forward strands, and Read 2 from the reverse strands.</div>
+  <div data-key="box-cluster">[stand-in] Repeated rounds of denaturing and extending (much like PCR) turn each single molecule into a clonal cluster of about 1000 copies. A flow cell holds millions of clusters, each from a different fragment, and they are all sequenced at the same time.</div>
+  <div data-key="box-pick-1">[stand-in] The reverse strands are cut and washed away, making the clusters single stranded.</div>
+  <div data-key="box-pick-2">[stand-in] Now every strand in the cluster is a forward strand, so they all give the same signal.</div>
+  <div data-key="box-r1-look">[stand-in] Fluorescent bases are added one at a time, and each kind of base gives off its own colour of light. A whole cluster lights up together, so the camera can detect it. Turning the light into a base is called <b>base calling</b>.</div>
+  <div data-key="box-r1-phasing">[stand-in] Some strands randomly fail to add a base in a cycle and fall behind. As the cycles go on, the cluster loses synchronicity and the signal starts to blur. This is called <b>phasing</b>.</div>
+  <div data-key="box-r1-quality">[stand-in] The fluorescent signal also gets weaker with each cycle. Both effects lower the quality scores towards the end of the read. A quality score is worked out for every base and saved with the read.</div>
+  <div data-key="box-turn-look-1">[stand-in] First, the Read 1 product (the strand made while reading Read 1) is removed.</div>
+  <div data-key="box-turn-1">[stand-in] The forward strands are single stranded again, as they were before Read 1.</div>
+  <div data-key="box-turn-look-2">[stand-in] Each forward strand is then used as a template to make its complementary strand again, bridging over as before.</div>
+  <div data-key="box-turn-2">[stand-in] Then the forward strands are removed, so the Read 2 sequencing primer can bind to the reverse strands. Illumina calls these steps <b>Read 2 resynthesis</b>.</div>
+  <div data-key="box-r2-1">[stand-in] Sequencing is repeated for the reverse strand at the same place on the flow cell, so Read 1 and Read 2 come from the same DNA fragment.</div>
+  <div data-key="box-r2-2">[stand-in] Read 2 is sequenced in the same way as Read 1, and its quality also drops towards the end.</div>
+  <div data-key="box-reads-1">[stand-in] Paired-end sequencing gives two reads per fragment. The first read is in forward orientation.</div>
+  <div data-key="box-reads-2">[stand-in] The second read is in reverse-complement orientation. The forward and reverse reads are linked together and should always be processed together.</div>
+  <div data-key="box-files-seq-1">[stand-in] The R1 file holds the forward reads of all the fragments.</div>
+  <div data-key="box-files-seq-2">[stand-in] The R2 file holds the reverse reads, in reverse-complement orientation. It has to be turned round before we can compare it with Read 1.</div>
+  <div data-key="box-files-header-1">[stand-in] Line 1 always begins with @, followed by information about the read.</div>
+  <div data-key="box-files-header-2">[stand-in] This is the read number, 1 or 2. Otherwise the two names are the same, so each read can be matched with its mate.</div>
+  <div data-key="box-files-plus">[stand-in] Line 3 always begins with a +, and sometimes repeats the information from line 1.</div>
+  <div data-key="box-files-quality">[stand-in] Line 4 holds a quality score for each base in line 2, so it must be the same length as line 2. A quality (Q) score gives the probability that the base was called wrongly.</div>
   <div data-key="box-reverse-look">[stand-in] This is the first base of Read 2. Where will it end up once the read is reversed?</div>
-  <div data-key="box-reverse">[stand-in] It is now the last base.</div>
-  <div data-key="box-reverse-quality">[stand-in] Its quality score moved with it.</div>
+  <div data-key="box-reverse">[stand-in] At the end. Reversing only changes the order of the bases.</div>
+  <div data-key="box-reverse-quality">[stand-in] Its quality score moves with it.</div>
   <div data-key="box-complement-look">[stand-in] This base is an A. What will it be once Read 2 is complemented?</div>
-  <div data-key="box-complement">[stand-in] A T: each base is swapped for its partner. The quality score under it stays the same.</div>
-  <div data-key="box-assembled-look">[stand-in] Read 2 will slide along until its bases line up with the same bases in Read 1.</div>
-  <div data-key="box-assembled-1">[stand-in] In these columns both reads have the same base, so they come from the same part of the fragment.</div>
+  <div data-key="box-complement">[stand-in] T. Each base is swapped for its partner, and the quality scores don't change.</div>
+  <div data-key="box-assembled-look">[stand-in] Read 2 slides along until its bases match the same bases in Read 1.</div>
+  <div data-key="box-assembled-1">[stand-in] In these columns the two reads agree, so this is where they overlap.</div>
   <div data-key="box-assembled-2">[stand-in] Reading down each column gives one sequence for the whole insert, longer than either read.</div>
-  <div data-key="box-seq-1">[stand-in] We want to read this from end to end, but a sequencer can only read short pieces of it.</div>
-  <div data-key="box-seq-3">[stand-in] Nothing in a read says where in the genome it came from.</div>
-  <div data-key="box-seq-5">[stand-in] No two reads share any bases, so nothing shows which read comes next.</div>
-  <div data-key="box-seq-6">[stand-in] Each copy is broken in different places, so its reads start at different positions.</div>
-  <div data-key="box-seq-7">[stand-in] These two reads share the same bases: they <b>overlap</b>. An assembler uses overlaps to put reads in order.</div>
+  <div data-key="box-seq-1">[stand-in] Sequencers can't read a genome from end to end. They read it in short pieces, much, much shorter than the genome.</div>
+  <div data-key="box-seq-3">[stand-in] A read is just a string of A, C, G and T. Nothing in it says where in the genome it came from.</div>
+  <div data-key="box-seq-5">[stand-in] To put reads in order we need reads that “fit together” (overlap). Here, no two reads share any bases.</div>
+  <div data-key="box-seq-6">[stand-in] Each copy is broken up at random, so its reads start at different places.</div>
+  <div data-key="box-seq-7">[stand-in] These two reads have the same bases here, so they <b>overlap</b>. Like a jigsaw puzzle, an assembler looks for reads that fit together.</div>
   <div data-key="slides-detail">More detail</div>
   <div data-key="slides-detail-on">Less detail</div>
   <div data-key="pair-step-r2">[stand-in] Next the reverse strands are read. A primer binds near the free end of every reverse strand, so <b>Read 2</b> starts from the fragment’s other end and runs the other way. The two reads look different because they come from partner strands, read in opposite directions.</div>
@@ -1424,8 +1424,13 @@ body:not(.editing) .edit-only { display: none !important; }
     <ul>
       <li>Simon Gladman, <a href="{galaxy_intro_url}" target="_blank" rel="noopener"><i>An Introduction to Genome Assembly</i></a> (Galaxy Training Materials).</li>
       <li>Simon Gladman, Helena Rasche, Saskia Hiltemann, <a href="{galaxy_dbg_url}" target="_blank" rel="noopener"><i>De Bruijn Graph Assembly</i></a> (Galaxy Training Materials).</li>
-      <li><a href="https://training.galaxyproject.org/training-material/faqs/galaxy/sequencing_illumina_miseq.html" target="_blank" rel="noopener"><i>Illumina MiSeq sequencing</i></a> (Galaxy Training FAQ) and
-          <a href="https://training.galaxyproject.org/training-material/topics/sequence-analysis/tutorials/quality-control/tutorial.html" target="_blank" rel="noopener"><i>Quality Control</i></a> (Galaxy Training Materials), for the slideshows' pointy boxes.</li>
+      <li>Pointy boxes in the slideshows: wording adapted from
+          <a href="https://training.galaxyproject.org/training-material/faqs/galaxy/sequencing_illumina_miseq.html" target="_blank" rel="noopener"><i>Illumina MiSeq sequencing</i></a> (Galaxy Training FAQ),
+          <a href="https://training.galaxyproject.org/training-material/topics/sequence-analysis/tutorials/quality-control/tutorial.html" target="_blank" rel="noopener"><i>Quality Control</i></a> and
+          <a href="{galaxy_intro_url}" target="_blank" rel="noopener"><i>An Introduction to Genome Assembly</i></a> (Galaxy Training Materials);
+          the <a href="https://www.genome.gov/genetics-glossary" target="_blank" rel="noopener">NHGRI Talking Glossary of Genomic and Genetic Terms</a>;
+          and Illumina's <a href="https://www.illumina.com/documents/products/illumina_sequencing_introduction.pdf" target="_blank" rel="noopener"><i>An Introduction to Next-Generation Sequencing Technology</i></a>,
+          <i>Indexed Sequencing Overview Guide</i>, <i>FASTQ Files</i> help page and <i>Quality Scores for Next-Generation Sequencing</i> technical note.</li>
       <li>Hiltemann, Rasche et al. (2023) Galaxy Training: A powerful framework for teaching! <i>PLOS Computational Biology</i>.
           <a href="https://doi.org/10.1371/journal.pcbi.1010752" target="_blank" rel="noopener">doi:10.1371/journal.pcbi.1010752</a></li>
       <li>Batut et al. (2018) Community-driven data analysis training for biology. <i>Cell Systems</i>.
