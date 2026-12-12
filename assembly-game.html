@@ -819,7 +819,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="coverage-short">Coverage &amp; errors</div>
   <div data-key="coverage-title">Coverage and errors</div>
   <div data-key="coverage">
-    <p><b>Coverage</b> is how many times each base has been read (covered). Sequencers can also occasionally misread a base. When coverage is low, two problems can arise.</p>
+    <p>You met <b>coverage</b> at the start of this block: how many reads cover each base. Sequencers can also occasionally misread a base. When coverage is low, two problems can arise.</p>
   </div>
   <div data-key="coverage-gap">
     <h3>Not enough reads</h3>
@@ -1075,6 +1075,61 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="warm-up-title">Warm-up</div>
   <div data-key="warm-up"><p>Three questions on the last block, from memory. Recalling something a while after you learned it helps it stick.</p></div>
   <div data-key="warm-up-done">✔ Warm-up done. Now on to something new.</div>
+  <!-- warm-up questions: the same ideas as the block before, asked a new way, so they aren't the recall questions again -->
+  <div data-key="warm-reads-1"><p>In the R1 and R2 files, two reads have the same name except for 1 or 2 after the space. What does that tell you?</p>
+    <ul>
+    <li>✔ They are mates: the two ends of one fragment. <i>Same cluster, same name; only the mate number differs.</i></li>
+    <li>One is a copy of the other. <i>They are read from opposite ends of the fragment, so their bases differ.</i></li>
+    <li>They came from two different samples. <i>Samples are told apart by their indexes, not by the mate number.</i></li>
+    </ul></div>
+  <div data-key="warm-reads-2"><p>A base's quality character is <code>5</code>, which has ASCII code 53. What is its Q score?</p>
+    <ul>
+    <li>✔ Q20 <i>53 − 33 = 20.</i></li>
+    <li>Q53 <i>That's the ASCII code; take away 33 first.</i></li>
+    <li>Q5 <i>The character isn't the score: look up its code and take away 33.</i></li>
+    </ul></div>
+  <div data-key="warm-reads-3"><p>fastp cuts bases from the end of a read while they are below Q20. The read's last four scores are 32, 12, 25, 8 (the 8 is the last base). How many bases are cut?</p>
+    <ul>
+    <li>✔ One <i>The 8 goes; the 25 before it is good enough, so trimming stops there.</i></li>
+    <li>Three <i>Trimming stops at the first base of Q20 or above, so the 12 behind the 25 stays.</i></li>
+    <li>None <i>The last base is Q8, below the cut-off.</i></li>
+    </ul></div>
+  <div data-key="warm-olc-1"><p>Three reads cover one column of the board: two say A and one says G. What goes in the consensus?</p>
+    <ul>
+    <li>✔ A <i>Most reads agree on A, so the G is outvoted as an error.</i></li>
+    <li>G <i>Only one read says G.</i></li>
+    <li>A question mark <i>That's for a tie, and two against one isn't a tie.</i></li>
+    </ul></div>
+  <div data-key="warm-olc-2"><p>You double the number of reads. Roughly how many more pairs does simple OLC have to compare?</p>
+    <ul>
+    <li>✔ About four times as many <i>Every read is compared with every other, so the pairs grow with the square of the number of reads.</i></li>
+    <li>Twice as many <i>Each new read also has to be compared with all the old ones.</i></li>
+    <li>The same <i>More reads always means more pairs.</i></li>
+    </ul></div>
+  <div data-key="warm-olc-3"><p>Only one read covers a base, and it says T where the genome has C. What does the assembly say there?</p>
+    <ul>
+    <li>✔ T <i>With only one read, nothing can outvote the error.</i></li>
+    <li>C <i>The assembler never sees the genome, only the reads.</i></li>
+    <li>It leaves a gap <i>A gap is where no read covers a base; here one read does.</i></li>
+    </ul></div>
+  <div data-key="warm-dbg-1"><p>With k = 4, which k-mer can follow <code>GATT</code>?</p>
+    <ul>
+    <li>✔ <code>ATTC</code> <i>It starts with ATT, the last 3 bases of GATT.</i></li>
+    <li><code>TTCA</code> <i>It shares only TT; an arrow needs <code>k − 1</code> = 3 bases.</i></li>
+    <li><code>GATC</code> <i>It starts with GAT, the first bases of GATT, not the last.</i></li>
+    </ul></div>
+  <div data-key="warm-dbg-2"><p>A 30-base read is chopped with k = 25. How many k-mers does it give?</p>
+    <ul>
+    <li>✔ 6 <i>The window can stop at 30 − 25 + 1 = 6 places.</i></li>
+    <li>5 <i>Count the first window too: 30 − 25 + 1.</i></li>
+    <li>25 <i>25 is how long each k-mer is, not how many there are.</i></li>
+    </ul></div>
+  <div data-key="warm-dbg-3"><p>Two arrows leave one k-mer, and both are seen in several reads. What does the assembler do there?</p>
+    <ul>
+    <li>✔ Ends the contig <i>Both ways have support, so it's a repeat, not an error: the graph alone can't say which way is right.</i></li>
+    <li>Follows the arrow seen in more reads <i>When both ways are seen in several reads, neither is an error; the assembler stops rather than guess.</i></li>
+    <li>Puts both ways into one contig <i>A contig is one unbroken path, so it can't go two ways.</i></li>
+    </ul></div>
   <div data-key="recall-count">Question {n} of {total}</div>
   <div data-key="recall-retry">You missed this one earlier. Try it again:</div>
   <div data-key="recall-right">Right!</div>
@@ -1411,19 +1466,30 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="recall-practice-3"><p>The last bases of a read are Q40, but they are adapter. Should they be trimmed?</p>
     <ul><li>✔ Yes. <i>They were read well, but they aren't from the genome.</i></li>
     <li>No. <i>A high score only says the base was read correctly; adapter still isn't genome.</i></li></ul></div>
-  <div data-key="recall-practice-4"><p>A read's bases clash with every other read wherever you put it. What could be wrong?</p>
+  <div data-key="recall-practice-4"><p>Your assembly comes out as two contigs, because no read covers a stretch between them. What would most likely help?</p>
+    <ul><li>✔ Sequence more reads (higher coverage). <i>The more reads land on the genome, the likelier it is that one covers the gap.</i></li>
+    <li>Trim the reads harder. <i>Trimming makes reads shorter, so gaps get likelier, not rarer.</i></li>
+    <li>Use a longer k. <i>Reads must then overlap by more bases to be joined, so the gap gets harder to cross.</i></li></ul></div>
+  <div data-key="recall-practice-5"><p>A read's bases clash with every other read wherever you put it. What could be wrong?</p>
     <ul><li>✔ It came off the other strand. <i>Turn it round (reverse complement) and it may fit.</i></li>
     <li>It is from a different genome. <i>Possible, but first check the other strand: reads come from both.</i></li></ul></div>
-  <div data-key="recall-practice-5"><p>In the phiX stretch, why did k = {dna_k_high} give one contig when k = {dna_k_low} gave several?</p>
+  <div data-key="recall-practice-6"><p>In the phiX stretch, why did k = {dna_k_high} give one contig when k = {dna_k_low} gave several?</p>
     <ul><li>✔ Nothing that long repeats there, so the graph doesn't fork. <i>At k = {dna_k_low}, {repeat} turns up twice; no {dna_k_high}-base k-mer does.</i></li>
     <li>Longer k-mers correct sequencing errors. <i>There were no errors here: the fork came from a repeat.</i></li></ul></div>
-  <div data-key="recall-practice-6"><p>Why do real assemblers use k-mers of 21 bases or more, not 4?</p>
+  <div data-key="recall-practice-7"><p>Why do real assemblers use k-mers of 21 bases or more, not 4?</p>
     <ul><li>✔ Short k-mers turn up many times in DNA by chance. <i>With only four letters, a 4-mer is found every few hundred bases.</i></li>
     <li>Longer k-mers are faster to count. <i>Speed isn't the reason: short k-mers aren't unique, so the graph tangles.</i></li></ul></div>
-  <div data-key="recall-practice-7"><p>An unsupported join raises N50. What improved?</p>
+  <div data-key="recall-practice-8"><p>Your reads are 60 bases long, and the genome's longest repeat is 30 bases. Which k is most likely to give one contig?</p>
+    <ul><li>✔ k = 35 <i>Longer than the repeat, so each copy gets its own k-mers, and still well short of the reads.</i></li>
+    <li>k = 21 <i>Shorter than the repeat, so both copies share k-mers and the graph forks.</i></li>
+    <li>k = 61 <i>Longer than the reads, so no read gives any k-mers at all.</i></li></ul></div>
+  <div data-key="recall-practice-9"><p>An unsupported join raises N50. What improved?</p>
     <ul><li>✔ The measured contiguity. <i>N50 measures lengths. Check read support to assess the join.</i></li>
     <li>The evidence that the assembly is correct. <i>A longer contig can contain a wrong join.</i></li></ul></div>
-  <div data-key="practice-points"><ul><li><b>R1 and R2 files:</b> the two reads of each fragment, in the same order.</li><li><b>FastQC:</b> Phred scores estimate the chance that a base call is wrong; quality falls towards the end of a read.</li><li><b>fastp:</b> trims adapter and low-quality ends; a second FastQC run checks the result.</li><li><b>Unicycler (SPAdes):</b> builds De Bruijn graphs from k-mers at several values of k, using each read and its reverse complement. Repeats longer than k fork the graph and split contigs.</li><li><b>QUAST:</b> counts contigs and reports the total length and N50. A bigger N50 means a better assembly only when the joins are supported by the reads.</li></ul></div>
+  <div data-key="recall-practice-10"><p>The genome should be about 120,000 bp. Assembly A has 3 contigs, a total length of 119,000 bp and an N50 of 50,000 bp. Assembly B has 1 contig of 160,000 bp. Which would you trust more?</p>
+    <ul><li>B <i>One contig and a bigger N50, but its total length is far over the genome's size, so something in it is wrong.</i></li>
+    <li>✔ A <i>Its total length is close to the genome's size. B is 40,000 bp too long, a sign of wrong joins or stretches counted twice.</i></li></ul></div>
+  <div data-key="practice-points"><ul><li><b>R1 and R2 files:</b> the two reads of each fragment, in the same order.</li><li><b>FastQC:</b> Phred scores estimate the chance that a base call is wrong; quality falls towards the end of a read.</li><li><b>fastp:</b> trims adapter and low-quality ends; a second FastQC run checks the result.</li><li><b>Coverage:</b> many overlapping reads per base let an assembler join reads and outvote errors; too few leave gaps.</li><li><b>Unicycler (SPAdes):</b> builds De Bruijn graphs from k-mers at several values of k, using each read and its reverse complement. Repeats longer than k fork the graph and split contigs.</li><li><b>QUAST:</b> counts contigs and reports the total length and N50. A bigger N50 means a better assembly only when the joins are supported by the reads.</li></ul></div>
 
   <!-- the comparisons line (whole passage) -->
   <div data-key="compare-question">How many comparisons would a computer make?</div>
@@ -1699,12 +1765,13 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   demo      - (optional) true shows, once, a pretend cursor placing two reads (texts "demo-1" to "demo-5")
 // an "olc" stage with one_at_a_time: true shows each puzzle once the one before it is solved
 // a "recall" stage asks every question in the TEXT section whose key starts with its `questions`, then shows its points
-// a stage can also have warm_up: keys of questions (from the recall stages) asked at its top, before its text, so the
+// a stage can also have warm_up: keys of questions (the warm-... texts) asked at its top, before its text, so the
 //   block before comes back a while after it was learned
 // a "sequencing" stage can have slides (the keys of the slides to show, default all) and analogy (a text above them)
 // the depth, whole and de bruijn stages use the reads of the whole genome; the others use short stretches of it.
 // The order follows the practical (R1 and R2 files, FastQC, fastp, Unicycler, QUAST): reads and their quality first,
-// then assembly, then the report. Paired's slides say "the next stage" explains the scores, so phred stays right
+// then assembly, then the report. The assembly block opens with depth (why we sequence many copies), the idea assembly
+// rests on; its warm-up sits one stage later, on olc, so the reads questions aren't asked straight after trimming. Paired's slides say "the next stage" explains the scores, so phred stays right
 // after it; no code depends on the order.
 
 const stages = [
@@ -1736,17 +1803,17 @@ const stages = [
     text: "trim",
     activity: "trim"
   },
+
   {
+    block: "block-olc",
     name: "depth",
     text: "depth",
     activity: "sequencing",
     slides: ["seq-slide-1", "seq-slide-3", "seq-slide-5", "seq-slide-6", "seq-slide-7"]
   },
-
   {
-    block: "block-olc",
     name: "olc",
-    warm_up: ["recall-practice-1", "recall-practice-2", "recall-practice-3"],
+    warm_up: ["warm-reads-1", "warm-reads-2", "warm-reads-3"],
     tutorial: true,
     text: "olc",
     activity: "olc",
@@ -1815,7 +1882,7 @@ const stages = [
   {
     block: "block-dbg",
     name: "kmers",
-    warm_up: ["recall-olc-1", "recall-olc-4", "recall-olc-6"],
+    warm_up: ["warm-olc-1", "warm-olc-2", "warm-olc-3"],
     tutorial: true,
     text: "kmers",
     activity: "kmers"
@@ -1863,7 +1930,7 @@ const stages = [
   {
     block: "block-report",
     name: "n50",
-    warm_up: ["recall-dbg-2", "recall-dbg-5", "recall-dbg-6"],
+    warm_up: ["warm-dbg-1", "warm-dbg-2", "warm-dbg-3"],
     text: "n50",
     activity: "n50"
   },
