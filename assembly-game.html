@@ -81,12 +81,12 @@ main { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 
 }
 h1 { font-size: 22px; margin: 0; }
 .palettes { grid-area: settings; display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 14px; }
-/* beside the stage, the settings stay in view, one group under another, each name above its buttons, one button per
-   line (all as wide as the widest), so the column is narrow */
+/* beside the stage, the settings stay in view, one group under another, each name centred above its buttons, one
+   button per line (all as wide as the widest), so the column is narrow */
 @media (min-width: 1181px) {
   .palettes { position: sticky; top: 16px; justify-self: end; flex-direction: column; gap: 14px; margin: 0; }
   .palettes .palette { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
-  .palettes .palette > span { text-align: right; }
+  .palettes .palette > span { text-align: center; }
 }
 .palette { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--small); color: var(--muted); }
 .palette button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 6px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
