@@ -1363,7 +1363,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="trim-chart-done">After trimming, the means at the last positions go up, because the poor calls have gone. Each read lost a different number of bases, so fewer reads now reach the last positions. This is what the second FastQC report shows after fastp.</div>
   <div data-key="phred-table-score">Score</div>
   <div data-key="phred-scale-chance">Chance the base is wrong</div>
-  <div data-key="phred-score">Base <b>{position} ({base})</b>: <code>{quality}</code> is {code} in ASCII, and {code} − 33 = <b>Q{score}</b>.</div>
+  <div data-key="phred-score">A score of <code>{quality}</code> is <b>Q{score}</b>, because the ASCII code of <code>{quality}</code> is {code}, and {code} − 33 = {score}.</div>
   <div data-key="n50-short">Assembly report</div>
   <div data-key="n50-title">The assembly report</div>
   <div data-key="n50"><p>In the practical, <b>QUAST</b> reports how the assembly turned out: how many contigs there are, the largest one, the total length and the <b>N50</b>. Here is that report for the phiX stretch from the DNA k-mers stage. Click a <b>?</b> in the table to see what each number means.</p></div>
