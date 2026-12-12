@@ -237,14 +237,9 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .pointy-box .stalk { position:absolute; background:var(--accent); transform-origin:0 50%; }
 /* the line ends in a dot on the target (a box placed away from its target has no point: its line runs from its edge) */
 .pointy-box .dot { position:absolute; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; background:var(--accent); }
-/* a label: a pointy box holding only a term from the slide's text. The term is underlined in the text, and pointing at
-   either one tints both */
-.pointy-box.term { padding:2px 8px; font-weight:600; pointer-events:auto; cursor:default; }
+/* a label: a pointy box holding only a term from the slide's text, where the term is underlined */
+.pointy-box.term { padding:2px 8px; font-weight:600; }
 .slide-text [data-say] b { text-decoration:underline 2px var(--accent); text-underline-offset:3px; }
-.slide-text [data-say] { border-radius:4px; transition:background-color .2s; }
-.slide-text [data-say].lit, .pointy-box.term.lit {
-  background-color:color-mix(in srgb, var(--accent) 16%, var(--card)); }
-.pointy-box.term.lit { outline:2px solid var(--accent); }
 /* the caption: what the picture is doing right now, just above the legend (as tall as the deck's longest caption, so
    nothing moves) */
 .slide-now { min-height:1lh; margin:8px 0 4px; text-align:center; font-size:calc(var(--small) * 1.1); line-height:1.4; }
@@ -6530,14 +6525,6 @@ function make_slides(area, slides, options = {}) {
   //(on the next frame, as changing the box's height inside the observer would set it off again)
   new ResizeObserver(() => requestAnimationFrame(() => fit_text())).observe(text);
 
-  //pointing at a label or at its sentence in the text (both carry data-say) tints the two together
-  const light = (event, on) => {
-    const say = event.target.closest?.("[data-say]")?.dataset.say;
-    if (say) card.querySelectorAll(`[data-say="${say}"]`).forEach(el => el.classList.toggle("lit", on));
-  };
-  card.addEventListener("mouseover", event => light(event, true));
-  card.addEventListener("mouseout", event => light(event, false));
-
   //the slide's pointy boxes: slide.boxes, or slide.steps played one at a time. Each box: [target, key of its words,
   //side]. A key "label-x" is a label: just the term, linked to the sentence marked data-say="x" in the slide text;
   //other keys ("box-x", the prediction questions) are whole boxes. A step's look boxes point where the change will
@@ -6557,8 +6544,7 @@ function make_slides(area, slides, options = {}) {
       card.querySelectorAll(":scope > .pointy-box").forEach(box => box.remove());
       list.forEach(([target, key, side]) => {
         const label = key.startsWith("label-");
-        const box = pointy_box(card, target, words(key, slide.values), side, label ? "term" : "");
-        if (label) box.dataset.say = key.slice(6);
+        pointy_box(card, target, words(key, slide.values), side, label ? "term" : "");
       });
       if (!go) return;
       step_go = go;

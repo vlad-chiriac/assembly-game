@@ -162,9 +162,8 @@ all 37 boxes, the share of a box over things at its target fell from 13% to 0% o
 
 After playtesting, the teacher found boxes with sentences too heavy, so most boxes are now short labels. The sourced
 sentences moved into the slide texts above the panel, each in a `<span data-say="x">` with its key term in bold. A
-label is a `label-x` key (the exact bold term, no `[stand-in]`) and links to the span with the same `x`: hovering
-either lights both (`light()` in `make_slides`, underline plus a tint, not colour alone), and on step slides `put()`
-tints the sentences whose labels are on show. The six prediction questions stay as full boxes (`box-*` keys). The
+label is a `label-x` key (the exact bold term, no `[stand-in]`) and links to the span with the same `x`, whose bold term is
+underlined. (Hovering either one used to tint both; that was removed on 2026-12-12 at the teacher's request.) The six prediction questions stay as full boxes (`box-*` keys). The
 slide texts are longer for it (Read 1 most), which pushes the panel down a little.
 
 Box review (2026-12-12). Bugs fixed: the overview labels never showed (the box loop used `d3.timer`, but d3 loads after
@@ -186,7 +185,7 @@ a part (base calling, same place, copied again, Index Read, the cut/kept and tur
 thing for a whole (single read, genome, reads, 1× coverage). Kept: insert, our strand, oligo, copy, washed away,
 bridge, phasing, quality score, name, mate number, third line, both overlaps, and the prediction questions. Play is
 no longer in a box: it sits in the button row and starts each step of a step slide. The step tinting of sentences is
-gone (hover still links a label and its sentence); in its place a caption just above the legend (`.slide-now`, the
+gone (and later the hover link too); in its place a caption just above the legend (`.slide-now`, the
 `now-*` keys) says what the picture is doing during each step or motion, in time with it (temporal contiguity). It
 is empty before Play, keeps two lines so nothing moves, and shows every caption at once without motion. The cluster
 on slide 10 is named in the picture, a bracket over its strands with "Cluster" above, drawn like the adapter's
