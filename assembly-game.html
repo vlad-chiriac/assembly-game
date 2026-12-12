@@ -214,15 +214,21 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .pointy-box { position:absolute; z-index:30; width:max-content; max-width:min(320px, 70%); background:var(--card);
   border:2px solid var(--accent); border-radius:8px; padding:6px 10px; font-size:var(--small); line-height:1.4;
   color:var(--ink); box-shadow:0 4px 14px rgba(0,0,0,.25); pointer-events:none; }
-.pointy-box .stalk { position:absolute; background:var(--accent); }
+.pointy-box .stalk { position:absolute; background:var(--accent); transform-origin:0 50%; }
+/* the line ends in a dot on the target (a box placed away from its target has no point: its line runs from its edge) */
+.pointy-box .dot { position:absolute; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; background:var(--accent); }
+/* round several things (a cluster), the line ends in a bracket along them, open towards them */
+.pointy-box .bracket { position:absolute; border:2px solid var(--accent); }
+.pointy-box .bracket.below { border-top:none; } .pointy-box .bracket.above { border-bottom:none; }
+.pointy-box .bracket.right { border-left:none; } .pointy-box .bracket.left { border-right:none; }
 /* a label: a pointy box holding only a term from the slide's text. The term is underlined in the text, and pointing at
    either one (or a step showing the label) tints both */
-.pointy-box.label { padding:2px 8px; font-weight:600; pointer-events:auto; cursor:default; }
+.pointy-box.term { padding:2px 8px; font-weight:600; pointer-events:auto; cursor:default; }
 .slide-text [data-say] b { text-decoration:underline 2px var(--accent); text-underline-offset:3px; }
 .slide-text [data-say] { border-radius:4px; transition:background-color .2s; }
-.slide-text [data-say].lit, .slide-text [data-say].now, .pointy-box.label.lit {
+.slide-text [data-say].lit, .slide-text [data-say].now, .pointy-box.term.lit {
   background-color:color-mix(in srgb, var(--accent) 16%, var(--card)); }
-.pointy-box.label.lit { outline:2px solid var(--accent); }
+.pointy-box.term.lit { outline:2px solid var(--accent); }
 .pointy-box .buttons { margin:6px 0 0; justify-content:flex-end; }
 .pointy-box button { pointer-events:auto; }
 .pointy-box::before, .pointy-box::after { content:""; position:absolute; border:solid transparent; }
@@ -1132,16 +1138,16 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="paired-short">Paired reads</div>
   <div data-key="paired-title">Paired-end sequencing</div>
   <div data-key="paired"><p>[stand-in] With <b>paired-end sequencing</b>, we read a DNA fragment from both ends. The two reads face opposite ways, so to look for an overlap between them, we first need to put them in the same orientation.</p></div>
-  <div data-key="pair-step-overview">We start with a long DNA molecule. As you zoom in, you can see its two strands and the pairs of bases that form the rungs of the ladder. <span data-say="pair">[stand-in] A <b>base pair</b> is two complementary bases that pair up to form one rung.</span> <span data-say="strand">[stand-in] Each <b>strand</b> has a backbone of alternating sugar and phosphate groups.</span></div>
+  <div data-key="pair-step-overview">We start with a long DNA molecule. As you zoom in, you can see its two strands and the pairs of bases that form the rungs of the ladder. [stand-in] A <b>base pair</b> is two complementary bases that pair up to form one rung. [stand-in] Each <b>strand</b> has a backbone of alternating sugar and phosphate groups.</div>
   <div data-key="pair-zoom">Zoom in</div>
-  <div data-key="pair-step-whole">If you pick an A on either strand and look across the ladder, you’ll find a T. In the same way, C pairs with G. These pairing rules mean that knowing the sequence of one strand tells us the sequence of the other. <span data-say="bonds">[stand-in] The strands are held together by <b>hydrogen bonds</b> between the pairs of bases.</span></div>
-  <div data-key="pair-step-cut">To prepare the DNA for sequencing, we break the long molecule into shorter pieces called <b>fragments</b>. <span data-say="fragment">The breaks occur at different positions, so the <b>fragments</b> vary in length. [stand-in] How long they are depends on the kit and the sequencing machine.</span> We’ll follow the darker fragment in the middle. <span data-say="others">[stand-in] The <b>other fragments</b> are sequenced too, each on its own. Later, a computer program looks for overlaps between the sequences to put them back in order.</span></div>
+  <div data-key="pair-step-whole">If you pick an A on either strand and look across the ladder, you’ll find a T. In the same way, C pairs with G. These pairing rules mean that knowing the sequence of one strand tells us the sequence of the other. [stand-in] The strands are held together by <b>hydrogen bonds</b> between the pairs of bases.</div>
+  <div data-key="pair-step-cut">To prepare the DNA for sequencing, we break the long molecule into shorter pieces called <b>fragments</b>. The breaks occur at different positions, so the fragments vary in length. [stand-in] How long they are depends on the kit and the sequencing machine. We’ll follow the darker fragment in the middle. [stand-in] The other fragments are sequenced too, each on its own. Later, a computer program looks for overlaps between the sequences to put them back in order.</div>
   <div data-key="pair-step-focus"><span data-say="insert">The darker fragment contains the DNA we want to read. We call this part the <b>insert</b> because it will sit between two short pieces of DNA that we attach to its ends. [stand-in] Inserts are typically 200–500 bp long.</span></div>
-  <div data-key="pair-step-index">To sequence several samples together and still tell them apart, we give each sample its own combination of short DNA barcodes called <b>indexes</b>. <span data-say="index">The orange stretch in each adapter shows where an <b>index</b> sits.</span> [stand-in] After the run, software sorts the reads into one set of files per sample by their index (<b>demultiplexing</b>).</div>
-  <div data-key="pair-step-tip"><span data-say="tip">We’ll call the outer end of each adapter its <b>tip</b>. The bases in the tip can pair with bases on a short DNA strand on the sequencer’s surface.</span> This pairing helps hold the fragment in place.</div>
-  <div data-key="pair-step-sites"><span data-say="site">The red stretch of each adapter is where a short piece of DNA called a <b>sequencing primer</b> binds.</span> The primer sits beside the insert so that the first base added to the primer pairs with the first base of the insert at that end. [stand-in] DNA polymerase can’t start a new strand on its own; it needs a primer to add bases onto.</div>
-  <div data-key="pair-step-library"><span data-say="adapter">To give the sequencer a known starting point at each end of the insert, we attach short pieces of DNA called <b>adapters</b>.</span> We know the sequences of the adapters before we know the sequence of the insert. [stand-in] Together, the fragments with their adapters make up the sequencing <b>library</b>.<span class="only-detail"> [stand-in] The two ends get different adapters, so the sequencer can tell them apart.</span></div>
-  <div data-key="pair-step-denature">To let the adapter bases pair with DNA on the sequencer’s surface, we separate the fragment’s two strands. This separation is called <b>denaturation</b>. <span data-say="ours">Each strand keeps its adapters, and we’ll follow the lower strand, <b>our strand</b>.</span> <span data-say="other">[stand-in] The <b>other strand</b> goes into the sequencer too; it binds somewhere else and grows a cluster of its own.</span></div>
+  <div data-key="pair-step-index">To sequence several samples together and still tell them apart, we give each sample its own combination of short DNA barcodes called <b>indexes</b>. The orange stretch in each adapter shows where an <b>index</b> sits. [stand-in] After the run, software sorts the reads into one set of files per sample by their index (<b>demultiplexing</b>).</div>
+  <div data-key="pair-step-tip">We’ll call the outer end of each adapter its <b>tip</b>. The bases in the tip can pair with bases on a short DNA strand on the sequencer’s surface. This pairing helps hold the fragment in place.</div>
+  <div data-key="pair-step-sites">The red stretch of each adapter is where a short piece of DNA called a <b>sequencing primer</b> binds. The primer sits beside the insert so that the first base added to the primer pairs with the first base of the insert at that end. [stand-in] DNA polymerase can’t start a new strand on its own; it needs a primer to add bases onto.</div>
+  <div data-key="pair-step-library">To give the sequencer a known starting point at each end of the insert, we attach short pieces of DNA called <b>adapters</b>. We know the sequences of the adapters before we know the sequence of the insert. [stand-in] Together, the fragments with their adapters make up the sequencing <b>library</b>.<span class="only-detail"> [stand-in] The two ends get different adapters, so the sequencer can tell them apart.</span></div>
+  <div data-key="pair-step-denature">To let the adapter bases pair with DNA on the sequencer’s surface, we separate the fragment’s two strands. This separation is called <b>denaturation</b>. Each strand keeps its adapters, and we’ll follow the lower strand, <b>our strand</b>. [stand-in] The other strand goes into the sequencer too; it binds somewhere else and grows a cluster of its own.</div>
   <div data-key="pair-surface">Flow-cell surface</div>
   <div data-key="pair-capture">Flow-cell binding region</div>
   <div data-key="pair-step-attach">[stand-in] Inside the sequencer, the surface of the <b>flow cell</b>, the chamber where sequencing takes place, is covered with short DNA strands called <b>oligos</b>. <span data-say="attach">[stand-in] As the library flows across, the tip of <b>our strand</b> pairs with a complementary oligo, holding our strand by one end.</span></div>
@@ -1160,22 +1166,11 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="box-reverse">[stand-in] At the end. Reversing only changes the order of the bases.</div>
   <div data-key="box-complement-look">[stand-in] This base is an A. What will it be once Read 2 is complemented?</div>
   <div data-key="box-complement">[stand-in] T. Each base is swapped for its partner, and the quality scores don't change.</div>
-  <div data-key="label-pair">base pair</div>
-  <div data-key="label-strand">strand</div>
-  <div data-key="label-bonds">hydrogen bonds</div>
-  <div data-key="label-fragment">fragment</div>
-  <div data-key="label-others">other fragments</div>
   <div data-key="label-insert">insert</div>
-  <div data-key="label-adapter">adapter</div>
-  <div data-key="label-site">sequencing primer binds here</div>
-  <div data-key="label-index">index</div>
-  <div data-key="label-tip">tip</div>
-  <div data-key="label-ours">our strand</div>
-  <div data-key="label-other">other strand</div>
   <div data-key="label-attach">our strand</div>
   <div data-key="label-oligo">oligo</div>
   <div data-key="label-copy">copy</div>
-  <div data-key="label-wash">our strand</div>
+  <div data-key="label-wash">washed away</div>
   <div data-key="label-kept-copy">copy</div>
   <div data-key="label-bridge">bridge</div>
   <div data-key="label-forward">forward strand</div>
@@ -6112,24 +6107,83 @@ function animate_viewbox(svg, from_box, to_box, duration = 1500) {
 const box_moves = new Set();
 const move_boxes = () => box_moves.forEach(move => move());
 
+//how pointy boxes are placed (design choices, in px, ms or shares)
+const box_gaps = [26, 50, 80, 130, 190];           //how far a box may stand off its target, nearest first
+const box_slides = [0, -.35, .35, -.7, .7, -1, 1]; //how far a box may slide along its side of the target (share of the way)
+const box_near = 30;       //things this close to the target count as at the target
+const box_thin = 10;       //thin things (a line, a strand, a rung) count as at least this thick
+const box_key = 4;         //how many times more it costs to cover things at the target, or in its row or group
+const box_far = 15;        //what each px of standing further off costs, as px² covered
+const box_move = .4;       //a box only moves to a place that uncovers at least this share of its own area
+const box_settle_ms = 150; //a moved target counts as settled after this long
+const box_look_ms = 1000;  //how often a box on a still target looks for a better place
+const box_glide_ms = 300;  //how long a box takes to glide to a better place
+const box_grid = 20;       //away from its target, a box is tried every this many px across the host
+const box_free = .15;      //what a place away from the target costs over one beside it, as a share of the box's area
+const box_line_far = 6;    //what each px of a line to a place away from the target costs, as px² covered
+const box_cross = 20;      //what each 6px of that line over a thing costs, as px² covered
+const box_narrow = .65;    //away from its target a wide box may also wrap to this share of its width
+
 //how much two rectangles overlap (an area)
 const shared_area = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
                           Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 
-//where a box of w by h goes beside the target's rectangle t: on one side (where), slid along it by along, gap away
-function box_spot(t, { where, along, gap }, w, h) {
+//where a box of w by h goes beside the target's rectangle t: on one side (where), slid along it by along, gap away;
+//or, away from it (free), dx and dy from its middle
+function box_spot(t, { where, along, gap, dx, dy }, w, h) {
   const cx = t.left + t.width / 2, cy = t.top + t.height / 2;
+  if (where === "free") return { x: cx + dx, y: cy + dy };
   if (where === "right") return { x: t.right + gap, y: cy - h / 2 + along };
   if (where === "left") return { x: t.left - gap - w, y: cy - h / 2 + along };
   return { x: cx - w / 2 + along, y: where === "below" ? t.bottom + gap : t.top - gap - h };
 }
 
+//where a box at x, y (w by h) is drawn: moved inside the host's rectangle c if it would stick out
+const box_inside = (c, x, y, w, h) => ({ x: Math.min(Math.max(x, c.left + 4), c.right - 4 - w),
+                                         y: Math.min(Math.max(y, c.top + 4), c.bottom - 4 - h) });
+
+//the line from a box at x, y (w by h) to its target t: from the box's nearest edge to the target's nearest edge
+function box_line(t, x, y, w, h) {
+  const clamp = (v, low, high) => Math.min(Math.max(v, low), high);
+  const tx = clamp(x + w / 2, t.left, t.right), ty = clamp(y + h / 2, t.top, t.bottom);
+  const px = clamp(tx, x, x + w), py = clamp(ty, y, y + h);
+  return { px, py, tx, ty, length: Math.hypot(tx - px, ty - py) };
+}
+
+//how much of an element (or text range) can be seen, 0 to 1: its opacity times that of everything around it in host
+function seen_amount(el, host) {
+  let amount = 1;
+  for (let node = el instanceof Range ? el.commonAncestorContainer : el; node && node !== host; node = node.parentElement) {
+    if (node.nodeType !== 1) continue;
+    const style = getComputedStyle(node);
+    if (style.display === "none" || style.visibility === "hidden") return 0;
+    amount *= +style.opacity;
+  }
+  return amount;
+}
+
+//thin things count as at least box_thin thick, so a box does not lie across them
+const thick = r => {
+  const dx = Math.max(0, box_thin - r.width) / 2, dy = Math.max(0, box_thin - r.height) / 2;
+  return new DOMRect(r.left - dx, r.top - dy, r.width + 2 * dx, r.height + 2 * dy);
+};
+
 //what a box should not cover, each with how much it matters: what the panel draws, the slide's text and buttons, and
-//the other boxes. Things at the target count most, as they are what the slide is about; a backdrop counts not at all
-function box_obstacles(host, box, t) {
+//the boxes made before it (a later box keeps clear of an earlier one, not both of each other, so they never chase each
+//other round). Things at the target, and the rest of its group (its parent, or the one above, if not a backdrop),
+//count most, as they are what the slide is about; a backdrop counts not at all
+function box_obstacles(host, box, t, target_el) {
   const panel = host.querySelector(".slide-panel")?.getBoundingClientRect();
   const backdrop = panel ? panel.width * panel.height * .3 : Infinity;
-  const near = new DOMRect(t.left - 30, t.top - 30, t.width + 60, t.height + 60);
+  const near = new DOMRect(t.left - box_near, t.top - box_near, t.width + 2 * box_near, t.height + 2 * box_near);
+  const own = target_el instanceof Range ? target_el.commonAncestorContainer : target_el;
+  let group = null;
+  let node = own instanceof Node ? (own.nodeType === 1 ? own : own.parentElement)?.parentElement : null;
+  for (let up = 0; node && up < 2; up++, node = node.parentElement) {
+    const r = node.getBoundingClientRect();
+    if (node === host || node.contains(host.querySelector(".slide-panel")) || r.width * r.height > backdrop) break;
+    group = node;
+  }
   //whether an element and everything around it can be seen (remembered, as many elements share their parents)
   const seen_map = new Map();
   const seen = el => {
@@ -6145,57 +6199,103 @@ function box_obstacles(host, box, t) {
     :scope > .pointy-box`);
   //(a line of text counts as far as its words go, not the whole width of its line)
   const range = document.createRange();
-  return [...els].filter(el => el !== box && seen(el)).map(el => {
+  const later = el => el.matches(".pointy-box") && box.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING;
+  return [...els].filter(el => el !== box && !later(el) && seen(el)).map(el => {
     const words_only = !(el instanceof SVGElement) && !el.matches(".pointy-box") && el.textContent.trim();
     if (words_only) range.selectNodeContents(el);
     const r = (words_only ? range : el).getBoundingClientRect();
-    return { r, weight: el.matches(".pointy-box") || shared_area(r, near) > 0 ? 4 : 1 };
-  }).filter(o => o.r.width * o.r.height > 0 && o.r.width * o.r.height < backdrop);
+    const key = el.matches(".pointy-box") || shared_area(r, near) > 0 || group?.contains(el);
+    return { r, weight: key ? box_key : 1 };
+  }).filter(o => o.r.width * o.r.height > 0 && o.r.width * o.r.height < backdrop).map(o => ({ ...o, r: thick(o.r) }));
 }
 
-//the place near t that covers least, tried on each side, slid along it and stood off from it (further costs more);
-//side (if given) is preferred. With a place already (here), a box only moves for one that is clearly better
-function best_spot(host, box, t, side, w, h, here) {
+//the place that covers least: beside t, on each side, slid along it and stood off from it (further costs more), or
+//anywhere else in the panel (wrapped narrower if wide), joined to t by a line (which costs for how far it reaches and what it
+//crosses). side (if given) is preferred. Each place carries the box's size there (w, h) and the max-width that gives it
+//(wrap). With a place already (here), a box only moves for one that uncovers a good part of it
+function best_spot(host, box, t, target_el, side, here) {
   const c = host.getBoundingClientRect();
-  const things = box_obstacles(host, box, t);
-  const tries = ["right", "below", "above", "left"].flatMap(where => {
+  const cx = t.left + t.width / 2, cy = t.top + t.height / 2;
+  const things = box_obstacles(host, box, t, target_el);
+  //the box's size as it wraps now and, if wide, narrower
+  const was = box.style.maxWidth;
+  const size = wrap => { box.style.maxWidth = wrap; return { w: box.offsetWidth, h: box.offsetHeight, wrap }; };
+  const sizes = [size("")];
+  if (sizes[0].w > 200) sizes.push(size(Math.round(sizes[0].w * box_narrow) + "px"));
+  box.style.maxWidth = was;
+  const { w, h } = sizes[0];
+  const tall = t.height > t.width;
+  const sides = side !== "beside" ? ["right", "below", "above", "left"] : tall ? ["right", "left"] : ["below", "above"];
+  //(a place away from the target, if beside, only clear of its ends: wholly to one side of a tall target, or above or below a wide one)
+  const off_ends = (x, y, w, h) => side !== "beside" ||
+    (tall ? x + w < t.left || x > t.right : y + h < t.top || y > t.bottom);
+  const tries = sides.flatMap(where => {
     const reach = Math.max(0, where === "right" || where === "left" ? h / 2 - 16 : w / 2 - 20);
-    return [12, 40, 80, 130].flatMap(gap => [0, -.6, .6].map(k => ({ where, along: k * reach, gap })));
+    return box_gaps.flatMap(gap => box_slides.map(k => ({ where, along: k * reach, gap, w, h, wrap: "" })));
   });
-  const cost = (spot, i) => {
-    const { x, y } = box_spot(t, spot, w, h);
+  const p = host.querySelector(".slide-panel")?.getBoundingClientRect() || c;
+  sizes.forEach(({ w, h, wrap }) => {
+    for (let y = p.top + 4; y + h < p.bottom - 4; y += box_grid) {
+      for (let x = p.left + 4; x + w < p.right - 4; x += box_grid) {
+        if (off_ends(x, y, w, h)) tries.push({ where: "free", dx: x - cx, dy: y - cy, w, h, wrap });
+      }
+    }
+  });
+  //what a place covers, and how far it is
+  const cost = spot => {
+    const { w, h } = spot, want = box_spot(t, spot, w, h), { x, y } = box_inside(c, want.x, want.y, w, h);
     const r = { left: x - 4, top: y - 4, right: x + w + 4, bottom: y + h + 4 };
     const covered = things.reduce((sum, o) => sum + o.weight * shared_area(r, o.r), 0);
-    const outside = (w + 8) * (h + 8) - shared_area(r, c);
-    return covered + 10 * outside + (side && spot.where !== side ? .1 * w * h : 0) + Math.abs(spot.along) +
-           (spot.gap - 12) * 40 + i;
+    const outside = Math.abs(want.x - x) * h + Math.abs(want.y - y) * w;
+    if (spot.where === "free") return covered + 10 * outside + box_free * w * h + box_line(t, x, y, w, h).length * box_line_far;
+    return covered + 10 * outside + (side && side !== "beside" && spot.where !== side ? .1 * w * h : 0) + Math.abs(spot.along) +
+           (spot.gap - box_gaps[0]) * box_far;
   };
-  const costs = tries.map(cost), least = Math.min(...costs);
-  if (here && cost(here, 0) <= least * 1.3 + 100) return here;
-  return tries[costs.indexOf(least)];
+  //what a free place's line crosses (worked out only for the likeliest places, as it is slow), short of the target
+  const crossing = spot => {
+    if (spot.where !== "free") return 0;
+    const want = box_spot(t, spot, spot.w, spot.h), { x, y } = box_inside(c, want.x, want.y, spot.w, spot.h);
+    const l = box_line(t, x, y, spot.w, spot.h);
+    let sum = 0;
+    for (let s = 0; s < l.length - 10; s += 6) {
+      const px = l.px + (l.tx - l.px) * s / l.length, py = l.py + (l.ty - l.py) * s / l.length;
+      things.forEach(o => { if (px >= o.r.left && px <= o.r.right && py >= o.r.top && py <= o.r.bottom) sum += o.weight * box_cross; });
+    }
+    return sum;
+  };
+  const full = spot => cost(spot) + crossing(spot);
+  const likeliest = tries.map(spot => ({ spot, cost: cost(spot) })).sort((a, b) => a.cost - b.cost).slice(0, 40);
+  const best = likeliest.map(o => ({ ...o, cost: o.cost + crossing(o.spot) })).sort((a, b) => a.cost - b.cost)[0];
+  if (here && full({ ...here, ...size(here.wrap) }) - best.cost < box_move * w * h) { box.style.maxWidth = was; return here; }
+  box.style.maxWidth = was;
+  return best.spot;
 }
 
 //a pointy box: words drawn over `host`, its point on `target`, moved with it every frame (things move, panels scroll)
 //until the box is removed. target: a selector (looked for in host), or a function of host giving an element, a text
-//range or a rectangle. side: right, below, above or left to prefer. The box sits where it covers least of the picture;
+//range or a rectangle (span_of: one round several things, marked with a bracket, not a dot). side: right, below,
+//above or left to prefer, or beside (across the target's thin way, never off its ends). The box sits where it covers least of the picture;
 //while the target moves the box goes with it. Once the target settles, and every second while it is still (things
-//fade in around it), the box looks again and glides to a clearly better place
-function pointy_box(host, target, html, side) {
+//fade in around it), the box looks again and glides to a clearly better place. A box fades with its target. kind: a
+//class that changes its look (term: a label holding one term from the slide text), set before it is first placed
+function pointy_box(host, target, html, side, kind = "") {
   if (getComputedStyle(host).position === "static") host.style.position = "relative";
   const box = document.createElement("div");
-  box.className = "pointy-box";
+  box.className = ("pointy-box " + kind).trim();
   box.innerHTML = html;
   host.appendChild(box);
   let spot = null, from = null, since = 0, last = null, moved_at = 0, unsettled = false, looked_at = 0;
   const move = () => {
-    if (!box.isConnected) { timer.stop(); box_moves.delete(move); return; }
+    if (!box.isConnected) { box_moves.delete(move); return; }
     const el = typeof target === "function" ? target(host) : host.querySelector(target);
     const t = el instanceof DOMRect ? el : el?.getBoundingClientRect();
-    //hidden while its target is missing, hidden or scrolled out of sight
-    const gone = !t || (!t.width && !t.height) || host.offsetParent === null || !in_sight(el);
+    //hidden while its target is missing, hidden, faded out or scrolled out of sight
+    const amount = !t || el instanceof DOMRect ? 1 : seen_amount(el, host);
+    const gone = !t || (!t.width && !t.height) || host.offsetParent === null || !in_sight(el) || amount < .05;
     box.style.display = gone ? "none" : "";
     if (gone) return;
-    const c = host.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, now = performance.now();
+    box.style.opacity = Math.min(1, amount / .6);
+    const c = host.getBoundingClientRect(), now = performance.now();
     //has the target moved since the last frame
     if (last && Math.abs(t.left - last.left) + Math.abs(t.top - last.top) + Math.abs(t.width - last.width) +
                 Math.abs(t.height - last.height) > .5) {
@@ -6204,38 +6304,64 @@ function pointy_box(host, target, html, side) {
     }
     last = { left: t.left, top: t.top, width: t.width, height: t.height };
     //the first place, or a better one once the target has been still for a moment (and every second after)
-    if (!spot || (unsettled && now - moved_at > 150) || (!unsettled && !from && now - looked_at > 1000)) {
-      const next = best_spot(host, box, t, side, w, h, spot);
+    if (!spot || (unsettled && now - moved_at > box_settle_ms) || (!unsettled && !from && now - looked_at > box_look_ms)) {
+      const next = best_spot(host, box, t, el, side, spot);
       looked_at = now;
       if (spot && next !== spot) { from = spot; since = now; }
       spot = next;
       unsettled = false;
     }
+    box.style.maxWidth = spot.wrap;
+    const w = box.offsetWidth, h = box.offsetHeight;
     let { x, y } = box_spot(t, spot, w, h);
     //gliding from the old place to the new one
     if (from) {
-      const k = Math.min(1, (now - since) / 300), ease = k * k * (3 - 2 * k);
+      const k = Math.min(1, (now - since) / box_glide_ms), ease = k * k * (3 - 2 * k);
       const was = box_spot(t, from, w, h);
       x = was.x + (x - was.x) * ease;
       y = was.y + (y - was.y) * ease;
       if (k === 1) from = null;
     }
-    x = Math.min(Math.max(x, c.left + 4), c.right - 4 - w);
-    y = Math.min(Math.max(y, c.top + 4), c.bottom - 4 - h);
+    ({ x, y } = box_inside(c, x, y, w, h));
     const cx = t.left + t.width / 2, cy = t.top + t.height / 2;
     const ax = Math.min(Math.max(cx - x, 14), w - 14), ay = Math.min(Math.max(cy - y, 12), h - 12);
     box.style.setProperty("--ax", ax + "px");
     box.style.setProperty("--ay", ay + "px");
-    box.classList.remove("right", "left", "below", "above");
+    box.classList.remove("right", "left", "below", "above", "free");
     box.classList.add(spot.where);
     box.style.left = x - c.left + "px";
     box.style.top = y - c.top + "px";
     //the stalk: from the tip of the point to the target's edge (the point's tip is 9px out from the box's edge, and the
     //stalk is placed from inside the 2px border)
     const where = spot.where, side_way = where === "right" || where === "left";
+    //the line's end at px, py (inside the box): a dot, or for a span a bracket along the edge of t it meets (edge: the
+    //side of t the box is on), 3px out from it
+    const line_end = (edge, px, py) => {
+      dot.className = t.span ? "bracket " + edge : "dot";
+      if (!t.span) { dot.style.cssText = `left:${px}px; top:${py}px`; return; }
+      const flat = edge === "above" || edge === "below", out = edge === "below" || edge === "right" ? 3 : -9;
+      dot.style.cssText = flat ? `left:${t.left - x - 2}px; top:${py + out}px; width:${t.width}px; height:6px`
+                               : `left:${px + out}px; top:${t.top - y - 2}px; width:6px; height:${t.height}px`;
+    };
+    //(away from the target: a line from the box's nearest edge to the target's, turned to point at it)
+    if (where === "free") {
+      const l = box_line(t, x, y, w, h);
+      const edge = l.ty <= t.top ? "above" : l.ty >= t.bottom ? "below" : l.tx <= t.left ? "left" : "right";
+      line_end(edge, l.tx - x - 2, l.ty - y - 2);
+      stalk.style.display = dot.style.display = l.length > 2 ? "" : "none";
+      stalk.style.left = l.px - x - 2 + "px";
+      stalk.style.top = l.py - y - 3 + "px";
+      stalk.style.width = l.length + "px";
+      stalk.style.height = "2px";
+      stalk.style.transform = `rotate(${Math.atan2(l.ty - l.py, l.tx - l.px)}rad)`;
+      return;
+    }
+    stalk.style.transform = "";
     const reach = where === "right" ? x - t.right : where === "left" ? t.left - x - w
                 : where === "below" ? y - t.bottom : t.top - y - h;
-    stalk.style.display = reach - 9 > 2 ? "" : "none";
+    line_end(where, where === "right" ? t.right - x - 2 : where === "left" ? t.left - x - 2 : ax,
+             where === "below" ? t.bottom - y - 2 : where === "above" ? t.top - y - 2 : ay);
+    stalk.style.display = dot.style.display = reach - 9 > 2 ? "" : "none";
     stalk.style.left = (where === "right" ? -2 - reach : where === "left" ? w + 7 : ax - 1) + "px";
     stalk.style.top = (where === "below" ? -2 - reach : where === "above" ? h + 7 : ay - 1) + "px";
     stalk.style.width = (side_way ? reach - 9 : 2) + "px";
@@ -6243,9 +6369,14 @@ function pointy_box(host, target, html, side) {
   };
   const stalk = document.createElement("div");
   stalk.className = "stalk";
-  box.appendChild(stalk);
-  const timer = d3.timer(move);
+  const dot = document.createElement("div");
+  dot.className = "dot";
+  box.append(stalk, dot);
+  //placed at once (so it is never drawn a frame in the corner), then every frame. Not d3.timer: d3 loads after this
+  //script, and the first slide's boxes are made before it
+  const each_frame = () => { move(); if (box.isConnected) requestAnimationFrame(each_frame); };
   box_moves.add(move);
+  each_frame();
   return box;
 }
 
@@ -6261,34 +6392,50 @@ function in_sight(el) {
   return true;
 }
 
-//picking a box's target among what is in sight: the first or last match, or the one nearest the middle of the host
+//picking a box's target among what is in sight (and not faded out): the first or last match, or the one nearest the
+//middle of the host. A picker keeps what it picked while that stays in sight, so a box does not hop between things
+//that move past each other
 function seen_all(host, sel) {
   return [...host.querySelectorAll(sel)].filter(e => {
     const r = e.getBoundingClientRect();
-    return (r.width || r.height) && in_sight(e);
+    return (r.width || r.height) && in_sight(e) && seen_amount(e, host) > .3;
   });
 }
-function first_of(sel) { return host => seen_all(host, sel)[0]; }
-function last_of(sel) { return host => seen_all(host, sel).at(-1); }
-function middle_of(sel) {
+function picker(sel, pick) {
+  let kept = null;
   return host => {
+    const all = seen_all(host, sel);
+    if (!all.includes(kept)) kept = all.length ? pick(all, host) : null;
+    return kept;
+  };
+}
+function first_of(sel) { return picker(sel, all => all[0]); }
+//a rectangle round all the matches in sight together (marked span, so the box brackets them), and round the extra
+//things in line with them (a strand's tag)
+function span_of(sel, extra) {
+  return host => {
+    const found = seen_all(host, sel).map(e => e.getBoundingClientRect());
+    if (!found.length) return null;
+    const in_line = extra ? seen_all(host, extra).map(e => e.getBoundingClientRect())
+      .filter(r => found.some(f => r.left < f.right && r.right > f.left)) : [];
+    const rs = [...found, ...in_line];
+    const left = Math.min(...rs.map(r => r.left)), top = Math.min(...rs.map(r => r.top));
+    const r = new DOMRect(left, top, Math.max(...rs.map(r => r.right)) - left, Math.max(...rs.map(r => r.bottom)) - top);
+    r.span = true;
+    return r;
+  };
+}
+function last_of(sel) { return picker(sel, all => all.at(-1)); }
+function middle_of(sel) {
+  return picker(sel, (all, host) => {
     const c = host.getBoundingClientRect();
     const away = e => { const r = e.getBoundingClientRect();
       return Math.hypot(r.left + r.width / 2 - c.left - c.width / 2, r.top + r.height / 2 - c.top - c.height / 2); };
-    return seen_all(host, sel).sort((a, b) => away(a) - away(b))[0];
-  };
+    return all.sort((a, b) => away(a) - away(b))[0];
+  });
 }
 //the first target found, of several
 function either(...targets) { return host => targets.map(t => t(host)).find(el => el); }
-//a point at the left or right end of all the matches together (an adapter drawn in several strokes)
-function end_of(sel, side) {
-  return host => {
-    const rs = seen_all(host, sel).map(e => e.getBoundingClientRect());
-    if (!rs.length) return null;
-    const r = side === "left" ? rs.sort((a, b) => a.left - b.left)[0] : rs.sort((a, b) => b.right - a.right)[0];
-    return new DOMRect(side === "left" ? r.left : r.right, r.top + r.height / 2, 1, 1);
-  };
-}
 //(stage 3) the text of the n-th plain line (name or +) of the i-th fastq record, not the whole width of the line
 function nth_line(i, n) {
   return host => {
@@ -6400,9 +6547,9 @@ function make_slides(area, slides, options = {}) {
       card.querySelectorAll(":scope > .pointy-box").forEach(box => box.remove());
       const shown = new Set();
       list.forEach(([target, key, side], i) => {
-        const box = pointy_box(card, target, words(key, slide.values), side);
-        if (key.startsWith("label-")) {
-          box.classList.add("label");
+        const label = key.startsWith("label-");
+        const box = pointy_box(card, target, words(key, slide.values), side, label ? "term" : "");
+        if (label) {
           box.dataset.say = key.slice(6);
           shown.add(box.dataset.say);
         }
@@ -6497,7 +6644,13 @@ function make_slides(area, slides, options = {}) {
     } : null;
     //a slide with steps plays from the Play in its boxes (a replay too)
     if (replaying && !slide.steps) start_play?.();
-    show_boxes(slide, animated);
+    //a slide that moves at once (auto) gets its boxes when the move has ended, so they are placed on the still picture
+    //and do not slide about with it
+    if (moves && slide.auto) {
+      show_boxes({}, false);
+      animations_done(hold).then(() => { if (my_draw === draw_id) show_boxes(slide, false); });
+    }
+    else show_boxes(slide, animated);
     if (slide.steps && animated) play.hidden = true;
     options.on_draw?.(slide, at, last);
   }
@@ -7614,24 +7767,15 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
   const legend_site = new Set(["library", "sites", "index", "tip", "denature"]);
   const flow_steps = ["attach", "extend", "bend", "copy", "split", "cluster", "pick", "r1", "turn", "r2", "reads"];
   //each slide's pointy boxes: [target, key of its words, side]
-  const fragment_piece = middle_of(".prep-piece:not(.prep-other)");
   const boxes = {
-    overview: [[middle_of(".prep-bonds"), "label-pair"], [first_of(".prep-strand-top"), "label-strand", "above"]],
-    whole: [[middle_of(".prep-bonds"), "label-bonds"]],
-    cut: [[fragment_piece, "label-fragment"], [first_of(".prep-other"), "label-others"]],
-    focus: [[fragment_piece, "label-insert"]],
-    library: [[first_of('[stroke="var(--prep-adapter)"]'), "label-adapter"]],
-    sites: [[first_of('[stroke="var(--prep-primer)"]'), "label-site"]],
-    index: [[first_of('[stroke="var(--prep-index)"]'), "label-index"]],
-    tip: [[end_of('[stroke="var(--prep-adapter)"]', "left"), "label-tip", "left"]],
-    denature: [[middle_of(".prep-strand:not(.prep-strand-top)"), "label-ours"], [middle_of(".prep-strand-top"), "label-other", "above"]],
-    attach: [[first_of('[data-key="template"]'), "label-attach"]],
+    focus: [[middle_of(".prep-piece:not(.prep-other)"), "label-insert"]],
+    attach: [[first_of('[data-key="template"]'), "label-attach", "beside"]],
     bend: [[first_of('[data-key="reverse"]'), "label-bridge"]],
     split: [[either(first_of(".strand-tag.F"), first_of('[data-key="forward"]')), "label-forward"],
             [either(first_of(".strand-tag.R"), first_of('[data-key="reverse"]')), "label-reverse"]],
-    cluster: [[middle_of('.flow-strands [data-key^="c"]'), "label-cluster"]],
+    cluster: [[span_of('.flow-strands [data-key^="c"]', ".strand-tag"), "label-cluster"]],
     pick: [[first_of(".strand-tag.R"), "label-cut"], [last_of(".strand-tag.F"), "label-kept"]],
-    r2: [[first_of('[data-key="r0"]'), "label-same"], [first_of(".slide-below .strand-bases"), "label-read2"]],
+    r2: [[first_of('[data-key="r0"]'), "label-same"], [last_of(".slide-below .strand-bases"), "label-read2"]],
     reads: [[first_of(".strand-bases"), "label-r1"], [last_of(".strand-bases"), "label-r2"]]
   };
   //slides played in steps: look boxes point at what is about to change (the last has Play), the motion runs, then
@@ -7639,8 +7783,9 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
   //its phasing cycle instead
   const surface_copy = first_of('[data-key="reverse"]');
   const steps = {
-    extend: [{ look: [[surface_copy, "label-oligo"]], stop: .64, explain: [[surface_copy, "label-copy"]] },
-             { look: [[first_of('[data-key="template"]'), "label-wash"]], explain: [[surface_copy, "label-kept-copy"]] }],
+    extend: [{ look: [[surface_copy, "label-oligo", "beside"]], stop: .64, explain: [[surface_copy, "label-copy", "beside"]] },
+             { look: [[first_of('[data-key="template"]'), "label-wash", "beside"]],
+               explain: [[surface_copy, "label-kept-copy", "beside"]] }],
     copy: [{ look: [[either(first_of(".flow-enzymes ellipse"), first_of('[data-key="forward"]')), "box-copy-look"]],
              explain: [[middle_of('[data-key="forward"] text'), "box-copy"]] }],
     r1: [{ look: [[either(first_of('.flow-light[data-lag="0"]'), first_of('[data-key="f0"]')), "label-calling"]],

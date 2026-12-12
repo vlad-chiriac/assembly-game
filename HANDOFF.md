@@ -151,6 +151,18 @@ either lights both (`light()` in `make_slides`, underline plus a tint, not colou
 tints the sentences whose labels are on show. The six prediction questions stay as full boxes (`box-*` keys). The
 slide texts are longer for it (Read 1 most), which pushes the panel down a little.
 
+Box review (2026-12-12). Bugs fixed: the overview labels never showed (the box loop used `d3.timer`, but d3 loads after
+the main script; it is a requestAnimationFrame loop now), and every label was drawn 14px lower than placed and in grey,
+because the box kind `label` matched the page's `.label` heading class (now `term`). Placement: every box stands off
+its target (first gap 26px), and its line ends in a dot, or in a bracket for `span_of` targets (the cluster on slide 10);
+`best_spot` also tries places away from the target, anywhere in the panel, joined by a line; side `beside` keeps a box
+across a target's thin way (left or right of a standing strand), never off its ends (slides 8 and 9); later boxes keep
+clear of earlier ones; a box fades with its target; pickers keep their pick while it stays in sight. Content: no
+labels on the first three slides, on slides 5 to 7 (the legend names those parts) or on the detail slides index and
+tip; slide 9's second label says "washed away" (Illumina's wording: the original strand is washed off the flow cell,
+it does not bind again). Not yet decided: which of the remaining labels to keep (the teacher asked for a pedagogical
+review), and a short live caption above the legend that would replace the sentence tinting.
+
 # Handoff: the revision branch (2026-12-09)
 
 **Status:** built and checked on branch `revision` (from `restructure`); never push or merge. Design:
