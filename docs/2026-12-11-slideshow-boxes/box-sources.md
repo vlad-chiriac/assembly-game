@@ -2,7 +2,9 @@
 
 Each box is a light rewording of a sentence from one of these sources. Since the label change, those sentences sit
 in the slide texts (`<span data-say="x">`) and the boxes are short labels (`label-x` keys) that link to them; only
-the prediction questions are still full boxes (`box-*` keys). The table keeps the old box names.
+the prediction questions are still full boxes (`box-*` keys). The table keeps the old box names. Since the pedagogical review
+(2026-12-12) many of those sentences have no label any more; the sentences stay in the texts, and the table still says
+where they come from. The captions over the legend (`now-*` keys) are new `[stand-in]` text with no source yet.
 
 Sources:
 

@@ -154,14 +154,28 @@ slide texts are longer for it (Read 1 most), which pushes the panel down a littl
 Box review (2026-12-12). Bugs fixed: the overview labels never showed (the box loop used `d3.timer`, but d3 loads after
 the main script; it is a requestAnimationFrame loop now), and every label was drawn 14px lower than placed and in grey,
 because the box kind `label` matched the page's `.label` heading class (now `term`). Placement: every box stands off
-its target (first gap 26px), and its line ends in a dot, or in a bracket for `span_of` targets (the cluster on slide 10);
+its target (first gap 26px), and its line ends in a dot;
 `best_spot` also tries places away from the target, anywhere in the panel, joined by a line; side `beside` keeps a box
 across a target's thin way (left or right of a standing strand), never off its ends (slides 8 and 9); later boxes keep
 clear of earlier ones; a box fades with its target; pickers keep their pick while it stays in sight. Content: no
 labels on the first three slides, on slides 5 to 7 (the legend names those parts) or on the detail slides index and
 tip; slide 9's second label says "washed away" (Illumina's wording: the original strand is washed off the flow cell,
-it does not bind again). Not yet decided: which of the remaining labels to keep (the teacher asked for a pedagogical
-review), and a short live caption above the legend that would replace the sentence tinting.
+it does not bind again).
+
+Pedagogical box review (2026-12-12). A label stays only where it names a part the learner could not otherwise find
+in the picture, and points at exactly that part (signalling; labels help retention). Dropped, with their `data-say`
+spans unwrapped: labels repeating a row heading (Read 1/Read 2 on slides 12-13 and the first FASTQ slide, Read 2 on
+the sliding step, whole insert, each copy) or the legend (forward/reverse strand), labels naming a process rather than
+a part (base calling, same place, copied again, Index Read, the cut/kept and turn labels), and labels pointing at one
+thing for a whole (single read, genome, reads, 1× coverage). Kept: insert, our strand, oligo, copy, washed away,
+bridge, phasing, quality score, name, mate number, third line, both overlaps, and the prediction questions. Play is
+no longer in a box: it sits in the button row and starts each step of a step slide. The step tinting of sentences is
+gone (hover still links a label and its sentence); in its place a caption just above the legend (`.slide-now`, the
+`now-*` keys) says what the picture is doing during each step or motion, in time with it (temporal contiguity). It
+is empty before Play, keeps two lines so nothing moves, and shows every caption at once without motion. The cluster
+on slide 10 is named in the picture, a bracket over its strands with "Cluster" above, drawn like the adapter's
+(`scene.name` in `flow_slide`), not by a pointy box. Read 1's phasing step now starts at the first cycle where the
+lagging light shows a different colour (the same base twice looked the same) and once that cycle's glow shows.
 
 # Handoff: the revision branch (2026-12-09)
 

@@ -217,20 +217,16 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .pointy-box .stalk { position:absolute; background:var(--accent); transform-origin:0 50%; }
 /* the line ends in a dot on the target (a box placed away from its target has no point: its line runs from its edge) */
 .pointy-box .dot { position:absolute; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; background:var(--accent); }
-/* round several things (a cluster), the line ends in a bracket along them, open towards them */
-.pointy-box .bracket { position:absolute; border:2px solid var(--accent); }
-.pointy-box .bracket.below { border-top:none; } .pointy-box .bracket.above { border-bottom:none; }
-.pointy-box .bracket.right { border-left:none; } .pointy-box .bracket.left { border-right:none; }
 /* a label: a pointy box holding only a term from the slide's text. The term is underlined in the text, and pointing at
-   either one (or a step showing the label) tints both */
+   either one tints both */
 .pointy-box.term { padding:2px 8px; font-weight:600; pointer-events:auto; cursor:default; }
 .slide-text [data-say] b { text-decoration:underline 2px var(--accent); text-underline-offset:3px; }
 .slide-text [data-say] { border-radius:4px; transition:background-color .2s; }
-.slide-text [data-say].lit, .slide-text [data-say].now, .pointy-box.term.lit {
+.slide-text [data-say].lit, .pointy-box.term.lit {
   background-color:color-mix(in srgb, var(--accent) 16%, var(--card)); }
 .pointy-box.term.lit { outline:2px solid var(--accent); }
-.pointy-box .buttons { margin:6px 0 0; justify-content:flex-end; }
-.pointy-box button { pointer-events:auto; }
+/* the caption: what the picture is doing right now, just above the legend (two lines kept, so nothing moves) */
+.slide-now { min-height:2lh; margin:8px 0 4px; text-align:center; font-size:calc(var(--small) * 1.1); line-height:1.4; }
 .pointy-box::before, .pointy-box::after { content:""; position:absolute; border:solid transparent; }
 .pointy-box.right::before { left:-11px; top:calc(var(--ay, 50%) - 9px); border-width:9px 10px 9px 0; border-right-color:var(--accent); }
 .pointy-box.right::after { left:-7px; top:calc(var(--ay, 50%) - 7px); border-width:7px 8px 7px 0; border-right-color:var(--card); }
@@ -737,12 +733,12 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="depth">
     <p>[stand-in] One copy of the genome, cut into reads, can't be put back together: nothing tells us which read comes next. So a sequencing run reads the DNA of many cells (or many virus particles) at once, and every base turns up in several reads. How many reads cover a base is its <b>coverage</b>, or depth. Our reads are about {read_mean} bases long so they fit on screen; real Illumina reads are 100–300.</p>
   </div>
-  <div data-key="seq-slide-1"><span data-say="genome">The <b>genome</b>: one long string of bases.</span></div>
+  <div data-key="seq-slide-1">The <b>genome</b>: one long string of bases.</div>
   <div data-key="seq-slide-2">The sequencer breaks the genome into short pieces at random and reads each one. The resulting short sequences are called <b>reads</b>.</div>
-  <div data-key="seq-slide-3"><span data-say="read">The <b>reads</b> come out shuffled: {n} of them, with no information about their original order.</span></div>
+  <div data-key="seq-slide-3">The <b>reads</b> come out shuffled: {n} of them, with no information about their original order.</div>
   <div data-key="seq-slide-4">With no overlapping sequence between reads, we can't work out how they fit together.</div>
-  <div data-key="seq-slide-5">The reads are all we have to work with. <span data-say="once">Every base was read only once <b>(1× coverage)</b>, so there aren't any overlaps to guide us.</span> Without a reference genome to compare against <b>(de novo assembly)</b>, we can't reconstruct the original sequence.</div>
-  <div data-key="seq-slide-6">Instead, we sequence many copies of the genome. <span data-say="copies">Because <b>each copy</b> is broken up randomly, the fragments start and end in different places.</span></div>
+  <div data-key="seq-slide-5">The reads are all we have to work with. Every base was read only once <b>(1× coverage)</b>, so there aren't any overlaps to guide us. Without a reference genome to compare against <b>(de novo assembly)</b>, we can't reconstruct the original sequence.</div>
+  <div data-key="seq-slide-6">Instead, we sequence many copies of the genome. Because <b>each copy</b> is broken up randomly, the fragments start and end in different places.</div>
   <div data-key="seq-slide-7"><span data-say="seq-overlap">Now reads from different copies <b>overlap</b>:</span> [stand-in] every base is in {copies} reads, so the coverage is {copies}×. [stand-in] Like a jigsaw puzzle, an assembler looks for reads that fit together.</div>
   <div data-key="seq-cross">[stand-in] Here are two neighbouring reads from copy 1, with the cut between them, under the original text (in a real run we never see the original; it is here so you can check). Which read from copy 2 crosses that cut and shows how the two join?</div>
   <div data-key="seq-cross-right">[stand-in] ✔ Yes: the marked bases show its start matches the end of the first read and its end matches the start of the second, so it joins them across the cut.</div>
@@ -1154,18 +1150,37 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-extend"><span data-say="oligo">[stand-in] The <b>oligo</b> now works as a primer.</span> An enzyme called <b>DNA polymerase</b> extends the surface strand along our strand, adding one base at a time, so the surface now holds a copy of it. <span data-say="copy">[stand-in] The <b>copy</b> is complementary to our strand and fixed to the flow cell at one end.</span> <span data-say="wash">[stand-in] Next the two strands are denatured, and <b>our strand</b> is washed away.</span> <span data-say="kept-copy">[stand-in] Only the <b>copy</b> stays; every other copy in the cluster is made from it.</span></div>
   <div data-key="pair-step-bend"><span data-say="bridge">The free end of the copy bends towards the surface. Its adapter tip pairs with a second surface strand nearby, so the DNA forms an arch called a <b>bridge</b>.</span> [stand-in] Copying across it is why this is called bridge amplification.</div>
   <div data-key="pair-step-copy">To copy the DNA in the bridge, DNA polymerase extends the second surface strand. As the enzyme moves along the bridge, it adds one base at a time, pairing A with T and C with G.</div>
-  <div data-key="pair-step-split">When the two strands separate, each stays attached to the surface by one end. Each can now bend over to form another bridge, so the next round of copying can start from both strands. <span data-say="forward">[stand-in] In our cluster the <b>forward strand</b> has the same sequence as the strand we followed in, because our strand landed by its adapter 1 end.</span> <span data-say="reverse">[stand-in] The <b>reverse strand</b> is its partner. Read 1 will come from the forward strands, and Read 2 from the reverse strands.</span></div>
-  <div data-key="pair-step-cluster">[stand-in] The copy bends over to a second surface strand, forming a bridge, and is copied again. <span data-say="cluster">[stand-in] Round after round of copying (much like PCR) turns one strand into a <b>cluster</b> of about 1000 copies.</span> [stand-in] The copies stay close together, so when they are sequenced, their signals add up to a bright spot the camera can detect. A flow cell holds millions of clusters, each from a different fragment, all sequenced at the same time.</div>
-  <div data-key="pair-step-pick">[stand-in] The cluster holds two kinds of strand: forward strands, held by adapter 2’s kind of surface strand, and reverse strands, held by adapter 1’s kind. <span data-say="cut">Before reading, the <b>reverse strands</b> are cut off and washed away,</span> <span data-say="kept">so every strand left is one of the <b>forward strands</b>, and they all give the same signal.</span> [stand-in] The cut only works on adapter 1’s kind of surface strand, so which strands stay depends on the surface strand holding them, not on the strand that started the cluster.</div>
-  <div data-key="pair-step-r1">[stand-in] The forward strands are read first. A <b>primer</b> binds near the free end of every forward strand. <span data-say="calling">Each cycle, every strand adds one base, the partner of the next base along, and each kind of base glows its own colour. The camera records the colour as a letter, building <b>Read 1</b>; this is <b>base calling</b>.</span> <span class="only-detail">[stand-in] The glow comes from a dye on the base, which also stops the strand growing; once the camera has recorded it, the dye is cut off so the next base can be added.</span> <span class="only-simple" data-say="phasing">[stand-in] Some strands fall out of step (<b>phasing</b>), and the signal gets muddled.</span><span class="only-detail" data-say="phasing">[stand-in] Over many cycles a few strands fall a step behind (<b>phasing</b>) and a few jump a step ahead (<b>pre-phasing</b>), so the spot gets blurred.</span> <span data-say="quality">The sequencer becomes less sure of each letter towards the end of the read, records how sure it is (a <b>quality score</b>), and now and then calls the wrong base.</span> <span data-say="short">A <b>single read</b> is usually shorter than the fragment it comes from, so it can't cover the whole fragment. That's why the sequencer also reads the fragment from its other end: Read 2.</span></div>
-  <div data-key="pair-step-turn"><span data-say="washed">[stand-in] After Read 1, a short <b>Index Read</b> reads the index. Then the strands made while reading are washed off; their letters are already saved.</span> <span data-say="single">[stand-in] The <b>forward strands</b> are single again, as they were before Read 1.</span> <span data-say="rebridge">[stand-in] Each forward strand bends over and is <b>copied again</b>, as in the bridge.</span> <span data-say="resynth">[stand-in] Then the forward strands are cut away, leaving the <b>reverse strands</b> for Read 2. Illumina calls these steps Read 2 resynthesis.</span></div>
-  <div data-key="pair-step-reads">[stand-in] These are the two reads from one fragment: <span data-say="r1"><b>Read 1</b> from one end, in forward orientation,</span> and <span data-say="r2"><b>Read 2</b> from the other, in reverse-complement orientation.</span> We know they belong together, but not where in the genome they came from. Every cluster gives a pair like this. The sequencer saves every Read 1 in one file (R1) and every Read 2 in another (R2), in the same order, so the pairs can be matched up again.</div>
+  <div data-key="pair-step-split">When the two strands separate, each stays attached to the surface by one end. Each can now bend over to form another bridge, so the next round of copying can start from both strands. [stand-in] In our cluster the <b>forward strand</b> has the same sequence as the strand we followed in, because our strand landed by its adapter 1 end. [stand-in] The <b>reverse strand</b> is its partner. Read 1 will come from the forward strands, and Read 2 from the reverse strands.</div>
+  <div data-key="pair-step-cluster">[stand-in] The copy bends over to a second surface strand, forming a bridge, and is copied again. [stand-in] Round after round of copying (much like PCR) turns one strand into a <b>cluster</b> of about 1000 copies. [stand-in] The copies stay close together, so when they are sequenced, their signals add up to a bright spot the camera can detect. A flow cell holds millions of clusters, each from a different fragment, all sequenced at the same time.</div>
+  <div data-key="pair-step-pick">[stand-in] The cluster holds two kinds of strand: forward strands, held by adapter 2’s kind of surface strand, and reverse strands, held by adapter 1’s kind. Before reading, the <b>reverse strands</b> are cut off and washed away, so every strand left is one of the <b>forward strands</b>, and they all give the same signal. [stand-in] The cut only works on adapter 1’s kind of surface strand, so which strands stay depends on the surface strand holding them, not on the strand that started the cluster.</div>
+  <div data-key="pair-step-r1">[stand-in] The forward strands are read first. A <b>primer</b> binds near the free end of every forward strand. Each cycle, every strand adds one base, the partner of the next base along, and each kind of base glows its own colour. The camera records the colour as a letter, building <b>Read 1</b>; this is <b>base calling</b>. <span class="only-detail">[stand-in] The glow comes from a dye on the base, which also stops the strand growing; once the camera has recorded it, the dye is cut off so the next base can be added.</span> <span class="only-simple" data-say="phasing">[stand-in] Some strands fall out of step (<b>phasing</b>), and the signal gets muddled.</span><span class="only-detail" data-say="phasing">[stand-in] Over many cycles a few strands fall a step behind (<b>phasing</b>) and a few jump a step ahead (<b>pre-phasing</b>), so the spot gets blurred.</span> <span data-say="quality">The sequencer becomes less sure of each letter towards the end of the read, records how sure it is (a <b>quality score</b>), and now and then calls the wrong base.</span> A <b>single read</b> is usually shorter than the fragment it comes from, so it can't cover the whole fragment. That's why the sequencer also reads the fragment from its other end: Read 2.</div>
+  <div data-key="pair-step-turn">[stand-in] After Read 1, a short <b>Index Read</b> reads the index. Then the strands made while reading are washed off; their letters are already saved. [stand-in] The <b>forward strands</b> are single again, as they were before Read 1. [stand-in] Each forward strand bends over and is <b>copied again</b>, as in the bridge. [stand-in] Then the forward strands are cut away, leaving the <b>reverse strands</b> for Read 2. Illumina calls these steps Read 2 resynthesis.</div>
+  <div data-key="pair-step-reads">[stand-in] These are the two reads from one fragment: <b>Read 1</b> from one end, in forward orientation, and <b>Read 2</b> from the other, in reverse-complement orientation. We know they belong together, but not where in the genome they came from. Every cluster gives a pair like this. The sequencer saves every Read 1 in one file (R1) and every Read 2 in another (R2), in the same order, so the pairs can be matched up again.</div>
   <div data-key="box-copy-look">[stand-in] The polymerase is about to reach an A on the bridge strand. Which base will it add opposite it?</div>
   <div data-key="box-copy">[stand-in] T. Adenine always pairs with thymine, and cytosine with guanine.</div>
   <div data-key="box-reverse-look">[stand-in] This is the first base of Read 2. Where will it end up once the read is reversed?</div>
   <div data-key="box-reverse">[stand-in] At the end. Reversing only changes the order of the bases.</div>
   <div data-key="box-complement-look">[stand-in] This base is an A. What will it be once Read 2 is complemented?</div>
   <div data-key="box-complement">[stand-in] T. Each base is swapped for its partner, and the quality scores don't change.</div>
+  <div data-key="pair-cluster-name">Cluster</div>
+  <!-- captions: what the picture is doing during each step of an animated slide -->
+  <div data-key="now-attach">[stand-in] Our strand’s tip pairs with an oligo on the flow cell.</div>
+  <div data-key="now-extend-1">[stand-in] DNA polymerase extends the oligo along our strand, making a copy.</div>
+  <div data-key="now-extend-2">[stand-in] The two strands separate, and our strand is washed away.</div>
+  <div data-key="now-bend">[stand-in] The copy bends over, and its tip pairs with a second surface strand.</div>
+  <div data-key="now-copy">[stand-in] DNA polymerase copies the bridge, one base at a time.</div>
+  <div data-key="now-split">[stand-in] The two strands separate; each stays fixed by one end.</div>
+  <div data-key="now-cluster">[stand-in] Round after round, every strand bridges and is copied.</div>
+  <div data-key="now-pick">[stand-in] The reverse strands are cut off and washed away.</div>
+  <div data-key="now-r1-1">[stand-in] Each cycle, every strand adds one base, and the camera records its colour.</div>
+  <div data-key="now-r1-2">[stand-in] Some strands fall out of step, so the last letters are less sure.</div>
+  <div data-key="now-turn-1">[stand-in] The strands made during Read 1 are washed off.</div>
+  <div data-key="now-turn-2">[stand-in] Each forward strand is copied again, then the forward strands are cut away.</div>
+  <div data-key="now-r2">[stand-in] Each cycle, every reverse strand adds one base, building Read 2.</div>
+  <div data-key="now-reverse">[stand-in] Read 2’s bases swap ends, and each quality score moves with its base.</div>
+  <div data-key="now-complement">[stand-in] Each base of Read 2 becomes its partner; the scores stay the same.</div>
+  <div data-key="now-overlap-1">[stand-in] Read 2 slides along until its bases match Read 1.</div>
+  <div data-key="now-overlap-2">[stand-in] The consensus row reads down each column: the whole insert.</div>
   <div data-key="label-insert">insert</div>
   <div data-key="label-attach">our strand</div>
   <div data-key="label-oligo">oligo</div>
@@ -1173,44 +1188,21 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="label-wash">washed away</div>
   <div data-key="label-kept-copy">copy</div>
   <div data-key="label-bridge">bridge</div>
-  <div data-key="label-forward">forward strand</div>
-  <div data-key="label-reverse">reverse strand</div>
-  <div data-key="label-cluster">cluster</div>
-  <div data-key="label-cut">reverse strands</div>
-  <div data-key="label-kept">forward strands</div>
-  <div data-key="label-calling">base calling</div>
   <div data-key="label-phasing">phasing</div>
   <div data-key="label-quality">quality score</div>
-  <div data-key="label-short">single read</div>
-  <div data-key="label-washed">Index Read</div>
-  <div data-key="label-single">forward strands</div>
-  <div data-key="label-rebridge">copied again</div>
-  <div data-key="label-resynth">reverse strands</div>
-  <div data-key="label-read2">Read 2</div>
-  <div data-key="label-same">same place</div>
-  <div data-key="label-r1">Read 1</div>
-  <div data-key="label-r2">Read 2</div>
-  <div data-key="label-f1">Read 1</div>
-  <div data-key="label-f2">Read 2</div>
   <div data-key="label-name">name</div>
   <div data-key="label-mate">mate number</div>
   <div data-key="label-plus">third line</div>
   <div data-key="label-q">quality score</div>
   <div data-key="label-qrev">quality score</div>
-  <div data-key="label-slide">Read 2</div>
   <div data-key="label-overlap">overlap</div>
-  <div data-key="label-insert-whole">whole insert</div>
-  <div data-key="label-genome">genome</div>
-  <div data-key="label-read">reads</div>
-  <div data-key="label-once">1× coverage</div>
-  <div data-key="label-copies">each copy</div>
   <div data-key="label-seq-overlap">overlap</div>
   <div data-key="slides-detail">More detail</div>
   <div data-key="slides-detail-on">Less detail</div>
-  <div data-key="pair-step-r2">[stand-in] Next the reverse strands are read. <span data-say="read2">A primer binds near the free end of every reverse strand, so <b>Read 2</b> starts from the fragment’s other end and runs the other way. Its quality also drops towards the end.</span> The two reads look different because they come from partner strands, read in opposite directions. <span data-say="same">[stand-in] It all happens at the <b>same place</b> on the flow cell, so Read 1 and Read 2 come from the same fragment.</span></div>
+  <div data-key="pair-step-r2">[stand-in] Next the reverse strands are read. A primer binds near the free end of every reverse strand, so <b>Read 2</b> starts from the fragment’s other end and runs the other way. Its quality also drops towards the end. The two reads look different because they come from partner strands, read in opposite directions. [stand-in] It all happens at the <b>same place</b> on the flow cell, so Read 1 and Read 2 come from the same fragment.</div>
   <div data-key="pair-step-reverse">[stand-in] Read 2 was read in the opposite direction to Read 1. To line them up, the first step is to <b>reverse</b> Read 2: write its bases in the opposite order, so its last base comes first. The letters stay the same; only their order changes. <span data-say="qrev">[stand-in] Each <b>quality score</b> belongs to its base, so the quality line is reversed too.</span></div>
   <div data-key="pair-step-complement">[stand-in] Read 2 also came off the partner strand, so its letters are the partners of the ones in Read 1. The second step is to <b>complement</b> it: replace each base with its partner, A with T and C with G. Reversed and then complemented, Read 2 is now its <b>reverse complement</b>: the same strand and direction as Read 1. [stand-in] The quality scores don't change: each says how sure the sequencer was at that position, whichever letter we write there.</div>
-  <div data-key="pair-step-overlap"><span data-say="slide">[stand-in] <b>Read 2</b> slides along until its bases match the same bases in Read 1.</span> <span data-say="overlap">Both rows now show <code>{overlap}</code> in the same {overlap_length} columns. [stand-in] That <b>overlap</b> tells us how the reads fit together.</span> <span data-say="insert-whole">[stand-in] Counting the {overlap_length} shared bases only once, the two {read_length}-base reads give us the <b>whole insert</b>, {fragment_length} bases.</span> [stand-in] This only works when the insert is shorter than the two reads put together. Real inserts are often longer, so many pairs don't overlap at all; assemblers still use them, because they know roughly how far apart the two reads are. [stand-in] The consensus row reads down each column; the overlap stages later use it too.</div>
+  <div data-key="pair-step-overlap">[stand-in] <b>Read 2</b> slides along until its bases match the same bases in Read 1. <span data-say="overlap">Both rows now show <code>{overlap}</code> in the same {overlap_length} columns. [stand-in] That <b>overlap</b> tells us how the reads fit together.</span> [stand-in] Counting the {overlap_length} shared bases only once, the two {read_length}-base reads give us the <b>whole insert</b>, {fragment_length} bases. [stand-in] This only works when the insert is shorter than the two reads put together. Real inserts are often longer, so many pairs don't overlap at all; assemblers still use them, because they know roughly how far apart the two reads are. [stand-in] The consensus row reads down each column; the overlap stages later use it too.</div>
   <div data-key="pair-upper">Upper strand · 5′ → 3′</div>
   <div data-key="pair-lower">Lower strand · 3′ → 5′</div>
   <div data-key="pair-cluster">Copies of one strand on the flow cell</div>
@@ -1236,7 +1228,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-slides-title">[stand-in] How a pair of reads is made</div>
   <div data-key="pair-board-title">Try it on the overlap board</div>
   <div data-key="pair-board-open">Assemble the reads ▶</div>
-  <div data-key="pair-files-seq">[stand-in] The sequencer read our fragment from both ends, {read_length} bases each time. <span data-say="f1"><b>Read 1</b> is in forward orientation.</span> <span data-say="f2"><b>Read 2</b> came from the partner strand and is in reverse-complement orientation, so its letters don't match Read 1 yet.</span> Every Read 1 is saved in one file (R1) and every Read 2 in another (R2), each as a <b>FASTQ</b> record of four lines. The bases are the second line.</div>
+  <div data-key="pair-files-seq">[stand-in] The sequencer read our fragment from both ends, {read_length} bases each time. <b>Read 1</b> is in forward orientation. <b>Read 2</b> came from the partner strand and is in reverse-complement orientation, so its letters don't match Read 1 yet. Every Read 1 is saved in one file (R1) and every Read 2 in another (R2), each as a <b>FASTQ</b> record of four lines. The bases are the second line.</div>
   <div data-key="pair-files-header"><span data-say="name">[stand-in] The first line is the read's <b>name</b>, starting with <code>@</code>: the instrument, run, flow cell, lane and tile, then the x:y position of the cluster on the tile.</span> <span data-say="mate">Both reads have the same name; only the <b>mate number</b> after the space (1 or 2) differs. That is how we know they are mates.</span> (These reads are simulated, so the names are made up.)</div>
   <div data-key="pair-files-plus"><span data-say="plus">[stand-in] The <b>third line</b> is just a <code>+</code>. It separates the bases from the line under them, and sometimes repeats the information from line 1.</span></div>
   <div data-key="pair-files-quality"><span data-say="q">[stand-in] The fourth line gives each base a <b>quality score</b>: how sure the sequencer was of that base. Higher is surer. It has one score per base, so it is the same length as line 2.</span> The file stores each score as a single character; for now we show the numbers. The next stage explains them.</div>
@@ -2435,9 +2427,9 @@ ${" ".repeat(cross.right.start - from)}${placed(cross.right, picked)}</span>
 
   //the slides: the text of each, and what it draws
   const seq_slides = [
-    { key: "seq-slide-1", draw: () => draw_copies(1, false), boxes: [[last_of(".copy"), "label-genome", "below"]] },
+    { key: "seq-slide-1", draw: () => draw_copies(1, false) },
     { key: "seq-slide-2", draw: animate => { draw_copies(1, false); cut(animate); } },
-    { key: "seq-slide-3", draw: animate => { draw_copies(1, true); to_pile(animate); }, boxes: [[last_of(".pile .piece"), "label-read"]] },
+    { key: "seq-slide-3", draw: animate => { draw_copies(1, true); to_pile(animate); } },
     //two reads picked out: which comes first?
     { key: "seq-slide-4", draw: () => {
       draw_copies(1, true);
@@ -2447,9 +2439,8 @@ ${" ".repeat(cross.right.start - from)}${placed(cross.right, picked)}</span>
       ps[1].classList.add("pick");
       ps[0].insertAdjacentHTML("afterend", `<span class="ask-mark">?</span>`);
     } },
-    { key: "seq-slide-5", draw: () => { draw_copies(1, true); to_pile(false); pile.classList.add("faded"); },
-      boxes: [[last_of(".pile .piece"), "label-once"]] },
-    { key: "seq-slide-6", draw: animate => { draw_copies(copies, false); cut(animate); }, boxes: [[last_of(".copy-label"), "label-copies"]] },
+    { key: "seq-slide-5", draw: () => { draw_copies(1, true); to_pile(false); pile.classList.add("faded"); } },
+    { key: "seq-slide-6", draw: animate => { draw_copies(copies, false); cut(animate); } },
     //(when mark_overlap finds no pair, the box points at a read in copy 2)
     { key: "seq-slide-7", draw: () => { draw_copies(copies, true); mark_overlap(); },
       boxes: [[either(first_of(".piece.pick mark"), middle_of(".piece.c1")), "label-seq-overlap"]] },
@@ -6273,7 +6264,7 @@ function best_spot(host, box, t, target_el, side, here) {
 
 //a pointy box: words drawn over `host`, its point on `target`, moved with it every frame (things move, panels scroll)
 //until the box is removed. target: a selector (looked for in host), or a function of host giving an element, a text
-//range or a rectangle (span_of: one round several things, marked with a bracket, not a dot). side: right, below,
+//range or a rectangle. side: right, below,
 //above or left to prefer, or beside (across the target's thin way, never off its ends). The box sits where it covers least of the picture;
 //while the target moves the box goes with it. Once the target settles, and every second while it is still (things
 //fade in around it), the box looks again and glides to a clearly better place. A box fades with its target. kind: a
@@ -6334,20 +6325,12 @@ function pointy_box(host, target, html, side, kind = "") {
     //the stalk: from the tip of the point to the target's edge (the point's tip is 9px out from the box's edge, and the
     //stalk is placed from inside the 2px border)
     const where = spot.where, side_way = where === "right" || where === "left";
-    //the line's end at px, py (inside the box): a dot, or for a span a bracket along the edge of t it meets (edge: the
-    //side of t the box is on), 3px out from it
-    const line_end = (edge, px, py) => {
-      dot.className = t.span ? "bracket " + edge : "dot";
-      if (!t.span) { dot.style.cssText = `left:${px}px; top:${py}px`; return; }
-      const flat = edge === "above" || edge === "below", out = edge === "below" || edge === "right" ? 3 : -9;
-      dot.style.cssText = flat ? `left:${t.left - x - 2}px; top:${py + out}px; width:${t.width}px; height:6px`
-                               : `left:${px + out}px; top:${t.top - y - 2}px; width:6px; height:${t.height}px`;
-    };
+    //the line ends in a dot at px, py (inside the box)
+    const line_end = (px, py) => { dot.style.left = px + "px"; dot.style.top = py + "px"; };
     //(away from the target: a line from the box's nearest edge to the target's, turned to point at it)
     if (where === "free") {
       const l = box_line(t, x, y, w, h);
-      const edge = l.ty <= t.top ? "above" : l.ty >= t.bottom ? "below" : l.tx <= t.left ? "left" : "right";
-      line_end(edge, l.tx - x - 2, l.ty - y - 2);
+      line_end(l.tx - x - 2, l.ty - y - 2);
       stalk.style.display = dot.style.display = l.length > 2 ? "" : "none";
       stalk.style.left = l.px - x - 2 + "px";
       stalk.style.top = l.py - y - 3 + "px";
@@ -6359,7 +6342,7 @@ function pointy_box(host, target, html, side, kind = "") {
     stalk.style.transform = "";
     const reach = where === "right" ? x - t.right : where === "left" ? t.left - x - w
                 : where === "below" ? y - t.bottom : t.top - y - h;
-    line_end(where, where === "right" ? t.right - x - 2 : where === "left" ? t.left - x - 2 : ax,
+    line_end(where === "right" ? t.right - x - 2 : where === "left" ? t.left - x - 2 : ax,
              where === "below" ? t.bottom - y - 2 : where === "above" ? t.top - y - 2 : ay);
     stalk.style.display = dot.style.display = reach - 9 > 2 ? "" : "none";
     stalk.style.left = (where === "right" ? -2 - reach : where === "left" ? w + 7 : ax - 1) + "px";
@@ -6410,21 +6393,6 @@ function picker(sel, pick) {
   };
 }
 function first_of(sel) { return picker(sel, all => all[0]); }
-//a rectangle round all the matches in sight together (marked span, so the box brackets them), and round the extra
-//things in line with them (a strand's tag)
-function span_of(sel, extra) {
-  return host => {
-    const found = seen_all(host, sel).map(e => e.getBoundingClientRect());
-    if (!found.length) return null;
-    const in_line = extra ? seen_all(host, extra).map(e => e.getBoundingClientRect())
-      .filter(r => found.some(f => r.left < f.right && r.right > f.left)) : [];
-    const rs = [...found, ...in_line];
-    const left = Math.min(...rs.map(r => r.left)), top = Math.min(...rs.map(r => r.top));
-    const r = new DOMRect(left, top, Math.max(...rs.map(r => r.right)) - left, Math.max(...rs.map(r => r.bottom)) - top);
-    r.span = true;
-    return r;
-  };
-}
 function last_of(sel) { return picker(sel, all => all.at(-1)); }
 function middle_of(sel) {
   return picker(sel, (all, host) => {
@@ -6494,7 +6462,18 @@ function make_slides(area, slides, options = {}) {
   let draw_id = 0;
   let entry_view;       //the view the slide before left (panel.dataset.view), kept for a replay
   let start_play = null;
+  let step_go = null;   //the next step of a slide played in steps, started by Play
   let detail = Boolean(options.detail_on);
+  //the caption over the legend (or under the picture), in decks with any: what the picture is doing right now
+  const captioned = slides.some(slide => slide.now || slide.steps?.some(step => step.now));
+  const now_line = captioned ? document.createElement("div") : null;
+  if (now_line) {
+    now_line.className = "slide-now";
+    now_line.setAttribute("aria-live", "polite");
+  }
+  const say_now = (keys, values) => {
+    if (now_line) now_line.innerHTML = keys.filter(Boolean).map(key => words(key, values)).join(" ");
+  };
   //Play sits before Continue; as Replay (Continue showing beside it) it moves after Continue
   const place_play = as_replay => {
     play.innerHTML = words(as_replay ? "slide-replay" : "slide-play");
@@ -6533,31 +6512,30 @@ function make_slides(area, slides, options = {}) {
   //the slide's pointy boxes: slide.boxes, or slide.steps played one at a time. Each box: [target, key of its words,
   //side]. A key "label-x" is a label: just the term, linked to the sentence marked data-say="x" in the slide text;
   //other keys ("box-x", the prediction questions) are whole boxes. A step's look boxes point where the change will
-  //happen (the last one holds Play); the change plays while they hold still and their points follow it; then the
-  //step's explain boxes show what happened, with the next step's look boxes. While steps play, the sentences of the
-  //labels on show are tinted. A step ends at stop (a flow slide's progress, 0 to 1), after stop_ms, or where the
-  //slide's animation calls slide_steps.boundary(). Without motion the slide shows every step's explain boxes
+  //happen, and Play (in the buttons) starts it; the change plays while they hold still and their points follow it,
+  //with the step's caption (now) over the legend; then the step's explain boxes show what happened, with the next
+  //step's look boxes. A step ends at stop (a flow slide's progress, 0 to 1), after stop_ms, or where the slide's
+  //animation calls slide_steps.boundary(). Without motion the slide shows every step's explain boxes
   let step_end = null, step_timer = null;
   function show_boxes(slide, animated) {
     clearTimeout(step_timer);
     slide_steps = null;
     step_end = null;
+    step_go = null;
     step_clock.paused = false;
-    const put = (list, go, tint = Boolean(slide.steps && animated)) => {
+    //go: the step Play starts next
+    const put = (list, go) => {
       card.querySelectorAll(":scope > .pointy-box").forEach(box => box.remove());
-      const shown = new Set();
-      list.forEach(([target, key, side], i) => {
+      list.forEach(([target, key, side]) => {
         const label = key.startsWith("label-");
         const box = pointy_box(card, target, words(key, slide.values), side, label ? "term" : "");
-        if (label) {
-          box.dataset.say = key.slice(6);
-          shown.add(box.dataset.say);
-        }
-        if (!go || i < list.length - 1) return;
-        box.insertAdjacentHTML("beforeend", `<div class="buttons">${text_button("slide-play", "fill")}</div>`);
-        box.querySelector("button").addEventListener("click", go);
+        if (label) box.dataset.say = key.slice(6);
       });
-      text.querySelectorAll("[data-say]").forEach(el => el.classList.toggle("now", tint && shown.has(el.dataset.say)));
+      if (!go) return;
+      step_go = go;
+      play.hidden = false;
+      play.disabled = false;
+      place_play(false);
     };
     if (!slide.steps) return put(slide.boxes || []);
     if (!animated) return put(slide.steps.flatMap(step => step.explain));
@@ -6573,6 +6551,7 @@ function make_slides(area, slides, options = {}) {
       put([...steps[now].explain, ...steps[now + 1].look], () => {
         now += 1;
         put(steps[now].look);
+        say_now([steps[now].now], slide.values);
         step_clock.paused = false;
         running.forEach(a => a.play());
         timed();
@@ -6581,7 +6560,7 @@ function make_slides(area, slides, options = {}) {
     });
     slide_steps = { boundary, stop: t => { if (steps[now].stop !== undefined && t >= steps[now].stop && !step_clock.paused) boundary(); } };
     step_end = () => put(steps[now].explain);
-    put(steps[0].look, () => { put(steps[0].look); timed(); start_play(); });
+    put(steps[0].look, () => { put(steps[0].look); say_now([steps[0].now], slide.values); timed(); start_play(); });
   }
 
   //replaying: the same slide again, from the view it was first reached from, playing at once
@@ -6606,6 +6585,12 @@ function make_slides(area, slides, options = {}) {
     if (options.scale_note) panel.insertAdjacentHTML("beforeend", `<div class="slide-scale-note">${options.scale_note}</div>`);
     text.innerHTML = words(slide.text_key, slide.values);
     if (slide.on_mount) cleanup = slide.on_mount(panel, motion) || null;
+    //the caption sits just above the legend, or under the picture
+    if (now_line) {
+      const legend = panel.querySelector(".prep-legend");
+      if (legend) legend.before(now_line);
+      else panel.append(now_line);
+    }
     slide_hold = null;
     //css and web animations stop on their first frame until Play
     const paused = hold ? card.getAnimations({ subtree: true }) : [];
@@ -6631,6 +6616,7 @@ function make_slides(area, slides, options = {}) {
     next.hidden = animated && !replaying;
     start_play = animated ? async () => {
       play.disabled = true;
+      if (!slide.steps) say_now([slide.now], slide.values);
       hold.play();
       paused.forEach(a => a.play());
       await animations_done(hold);
@@ -6642,8 +6628,8 @@ function make_slides(area, slides, options = {}) {
       next.hidden = false;
       start_play = null;
     } : null;
-    //a slide with steps plays from the Play in its boxes (a replay too)
-    if (replaying && !slide.steps) start_play?.();
+    //before Play the caption is empty; a slide that does not wait for Play shows its captions at once
+    say_now(animated ? [] : slide.steps ? slide.steps.map(step => step.now) : [slide.now], slide.values);
     //a slide that moves at once (auto) gets its boxes when the move has ended, so they are placed on the still picture
     //and do not slide about with it
     if (moves && slide.auto) {
@@ -6651,7 +6637,8 @@ function make_slides(area, slides, options = {}) {
       animations_done(hold).then(() => { if (my_draw === draw_id) show_boxes(slide, false); });
     }
     else show_boxes(slide, animated);
-    if (slide.steps && animated) play.hidden = true;
+    //a replay plays at once
+    if (replaying && (step_go || start_play)) take_play();
     options.on_draw?.(slide, at, last);
   }
 
@@ -6667,10 +6654,18 @@ function make_slides(area, slides, options = {}) {
       await Promise.all(live.map(a => a.finished.catch(() => null)));
     }
   }
-  play.addEventListener("click", () => {
-    if (start_play) start_play();
+  //Play: the slide's next step, or its motion, or (once played) the slide again
+  const take_play = () => {
+    if (step_go) {
+      const go = step_go;
+      step_go = null;
+      play.disabled = true;
+      go();
+    }
+    else if (start_play) start_play();
     else draw(frame, true, true);
-  });
+  };
+  play.addEventListener("click", take_play);
 
   back.addEventListener("click", () => draw(frame - 1, false));
   next.addEventListener("click", () => {
@@ -7339,6 +7334,14 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
               stroke="${cfg.colours.muted}" stroke-width="${zoom}"/>`
               + text(l.x + dx * (reach + 7 * zoom), l.y + dy * (reach + 7 * zoom) + 4.5 * zoom, l.key, dx >= 0 ? "start" : "end");
           }).join("");
+        //name: a bracket over all the strands, clear of their tags, with the name above it (drawn as the adapter's is)
+        if (scene.name?.shown > 0) {
+          const ps = Object.values(placed).flat().filter(p => p);
+          const left = Math.min(...ps.map(p => p.x)), right = Math.max(...ps.map(p => p.x));
+          const y = Math.min(...ps.map(p => p.y)) - 16 * zoom;
+          labels.innerHTML += `<g opacity="${scene.name.shown}"><path d="M${left} ${y}v${-4 * zoom}h${right - left}v${4 * zoom}"
+            fill="none" stroke="${cfg.colours.muted}" stroke-width="${zoom}"/>${text((left + right) / 2, y - 9 * zoom, scene.name.key)}</g>`;
+        }
       };
       //the panel can change shape (a resized window): the camera refits
       const watcher = new ResizeObserver(() => paint(shown_t));
@@ -7457,6 +7460,10 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     const products = reads_at(xs, bases, read.seq.length + (more.phasing ? 1 : 0));
     const first_off = read.seq.length - (more.phasing || 0) + 1;
     const primer = products[0].primer;
+    //the first cycle where the strand a base behind glows a different colour from the others (the same base twice in a
+    //row looks the same), where the slide's next step starts
+    const out_of_step = Array.from({ length: read.seq.length }, (_, i) => i + 1).find(n => n >= first_off
+      && products[1].bases[primer + n - 2].letter !== products[0].bases[primer + n - 1].letter) ?? first_off;
     return flow_slide(id, cfg, geo, 1400, (time, _, state) => {
       //the finale opens on the reads as they ended
       const t = more.finale ? 1 : time;
@@ -7508,8 +7515,8 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         let stop = null;
         const card = panel.closest(".tint-card");
         state.detail = card.classList.contains("detail-on");
-        //phasing: the cycles pause where strands first get out of step (the slide's next step)
-        const pause = more.phasing ? { at: first_off } : null;
+        //phasing: the cycles pause where a strand is first seen out of step (the slide's next step)
+        const pause = more.phasing ? { at: out_of_step } : null;
         //with More detail each cycle first cuts the last base's dye off (cut_ms), then the new base glows and its letter
         //is recorded; without it the new base glows at once
         const cutting = motion && state.detail;
@@ -7599,7 +7606,9 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         drawn[child.key] = { ...child, ...look, pose: arch.child(turn), place, opacity: mix(.3, 1, bend),
                              to: Math.round(mix(geo.tip, geo.n, grow)), tag: grow > 0 ? child.tag : "", arrow: 0 };
       }));
-      return { strands: Object.values(drawn), tilt: f.tilt * angle, plate };
+      //once the camera has turned back, the cluster is named over its strands
+      return { strands: Object.values(drawn), tilt: f.tilt * angle, plate,
+               name: { key: "pair-cluster-name", shown: ease(t, 1 - 100 / total, 1) } };
     }),
     //7. the reverse strands are cut away, leaving the forward strands
     flow_slide("pick", cfg, geo, 1600, t => ({
@@ -7731,9 +7740,9 @@ function play_cycles(panel, read, on_cycle, motion, pause = null, lead = 0) {
     show_cycle(n);
     if (n === total) return end();
     let wait = 420 + lead;
-    //the slide's next step starts here: the cycles wait for its Play
+    //the slide's next step starts here, once this cycle's base glows: the cycles wait for its Play
     if (pause && n === pause.at && slide_steps) {
-      slide_steps.boundary().then(() => { timer = setTimeout(tick, 420 + lead); });
+      timer = setTimeout(() => slide_steps?.boundary().then(tick), wait);
       return;
     }
     timer = setTimeout(tick, wait);
@@ -7770,31 +7779,23 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
   const boxes = {
     focus: [[middle_of(".prep-piece:not(.prep-other)"), "label-insert"]],
     attach: [[first_of('[data-key="template"]'), "label-attach", "beside"]],
-    bend: [[first_of('[data-key="reverse"]'), "label-bridge"]],
-    split: [[either(first_of(".strand-tag.F"), first_of('[data-key="forward"]')), "label-forward"],
-            [either(first_of(".strand-tag.R"), first_of('[data-key="reverse"]')), "label-reverse"]],
-    cluster: [[span_of('.flow-strands [data-key^="c"]', ".strand-tag"), "label-cluster"]],
-    pick: [[first_of(".strand-tag.R"), "label-cut"], [last_of(".strand-tag.F"), "label-kept"]],
-    r2: [[first_of('[data-key="r0"]'), "label-same"], [last_of(".slide-below .strand-bases"), "label-read2"]],
-    reads: [[first_of(".strand-bases"), "label-r1"], [last_of(".strand-bases"), "label-r2"]]
+    bend: [[first_of('[data-key="reverse"]'), "label-bridge"]]
   };
-  //slides played in steps: look boxes point at what is about to change (the last has Play), the motion runs, then
-  //explain boxes say what happened. stop: how far through the motion (0 to 1) the step ends; r1's first step ends at
-  //its phasing cycle instead
+  //slides played in steps: look boxes point at what is about to change, the motion runs, then explain boxes say what
+  //happened; now: the caption while the step plays. stop: how far through the motion (0 to 1) the step ends; r1's
+  //first step ends at its phasing cycle instead
   const surface_copy = first_of('[data-key="reverse"]');
   const steps = {
-    extend: [{ look: [[surface_copy, "label-oligo", "beside"]], stop: .64, explain: [[surface_copy, "label-copy", "beside"]] },
+    extend: [{ look: [[surface_copy, "label-oligo", "beside"]], stop: .64, explain: [[surface_copy, "label-copy", "beside"]],
+               now: "now-extend-1" },
              { look: [[first_of('[data-key="template"]'), "label-wash", "beside"]],
-               explain: [[surface_copy, "label-kept-copy", "beside"]] }],
+               explain: [[surface_copy, "label-kept-copy", "beside"]], now: "now-extend-2" }],
     copy: [{ look: [[either(first_of(".flow-enzymes ellipse"), first_of('[data-key="forward"]')), "box-copy-look"]],
-             explain: [[middle_of('[data-key="forward"] text'), "box-copy"]] }],
-    r1: [{ look: [[either(first_of('.flow-light[data-lag="0"]'), first_of('[data-key="f0"]')), "label-calling"]],
-           explain: [[first_of('.flow-light[data-lag="1"]'), "label-phasing"]] },
-         { look: [],
-           explain: [[last_of(".slide-below .unsure"), "label-quality"],
-                     [first_of(".slide-below .strand-bases .called"), "label-short", "above"]] }],
-    turn: [{ look: [[first_of('[data-key="f0"]'), "label-washed"]], stop: .13, explain: [[first_of('[data-key="f0"]'), "label-single"]] },
-           { look: [[first_of('[data-key="f0"]'), "label-rebridge"]], explain: [[first_of('[data-key="r0"]'), "label-resynth"]] }]
+             explain: [[middle_of('[data-key="forward"] text'), "box-copy"]], now: "now-copy" }],
+    r1: [{ look: [], explain: [[first_of('.flow-light[data-lag="1"]'), "label-phasing"]], now: "now-r1-1" },
+         { look: [], explain: [[last_of(".slide-below .unsure"), "label-quality"]], now: "now-r1-2" }],
+    turn: [{ look: [], stop: .13, explain: [], now: "now-turn-1" },
+           { look: [], explain: [], now: "now-turn-2" }]
   };
 
   let last_prep_view = null;
@@ -7838,7 +7839,10 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
   const flow_deck = flow_steps.map(step => {
     const drawn = on_flow_cell.find(slide => slide.id === step);
     //the cut-away strands and the finale's rows only move into place: they play at once
-    return { ...drawn, optional: illumina_detail_slides.includes(step), auto: step === "reads", boxes: boxes[step], steps: steps[step],
+    //the other slides that play have one caption, for the whole motion
+    const auto = step === "reads";
+    return { ...drawn, optional: illumina_detail_slides.includes(step), auto, boxes: boxes[step], steps: steps[step],
+             now: auto || steps[step] ? undefined : "now-" + step,
              on_mount: (panel, motion) => { last_prep_view = null; return drawn.on_mount(panel, motion); } };
   });
   return [...prep_slides, ...flow_deck];
@@ -7855,11 +7859,11 @@ function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts
     render: () => fastq_record(header_1, r1, r1_quality, { numbers: true, lines, label: "pair-file-r1" })
       + fastq_record(header_2, r2, r2_quality, { numbers: true, lines, label: "pair-file-r2" })
   });
-  //the boxes point at read 2's bases and qualities, or read 1's
-  const r1_bases = ".fastq-record:first-of-type .fastq-bases b", r2_bases = ".fastq-record:nth-of-type(2) .fastq-bases b";
+  //the boxes point at read 2's bases and qualities
+  const r2_bases = ".fastq-record:nth-of-type(2) .fastq-bases b";
   const r2_qualities = ".fastq-record:nth-of-type(2) .fastq-quality b";
   return [
-    files_slide("pair-files-seq", 1, [[last_of(r1_bases), "label-f1"], [last_of(r2_bases), "label-f2"]]),
+    files_slide("pair-files-seq", 1),
     files_slide("pair-files-header", 2, [[nth_line(0, 0), "label-name"], [mate_number(1), "label-mate"]]),
     files_slide("pair-files-plus", 3, [[nth_line(0, 1), "label-plus", "right"]]),
     files_slide("pair-files-quality", 4, [[last_of(".fastq-record:first-of-type .fastq-quality b"), "label-q"]]),
@@ -7868,7 +7872,7 @@ function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts
       id: "compare-reverse",
       text_key: "pair-step-reverse",
       steps: [{ look: [[last_of(r2_bases), "box-reverse-look"]],
-                explain: [[last_of(r2_bases), "box-reverse"], [last_of(r2_qualities), "label-qrev"]] }],
+                explain: [[last_of(r2_bases), "box-reverse"], [last_of(r2_qualities), "label-qrev"]], now: "now-reverse" }],
       render: () => fastq_record(header_1, r1, r1_quality, { numbers: true, label: "pair-r1", bases: row_opts })
         + fastq_record(header_2, reversed, r2_reversed, { numbers: true, label: "pair-reversed", motion: "reverse",
                                                               bases: { ...row_opts, called: true } })
@@ -7877,7 +7881,8 @@ function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts
       //step 2: each base of the reversed read becomes its partner; the qualities stay
       id: "compare-complement",
       text_key: "pair-step-complement",
-      steps: [{ look: [[first_was("A"), "box-complement-look"]], explain: [[first_was("A"), "box-complement"]] }],
+      steps: [{ look: [[first_was("A"), "box-complement-look"]], explain: [[first_was("A"), "box-complement"]],
+                now: "now-complement" }],
       render: () => fastq_record(header_1, r1, r1_quality, { numbers: true, label: "pair-r1", bases: row_opts })
         + fastq_record(header_2, oriented, r2_reversed, { numbers: true, label: "pair-aligned",
                                                               bases: { ...row_opts, reversed, motion: "complement", called: true } })
@@ -7887,8 +7892,9 @@ function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts
       //overlap boards
       id: "compare-assembled",
       text_key: "pair-step-overlap",
-      steps: [{ look: [[first_of(r2_bases), "label-slide"]], stop_ms: 1600, explain: [[last_of(".fastq-record:nth-of-type(2) .shared"), "label-overlap"]] },
-              { look: [], explain: [[last_of(".consensus-row .strand-bases b"), "label-insert-whole"]] }],
+      steps: [{ look: [], stop_ms: 1600, explain: [[last_of(".fastq-record:nth-of-type(2) .shared"), "label-overlap"]],
+                now: "now-overlap-1" },
+              { look: [], explain: [], now: "now-overlap-2" }],
       next_key: "pair-board-open",
       render: () => fastq_record(header_1, r1, r1_quality, { numbers: true, label: "pair-r1", bases: { ...row_opts, mark: true } })
         + fastq_record(header_2, oriented, r2_reversed, { numbers: true, label: "pair-aligned", start: offset, motion: "slide",
