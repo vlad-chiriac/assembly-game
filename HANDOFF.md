@@ -419,8 +419,13 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
   longer says the original strand is washed away. Two adapters (Adapter 1 / Adapter 2, `--prep-adapter-2`, two
   kinds of surface strand) only with More detail; without it they share one colour and the label says Adapter
   (`.only-detail`, `.only-simple`, `.detail-on` on the card).
-- Page layout: the stage list is a column at the left edge, always open (each block's name over its stages; the hover
-  opening is gone) and stays in view as the page scrolls; the Text / Buttons / Colours settings are a column at the
+- Page layout: the stage list is a menu (2026-12-12): a ☰ Stages button at the left edge, which stays in view as the
+  page scrolls, opens it from the left over a dimmed page. Each block's name sits over its stages; picking a stage
+  goes there and closes the menu, as do Esc, × and a click on the page. Its text size follows the window's height
+  (`clamp(11px, 1.75svh, 14px)`), so all 18 stages fit with no scrolling (checked at 1280x600 to 1920x1080, 1024x640
+  and a 390x700 phone). It is run by a11y-dialog 8.1.5 (MIT), pasted in before the page's script as D3 is after it:
+  it keeps the keyboard inside the open menu and gives focus back to the button. The stage column gains the old
+  sidebar's width (920 px instead of 842 px at 1280 px wide). The Text / Buttons / Colours settings are a column at the
   right edge (right-aligned); the stage stays centred between them, up to 920 px wide. Under 1180 px the settings sit above the stage; under 720 px (phones) everything stacks, settings first.
 - Read slides keep the camera still: the growing reads are `framed: false` (the camera frames the strands being read),
   the primer fades in place instead of sliding in, and a slide glides from the last slide's view whenever the views

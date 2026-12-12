@@ -66,13 +66,13 @@ html:not([data-reading="easier"]) code { font-family: Consolas, "Courier New", m
 /* in the colour-blind palettes, disagreeing letters are also underlined */
 html[data-palette="rg"] .tile span.clash, html[data-palette="by"] .tile span.clash { text-decoration: underline wavy; }
 body { background: var(--bg); color: var(--ink); font: var(--text)/1.55 system-ui, sans-serif; margin: 0; padding: 24px 16px 60px; }
-/* the page: the stage list at the left edge, the stage in the middle, the reading settings at the right edge (on a
+/* the page: the Stages menu button at the left edge, the stage in the middle, the reading settings at the right edge (on a
    narrower screen the settings go above the stage, and on a phone everything stacks) */
-main { display: grid; grid-template-columns: 180px minmax(0, 1fr) 170px; grid-template-areas: "stages centre settings";
+main { display: grid; grid-template-columns: auto minmax(0, 1fr) 170px; grid-template-areas: "stages centre settings";
   align-items: start; column-gap: 28px; }
 .centre { grid-area: centre; min-width: 0; width: 100%; max-width: 920px; justify-self: center; }
 @media (max-width: 1180px) {
-  main { grid-template-columns: 170px minmax(0, 1fr); grid-template-areas: "stages settings" "stages centre"; }
+  main { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "stages settings" "stages centre"; }
 }
 @media (max-width: 720px) {
   main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "settings" "stages" "centre"; }
@@ -118,19 +118,26 @@ h3 { font-size: 16px; margin: 22px 0 6px; }
 a { color: var(--accent); }
 .sub { color: var(--muted); margin: 4px 0 14px; }
 
-/* the stage list: on the left, always in view, each block's name over its stages */
-#progress { grid-area: stages; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto;
-  display: flex; flex-direction: column; gap: 12px; padding: 2px; }
-#progress .block-stages { display: flex; flex-direction: column; gap: 3px; }
-#progress button { border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 8px;
-  padding: 4px 10px; font-size: 13px; text-align: left; cursor: pointer; }
-#progress .block-name { border: none; background: none; padding: 2px 4px; font-weight: bold; font-size: var(--small); color: var(--ink); }
+/* the stage list: a menu that opens from the left, from the Stages button (a11y-dialog keeps the keyboard in it and
+   closes it with Esc). Its size follows the window's height, so all the stages fit without scrolling */
+.menu-open { grid-area: stages; position: sticky; top: 16px; justify-self: start; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); border-radius: 8px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+.menu-open:hover { border-color: var(--accent); }
+#stage-menu { position: fixed; inset: 0; z-index: 70; }
+#stage-menu[aria-hidden="true"] { display: none; }
+.menu-overlay { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+.menu-panel { position: relative; box-sizing: border-box; width: min(16em, 85vw); height: 100%; overflow-y: auto;
+  background: var(--bg); padding: .8em 1em; box-shadow: 4px 0 18px rgba(0,0,0,.25);
+  font-size: clamp(11px, 1.75svh, 14px); }
+.menu-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .4em; }
+.menu-head h2 { font-size: 1.2em; margin: 0; }
+.menu-close { border: none; background: none; font-size: 1.6em; line-height: 1; padding: 0 .2em; cursor: pointer; color: var(--ink); }
+#progress { display: flex; flex-direction: column; gap: .6em; }
+#progress .block-stages { display: flex; flex-direction: column; gap: 2px; }
+#progress button { border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 6px;
+  padding: .15em .7em; font-size: 1em; line-height: 1.35; text-align: left; cursor: pointer; }
+#progress .block-name { border: none; background: none; padding: .1em .3em; font-weight: bold; color: var(--ink); }
 #progress .block.current .block-name { color: var(--accent); }
-/* on a phone the list sits above the stage, its stages side by side */
-@media (max-width: 720px) {
-  #progress { position: static; max-height: none; margin-bottom: 14px; }
-  #progress .block-stages { flex-direction: row; flex-wrap: wrap; }
-}
 input { accent-color: var(--accent); }
 /* how far down a long stage you are: a bar beside the stage panel */
 #scroll-track { position: fixed; width: 4px; background: var(--line); border-radius: 2px; z-index: 20; }
@@ -721,6 +728,9 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="palette-standard">Standard</div>
   <div data-key="palette-rg">Red–green safe</div>
   <div data-key="palette-by">Blue–yellow safe</div>
+  <div data-key="menu-open">Stages</div>
+  <div data-key="menu-title">Stages</div>
+  <div data-key="menu-close">Close the list of stages</div>
   <div data-key="nav-back">‹ Back</div>
   <div data-key="nav-next">Next ›</div>
   <div data-key="block-intro">Introduction</div>
@@ -1447,7 +1457,7 @@ body:not(.editing) .edit-only { display: none !important; }
       <li>Batut et al. (2018) Community-driven data analysis training for biology. <i>Cell Systems</i>.
           <a href="https://doi.org/10.1016/j.cels.2018.05.012" target="_blank" rel="noopener">doi:10.1016/j.cels.2018.05.012</a></li>
     </ul>
-    <p>{dna_credit} Graph drawn with <a href="https://d3js.org" target="_blank" rel="noopener">D3</a> v4.8.0 (© Mike Bostock, BSD licence).</p>
+    <p>{dna_credit} Graph drawn with <a href="https://d3js.org" target="_blank" rel="noopener">D3</a> v4.8.0 (© Mike Bostock, BSD licence). Stages menu run by <a href="https://a11y-dialog.netlify.app" target="_blank" rel="noopener">a11y-dialog</a> v8.1.5 (© Kitty Giraudel, MIT licence).</p>
   </div>
   <div data-key="dna-credit">DNA: the genome of <i>Escherichia</i> phage phiX174, NCBI RefSeq
        <a href="https://www.ncbi.nlm.nih.gov/nuccore/{phix_accession}" target="_blank" rel="noopener">{phix_accession}</a>.</div>
@@ -1457,7 +1467,14 @@ body:not(.editing) .edit-only { display: none !important; }
 
 <div id="scroll-track" hidden><div></div></div>
 <main>
-  <nav id="progress" aria-label="Stages"></nav>
+  <button class="menu-open" data-a11y-dialog-show="stage-menu"><span aria-hidden="true">☰</span> <span id="menu-open"></span></button>
+  <div id="stage-menu" aria-labelledby="menu-title">
+    <div class="menu-overlay" data-a11y-dialog-hide></div>
+    <div class="menu-panel" role="document">
+      <div class="menu-head"><h2 id="menu-title"></h2><button class="menu-close" data-a11y-dialog-hide>×</button></div>
+      <nav id="progress"></nav>
+    </div>
+  </div>
   <div class="palettes">
       <div class="palette" role="group" id="reading">
         <span id="reading-label"></span>
@@ -1492,6 +1509,12 @@ body:not(.editing) .edit-only { display: none !important; }
   </div>
 </main>
 
+<!-- a11y-dialog library v8.1.5 (https://a11y-dialog.netlify.app, MIT licence, © Kitty Giraudel), from npm. Pasted here
+     so the page works offline: do not edit. It runs the Stages menu. -->
+<script>
+/*! a11y-dialog 8.1.5 — © Kitty Giraudel */
+!function(e,t){"object"==typeof exports&&"undefined"!=typeof module?module.exports=t():"function"==typeof define&&define.amd?define(t):(e="undefined"!=typeof globalThis?globalThis:e||self).A11yDialog=t()}(this,(function(){"use strict";const e=":not([inert]):not([inert] *)",t=':not([tabindex^="-"])',i=":not(:disabled)";var s=[`a[href]${e}${t}`,`area[href]${e}${t}`,`input:not([type="hidden"]):not([type="radio"])${e}${t}${i}`,`input[type="radio"]${e}${t}${i}`,`select${e}${t}${i}`,`textarea${e}${t}${i}`,`button${e}${t}${i}`,`details${e} > summary:first-of-type${t}`,`iframe${e}${t}`,`audio[controls]${e}${t}`,`video[controls]${e}${t}`,`[contenteditable]${e}${t}`,`[tabindex]${e}${t}`];function n(e){(e.querySelector("[autofocus]")||e).focus()}function o(e,t){if(t&&h(e))return e;if(function(e){return(!e.shadowRoot||"-1"!==e.getAttribute("tabindex"))&&!e.matches(":disabled,[hidden],[inert]")}(e))if(e.shadowRoot){let i=r(e.shadowRoot,t);for(;i;){const e=o(i,t);if(e)return e;i=d(i,t)}}else if("slot"===e.localName){const i=e.assignedElements({flatten:!0});t||i.reverse();for(const e of i){const i=o(e,t);if(i)return i}}else{let i=r(e,t);for(;i;){const e=o(i,t);if(e)return e;i=d(i,t)}}return!t&&h(e)?e:null}function r(e,t){return t?e.firstElementChild:e.lastElementChild}function d(e,t){return t?e.nextElementSibling:e.previousElementSibling}const h=e=>!e.shadowRoot?.delegatesFocus&&(e.matches(s.join(","))&&!(e=>!(!e.matches("details:not([open]) *")||e.matches("details>summary:first-of-type"))||!(e.offsetWidth||e.offsetHeight||e.getClientRects().length))(e));function l(e=document){const t=e.activeElement;return t?t.shadowRoot?l(t.shadowRoot)||document.activeElement:t:null}function a(e,t){const[i,s]=function(e){const t=o(e,!0);return[t,t?o(e,!1)||t:null]}(e);if(!i)return t.preventDefault();const n=l();t.shiftKey&&n===i?(s.focus(),t.preventDefault()):t.shiftKey||n!==s||(i.focus(),t.preventDefault())}function u(e,t){return function t(i){if(!i||i===document||i===window)return null;const s=c(i);return s&&(i=s),i.closest(e)||t(i.getRootNode().host)}(t)}function c(e){return e.assignedSlot||(e.parentNode?c(e.parentNode):null)}const f="data-a11y-dialog";class ${$el;id;previouslyFocused;shown;constructor(e){this.$el=e,this.id=this.$el.getAttribute(f)||this.$el.id,this.previouslyFocused=null,this.shown=!1,this.maintainFocus=this.maintainFocus.bind(this),this.bindKeypress=this.bindKeypress.bind(this),this.handleTriggerClicks=this.handleTriggerClicks.bind(this),this.show=this.show.bind(this),this.hide=this.hide.bind(this),this.$el.setAttribute("aria-hidden","true"),this.$el.setAttribute("aria-modal","true"),this.$el.setAttribute("tabindex","-1"),this.$el.hasAttribute("role")||this.$el.setAttribute("role","dialog"),document.addEventListener("click",this.handleTriggerClicks,!0)}destroy(){return this.fire("destroy").defaultPrevented||(this.hide(),document.removeEventListener("click",this.handleTriggerClicks,!0),this.$el.replaceWith(this.$el.cloneNode(!0))),this}show(e){if(this.shown)return this;return this.fire("show",e).defaultPrevented||(this.shown=!0,this.$el.removeAttribute("aria-hidden"),this.previouslyFocused=l(),"BODY"===this.previouslyFocused?.tagName&&e?.target&&(this.previouslyFocused=e.target),"focus"===e?.type?this.maintainFocus():n(this.$el),document.body.addEventListener("focus",this.maintainFocus,!0),this.$el.addEventListener("keydown",this.bindKeypress,!0)),this}hide(e){if(!this.shown)return this;return this.fire("hide",e).defaultPrevented||(this.shown=!1,this.$el.setAttribute("aria-hidden","true"),document.body.removeEventListener("focus",this.maintainFocus,!0),this.$el.removeEventListener("keydown",this.bindKeypress,!0),this.previouslyFocused?.focus?.()),this}on(e,t,i){return this.$el.addEventListener(e,t,i),this}off(e,t,i){return this.$el.removeEventListener(e,t,i),this}fire(e,t){const i=new CustomEvent(e,{detail:t,cancelable:!0});return this.$el.dispatchEvent(i),i}handleTriggerClicks(e){const t=e.composedPath()[0],i=u(`[${f}-show="${this.id}"]`,t),s=u(`[${f}-hide="${this.id}"]`,t),n=u(`[${f}-hide]`,t)&&u('[aria-modal="true"]',t)===this.$el;i&&this.show(e),(s||n)&&this.hide(e)}bindKeypress(e){if(u('[aria-modal="true"]',l())!==this.$el)return;let t=!1;try{t=!!this.$el.querySelector('[popover]:not([popover="manual"]):popover-open')}catch{}"Escape"!==e.key||"alertdialog"===this.$el.getAttribute("role")||t||(e.preventDefault(),this.hide(e)),"Tab"===e.key&&a(this.$el,e)}maintainFocus(){const e=l();u(`[aria-modal="true"], [${f}-ignore-focus-trap]`,e)||n(this.$el)}}function m(){for(const e of document.querySelectorAll("[data-a11y-dialog]"))new $(e)}return"undefined"!=typeof document&&("loading"===document.readyState?document.addEventListener("DOMContentLoaded",m):m()),$}));
+</script>
 <script>
 // =====================================================================
 // SETTINGS: change these freely
@@ -5939,6 +5962,15 @@ make_toggle("accent");
 make_toggle("palette");
 
 const progress = document.getElementById("progress");
+//the Stages menu: a11y-dialog opens and closes it; picking a stage closes it (a block's name only moves within the block)
+document.getElementById("menu-open").innerHTML = words("menu-open");
+document.getElementById("menu-title").innerHTML = words("menu-title");
+document.querySelector(".menu-close").setAttribute("aria-label", words("menu-close"));
+progress.setAttribute("aria-label", words("menu-title"));
+const stage_menu = new A11yDialog(document.getElementById("stage-menu"));
+progress.addEventListener("click", event => {
+  if (event.target.closest(".block-stages button")) stage_menu.hide();
+});
 const stage_box = document.getElementById("stages");
 
 //hover notes drawn by the page instead of the browser: anything with a title (or an svg <title> inside it) gets
