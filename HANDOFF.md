@@ -425,8 +425,9 @@ Fonts and fills are fine: bold appears only in monospace, and coloured borders r
   (`clamp(11px, 1.75svh, 14px)`), so all 18 stages fit with no scrolling (checked at 1280x600 to 1920x1080, 1024x640
   and a 390x700 phone). It is run by a11y-dialog 8.1.5 (MIT), pasted in before the page's script as D3 is after it:
   it keeps the keyboard inside the open menu and gives focus back to the button. The stage column gains the old
-  sidebar's width (920 px instead of 842 px at 1280 px wide). The Text / Buttons / Colours settings are a column at the
-  right edge (right-aligned); the stage stays centred between them, up to 920 px wide. Under 1180 px the settings sit above the stage; under 720 px (phones) everything stacks, settings first.
+  sidebar's width (920 px instead of 842 px at 1280 px wide). The Text / Buttons / Colours settings are a narrow
+  column at the right edge, one button per line, all as wide as the widest; the two side columns share the spare room
+  equally, so the stage (up to 920 px wide) sits in the middle of the window. Under 1180 px the settings sit above the stage; under 720 px (phones) everything stacks, settings first.
 - Read slides keep the camera still: the growing reads are `framed: false` (the camera frames the strands being read),
   the primer fades in place instead of sliding in, and a slide glides from the last slide's view whenever the views
   differ by more than 0.5% of the width (it was 2%, so small changes jumped), holding the old view until Play.

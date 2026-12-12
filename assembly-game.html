@@ -67,8 +67,10 @@ html:not([data-reading="easier"]) code { font-family: Consolas, "Courier New", m
 html[data-palette="rg"] .tile span.clash, html[data-palette="by"] .tile span.clash { text-decoration: underline wavy; }
 body { background: var(--bg); color: var(--ink); font: var(--text)/1.55 system-ui, sans-serif; margin: 0; padding: 24px 16px 60px; }
 /* the page: the Stages menu button at the left edge, the stage in the middle, the reading settings at the right edge (on a
-   narrower screen the settings go above the stage, and on a phone everything stacks) */
-main { display: grid; grid-template-columns: auto minmax(0, 1fr) 170px; grid-template-areas: "stages centre settings";
+   narrower screen the settings go above the stage, and on a phone everything stacks). The two side columns share the
+   room the stage leaves equally (each at least as wide as what it holds), so the stage sits in the middle */
+main { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 920px) minmax(max-content, 1fr);
+  grid-template-areas: "stages centre settings";
   align-items: start; column-gap: 28px; }
 .centre { grid-area: centre; min-width: 0; width: 100%; max-width: 920px; justify-self: center; }
 @media (max-width: 1180px) {
@@ -79,11 +81,12 @@ main { display: grid; grid-template-columns: auto minmax(0, 1fr) 170px; grid-tem
 }
 h1 { font-size: 22px; margin: 0; }
 .palettes { grid-area: settings; display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 14px; }
-/* beside the stage, the settings stay in view, one group under another, each name above its buttons */
+/* beside the stage, the settings stay in view, one group under another, each name above its buttons, one button per
+   line (all as wide as the widest), so the column is narrow */
 @media (min-width: 1181px) {
-  .palettes { position: sticky; top: 16px; flex-direction: column; align-items: flex-end; gap: 14px; margin: 0; }
-  .palette { justify-content: flex-end; }
-  .palette > span { flex-basis: 100%; text-align: right; }
+  .palettes { position: sticky; top: 16px; justify-self: end; flex-direction: column; gap: 14px; margin: 0; }
+  .palettes .palette { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .palettes .palette > span { text-align: right; }
 }
 .palette { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--small); color: var(--muted); }
 .palette button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 6px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
