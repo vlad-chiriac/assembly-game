@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Assembling genomes</title>
+<title>From Reads to Genome</title>
 <!--
-  Assembling genomes: a step-by-step genome assembly activity, adapted from the Galaxy Training Network.
+  From Reads to Genome: an interactive guide to short-read genome assembly, adapted from the Galaxy Training Network.
   Open this file in any browser; it needs no internet connection.
 
   Where to edit:
@@ -30,6 +30,9 @@
   --error-bg: #f6bdb5; --error-ink: #8f1d10; --error-line: #b3261a;
   /* the sequencer's dyes: the colour each base lights up as it is added (as genome browsers colour bases) */
   --dye-A: #2fa84f; --dye-C: #2b6fd6; --dye-G: #f0a400; --dye-T: #8e44ad;
+  /* a slide's labels and the terms they name in its text share one of these highlighter tints (pale Okabe-Ito sky
+     blue, yellow, reddish purple and bluish green, which stay apart for colour-blind readers too) */
+  --link-0: #cde9f8; --link-1: #f8f0b0; --link-2: #f2d4e6; --link-3: #c4eadc;
   /* size of the main text, and of labels and small notes */
   --text: 16px; --small: 13px;
 }
@@ -56,7 +59,7 @@ html[data-accent="purple"] { --accent: #6b3591; }
 html[data-accent="purple"][data-palette="rg"] { --accent: #5a1f4a; }
 /* easier reading: larger text, with more space between letters, words and lines */
 html[data-reading="easier"] { --text: 18px; --small: 15px; }
-html[data-reading="easier"] :is(.stage p, .stage li, .answer, .card, .msg, .graph-msg, .tip) { letter-spacing: .05em; word-spacing: .16em; line-height: 1.8; }
+html[data-reading="easier"] :is(.stage p, .stage li, .answer, .card, .msg, .graph-msg, .tip) { letter-spacing: .12em; word-spacing: .16em; line-height: 1.8; }
 /* code: monospace on grey (plain text with easier reading) */
 code { font: inherit; white-space: nowrap; }
 html:not([data-reading="easier"]) code { font-family: Consolas, "Courier New", monospace; background: color-mix(in srgb, currentColor 13%, transparent); border-radius: 4px; padding: 1px 5px; }
@@ -126,6 +129,8 @@ a { color: var(--accent); }
 .menu-open { grid-area: stages; position: sticky; top: 16px; justify-self: start; border: 1px solid var(--line);
   background: var(--card); color: var(--ink); border-radius: 8px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
 .menu-open:hover { border-color: var(--accent); }
+/* under the button's name, which stage of how many is shown (the menu hides the list, so the button says where you are) */
+#menu-where { display: block; font-size: 12px; color: var(--muted); text-align: center; }
 #stage-menu { position: fixed; inset: 0; z-index: 70; }
 #stage-menu[aria-hidden="true"] { display: none; }
 .menu-overlay { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
@@ -145,6 +150,18 @@ input { accent-color: var(--accent); }
 #progress button:disabled { opacity: .35; cursor: not-allowed; }
 #progress button[aria-current="step"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 
+/* the parts a slideshow will name, listed before it: term, then what it is, one per line */
+.parts { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 0 0 10px; background: var(--soft); }
+.parts dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 6px 0 0; }
+.parts dt { font-weight: 600; }
+.parts dd { margin: 0; }
+/* the warm-up at the top of a block's first stage, set apart from the stage's own text below it */
+.warm-up:not(:empty) { padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.warm-up h3 { margin-top: 0; }
+/* running text stays under about 75 characters a line, easier to read than the stage's full width (pictures, boards
+   and tables keep the full width). A slideshow's text keeps the card's width: narrower, it would be taller and push
+   the picture off a short screen */
+.stage .intro, .stage .after, .warm-up, .puzzle > p { max-width: 75ch; }
 /* stage card */
 .stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
 .stage p { margin: 0 0 10px; }
@@ -238,27 +255,29 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 /* a pointy box: words drawn over a slide's picture, its point on what they are about (--ax and --ay: where the point
    sits along its edge). It is moved every frame by pointy_box, so it has no transition of its own; a box standing off
    from its target joins it with a stalk */
-.pointy-box { position:absolute; z-index:30; width:max-content; max-width:min(320px, 70%); background:var(--card);
+.pointy-box { --fill:var(--card); position:absolute; z-index:30; width:max-content; max-width:min(320px, 70%); background:var(--fill);
   border:2px solid var(--accent); border-radius:8px; padding:6px 10px; font-size:var(--small); line-height:1.4;
   color:var(--ink); box-shadow:0 4px 14px rgba(0,0,0,.25); pointer-events:none; }
 .pointy-box .stalk { position:absolute; background:var(--accent); transform-origin:0 50%; }
 /* the line ends in a dot on the target (a box placed away from its target has no point: its line runs from its edge) */
 .pointy-box .dot { position:absolute; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; background:var(--accent); }
-/* a label: a pointy box holding only a term from the slide's text, where the term is underlined */
-.pointy-box.term { padding:2px 8px; font-weight:600; }
-.slide-text [data-say] b { text-decoration:underline 2px var(--accent); text-underline-offset:3px; }
+/* a label: a pointy box holding only a term from the slide's text. The term is underlined in the text, and the label
+   (its point too: --fill) and the term share a highlighter tint (--link, set per slide by make_slides) */
+.pointy-box.term { --fill:var(--link, var(--card)); padding:2px 8px; font-weight:600; }
+.slide-text [data-say] b { text-decoration:underline 2px var(--accent); text-underline-offset:3px;
+  background:var(--link, none); box-shadow:0 0 0 .12em var(--link, transparent); border-radius:2px; }
 /* the caption: what the picture is doing right now, just above the legend (as tall as the deck's longest caption, so
    nothing moves) */
 .slide-now { min-height:1lh; margin:8px 0 4px; text-align:center; font-size:calc(var(--small) * 1.1); line-height:1.4; }
 .pointy-box::before, .pointy-box::after { content:""; position:absolute; border:solid transparent; }
 .pointy-box.right::before { left:-11px; top:calc(var(--ay, 50%) - 9px); border-width:9px 10px 9px 0; border-right-color:var(--accent); }
-.pointy-box.right::after { left:-7px; top:calc(var(--ay, 50%) - 7px); border-width:7px 8px 7px 0; border-right-color:var(--card); }
+.pointy-box.right::after { left:-7px; top:calc(var(--ay, 50%) - 7px); border-width:7px 8px 7px 0; border-right-color:var(--fill); }
 .pointy-box.left::before { right:-11px; top:calc(var(--ay, 50%) - 9px); border-width:9px 0 9px 10px; border-left-color:var(--accent); }
-.pointy-box.left::after { right:-7px; top:calc(var(--ay, 50%) - 7px); border-width:7px 0 7px 8px; border-left-color:var(--card); }
+.pointy-box.left::after { right:-7px; top:calc(var(--ay, 50%) - 7px); border-width:7px 0 7px 8px; border-left-color:var(--fill); }
 .pointy-box.below::before { top:-11px; left:calc(var(--ax) - 9px); border-width:0 9px 10px; border-bottom-color:var(--accent); }
-.pointy-box.below::after { top:-7px; left:calc(var(--ax) - 7px); border-width:0 7px 8px; border-bottom-color:var(--card); }
+.pointy-box.below::after { top:-7px; left:calc(var(--ax) - 7px); border-width:0 7px 8px; border-bottom-color:var(--fill); }
 .pointy-box.above::before { bottom:-11px; left:calc(var(--ax) - 9px); border-width:10px 9px 0; border-top-color:var(--accent); }
-.pointy-box.above::after { bottom:-7px; left:calc(var(--ax) - 7px); border-width:8px 7px 0; border-top-color:var(--card); }
+.pointy-box.above::after { bottom:-7px; left:calc(var(--ax) - 7px); border-width:8px 7px 0; border-top-color:var(--fill); }
 .slide-scale-note { position:absolute; top:8px; right:12px; font-size:11px; font-weight:600; letter-spacing:.04em; color:var(--muted); pointer-events:none; }
 .prep-scene .prep-base { fill:currentColor; font:bold 8px monospace; text-anchor:middle; }
 .prep-scene .prep-label { font:600 11px system-ui; text-anchor:middle; }
@@ -715,8 +734,8 @@ body:not(.editing) .edit-only { display: none !important; }
 <div id="words" hidden>
 
   <!-- page -->
-  <div data-key="page-title">Assembling genomes</div>
-  <div data-key="page-sub">Short-read genome assembly, using the DNA of a small virus</div>
+  <div data-key="page-title">From Reads to Genome</div>
+  <div data-key="page-sub">An interactive guide to short-read genome assembly, using the DNA of a small virus</div>
   <div data-key="reading-label">Text:</div>
   <div data-key="reading-standard">Standard</div>
   <div data-key="reading-easier">Easier reading</div>
@@ -729,6 +748,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="palette-rg">Red–green safe</div>
   <div data-key="palette-by">Blue–yellow safe</div>
   <div data-key="menu-open">Stages</div>
+  <div data-key="menu-where">{n} of {total}</div>
   <div data-key="menu-title">Stages</div>
   <div data-key="menu-close">Close the list of stages</div>
   <div data-key="nav-back">‹ Back</div>
@@ -794,6 +814,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="errors">
     <h3>High coverage</h3>
 <p>Here every base is covered by several reads. Even when some reads contain mistakes, the correct sequence can still be recovered.</p>
+<p>Again most of the reads are placed for you: place the rest.</p>
   </div>
   <ul data-key="errors-hints">
     <li>{n_errors} reads contain an error. Place them anyway: the other reads will outvote it via consensus.</li>
@@ -816,6 +837,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="coverage-gap-success">✔ That's as far as these reads go. No reads span the gap, so we're left with two separate pieces called <b>contigs</b>. Without overlapping reads to connect them, we can't tell what sequence lies between them. More coverage would help bridge the gap.</div>
   <div data-key="coverage-single">
     <h3>Only one read</h3>
+<p>Most of the reads are already placed for you this time, so you can go straight to the coverage.</p>
   </div>
   <ul data-key="coverage-single-hints">
     <li>Look below the consensus. Where does the coverage drop to 1 read?</li>
@@ -827,6 +849,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="whole-title">The whole stretch</div>
   <div data-key="whole">
     <p>Now assemble the whole {genome_name}: {whole_n_reads} reads. Every base is covered by {whole_copies} reads, and a few reads contain errors.</p>
+<p>This time nothing is placed for you: you do every step, as an assembler would.</p>
   </div>
   <ul data-key="whole-hints">
     <li>Find a read whose start matches the end of one you've placed.</li>
@@ -886,7 +909,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- stage: graphs -->
 
   <div data-key="graphs-chain"><h3>From k-mers to a graph</h3>
-<p>Each unique k-mer becomes a box in the graph. Arrows connect k-mers whose sequences overlap. We're still using overlaps to assemble the sequence, but now we're looking for overlaps between k-mers rather than whole reads.</p><p>Hover over a k-mer to see its overlaps: a <b style="color:var(--match-ink)">line above</b> the bases it shares with a k-mer that can come before it, and a <b style="color:var(--look-line)">line below</b> the ones it shares with a k-mer that can come after it. Click one to find it in the reads.</p></div>
+<p>Each unique k-mer becomes a box in the graph. Arrows connect k-mers whose sequences overlap. In this game a k-mer is always a box and an overlap of <code>k − 1</code> bases is always an arrow. Some textbooks draw it the other way round, with the k-mers on the arrows; both show the same overlaps. We're still using overlaps to assemble the sequence, but now we're looking for overlaps between k-mers rather than whole reads.</p><p>Hover over a k-mer to see its overlaps: a <b style="color:var(--match-ink)">line above</b> the bases it shares with a k-mer that can come before it, and a <b style="color:var(--look-line)">line below</b> the ones it shares with a k-mer that can come after it. Click one to find it in the reads.</p></div>
 
   <!-- stage: build a graph -->
   <div data-key="build-short">Build a graph</div>
@@ -1057,6 +1080,10 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="recall">
     <p>Try these from memory, without looking back. It's fine to get one wrong: you'll see why.</p>
   </div>
+  <!-- the warm-up at the start of a block: a few questions on the block before, from memory -->
+  <div data-key="warm-up-title">Warm-up</div>
+  <div data-key="warm-up"><p>Three questions on the last block, from memory. Recalling something a while after you learned it helps it stick.</p></div>
+  <div data-key="warm-up-done">✔ Warm-up done. Now on to something new.</div>
   <div data-key="recall-count">Question {n} of {total}</div>
   <div data-key="recall-retry">You missed this one earlier. Try it again:</div>
   <div data-key="recall-right">Right!</div>
@@ -1152,7 +1179,16 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- illumina slideshow (stage 1) -->
   <div data-key="illumina-short">Illumina</div>
   <div data-key="illumina-title">Illumina sequencing</div>
-  <div data-key="illumina"><p>A real genome is written using just four nucleotides, or "letters": A, C, G, and T. The human genome is approximately 3 billion base pairs (3,000,000,000 bp) long. That may sound huge, but some organisms have even larger genomes. For example, the onion genome is around 16 billion base pairs (16 Gbp), over five times larger than the human genome.</p><p>To read a genome, a sequencer copies short pieces of it and reads them one base at a time. Press <b>Zoom in</b> to see how.</p></div>
+  <div data-key="illumina"><p>A real genome is written using just four nucleotides, or "letters": A, C, G, and T. The human genome is approximately 3 billion base pairs (3,000,000,000 bp) long. That may sound huge, but some organisms have even larger genomes. For example, the onion genome is around 16 billion base pairs (16 Gbp), over five times larger than the human genome.</p><p>To read a genome, a sequencer copies short pieces of it and reads them one base at a time. Press <b>Zoom in</b> to see how.</p>
+<div class="parts"><b>Parts you will meet</b><dl>
+<dt>Insert</dt><dd>the piece of DNA we want to read</dd>
+<dt>Adapter</dt><dd>a short, known piece of DNA joined to each end of the insert</dd>
+<dt>Index</dt><dd>a short barcode in the adapter that says which sample the DNA came from</dd>
+<dt>Primer-binding site</dt><dd>where a primer sits to start copying or reading</dd>
+<dt>Flow cell</dt><dd>the glass slide where the DNA is copied and read</dd>
+<dt>Cluster</dt><dd>about a thousand copies of one insert, read together</dd>
+<dt>Read</dt><dd>the bases read from one end of an insert (Read 1 and Read 2)</dd>
+</dl></div></div>
 
   <!-- real dna block -->
   <div data-key="paired-short">Paired reads</div>
@@ -1466,7 +1502,7 @@ body:not(.editing) .edit-only { display: none !important; }
 <!-- =================================== end of TEXT =================================== -->
 
 <main>
-  <button class="menu-open" data-a11y-dialog-show="stage-menu"><span aria-hidden="true">☰</span> <span id="menu-open"></span></button>
+  <button class="menu-open" data-a11y-dialog-show="stage-menu"><span aria-hidden="true">☰</span> <span id="menu-open"></span><span id="menu-where"></span></button>
   <div id="stage-menu" aria-labelledby="menu-title">
     <div class="menu-overlay" data-a11y-dialog-hide></div>
     <div class="menu-panel" role="document">
@@ -1672,6 +1708,8 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   demo      - (optional) true shows, once, a pretend cursor placing two reads (texts "demo-1" to "demo-5")
 // an "olc" stage with one_at_a_time: true shows each puzzle once the one before it is solved
 // a "recall" stage asks every question in the TEXT section whose key starts with its `questions`, then shows its points
+// a stage can also have warm_up: keys of questions (from the recall stages) asked at its top, before its text, so the
+//   block before comes back a while after it was learned
 // a "sequencing" stage can have slides (the keys of the slides to show, default all) and analogy (a text above them)
 // the depth, whole and de bruijn stages use the reads of the whole genome; the others use short stretches of it.
 // The order follows the practical (R1 and R2 files, FastQC, fastp, Unicycler, QUAST): reads and their quality first,
@@ -1717,6 +1755,7 @@ const stages = [
   {
     block: "block-olc",
     name: "olc",
+    warm_up: ["recall-practice-1", "recall-practice-2", "recall-practice-3"],
     tutorial: true,
     text: "olc",
     activity: "olc",
@@ -1785,6 +1824,7 @@ const stages = [
   {
     block: "block-dbg",
     name: "kmers",
+    warm_up: ["recall-olc-1", "recall-olc-4", "recall-olc-6"],
     tutorial: true,
     text: "kmers",
     activity: "kmers"
@@ -1832,6 +1872,7 @@ const stages = [
   {
     block: "block-report",
     name: "n50",
+    warm_up: ["recall-dbg-2", "recall-dbg-5", "recall-dbg-6"],
     text: "n50",
     activity: "n50"
   },
@@ -2288,15 +2329,15 @@ function show_passage(area) {
 }
 
 //active recall: the stage's questions one at a time, with why each answer is right or wrong. Missed questions come back
-//once at the end, then the key points show
-function show_recall(area, stage) {
-  const after = area.nextElementSibling;
-  const keys = [...document.querySelectorAll(`#words [data-key^="${stage.questions}-"]`)].map(el => el.dataset.key);
+//once at the end, then the key points show (after: what stays hidden until then; done_key: the closing words). The
+//warm-up gives its own keys, hides nothing and closes with its own words
+function show_recall(area, stage, keys = null, after = area.nextElementSibling, done_key = "recall-done") {
+  keys = keys || [...document.querySelectorAll(`#words [data-key^="${stage.questions}-"]`)].map(el => el.dataset.key);
   let to_ask = [];
 
   function start() {
     to_ask = [...keys];
-    after.hidden = true;
+    if (after) after.hidden = true;
     ask(0);
   }
 
@@ -2339,10 +2380,10 @@ function show_recall(area, stage) {
   }
 
   function finish() {
-    area.innerHTML = `<div class="tint-card"><div>${words("recall-done")}</div>
+    area.innerHTML = `<div class="tint-card"><div>${words(done_key)}</div>
       <div class="buttons">${text_button("seq-again")}</div></div>`;
     area.querySelector(".fill").addEventListener("click", start);
-    after.hidden = false;
+    if (after) after.hidden = false;
   }
 
   start();
@@ -6039,7 +6080,7 @@ const sections = stages.map((s, n) => {
   const sec = document.createElement("section");
   sec.className = "stage";
   sec.hidden = true;
-  sec.innerHTML = `<h2></h2><div class="intro"></div><div class="activity"></div><div class="after"></div>
+  sec.innerHTML = `<h2></h2><div class="warm-up"></div><div class="intro"></div><div class="activity"></div><div class="after"></div>
     ${s.tutorial ? text_button("restart-tutorial", "restart") : ""}`;
   if (s.tutorial) sec.querySelector(".restart").addEventListener("click", () => restart_tutorials([n]));
   stage_box.appendChild(sec);
@@ -6154,6 +6195,7 @@ const box_settle_ms = 150; //a moved target counts as settled after this long
 const box_look_ms = 1000;  //how often a box on a still target looks for a better place
 const box_glide_ms = 300;  //how long a box takes to glide to a better place
 const box_grid = 20;       //away from its target, a box is tried every this many px across the host
+const box_outward = .5;    //what a place on a strand's inner side costs (labels beside strands face outwards), as a share of the box's area
 const box_free = .15;      //what a place away from the target costs over one beside it, as a share of the box's area
 const box_line_far = 6;    //what each px of a line to a place away from the target costs, as px² covered
 const box_cross = 20;      //what each 6px of that line over a thing costs, as px² covered
@@ -6261,6 +6303,11 @@ function best_spot(host, box, t, target_el, side, here) {
   const { w, h } = sizes[0];
   const tall = t.height > t.width;
   const sides = side !== "beside" ? ["right", "below", "above", "left"] : tall ? ["right", "left"] : ["below", "above"];
+  //beside a tall strand, the side facing away from the middle of the picture's strands is preferred, so the labels of
+  //two neighbouring strands each stand on their own strand's outer side and their lines don't cross
+  const strands = host.querySelector(".flow-strands")?.getBoundingClientRect();
+  const outward = side === "beside" && tall && strands?.width ? (cx < strands.left + strands.width / 2 ? "left" : "right") : null;
+  const inward = (where, x, w) => outward && (where === "free" ? (x + w / 2 < cx) !== (outward === "left") : where !== outward);
   //(a place away from the target, if beside, only clear of its ends: wholly to one side of a tall target, or above or below a wide one)
   const off_ends = (x, y, w, h) => side !== "beside" ||
     (tall ? x + w < t.left || x > t.right : y + h < t.top || y > t.bottom);
@@ -6282,9 +6329,10 @@ function best_spot(host, box, t, target_el, side, here) {
     const r = { left: x - 4, top: y - 4, right: x + w + 4, bottom: y + h + 4 };
     const covered = things.reduce((sum, o) => sum + o.weight * shared_area(r, o.r), 0);
     const outside = Math.abs(want.x - x) * h + Math.abs(want.y - y) * w;
-    if (spot.where === "free") return covered + 10 * outside + box_free * w * h + box_line(t, x, y, w, h).length * box_line_far;
+    const turned = inward(spot.where, x, w) ? box_outward * w * h : 0;
+    if (spot.where === "free") return covered + 10 * outside + box_free * w * h + box_line(t, x, y, w, h).length * box_line_far + turned;
     return covered + 10 * outside + (side && side !== "beside" && spot.where !== side ? .1 * w * h : 0) + Math.abs(spot.along) +
-           (spot.gap - box_gaps[0]) * box_far;
+           (spot.gap - box_gaps[0]) * box_far + turned;
   };
   //what a free place's line crosses (worked out only for the likeliest places, as it is slow), short of the target
   const crossing = spot => {
@@ -6563,6 +6611,12 @@ function make_slides(area, slides, options = {}) {
   //with the step's caption (now) over the legend; then the step's explain boxes show what happened, with the next
   //step's look boxes. A step ends at stop (a flow slide's progress, 0 to 1), after stop_ms, or where the slide's
   //animation calls slide_steps.boundary(). Without motion the slide shows every step's explain boxes
+  //the highlighter tint of linked term x: the slide text names its linked terms in order, and each new one takes the
+  //next of the four tints
+  const link_tint = say => {
+    const order = [...new Set([...text.querySelectorAll("[data-say]")].map(span => span.dataset.say))];
+    return `var(--link-${Math.max(0, order.indexOf(say)) % 4})`;
+  };
   let step_end = null, step_timer = null;
   function show_boxes(slide, animated) {
     clearTimeout(step_timer);
@@ -6575,7 +6629,8 @@ function make_slides(area, slides, options = {}) {
       card.querySelectorAll(":scope > .pointy-box").forEach(box => box.remove());
       list.forEach(([target, key, side]) => {
         const label = key.startsWith("label-");
-        pointy_box(card, target, words(key, slide.values), side, label ? "term" : "");
+        const box = pointy_box(card, target, words(key, slide.values), side, label ? "term" : "");
+        if (label) box.style.setProperty("--link", link_tint(key.slice(6)));
       });
       if (!go) return;
       step_go = go;
@@ -6630,6 +6685,9 @@ function make_slides(area, slides, options = {}) {
     below.innerHTML = slide.below ? slide.below() : "";
     if (options.scale_note) panel.insertAdjacentHTML("beforeend", `<div class="slide-scale-note">${options.scale_note}</div>`);
     text.innerHTML = words(slide.text_key, slide.values);
+    //each linked sentence's term takes the next highlighter tint, in the order the text names them (a term in both the
+    //simple and the detailed sentence keeps one tint); its label takes the same tint in put()
+    text.querySelectorAll("[data-say]").forEach(span => span.style.setProperty("--link", link_tint(span.dataset.say)));
     if (slide.on_mount) cleanup = slide.on_mount(panel, motion) || null;
     //the caption sits just above the legend, or under the picture
     if (now_line) {
@@ -8398,6 +8456,10 @@ function build_stage(n) {
   sec.cards = [];
   sec.querySelector("h2").innerHTML = `${n + 1}. ${words(s.name + "-title")}`;
   sec.querySelector(".intro").innerHTML = words(s.text);
+  //the warm-up: questions on the block before, above the stage's text
+  const warm = sec.querySelector(".warm-up");
+  warm.innerHTML = s.warm_up ? `<h3>${words("warm-up-title")}</h3>${words("warm-up")}<div></div>` : "";
+  if (s.warm_up) show_recall(warm.lastElementChild, s, s.warm_up, null, "warm-up-done");
   sec.querySelector(".after").innerHTML = (s.points ? key_points(s.points) : "") + (s.after ? `<div class="next-up">${words(s.after)}</div>` : "");
   const finish = build_activity(s, area);
   //each activity card's heading is numbered after the stage: 5.1, 5.2...
@@ -8444,6 +8506,7 @@ function go(n) {
     else b.removeAttribute("aria-current");
   });
   progress.querySelectorAll(".block").forEach(block => block.classList.toggle("current", block.contains(stage_buttons[n])));
+  document.getElementById("menu-where").innerHTML = words("menu-where", { n: n + 1, total: stages.length });
   back_button.disabled = n === 0;
   next_button.disabled = n === stages.length - 1;
   window.scrollTo(0, 0);

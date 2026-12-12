@@ -86,6 +86,32 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
 - Files are saved with LF line endings (`.gitattributes` stores bytes as they are). Commit 34ca994 went in with CRLF
   by mistake (Python text mode on Windows); the next commit puts LF back.
 - Trimming chart (5.3): no read-count row under the x axis (its 40s read like Q40s); the y axis is labelled Q0-Q40.
+- Research-based changes (2026-12-12). The research is in `~/.claude/knowledge/` (pedagogy, layout, naming).
+  - **Matching tints.** A label and the term it names in the slide text share a highlighter tint: pale Okabe-Ito sky
+    blue, yellow, reddish purple and bluish green (`--link-0` to `--link-3`), in the order the text names its terms
+    (`link_tint` in `make_slides`). The label's point takes the tint too (`--fill`). Linking text and picture raised
+    engagement and recall in Zhi et al. 2019.
+  - **Labels beside strands face outwards.** On the side away from the middle of the strands (`box_outward`), so on
+    the copy slide "copy" stands left of the copy and "washed away" right of our strand.
+  - **Warm-ups.** The first stage of the OLC, De Bruijn and report blocks opens with three recall questions on the
+    block before (stage field `warm_up`, run by `show_recall`), for spaced retrieval.
+  - **Fading said out loud.** The coverage boards say most reads are placed for you; the whole stretch says nothing
+    is. The first OLC board's demo is the worked example.
+  - **Parts you will meet.** A short list above the Illumina slideshow names its parts before it starts
+    (pre-training).
+  - **Node rule.** The k-mer graph text states the convention: a k-mer is always a box, an overlap of k − 1 bases an
+    arrow; some textbooks draw it the other way round.
+  - **Stages button.** It shows where you are ("7 of 18") under its name: NN/g found hidden menus are found far less
+    often on desktop.
+  - **Text width.** Stage text, key points, warm-ups and board text stay under 75 characters a line. Slideshow text
+    keeps the card's width, so the picture still fits a short screen.
+  - **Easier reading.** Letter spacing .12em (was .05em).
+  - **Name.** "From Reads to Genome", subtitled "An interactive guide to short-read genome assembly, using the DNA of
+    a small virus".
+  - **Evaluation kit.** `docs/2026-12-12-evaluation/concept-test.md`: an 8-item before/after concept test and a
+    think-aloud guide.
+  - Already in line with the research, so unchanged: the prediction questions are optional and the answer always
+    follows on Play; processes are animated and structures are still pictures.
 
 ## Checks done
 
@@ -163,7 +189,7 @@ all 37 boxes, the share of a box over things at its target fell from 13% to 0% o
 After playtesting, the teacher found boxes with sentences too heavy, so most boxes are now short labels. The sourced
 sentences moved into the slide texts above the panel, each in a `<span data-say="x">` with its key term in bold. A
 label is a `label-x` key (the exact bold term, no `[stand-in]`) and links to the span with the same `x`, whose bold term is
-underlined. (Hovering either one used to tint both; that was removed on 2026-12-12 at the teacher's request.) The six prediction questions stay as full boxes (`box-*` keys). The
+underlined. (Hovering either one used to tint both; on 2026-12-12 that became a matching highlighter tint, see below.) The six prediction questions stay as full boxes (`box-*` keys). The
 slide texts are longer for it (Read 1 most), which pushes the panel down a little.
 
 Box review (2026-12-12). Bugs fixed: the overview labels never showed (the box loop used `d3.timer`, but d3 loads after
