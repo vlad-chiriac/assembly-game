@@ -139,9 +139,6 @@ a { color: var(--accent); }
 #progress .block-name { border: none; background: none; padding: .1em .3em; font-weight: bold; color: var(--ink); }
 #progress .block.current .block-name { color: var(--accent); }
 input { accent-color: var(--accent); }
-/* how far down a long stage you are: a bar beside the stage panel */
-#scroll-track { position: fixed; width: 4px; background: var(--line); border-radius: 2px; z-index: 20; }
-#scroll-track div { width: 100%; background: var(--accent); border-radius: 2px; }
 #progress button:disabled { opacity: .35; cursor: not-allowed; }
 #progress button[aria-current="step"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 
@@ -1465,7 +1462,6 @@ body:not(.editing) .edit-only { display: none !important; }
 </div>
 <!-- =================================== end of TEXT =================================== -->
 
-<div id="scroll-track" hidden><div></div></div>
 <main>
   <button class="menu-open" data-a11y-dialog-show="stage-menu"><span aria-hidden="true">☰</span> <span id="menu-open"></span></button>
   <div id="stage-menu" aria-labelledby="menu-title">
@@ -8498,23 +8494,6 @@ fastforward_box.addEventListener("change", () => {
 const restart_all = document.getElementById("restart-all");
 restart_all.innerHTML = words("restart-all");
 restart_all.addEventListener("click", () => restart_tutorials([...stages.keys()].filter(n => stages[n].tutorial)));
-
-//the scroll bar beside the stage card: as long as the part of the card on screen, shown when the card is taller than
-//the window, filled as far through the card as you've scrolled
-const scroll_track = document.getElementById("scroll-track");
-function show_scroll() {
-  const card = sections[current].getBoundingClientRect();
-  const room = card.height - window.innerHeight;
-  scroll_track.hidden = room < 80 || card.bottom <= 0;
-  if (scroll_track.hidden) return;
-  scroll_track.style.left = Math.max(2, card.left - 10) + "px";
-  scroll_track.style.top = Math.max(0, card.top) + "px";
-  scroll_track.style.height = Math.min(window.innerHeight, card.bottom) - Math.max(0, card.top) + "px";
-  scroll_track.firstElementChild.style.height = Math.max(0, Math.min(100, 100 * -card.top / room)) + "%";
-}
-window.addEventListener("scroll", show_scroll, { passive: true });
-window.addEventListener("resize", show_scroll);
-new ResizeObserver(show_scroll).observe(document.body);
 
 //back and next
 back_button.addEventListener("click", () => go(current - 1));
