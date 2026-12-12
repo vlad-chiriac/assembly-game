@@ -442,6 +442,9 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .nav { display: flex; justify-content: space-between; margin: 14px 0 24px; }
 .btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); background: var(--card); font-size: 14px; cursor: pointer; }
 .btn.fill { background: var(--accent); color: #fff; }
+/* repeats stage: the box for the student's own line */
+.own-line { max-width: 75ch; }
+.own-line input { font-family: "Courier New", monospace; font-weight: bold; font-size: 16px; width: 32ch; padding: 4px 6px; }
 .btn:disabled { opacity: .35; cursor: default; }
 /* active recall: one button per answer; once answered, the one picked and the right one say why */
 .answer { display: block; width: 100%; margin-top: 8px; padding: 8px 14px; font: var(--text)/1.5 system-ui, sans-serif; text-align: left; color: var(--ink); border-color: var(--edge); }
@@ -986,6 +989,13 @@ body:not(.editing) .edit-only { display: none !important; }
     <p>A longer k-mer also includes some of the bases around the repeat, which are different for each copy. Set k to {repeats_k_more}
        and run the steps again.</p>
   </div>
+  <div data-key="repeats-own"><h3>Your turn: beat the assembler</h3><p>Write a line of DNA ({min}–{max} letters, only A, C, G and T) that the graph can't put back together in one piece at k = 5. Then run the three steps on it at k = 5.</p></div>
+  <div data-key="repeats-own-label">Your line</div>
+  <div data-key="repeats-own-button">Use my line</div>
+  <div data-key="repeats-own-bad">Use {min}–{max} letters, and only A, C, G and T.</div>
+  <div data-key="repeats-own-ready">Your line is in. Now chop, build and walk it.</div>
+  <div data-key="repeats-own-split">✔ At k = {k}, your line comes back in pieces: a stretch of {k} bases turns up twice in it, so the graph forks and the assembler stops there.</div>
+  <div data-key="repeats-own-whole">At k = {k}, the graph rebuilds your whole line: no {k} bases turn up twice in it. Repeat a stretch of {k} bases or more, then try again.</div>
   <div data-key="repeats-chop">1. Chop into k-mers ▶</div>
   <div data-key="repeats-grow">2. Build the graph ▶</div>
   <div data-key="repeats-walk">3. Walk the graph ▶</div>
@@ -1671,6 +1681,9 @@ const default_build_line = phix_genome.slice(60, 105);
 //tail (two contigs); at k = 5 it is one line
 const repeats_line = "GATCACTGAGGATCGTACATGCCA";
 const repeats_ks = [4, 5, 6];
+//repeats stage, last step: students write their own line that the graph can't put back in one piece
+const own_line_min = 12;   //shortest line they can use, in bases
+const own_line_max = 30;   //longest (longer lines crowd the graph)
 //real dna: the first 54 bases of phix174 (NCBI J02482), the virus every illumina run adds as a control
 const phix_bases = "GAGTTTTATCGCTTCCATGACGCAGAAGTTAACACTTTCGGATATTTCTGATGA";
 //the dna k-mer stage and the assembly report use bases 29-54: "TTTC" turns up twice mid-line, so at k = 4 the graph
@@ -1752,6 +1765,7 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   ks        - the k buttons (default 4 and 6)
 //   keys      - what its texts' keys start with instead of "repeats" (e.g. "dna-kmers-chop")
 //   strands   - true adds the strand step below (reads from both strands, then with their reverse complements)
+//   own_line  - true adds, after the first walk, a box to write your own line that the graph can't rebuild
 // the names, headings and texts can use {placeholders}, e.g. {genome_name}
 // an "olc" stage has a list of puzzles, each with:
 //   content   - which puzzle: "olc", "gap", "single", "errors" (each a stretch of the genome) or "whole" (the reads
@@ -1904,7 +1918,8 @@ const stages = [
     text: "repeats-start",
     activity: "repeats",
     line: repeats_line,
-    ks: repeats_ks
+    ks: repeats_ks,
+    own_line: true
   },
   {
     name: "build",
@@ -5007,7 +5022,11 @@ function show_repeats(area, stage) {
       ${text_button(key("grow"), "fill", "disabled")}
       ${text_button(key("walk"), "fill", "disabled")}
     </div>
-    <div class="fg ring"></div>${spelled_part("label-contigs")}${note_part("note-" + key("graph"))}`;
+    <div class="fg ring"></div>${spelled_part("label-contigs")}${note_part("note-" + key("graph"))}
+    ${stage.own_line ? `<div class="more own-line" hidden>${words("repeats-own", { min: own_line_min, max: own_line_max })}
+      <div class="buttons"><label>${words("repeats-own-label")}
+        <input type="text" maxlength="${own_line_max}" spellcheck="false" autocomplete="off"></label>
+        ${text_button("repeats-own-button")}</div><p class="own-said" aria-live="polite"></p></div>` : ""}`;
   //with the strand step after it, the graph is the first of two activity cards
   area.innerHTML = stage.strands ? `<div class="tint-card step-card">${words(key("graph-title"))}${steps_html}</div>` : steps_html;
   const [chop_button, grow_button, walk_button] = area.querySelectorAll(".buttons button");
@@ -5171,6 +5190,10 @@ function show_repeats(area, stage) {
         if (gone()) return;
       }
     }
+    //the student's own line: did it beat the assembler at this k?
+    if (stage.own_line && sentence !== stage.line) {
+      area.querySelector(".own-said").innerHTML = words(spelled === sentence ? "repeats-own-whole" : "repeats-own-split", { k: k });
+    }
     fg.hover_zoom = true;
     //after the first walk: the full explanation and the box to change k
     area.querySelectorAll(".more").forEach(m => { m.hidden = false; });
@@ -5222,6 +5245,22 @@ function show_repeats(area, stage) {
     strand_part.className = "tint-card step-card strand-step";
     area.appendChild(strand_part);
     show_strands(strand_part);
+  }
+  //the student's own line replaces the stage's line (letters only, upper case)
+  if (stage.own_line) {
+    const own_input = area.querySelector(".own-line input");
+    const own_said = area.querySelector(".own-said");
+    area.querySelector(".own-line .btn").addEventListener("click", () => {
+      const typed = own_input.value.toUpperCase().replace(/\s/g, "");
+      if (!/^[ACGT]+$/.test(typed) || typed.length < own_line_min || typed.length > own_line_max) {
+        own_said.innerHTML = words("repeats-own-bad", { min: own_line_min, max: own_line_max });
+        return;
+      }
+      sentence = typed;
+      make_letters(letters, sentence);
+      steps.clear(0);
+      own_said.innerHTML = words("repeats-own-ready");
+    });
   }
   //finished: all three steps
   return () => steps.run(0, 2);
