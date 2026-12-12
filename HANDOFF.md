@@ -12,19 +12,19 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
 | 3 | Paired reads | now before the OLC stages, so its texts no longer mention Shakespeare |
 | 4 | Phred scores | |
 | 5 | Trimming | |
-| 6 | Coverage | new, small: 5 of the old sequencing slides, ending "every base is in 4 reads, so 4× coverage" |
+| 6 | Coverage | new, small: 5 of the old sequencing slides, ending "every base is in 4 reads, so 4× coverage"; opens the OLC block (was the end of the reads block) |
 | 7 | OLC | 12-base reads overlapping 6-7 bases, with a tip to look for 5 or more matching bases |
 | 8 | Coverage & errors | gap puzzle: 10-base reads, a 4-base gap (DNA has no spaces to leave out) |
 | 9 | Whole stretch | the whole-passage board on the phiX stretch |
 | 10 | Active recall | OLC questions, now about bases |
 | 11 | K-mers | opens at k = 25 (one straight chain), with a 5 button |
 | 12 | DNA k-mers | moved up from later; k 4 and 5 on 26 bases, to show chance repeats |
-| 13 | Repeats | a made-up 24-base line with GATC twice; k 4 / 5 / 6 |
+| 13 | Repeats | a made-up 24-base line with GATC twice; k 4 / 5 / 6; ends with "beat the assembler": your own line |
 | 14 | Build a graph | k = 5 on purpose, so the graph forks; reads 8-12 bases |
-| 15 | Whole stretch (De Bruijn) | opens at k = 25, 6× coverage, reads 40-60 bases |
+| 15 | De Bruijn graph | opens at k = 25, 6× coverage, reads 40-60 bases |
 | 16 | Active recall | De Bruijn questions |
 | 17 | Assembly report | N50 on the DNA k-mers line, unchanged |
-| 18 | Active recall | practice questions |
+| 18 | Active recall | practice questions: every block in order, 10 questions |
 
 ## Decisions
 
@@ -93,8 +93,11 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
     engagement and recall in Zhi et al. 2019.
   - **Labels beside strands face outwards.** On the side away from the middle of the strands (`box_outward`), so on
     the copy slide "copy" stands left of the copy and "washed away" right of our strand.
-  - **Warm-ups.** The first stage of the OLC, De Bruijn and report blocks opens with three recall questions on the
-    block before (stage field `warm_up`, run by `show_recall`), for spaced retrieval.
+  - **Warm-ups.** The OLC, De Bruijn and report blocks open with three questions on the block before (stage field
+    `warm_up`, run by `show_recall`), for spaced retrieval. Since 2026-12-12 they have their own questions
+    (`warm-reads-`, `warm-olc-`, `warm-dbg-`): the same ideas asked a new way. They used to re-ask the recall
+    stage's questions one stage after it. The reads warm-up sits on stage 7 (OLC), not 6, so it isn't asked straight
+    after trimming.
   - **Fading said out loud.** The coverage boards say most reads are placed for you; the whole stretch says nothing
     is. The first OLC board's demo is the worked example.
   - **Parts you will meet.** A short list above the Illumina slideshow names its parts before it starts
@@ -136,6 +139,25 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
   - **Flow camera** opens with the glass and its name in view (`flow.band`), whatever the panel's shape.
   - The stacked card still fits 1280×600 and up (panel floor now 9.5rem). On a 390px phone the detail slides were
     already taller than the screen; they still are.
+- Flow and text review (2026-12-12, third round). A read-through in stage order, as an educator, with Bloom's levels.
+  - **Terms before use.** The slideshow's last slide no longer says "reverse-complement" (3.1 builds that term up);
+    denature no longer mentions a cluster before slide 10 defines it; the tip slide doesn't name an unnamed strand.
+  - **One name.** Once slide 8 names oligos, the bend, copy and pick slides and the bend caption say oligo, not
+    surface strand (code comments still say surface strand).
+  - **Accuracy.** 3.1's complement slide: Read 2 has the partner of each base in Read 1 only where the two reads
+    cover the same bases.
+  - **Purpose up front.** The intro ties the genome sizes to why we assemble; the genome stage says the stretch is
+    what the assembly stages rebuild.
+  - **Coverage opens the assembly block.** Stage 6 moved from the reads block to the OLC block (its number is the
+    same); the coverage-and-errors stage refers back to it.
+  - **Final recall** covers every block in order (a coverage question added) and ends with two that weigh evidence:
+    pick a k from read and repeat lengths; judge two assemblies by total length, not N50. Key points add coverage.
+  - **Create.** The repeats stage ends with "beat the assembler": students write a 12-30 base line (`own_line_min`,
+    `own_line_max`, stage field `own_line`) and the stage says whether k breaks it. Nothing is saved or downloaded.
+  - **Prediction prompt** above the trim chart's Trim all button. The slideshow keeps its three predictions (copy,
+    reverse, complement); a fourth was not added, as the teacher took the Read 1 one out.
+  - Smaller: k-mers text tidied ("Switch to k = 5"), the De Bruijn stage is "De Bruijn graph" in the menu (two
+    stages were "Whole stretch"), plainer success lines, unused `pair-capture` text removed.
 
 ## Checks done
 
