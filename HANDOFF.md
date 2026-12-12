@@ -69,15 +69,15 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
   a tutorial card (over the graph panels) explaining it (`n50-help-*`, named after the row keys). 17.2 Force a join is
   offered as soon as the chosen k has a repeat, and the evidence question follows the join straight away.
 - FASTA headers (stage 2's genome, stage 12's line) sit inside the sequence block, as the first line.
-- Stage 3's slideshow card has its own class (`read-slides`, side by side on a wide window, see the layout note): no fixed panel height (that is for stage 1's flow-cell diagrams), so the panel is as tall as the read records, which start at the top. 3.2 shows from the start, not only after 3.1's last slide. On the board the selected read carries a ↶ button just right of it (drawn above other reads) that reverse-complements it (same as R and the select + button).
+- Stage 3's slideshow card has its own class (`read-slides`): no fixed panel height (that is for stage 1's flow-cell diagrams), so the panel is as tall as the read records, which start at the top. 3.2 shows from the start, not only after 3.1's last slide. On the board the selected read carries a ↶ button just right of it (drawn above other reads) that reverse-complements it (same as R and the select + button).
 - Slideshow layout (2026-12-12). Stage 1's card is never taller than the window (`max-height: 100svh - 24px`): the
-  panel gives up height first (down to 10rem) and the flow-cell camera refits, so text, picture, caption, legend and
+  panel gives up height first (down to 9.5rem) and the flow-cell camera refits, so text, picture, caption, legend and
   read rows are in view together. Text stays above the picture. A side-by-side layout (text column beside the
   picture, as in scrollytelling) was built and measured, and it made every picture smaller: the page column is at
   most 920px, so the picture column was only 520-580px wide, and stage 1's pictures are wide (drawn widths 1.3-1.5x
-  bigger stacked, at 1280x600 to 1920x1080). Stage 3's slideshow does use side by side on windows 1000px and wider:
-  its read records fit the narrower column, and its last slide (with the consensus row) then fits a 720px-tall window
-  (617px against 732px stacked). It is still a little taller than the window at 600px tall. Sources: Pudding's
+  bigger stacked, at 1280x600 to 1920x1080). Stage 3's slideshow was side by side on wide windows for a while (its
+  last slide then fitted a 720px-tall window: 617px against 732px stacked); the teacher did not like it, so it is
+  stacked again (2026-12-12). Sources: Pudding's
   responsive and sticky scrollytelling notes, the scrollama README, and the data.europa.eu guide on scaling charts.
 - The cluster slide keeps 40 screen pixels over the strands for its name (`flow.name_room`), from the start, so the
   camera does not move when the name comes in.
@@ -121,8 +121,9 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
     cell; it is the *other* strand of the fragment that seeds its own cluster (denature slide).
   - **Caption** (`.slide-now`): moved from above the legend to the top of the picture, right under the buttons, where
     the eye is when Play is pressed; light words on a dark bar, in the main text size.
-  - **Slide 8 oligos.** One label with a line to the oligo our strand lands on and the three lawn oligos to its left
-    (`oligos_near`, side `over`: only above them, lines fanning down from its bottom edge). The lawn is now drawn one
+  - **Slide 8 oligos.** One label, just "oligo", with a line to the oligo our strand lands on and the three lawn
+    oligos to its left (`oligos_near`, side `over`: only above them, lines fanning down from its bottom edge). What
+    each line crosses counts against a place (`box_lines` in `best_spot`), so the lines keep off the strand. The lawn is now drawn one
     path per surface strand (`.flow-oligo`) so boxes can find them; each strand run path has a class for its part
     (`.strand-capture`, `.strand-insert`, ...).
   - **Slide 9 oligo label** points at the oligo (the first run of the surface strand), not the whole strand, so it no

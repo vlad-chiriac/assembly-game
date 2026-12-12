@@ -204,17 +204,6 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .tint-card.strand-slides:not(.read-slides) > .slide-figure { flex:0 1 auto; min-height:0; display:flex; flex-direction:column; }
 .tint-card.strand-slides:not(.read-slides) .slide-figure > * { flex:none; }
 .tint-card.strand-slides:not(.read-slides) .slide-figure > .slide-panel { flex:0 1 auto; min-height:9.5rem; }
-/* stage 3's slideshow on a wide window: the text stands in a column beside the read records (side by side, as in
-   scrollytelling), with the buttons on top of the records, so the last slide with its consensus row fits the screen.
-   Stage 1 keeps its text above the picture: its pictures are wide, and the page column is only so wide */
-@media (min-width: 1000px) {
-  .tint-card.read-slides { display:grid; grid-template-columns:minmax(14rem, 1fr) 2.4fr; column-gap:18px;
-    grid-template-rows:auto auto 1fr; grid-template-areas:"title title" "text buttons" "text figure"; }
-  .tint-card.read-slides > h3 { grid-area:title; }
-  .tint-card.read-slides > .slide-text { grid-area:text; }
-  .tint-card.read-slides > .buttons { grid-area:buttons; margin:0 0 10px; }
-  .tint-card.read-slides > .slide-figure { grid-area:figure; min-height:0; }
-}
 /* stage 3's slides hold only read records, so its panel has no fixed height (that is for stage 1's flow-cell
    diagrams): it is as tall as the records, which start at the top, so the consensus row added below moves nothing */
 .read-slides .slide-panel { height:auto; justify-content:flex-start; }
@@ -1248,7 +1237,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="now-overlap-2">The consensus row reads down each column, giving the whole insert.</div>
   <div data-key="label-insert"><b>insert</b></div>
   <div data-key="label-attach"><b>our strand</b></div>
-  <div data-key="label-oligos"><b>oligos</b>: short DNA strands fixed to the glass</div>
+  <div data-key="label-oligos"><b>oligo</b></div>
   <div data-key="label-oligo"><b>oligo</b>, now acting as a primer</div>
   <div data-key="label-copy"><b>copy</b>: complementary to our strand</div>
   <div data-key="label-wash"><b>our strand</b>: washed away, no longer needed</div>
@@ -6296,10 +6285,11 @@ function box_obstacles(host, box, t, target_el) {
 }
 
 //the place that covers least: beside t, on each side, slid along it and stood off from it (further costs more), or
-//anywhere else in the panel (wrapped narrower if wide), joined to t by a line (which costs for how far it reaches and what it
-//crosses). side (if given) is preferred. Each place carries the box's size there (w, h) and the max-width that gives it
-//(wrap). With a place already (here), a box only moves for one that uncovers a good part of it
-function best_spot(host, box, t, target_el, side, here) {
+//anywhere else in the panel (wrapped narrower if wide), joined to t by a line (which costs for how far it reaches and
+//what it crosses; with several targets, parts, the lines to each cost for what they cross). side (if given) is
+//preferred. Each place carries the box's size there (w, h) and the max-width that gives it (wrap). With a place
+//already (here), a box only moves for one that uncovers a good part of it
+function best_spot(host, box, t, target_el, side, here, parts = null) {
   const c = host.getBoundingClientRect();
   const cx = t.left + t.width / 2, cy = t.top + t.height / 2;
   const things = box_obstacles(host, box, t, target_el);
@@ -6346,16 +6336,18 @@ function best_spot(host, box, t, target_el, side, here) {
     return covered + 10 * outside + (prefer && spot.where !== prefer ? .1 * w * h : 0) + Math.abs(spot.along) +
            (spot.gap - box_gaps[0]) * box_far + turned;
   };
-  //what a free place's line crosses (worked out only for the likeliest places, as it is slow), short of the target
+  //what a free place's line crosses, or with several targets (parts) what each of the lines to them crosses (worked out
+  //only for the likeliest places, as it is slow), short of the target
   const crossing = spot => {
-    if (spot.where !== "free") return 0;
+    if (spot.where !== "free" && !parts) return 0;
     const want = box_spot(t, spot, spot.w, spot.h), { x, y } = box_inside(c, want.x, want.y, spot.w, spot.h);
-    const l = box_line(t, x, y, spot.w, spot.h);
     let sum = 0;
-    for (let s = 0; s < l.length - 10; s += 6) {
-      const px = l.px + (l.tx - l.px) * s / l.length, py = l.py + (l.ty - l.py) * s / l.length;
-      things.forEach(o => { if (px >= o.r.left && px <= o.r.right && py >= o.r.top && py <= o.r.bottom) sum += o.weight * box_cross; });
-    }
+    (parts ? box_lines(parts, t, x, y, spot.w, spot.h) : [box_line(t, x, y, spot.w, spot.h)]).forEach(l => {
+      for (let s = 0; s < l.length - 10; s += 6) {
+        const px = l.px + (l.tx - l.px) * s / l.length, py = l.py + (l.ty - l.py) * s / l.length;
+        things.forEach(o => { if (px >= o.r.left && px <= o.r.right && py >= o.r.top && py <= o.r.bottom) sum += o.weight * box_cross; });
+      }
+    });
     return sum;
   };
   const full = spot => cost(spot) + crossing(spot);
@@ -6416,7 +6408,7 @@ function pointy_box(host, target, html, side, kind = "") {
     //the first place, or a better one: once the target has settled, and (between glides) every so often
     const moving = unsettled && now - moved_at <= box_settle_ms;
     if (!spot || (unsettled && !moving) || (!from && now - looked_at > (moving ? box_moving_ms : box_look_ms))) {
-      const next = best_spot(host, box, t, el, side, spot);
+      const next = best_spot(host, box, t, el, side, spot, many);
       looked_at = now;
       if (spot && next !== spot && drawn) { from = drawn; since = now; }
       spot = next;
@@ -6443,17 +6435,8 @@ function pointy_box(host, target, html, side, kind = "") {
     box.classList.add(where);
     box.style.left = x - c.left + "px";
     box.style.top = y - c.top + "px";
-    //a line from the box's nearest edge to the nearest edge of each target (r), ending in a dot, turned to point at it.
-    //A box wholly over several targets spreads its lines' starts, in the targets' order, along the part of its bottom
-    //edge over them (or all of it, if little is), so the lines fan out to their tops rather than all leaving one corner
-    const over = many && many.every(r => y + h < r.top);
-    const order = many ? [...many].sort((a, b) => a.left - b.left) : [];
-    let from_x = Math.max(x, t.left - box_near), to_x = Math.min(x + w, t.right + box_near);
-    if (to_x - from_x < 12 * order.length) [from_x, to_x] = [x, x + w];
-    const line_to = (r, stalk, dot) => {
-      const start = from_x + (to_x - from_x) * (order.indexOf(r) + .5) / order.length;
-      const l = over ? { px: start, py: y + h, tx: r.left + r.width / 2, ty: r.top } : box_line(r, x, y, w, h);
-      l.length = Math.hypot(l.tx - l.px, l.ty - l.py);
+    //a line to each target (box_lines), ending in a dot, turned to point at it
+    const line_to = (l, stalk, dot) => {
       stalk.style.display = dot.style.display = l.length > 2 ? "" : "none";
       dot.style.left = l.tx - x - 2 + "px";
       dot.style.top = l.ty - y - 2 + "px";
@@ -6472,7 +6455,7 @@ function pointy_box(host, target, html, side, kind = "") {
       lines.push(pair);
     }
     lines.forEach(([stalk, dot], i) => { if (i >= targets.length) stalk.style.display = dot.style.display = "none"; });
-    if (where === "free") { targets.forEach((r, i) => line_to(r, ...lines[i])); return; }
+    if (where === "free") { box_lines(targets, t, x, y, w, h).forEach((l, i) => line_to(l, ...lines[i])); return; }
     //beside the target: the stalk runs from the tip of the point to the target's edge (the point's tip is 9px out from
     //the box's edge, and the stalk is placed from inside the 2px border), ending in a dot
     const [stalk, dot] = lines[0];
@@ -6495,6 +6478,23 @@ function pointy_box(host, target, html, side, kind = "") {
   box_moves.add(move);
   each_frame();
   return box;
+}
+
+//the lines from a box at x, y (w by h) to each of several targets (parts, round t), in their order: from the box's
+//nearest edge to each one's nearest edge; or, from a box wholly over them, spread in the targets' order along the part
+//of its bottom edge over them (or all of it, if little is) down to their tops, so they fan out rather than all leave
+//one corner
+function box_lines(parts, t, x, y, w, h) {
+  const over = parts.every(r => y + h < r.top);
+  const order = [...parts].sort((a, b) => a.left - b.left);
+  let from_x = Math.max(x, t.left - box_near), to_x = Math.min(x + w, t.right + box_near);
+  if (to_x - from_x < 12 * parts.length) [from_x, to_x] = [x, x + w];
+  return parts.map(r => {
+    if (!over) return box_line(r, x, y, w, h);
+    const px = from_x + (to_x - from_x) * (order.indexOf(r) + .5) / parts.length, py = y + h;
+    const tx = r.left + r.width / 2, ty = r.top;
+    return { px, py, tx, ty, length: Math.hypot(tx - px, ty - py) };
+  });
 }
 
 //the rectangle round several
