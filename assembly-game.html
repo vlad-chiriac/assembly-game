@@ -161,7 +161,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .tint-card.strand-slides:not(.detail-on) { --prep-adapter-2: var(--prep-adapter); }
 .tint-card:not(.detail-on) .only-detail, .tint-card.detail-on .only-simple { display: none; }
 .strand-slides .slide-panel {
-  --panel-pad:clamp(10px, 3vw, 24px);
+  --panel-pad:clamp(8px, min(3vw, 2.5svh), 24px);
   /* As tall as the flow-cell diagram likes (190:344), plus a legend row and the padding, but never more than 55% of
      the window, so the text above stays in view. The diagrams shrink to fit (the flow cell's camera refits). */
   box-sizing:border-box;
@@ -171,6 +171,26 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
   overflow:auto;
 }
 .strand-slides .slide-panel > * { flex:none; }
+/* the Illumina slideshow card is never taller than the window, so once it is scrolled into view its text, picture,
+   legend, caption and read rows are all in sight together: the panel gives up height first (down to 10rem), and the
+   flow-cell camera refits to it */
+.tint-card.strand-slides:not(.read-slides) { display:flex; flex-direction:column; max-height:calc(100svh - 24px);
+  box-sizing:border-box; }
+.tint-card.strand-slides:not(.read-slides) > * { flex:none; }
+.tint-card.strand-slides:not(.read-slides) > .slide-figure { flex:0 1 auto; min-height:0; display:flex; flex-direction:column; }
+.tint-card.strand-slides:not(.read-slides) .slide-figure > * { flex:none; }
+.tint-card.strand-slides:not(.read-slides) .slide-figure > .slide-panel { flex:0 1 auto; min-height:10rem; }
+/* stage 3's slideshow on a wide window: the text stands in a column beside the read records (side by side, as in
+   scrollytelling), with the buttons on top of the records, so the last slide with its consensus row fits the screen.
+   Stage 1 keeps its text above the picture: its pictures are wide, and the page column is only so wide */
+@media (min-width: 1000px) {
+  .tint-card.read-slides { display:grid; grid-template-columns:minmax(14rem, 1fr) 2.4fr; column-gap:18px;
+    grid-template-rows:auto auto 1fr; grid-template-areas:"title title" "text buttons" "text figure"; }
+  .tint-card.read-slides > h3 { grid-area:title; }
+  .tint-card.read-slides > .slide-text { grid-area:text; }
+  .tint-card.read-slides > .buttons { grid-area:buttons; margin:0 0 10px; }
+  .tint-card.read-slides > .slide-figure { grid-area:figure; min-height:0; }
+}
 /* stage 3's slides hold only read records, so its panel has no fixed height (that is for stage 1's flow-cell
    diagrams): it is as tall as the records, which start at the top, so the consensus row added below moves nothing */
 .read-slides .slide-panel { height:auto; justify-content:flex-start; }
@@ -225,8 +245,9 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .slide-text [data-say].lit, .pointy-box.term.lit {
   background-color:color-mix(in srgb, var(--accent) 16%, var(--card)); }
 .pointy-box.term.lit { outline:2px solid var(--accent); }
-/* the caption: what the picture is doing right now, just above the legend (two lines kept, so nothing moves) */
-.slide-now { min-height:2lh; margin:8px 0 4px; text-align:center; font-size:calc(var(--small) * 1.1); line-height:1.4; }
+/* the caption: what the picture is doing right now, just above the legend (as tall as the deck's longest caption, so
+   nothing moves) */
+.slide-now { min-height:1lh; margin:8px 0 4px; text-align:center; font-size:calc(var(--small) * 1.1); line-height:1.4; }
 .pointy-box::before, .pointy-box::after { content:""; position:absolute; border:solid transparent; }
 .pointy-box.right::before { left:-11px; top:calc(var(--ay, 50%) - 9px); border-width:9px 10px 9px 0; border-right-color:var(--accent); }
 .pointy-box.right::after { left:-7px; top:calc(var(--ay, 50%) - 7px); border-width:7px 8px 7px 0; border-right-color:var(--card); }
@@ -247,7 +268,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .prep-denature .prep-strand { transform:translateY(var(--lift)); }
 .prep-denature .prep-strand:not(.prep-strand-top) { transform:translateY(var(--recenter)); }
 .prep-denature .prep-bonds, .prep-denature .prep-strand-top, .prep-focus .prep-other { opacity:0; }
-.prep-legend { display:flex; justify-content:center; flex-wrap:wrap; gap:6px 18px; font-size:calc(var(--small) * 1.2); }
+.prep-legend { display:flex; justify-content:center; flex-wrap:wrap; gap:4px 14px; font-size:var(--small); }
 .prep-legend span::before { content:""; display:inline-block; width:1em; margin-right:.35em;
   vertical-align:middle; border-top:3px solid var(--key); }
 /* F and R: which strand is which, a dark tag for forward and a light one for reverse (the legend shows the same) */
@@ -419,12 +440,11 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .tint-card .small-note:first-child { margin-left: 0; }
 footer { font-size: var(--small); color: var(--muted); }
 footer li { margin-bottom: 4px; }
-/* the options line at the very bottom: fastforward, seed */
+/* the options line at the very bottom: fastforward, restart */
 .options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 40px; font-size: var(--small); color: var(--muted); }
 .options label { cursor: pointer; }
 .restart { margin-top: 18px; font-size: 12px; padding: 4px 10px; }
 .options .restart { margin-top: 0; }
-.options input[type=number] { width: 64px; font-size: 12px; padding: 1px 4px; }
 
 /* the passage */
 .passage { white-space: pre-line; overflow-wrap: anywhere; font: 16px/1.7 "Courier New", monospace; letter-spacing: 1px; background: var(--soft); border-left: 3px solid var(--accent); padding: 12px 16px; }
@@ -694,7 +714,7 @@ body:not(.editing) .edit-only { display: none !important; }
 
   <!-- page -->
   <div data-key="page-title">Assembling genomes</div>
-  <div data-key="page-sub">[stand-in] Short-read genome assembly, with the DNA of a small virus</div>
+  <div data-key="page-sub">Short-read genome assembly, using the DNA of a small virus</div>
   <div data-key="reading-label">Text:</div>
   <div data-key="reading-standard">Standard</div>
   <div data-key="reading-easier">Easier reading</div>
@@ -714,24 +734,23 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="block-reads">Reads and quality</div>
   <div data-key="block-report">Assembly report</div>
   <div data-key="fastforward">Fastforward</div>
-  <div data-key="seed">Seed</div>
   <div data-key="genome-name-default">phiX stretch</div>
 
   <!-- stage: genome -->
   <div data-key="genome-short">Genome</div>
-  <div data-key="genome-title">[stand-in] A small viral genome</div>
+  <div data-key="genome-title">A small viral genome</div>
   <div data-key="genome">
-    <p>[stand-in] The DNA in this game comes from <b>phiX174</b>, a small virus that infects <i>E. coli</i>. Its whole genome is a single loop of 5,386 bases, so small that Illumina adds a little phiX to every run as a control: the sequencer reads it alongside the samples, and its known sequence shows how well the run went.</p>
-    <p>[stand-in] Assembling 5,386 bases by hand would take all day, so the assembly stages use the stretch below. Here it is as a <b>FASTA</b> file stores it: a header line starting with &gt;, then the bases.</p>
+    <p>The DNA in this game comes from <b>phiX174</b>, a small virus that infects <i>E. coli</i>. Its whole genome is a single loop of just 5,386 bases. Because its sequence is so well known, labs add a little phiX to most Illumina runs as a control: the sequencer reads it alongside the samples, and comparing those reads with the known sequence shows how well the run went.</p>
+    <p>Assembling 5,386 bases by hand would take all day, so the assembly stages use the short stretch below. It is shown the way a <b>FASTA</b> file stores it: a header line starting with &gt;, followed by the bases.</p>
   </div>
   <div data-key="genome-header">&gt;{phix_accession}:{genome_from}-{genome_to} Escherichia phage phiX174</div>
-  <div data-key="genome-length">[stand-in] {genome_length} bases, out of the 5,386 in the whole genome.</div>
+  <div data-key="genome-length">{genome_length} bases, out of the 5,386 in the whole genome.</div>
 
   <!-- stage: depth (a short slideshow on coverage, using some of the sequencing slides: one line of text per slide) -->
   <div data-key="depth-short">Coverage</div>
-  <div data-key="depth-title">[stand-in] Why we read many copies</div>
+  <div data-key="depth-title">Why we sequence many copies</div>
   <div data-key="depth">
-    <p>[stand-in] One copy of the genome, cut into reads, can't be put back together: nothing tells us which read comes next. So a sequencing run reads the DNA of many cells (or many virus particles) at once, and every base turns up in several reads. How many reads cover a base is its <b>coverage</b>, or depth. Our reads are about {read_mean} bases long so they fit on screen; real Illumina reads are 100–300.</p>
+    <p>One copy of the genome, cut into reads, can't be put back together, because nothing tells us which read comes next. So a sequencing run reads DNA from many cells (or many virus particles) at once, and every base turns up in several reads. The number of reads covering a base is called its <b>coverage</b>, or depth. Our reads are about {read_mean} bases long so they fit on screen; real Illumina reads are 100–300 bases.</p>
   </div>
   <div data-key="seq-slide-1">The <b>genome</b>: one long string of bases.</div>
   <div data-key="seq-slide-2">The sequencer breaks the genome into short pieces at random and reads each one. The resulting short sequences are called <b>reads</b>.</div>
@@ -739,13 +758,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="seq-slide-4">With no overlapping sequence between reads, we can't work out how they fit together.</div>
   <div data-key="seq-slide-5">The reads are all we have to work with. Every base was read only once <b>(1× coverage)</b>, so there aren't any overlaps to guide us. Without a reference genome to compare against <b>(de novo assembly)</b>, we can't reconstruct the original sequence.</div>
   <div data-key="seq-slide-6">Instead, we sequence many copies of the genome. Because <b>each copy</b> is broken up randomly, the fragments start and end in different places.</div>
-  <div data-key="seq-slide-7"><span data-say="seq-overlap">Now reads from different copies <b>overlap</b>:</span> [stand-in] every base is in {copies} reads, so the coverage is {copies}×. [stand-in] Like a jigsaw puzzle, an assembler looks for reads that fit together.</div>
-  <div data-key="seq-cross">[stand-in] Here are two neighbouring reads from copy 1, with the cut between them, under the original text (in a real run we never see the original; it is here so you can check). Which read from copy 2 crosses that cut and shows how the two join?</div>
-  <div data-key="seq-cross-right">[stand-in] ✔ Yes: the marked bases show its start matches the end of the first read and its end matches the start of the second, so it joins them across the cut.</div>
-  <div data-key="seq-cross-wrong">[stand-in] The marked bases show that this read matches only one of the two, so it can't tell us how they join. Try another: look for one that matches both.</div>
+  <div data-key="seq-slide-7"><span data-say="seq-overlap">Now reads from different copies <b>overlap</b>:</span> every base is covered by {copies} reads, so the coverage is {copies}×. Like the pieces of a jigsaw puzzle, an assembler looks for reads that fit together.</div>
+  <div data-key="seq-cross">Here are two neighbouring reads from copy 1, with the cut between them, shown under the original sequence. (In a real run we never see the original; it is here so you can check.) Which read from copy 2 crosses that cut and shows how the two reads join?</div>
+  <div data-key="seq-cross-right">✔ Yes: the marked bases show that its start matches the end of the first read and its end matches the start of the second, so it joins them across the cut.</div>
+  <div data-key="seq-cross-wrong">The marked bases show that this read matches only one of the two, so it can't tell us how they join. Try another one: look for a read that matches both.</div>
   <div data-key="cross-original">Original</div>
   <div data-key="cross-placed">Your pick</div>
-  <div data-key="cross-choose">[stand-in] 👆 Copy 2's reads: click one to place it under the original.</div>
+  <div data-key="cross-choose">👆 These are copy 2's reads: click one to place it under the original.</div>
   <div data-key="seq-slide-8">Overlaps are the clues that let us reconstruct the original sequence. Your dataset contains {n_reads} reads from {copies} copies of the genome. Next: OLC assembly.</div>
   <div data-key="seq-continue">Continue ▶</div>
   <div data-key="seq-again">Start again</div>
@@ -759,7 +778,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="olc">
     <p>A short piece of the {genome_name} has been sequenced into short reads. Drag the reads onto the board so overlapping bases line up in the same columns.</p>
 <p><b>Overlap</b>: find reads that share matching sequence.<br><b>Layout</b>: arrange overlapping reads into their correct positions.<br><b>Consensus</b>: read down each column to reconstruct the original sequence.</p>
-<p>[stand-in] DNA has only four letters, so one or two matching bases happen by chance all the time. Look for a run of five or more that matches.</p>
+<p>DNA has only four letters, so one or two matching bases turn up by chance all the time. Look for a run of five or more matching bases.</p>
   </div>
   <ul data-key="olc-hints">
     <li>Find a read whose start matches the end of the last one you placed.</li>
@@ -800,7 +819,7 @@ body:not(.editing) .edit-only { display: none !important; }
 
   <!-- stage: whole passage -->
   <div data-key="whole-short">Whole stretch</div>
-  <div data-key="whole-title">[stand-in] The whole stretch</div>
+  <div data-key="whole-title">The whole stretch</div>
   <div data-key="whole">
     <p>Now assemble the whole {genome_name}: {whole_n_reads} reads. Every base is covered by {whole_copies} reads, and a few reads contain errors.</p>
   </div>
@@ -831,7 +850,7 @@ body:not(.editing) .edit-only { display: none !important; }
 &nbsp;
 <p>To get k-mers, we slide a window k bases wide along a read, one base at a time, and each stop gives one k-mer. Each k-mer overlaps the next by <code>k − 1</code> bases.</p>
 &nbsp;
-<p>[stand-in] Real short-read assemblers use k-mers of 21 bases or more, so we start with k = 25. Press 5 to see what short k-mers look like.</p></div>
+<p>Real short-read assemblers use k-mers of 21 bases or more, so we start with k = 25. Press 5 to see what short k-mers look like.</p></div>
   <div data-key="kmers-one"><h3>Chop a read into k-mers</h3></div>
   <div data-key="kmers-one-done">✔ A read of {length} bases gives {n} {kmer_k}-mers.</div>
   <div data-key="button-chop">Chop ▶</div>
@@ -872,8 +891,8 @@ body:not(.editing) .edit-only { display: none !important; }
        reads into k-mers (k = {build_k}), then build the graph one k-mer at a time. A graph has no start marked on it,
        so it grows from a k-mer in the middle of the line: forwards to the end, then back to the beginning. Where more
        than one k-mer could come next, you choose.</p>
-    <p>[stand-in] Here k is small on purpose: with short k-mers, this short stretch has forks to choose at. Real
-       assemblers use k = 21 or more on much longer reads.</p>
+    <p>Here k is small on purpose, so that this short stretch has forks to choose between. Real assemblers use
+       k = 21 or more, on much longer reads.</p>
   </div>
   <div data-key="build-seq">1. Sequence at {copies}× coverage ▶</div>
   <div data-key="build-again">1. Sequence at {copies}× coverage again ▶</div>
@@ -898,8 +917,8 @@ body:not(.editing) .edit-only { display: none !important; }
     adds the base before.</div>
   <div data-key="build-fork-note">More than one k-mer could come after "<b>{a}</b>": {options}. Each one starts with
     "<b>{suffix}</b>", so each one fits. This is a <b>fork</b>. Which one is right?</div>
-  <div data-key="build-guess">[stand-in] Which would you pick? Click a box, then we'll see what the reads say.</div>
-  <div data-key="build-guess-made">[stand-in] You picked "<b>{picked}</b>". Now let's check it against the reads.</div>
+  <div data-key="build-guess">Which would you pick? Click a box, and then we'll see what the reads say.</div>
+  <div data-key="build-guess-made">You picked "<b>{picked}</b>". Now let's check it against the reads.</div>
   <div data-key="build-fork-reads-note">The reads can help. The number on each arrow is how many reads have those two
     k-mers one after the other. More reads means more support.</div>
   <div data-key="build-error-note">Only one read had "<b>{wrong}</b>", so it's probably a <b>sequencing error</b>. Errors are
@@ -939,7 +958,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="repeats-short">Repeats</div>
   <div data-key="repeats-title">Repeats and loops</div>
   <div data-key="repeats-start">
-    <p>[stand-in] This short, made-up stretch of DNA holds the same {repeats_k} bases, <code>{repeats_repeat}</code>, twice. Let's see what that does to the graph, with k = {repeats_k}.</p>
+    <p>This short, made-up stretch of DNA contains the same {repeats_k} bases, <code>{repeats_repeat}</code>, twice. Let's see what that does to the graph when k = {repeats_k}.</p>
   </div>
   <div data-key="repeats">
     <p>Why the loop? Both copies of {repeats_repeat} get chopped into the same k-mers, so they share the same boxes. When the
@@ -965,7 +984,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="repeats-rerun-note">Let's try it. Scroll up, change k to <b>{repeats_k_more}</b> (one more than the repeat), then run the three steps again.</div>
   <div data-key="repeats-longer-note"><p>No loop this time! These k-mers are {k} bases long and the repeat is only {repeats_k}, so no
     k-mer appears twice and there's only one way through.</p>
-    <p>So why not always use long k-mers? <b>A k-mer can't be longer than a read</b>, and real repeats often are: [stand-in] a bacterial genome has repeats thousands of bases long. Longer
+    <p>So why not always use long k-mers? <b>A k-mer can't be longer than a read</b>, and real repeats often are: a bacterial genome can have repeats thousands of bases long. Longer
     k-mers also mean fewer from each read, so each connection has less support, and each sequencing error ruins more of
     them.</p></div>
 
@@ -978,7 +997,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <p>Press the buttons in turn to watch the steps an assembler goes through: sequence, count k-mers, build, walk.
        Counting k-mers is the name of the second step, and assemblers such as SPAdes and Velvet do it first. Move the
        sliders to change k or the coverage: it starts again.</p>
-    <p>[stand-in] <b>Challenge:</b> find a k and a coverage that rebuild the whole {genome_name} as one contig.</p>
+    <p><b>Challenge:</b> find a k and a coverage that rebuild the whole {genome_name} as one contig.</p>
   </div>
   <div data-key="dbg-reads-label">The reads: the {genome_name} cut into {dbg_n_reads} pieces of about {dbg_read_min}–{dbg_read_max} bases
     ({dbg_copies} copies).</div>
@@ -1009,7 +1028,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dbg-walk">Now it walks each unbranched run of k-mers: a coloured line follows the arrows it takes, and the contig is spelled
     out below the graph, one base per step.</div>
   <div data-key="dbg-coverage-label">Coverage:</div>
-  <div data-key="dbg-whole">[stand-in] ✔ One contig spells the whole {genome_name}. Its longest repeat, "{repeat_text}", is {repeat_length} bases: k is longer than that, so the repeat no longer merges into one path, and the reads are long enough to link every k-mer.</div>
+  <div data-key="dbg-whole">✔ One contig spells the whole {genome_name}. Its longest repeat, "{repeat_text}", is {repeat_length} bases long. Because k is longer than that, the repeat no longer merges into one path, and the reads are long enough to link every k-mer.</div>
   <div data-key="dbg-step4-status"><b>{contigs}</b> contigs; the longest is <b>{longest}</b> bases.
     ({hidden} rare k-mers thrown away.)</div>
   <div data-key="note-dbg-step3"></div>
@@ -1128,59 +1147,59 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- illumina slideshow (stage 1) -->
   <div data-key="illumina-short">Illumina</div>
   <div data-key="illumina-title">Illumina sequencing</div>
-  <div data-key="illumina"><p>A real genome is written using just four nucleotides, or "letters": A, C, G, and T. The human genome is approximately 3 billion base pairs (3,000,000,000 bp) long. That may sound huge, but some organisms have even larger genomes. For example, the onion genome is around 16 billion base pairs (16 Gbp), over five times larger than the human genome.</p><p>[stand-in] To read a genome, a sequencer copies short pieces of it and reads them one letter at a time. Press <b>Zoom in</b> to see how.</p></div>
+  <div data-key="illumina"><p>A real genome is written using just four nucleotides, or "letters": A, C, G, and T. The human genome is approximately 3 billion base pairs (3,000,000,000 bp) long. That may sound huge, but some organisms have even larger genomes. For example, the onion genome is around 16 billion base pairs (16 Gbp), over five times larger than the human genome.</p><p>To read a genome, a sequencer copies short pieces of it and reads them one base at a time. Press <b>Zoom in</b> to see how.</p></div>
 
   <!-- real dna block -->
   <div data-key="paired-short">Paired reads</div>
   <div data-key="paired-title">Paired-end sequencing</div>
-  <div data-key="paired"><p>[stand-in] With <b>paired-end sequencing</b>, we read a DNA fragment from both ends. The two reads face opposite ways, so to look for an overlap between them, we first need to put them in the same orientation.</p></div>
-  <div data-key="pair-step-overview">We start with a long DNA molecule. As you zoom in, you can see its two strands and the pairs of bases that form the rungs of the ladder. [stand-in] A <b>base pair</b> is two complementary bases that pair up to form one rung. [stand-in] Each <b>strand</b> has a backbone of alternating sugar and phosphate groups.</div>
+  <div data-key="paired"><p>With <b>paired-end sequencing</b>, each DNA fragment is read from both ends. The two reads face opposite ways, so before we can look for an overlap between them, we need to turn one of them round to match the other.</p></div>
+  <div data-key="pair-step-overview">We start with a long DNA molecule. As you zoom in, you can see its two strands and the pairs of bases that form the rungs of the ladder. Each rung is a <b>base pair</b>: two complementary bases joined across the ladder. Each <b>strand</b> has a backbone of alternating sugar and phosphate groups.</div>
   <div data-key="pair-zoom">Zoom in</div>
-  <div data-key="pair-step-whole">If you pick an A on either strand and look across the ladder, you’ll find a T. In the same way, C pairs with G. These pairing rules mean that knowing the sequence of one strand tells us the sequence of the other. [stand-in] The strands are held together by <b>hydrogen bonds</b> between the pairs of bases.</div>
-  <div data-key="pair-step-cut">To prepare the DNA for sequencing, we break the long molecule into shorter pieces called <b>fragments</b>. The breaks occur at different positions, so the fragments vary in length. [stand-in] How long they are depends on the kit and the sequencing machine. We’ll follow the darker fragment in the middle. [stand-in] The other fragments are sequenced too, each on its own. Later, a computer program looks for overlaps between the sequences to put them back in order.</div>
-  <div data-key="pair-step-focus"><span data-say="insert">The darker fragment contains the DNA we want to read. We call this part the <b>insert</b> because it will sit between two short pieces of DNA that we attach to its ends. [stand-in] Inserts are typically 200–500 bp long.</span></div>
-  <div data-key="pair-step-index">To sequence several samples together and still tell them apart, we give each sample its own combination of short DNA barcodes called <b>indexes</b>. The orange stretch in each adapter shows where an <b>index</b> sits. [stand-in] After the run, software sorts the reads into one set of files per sample by their index (<b>demultiplexing</b>).</div>
+  <div data-key="pair-step-whole">If you pick an A on either strand and look across the ladder, you’ll find a T. In the same way, C pairs with G. These pairing rules mean that knowing the sequence of one strand tells us the sequence of the other. The two bases of a pair are held together by <b>hydrogen bonds</b>.</div>
+  <div data-key="pair-step-cut">To prepare the DNA for sequencing, we break the long molecule into shorter pieces called <b>fragments</b>. The breaks occur at different positions, so the fragments vary in length. We’ll follow the darker fragment in the middle. The others are sequenced too, and later a computer program uses the overlaps between their sequences to put them back in order.</div>
+  <div data-key="pair-step-focus"><span data-say="insert">The darker fragment contains the DNA we want to read. We call this part the <b>insert</b> because it will sit between two short pieces of DNA that we attach to its ends. Inserts are usually 200–500 bp long.</span></div>
+  <div data-key="pair-step-index">To sequence several samples together and still tell them apart, we give each sample its own combination of short DNA barcodes called <b>indexes</b>. The orange stretch in each adapter shows where an <b>index</b> sits. After the run, software uses the indexes to sort the reads into one set of files per sample (<b>demultiplexing</b>).</div>
   <div data-key="pair-step-tip">We’ll call the outer end of each adapter its <b>tip</b>. The bases in the tip can pair with bases on a short DNA strand on the sequencer’s surface. This pairing helps hold the fragment in place.</div>
-  <div data-key="pair-step-sites">The red stretch of each adapter is where a short piece of DNA called a <b>sequencing primer</b> binds. The primer sits beside the insert so that the first base added to the primer pairs with the first base of the insert at that end. [stand-in] DNA polymerase can’t start a new strand on its own; it needs a primer to add bases onto.</div>
-  <div data-key="pair-step-library">To give the sequencer a known starting point at each end of the insert, we attach short pieces of DNA called <b>adapters</b>. We know the sequences of the adapters before we know the sequence of the insert. [stand-in] Together, the fragments with their adapters make up the sequencing <b>library</b>.<span class="only-detail"> [stand-in] The two ends get different adapters, so the sequencer can tell them apart.</span></div>
-  <div data-key="pair-step-denature">To let the adapter bases pair with DNA on the sequencer’s surface, we separate the fragment’s two strands. This separation is called <b>denaturation</b>. Each strand keeps its adapters, and we’ll follow the lower strand, <b>our strand</b>. [stand-in] The other strand goes into the sequencer too; it binds somewhere else and grows a cluster of its own.</div>
+  <div data-key="pair-step-sites">The red stretch of each adapter is where a short piece of DNA called a <b>sequencing primer</b> binds. The primer sits beside the insert so that the first base added to the primer pairs with the first base of the insert at that end. DNA polymerase can’t start a new strand on its own: it can only add bases to a primer.</div>
+  <div data-key="pair-step-library">To give the sequencer a known starting point at each end of the insert, we attach short pieces of DNA called <b>adapters</b>. We know the sequences of the adapters before we know the sequence of the insert. Together, the fragments and their adapters make up the sequencing <b>library</b>.<span class="only-detail"> The two ends get different adapters, so the sequencer can tell them apart.</span></div>
+  <div data-key="pair-step-denature">To let the adapter bases pair with DNA on the sequencer’s surface, we separate the fragment’s two strands. This separation is called <b>denaturation</b>. Each strand keeps its adapters, and we’ll follow the lower strand, <b>our strand</b>. The other strand is sequenced too: it binds elsewhere on the surface and grows a cluster of its own.</div>
   <div data-key="pair-surface">Flow-cell surface</div>
   <div data-key="pair-capture">Flow-cell binding region</div>
-  <div data-key="pair-step-attach">[stand-in] Inside the sequencer, the surface of the <b>flow cell</b>, the chamber where sequencing takes place, is covered with short DNA strands called <b>oligos</b>. <span data-say="attach">[stand-in] As the library flows across, the tip of <b>our strand</b> pairs with a complementary oligo, holding our strand by one end.</span></div>
-  <div data-key="pair-step-extend"><span data-say="oligo">[stand-in] The <b>oligo</b> now works as a primer.</span> An enzyme called <b>DNA polymerase</b> extends the surface strand along our strand, adding one base at a time, so the surface now holds a copy of it. <span data-say="copy">[stand-in] The <b>copy</b> is complementary to our strand and fixed to the flow cell at one end.</span> <span data-say="wash">[stand-in] Next the two strands are denatured, and <b>our strand</b> is washed away.</span> <span data-say="kept-copy">[stand-in] Only the <b>copy</b> stays; every other copy in the cluster is made from it.</span></div>
-  <div data-key="pair-step-bend"><span data-say="bridge">The free end of the copy bends towards the surface. Its adapter tip pairs with a second surface strand nearby, so the DNA forms an arch called a <b>bridge</b>.</span> [stand-in] Copying across it is why this is called bridge amplification.</div>
+  <div data-key="pair-step-attach">Inside the sequencer, the library flows across a glass slide called a <b>flow cell</b>, whose surface is covered with short DNA strands called <b>oligos</b>. <span data-say="attach">The tip of <b>our strand</b> pairs with a complementary oligo, which holds our strand by one end.</span></div>
+  <div data-key="pair-step-extend"><span data-say="oligo">The <b>oligo</b> now acts as a primer:</span> an enzyme called <b>DNA polymerase</b> extends it along our strand, one base at a time. <span data-say="copy">The result is a <b>copy</b> of our strand, complementary to it and fixed to the flow cell at one end.</span> <span data-say="wash">The two strands are then separated, and <b>our strand</b> is washed away.</span> <span data-say="kept-copy">Only the <b>copy</b> stays, and every other strand in the cluster will be made from it.</span></div>
+  <div data-key="pair-step-bend"><span data-say="bridge">The free end of the copy bends towards the surface. Its adapter tip pairs with a second surface strand nearby, so the DNA forms an arch called a <b>bridge</b>.</span> Copying across these bridges is why the method is called <b>bridge amplification</b>.</div>
   <div data-key="pair-step-copy">To copy the DNA in the bridge, DNA polymerase extends the second surface strand. As the enzyme moves along the bridge, it adds one base at a time, pairing A with T and C with G.</div>
-  <div data-key="pair-step-split">When the two strands separate, each stays attached to the surface by one end. Each can now bend over to form another bridge, so the next round of copying can start from both strands. [stand-in] In our cluster the <b>forward strand</b> has the same sequence as the strand we followed in, because our strand landed by its adapter 1 end. [stand-in] The <b>reverse strand</b> is its partner. Read 1 will come from the forward strands, and Read 2 from the reverse strands.</div>
-  <div data-key="pair-step-cluster">[stand-in] The copy bends over to a second surface strand, forming a bridge, and is copied again. [stand-in] Round after round of copying (much like PCR) turns one strand into a <b>cluster</b> of about 1000 copies. [stand-in] The copies stay close together, so when they are sequenced, their signals add up to a bright spot the camera can detect. A flow cell holds millions of clusters, each from a different fragment, all sequenced at the same time.</div>
-  <div data-key="pair-step-pick">[stand-in] The cluster holds two kinds of strand: forward strands, held by adapter 2’s kind of surface strand, and reverse strands, held by adapter 1’s kind. Before reading, the <b>reverse strands</b> are cut off and washed away, so every strand left is one of the <b>forward strands</b>, and they all give the same signal. [stand-in] The cut only works on adapter 1’s kind of surface strand, so which strands stay depends on the surface strand holding them, not on the strand that started the cluster.</div>
-  <div data-key="pair-step-r1">[stand-in] The forward strands are read first. A <b>primer</b> binds near the free end of every forward strand. Each cycle, every strand adds one base, the partner of the next base along, and each kind of base glows its own colour. The camera records the colour as a letter, building <b>Read 1</b>; this is <b>base calling</b>. <span class="only-detail">[stand-in] The glow comes from a dye on the base, which also stops the strand growing; once the camera has recorded it, the dye is cut off so the next base can be added.</span> <span class="only-simple" data-say="phasing">[stand-in] Some strands fall out of step (<b>phasing</b>), and the signal gets muddled.</span><span class="only-detail" data-say="phasing">[stand-in] Over many cycles a few strands fall a step behind (<b>phasing</b>) and a few jump a step ahead (<b>pre-phasing</b>), so the spot gets blurred.</span> <span data-say="quality">The sequencer becomes less sure of each letter towards the end of the read, records how sure it is (a <b>quality score</b>), and now and then calls the wrong base.</span> A <b>single read</b> is usually shorter than the fragment it comes from, so it can't cover the whole fragment. That's why the sequencer also reads the fragment from its other end: Read 2.</div>
-  <div data-key="pair-step-turn">[stand-in] After Read 1, a short <b>Index Read</b> reads the index. Then the strands made while reading are washed off; their letters are already saved. [stand-in] The <b>forward strands</b> are single again, as they were before Read 1. [stand-in] Each forward strand bends over and is <b>copied again</b>, as in the bridge. [stand-in] Then the forward strands are cut away, leaving the <b>reverse strands</b> for Read 2. Illumina calls these steps Read 2 resynthesis.</div>
-  <div data-key="pair-step-reads">[stand-in] These are the two reads from one fragment: <b>Read 1</b> from one end, in forward orientation, and <b>Read 2</b> from the other, in reverse-complement orientation. We know they belong together, but not where in the genome they came from. Every cluster gives a pair like this. The sequencer saves every Read 1 in one file (R1) and every Read 2 in another (R2), in the same order, so the pairs can be matched up again.</div>
-  <div data-key="box-copy-look">[stand-in] The polymerase is about to reach an A on the bridge strand. Which base will it add opposite it?</div>
-  <div data-key="box-copy">[stand-in] T. Adenine always pairs with thymine, and cytosine with guanine.</div>
-  <div data-key="box-reverse-look">[stand-in] This is the first base of Read 2. Where will it end up once the read is reversed?</div>
-  <div data-key="box-reverse">[stand-in] At the end. Reversing only changes the order of the bases.</div>
-  <div data-key="box-complement-look">[stand-in] This base is an A. What will it be once Read 2 is complemented?</div>
-  <div data-key="box-complement">[stand-in] T. Each base is swapped for its partner, and the quality scores don't change.</div>
+  <div data-key="pair-step-split">When the two strands separate, each stays attached to the surface by one end. Each can now bend over to form another bridge, so the next round of copying can start from both strands. From here on, the strand with the same sequence as our strand is the <b>forward strand</b>, and its partner is the <b>reverse strand</b>. Read 1 will come from the forward strands, and Read 2 from the reverse strands.</div>
+  <div data-key="pair-step-cluster">Round after round of bridging and copying, much like PCR, turns one strand into a <b>cluster</b> of about 1,000 copies. Together, their signals make a spot bright enough for the camera to see. A flow cell holds millions of clusters, each grown from a different fragment, and all of them are sequenced at the same time.</div>
+  <div data-key="pair-step-pick">The cluster now holds two kinds of strand. Before reading, the <b>reverse strands</b> are cut off and washed away, so every strand left is a <b>forward strand</b>, and they all give the same signal. The two kinds are held by different surface strands, and only the kind holding the reverse strands can be cut.</div>
+  <div data-key="pair-step-r1">The forward strands are read first. A <b>primer</b> binds near the free end of each one. In each cycle, every strand adds one base, which glows the colour of its kind, and the camera records the colour as a letter of <b>Read 1</b> (<b>base calling</b>).<span class="only-detail"> The glow comes from a dye on the base, which also stops the strand growing until the dye is cut off.</span> <span class="only-simple" data-say="phasing">Over many cycles, a few strands fall out of step (<b>phasing</b>), and the spot blurs.</span><span class="only-detail" data-say="phasing">Over many cycles, a few strands fall a step behind (<b>phasing</b>) or jump a step ahead (<b>pre-phasing</b>), and the spot blurs.</span> <span data-say="quality">So the sequencer is less sure of the last letters, and records how sure it is of each one as a <b>quality score</b>.</span></div>
+  <div data-key="pair-step-turn">After Read 1, a short <b>Index Read</b> reads the index, and the strands made during reading are washed off; their letters are already saved. Each forward strand then bends over and is copied again, as in the bridge, and the forward strands are cut away. That leaves the <b>reverse strands</b>, ready for Read 2. Illumina calls these steps Read 2 resynthesis.</div>
+  <div data-key="pair-step-reads">These are the two reads from one fragment: <b>Read 1</b> from one end, in forward orientation, and <b>Read 2</b> from the other, in reverse-complement orientation. We know they belong together, but not where in the genome they came from. Every cluster gives a pair like this. The sequencer saves every Read 1 in one file (R1) and every Read 2 in another (R2), in the same order, so the pairs can be matched up again.</div>
+  <div data-key="box-copy-look">The polymerase is about to reach an A on the bridge strand. Which base will it add opposite it?</div>
+  <div data-key="box-copy">T. Adenine always pairs with thymine, and cytosine with guanine.</div>
+  <div data-key="box-reverse-look">This is the first base of Read 2. Where will it end up once the read is reversed?</div>
+  <div data-key="box-reverse">At the end. Reversing changes only the order of the bases, not the bases themselves.</div>
+  <div data-key="box-complement-look">This base is an A. What will it become once Read 2 is complemented?</div>
+  <div data-key="box-complement">T. Each base is swapped for its partner, and the quality scores don't change.</div>
   <div data-key="pair-cluster-name">Cluster</div>
   <!-- captions: what the picture is doing during each step of an animated slide -->
-  <div data-key="now-attach">[stand-in] Our strand’s tip pairs with an oligo on the flow cell.</div>
-  <div data-key="now-extend-1">[stand-in] DNA polymerase extends the oligo along our strand, making a copy.</div>
-  <div data-key="now-extend-2">[stand-in] The two strands separate, and our strand is washed away.</div>
-  <div data-key="now-bend">[stand-in] The copy bends over, and its tip pairs with a second surface strand.</div>
-  <div data-key="now-copy">[stand-in] DNA polymerase copies the bridge, one base at a time.</div>
-  <div data-key="now-split">[stand-in] The two strands separate; each stays fixed by one end.</div>
-  <div data-key="now-cluster">[stand-in] Round after round, every strand bridges and is copied.</div>
-  <div data-key="now-pick">[stand-in] The reverse strands are cut off and washed away.</div>
-  <div data-key="now-r1-1">[stand-in] Each cycle, every strand adds one base, and the camera records its colour.</div>
-  <div data-key="now-r1-2">[stand-in] Some strands fall out of step, so the last letters are less sure.</div>
-  <div data-key="now-turn-1">[stand-in] The strands made during Read 1 are washed off.</div>
-  <div data-key="now-turn-2">[stand-in] Each forward strand is copied again, then the forward strands are cut away.</div>
-  <div data-key="now-r2">[stand-in] Each cycle, every reverse strand adds one base, building Read 2.</div>
-  <div data-key="now-reverse">[stand-in] Read 2’s bases swap ends, and each quality score moves with its base.</div>
-  <div data-key="now-complement">[stand-in] Each base of Read 2 becomes its partner; the scores stay the same.</div>
-  <div data-key="now-overlap-1">[stand-in] Read 2 slides along until its bases match Read 1.</div>
-  <div data-key="now-overlap-2">[stand-in] The consensus row reads down each column: the whole insert.</div>
+  <div data-key="now-attach">Our strand’s tip pairs with an oligo on the flow cell.</div>
+  <div data-key="now-extend-1">DNA polymerase extends the oligo along our strand, making a copy.</div>
+  <div data-key="now-extend-2">The strands separate, and our strand is washed away.</div>
+  <div data-key="now-bend">The copy bends over, and its tip pairs with a second surface strand.</div>
+  <div data-key="now-copy">DNA polymerase copies the bridge, one base at a time.</div>
+  <div data-key="now-split">The strands separate; each stays fixed to the surface by one end.</div>
+  <div data-key="now-cluster">Each round, every strand bends over, forms a bridge and is copied.</div>
+  <div data-key="now-pick">The reverse strands are cut off and washed away.</div>
+  <div data-key="now-r1-1">Each cycle, every strand adds one base, and the camera records its colour.</div>
+  <div data-key="now-r1-2">A few strands fall out of step, so the last letters are less certain.</div>
+  <div data-key="now-turn-1">The strands made during Read 1 are washed off.</div>
+  <div data-key="now-turn-2">Each forward strand is copied again, then the forward strands are cut away.</div>
+  <div data-key="now-r2">Each cycle, every reverse strand adds one base, building Read 2.</div>
+  <div data-key="now-reverse">Read 2’s bases change order, and each quality score moves with its base.</div>
+  <div data-key="now-complement">Each base of Read 2 becomes its partner; the quality scores stay the same.</div>
+  <div data-key="now-overlap-1">Read 2 slides along until its bases match Read 1.</div>
+  <div data-key="now-overlap-2">The consensus row reads down each column, giving the whole insert.</div>
   <div data-key="label-insert">insert</div>
   <div data-key="label-attach">our strand</div>
   <div data-key="label-oligo">oligo</div>
@@ -1199,10 +1218,10 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="label-seq-overlap">overlap</div>
   <div data-key="slides-detail">More detail</div>
   <div data-key="slides-detail-on">Less detail</div>
-  <div data-key="pair-step-r2">[stand-in] Next the reverse strands are read. A primer binds near the free end of every reverse strand, so <b>Read 2</b> starts from the fragment’s other end and runs the other way. Its quality also drops towards the end. The two reads look different because they come from partner strands, read in opposite directions. [stand-in] It all happens at the <b>same place</b> on the flow cell, so Read 1 and Read 2 come from the same fragment.</div>
-  <div data-key="pair-step-reverse">[stand-in] Read 2 was read in the opposite direction to Read 1. To line them up, the first step is to <b>reverse</b> Read 2: write its bases in the opposite order, so its last base comes first. The letters stay the same; only their order changes. <span data-say="qrev">[stand-in] Each <b>quality score</b> belongs to its base, so the quality line is reversed too.</span></div>
-  <div data-key="pair-step-complement">[stand-in] Read 2 also came off the partner strand, so its letters are the partners of the ones in Read 1. The second step is to <b>complement</b> it: replace each base with its partner, A with T and C with G. Reversed and then complemented, Read 2 is now its <b>reverse complement</b>: the same strand and direction as Read 1. [stand-in] The quality scores don't change: each says how sure the sequencer was at that position, whichever letter we write there.</div>
-  <div data-key="pair-step-overlap">[stand-in] <b>Read 2</b> slides along until its bases match the same bases in Read 1. <span data-say="overlap">Both rows now show <code>{overlap}</code> in the same {overlap_length} columns. [stand-in] That <b>overlap</b> tells us how the reads fit together.</span> [stand-in] Counting the {overlap_length} shared bases only once, the two {read_length}-base reads give us the <b>whole insert</b>, {fragment_length} bases. [stand-in] This only works when the insert is shorter than the two reads put together. Real inserts are often longer, so many pairs don't overlap at all; assemblers still use them, because they know roughly how far apart the two reads are. [stand-in] The consensus row reads down each column; the overlap stages later use it too.</div>
+  <div data-key="pair-step-r2">Next, the reverse strands are read. A primer binds near the free end of each one, so <b>Read 2</b> starts from the fragment’s other end and runs the other way; its quality also drops towards the end. A read is usually shorter than its fragment, so reading both ends covers more of it. Both reads come from the same cluster, so we know they belong to the same fragment.</div>
+  <div data-key="pair-step-reverse">Read 2 was read in the opposite direction to Read 1. To line them up, the first step is to <b>reverse</b> Read 2: write its bases in the opposite order, so its last base comes first. The letters stay the same; only their order changes. <span data-say="qrev">Each <b>quality score</b> belongs to its base, so the quality line is reversed too.</span></div>
+  <div data-key="pair-step-complement">Read 2 also came from the partner strand, so its letters are the partners of the ones in Read 1. The second step is to <b>complement</b> it: replace each base with its partner, A with T and C with G. Reversed and then complemented, Read 2 is now its <b>reverse complement</b>: the same strand and direction as Read 1. The quality scores don't change, because each one says how sure the sequencer was at that position, whichever letter we write there.</div>
+  <div data-key="pair-step-overlap"><b>Read 2</b> slides along until its bases match the same bases in Read 1. <span data-say="overlap">Both rows now show <code>{overlap}</code> in the same {overlap_length} columns. This <b>overlap</b> tells us how the two reads fit together.</span> Counting the {overlap_length} shared bases only once, the two {read_length}-base reads give us the <b>whole insert</b>: {fragment_length} bases. This only works when the insert is shorter than the two reads put together. Real inserts are often longer, so many pairs don't overlap at all; assemblers still use them, because they know roughly how far apart the two reads are.</div>
   <div data-key="pair-upper">Upper strand · 5′ → 3′</div>
   <div data-key="pair-lower">Lower strand · 3′ → 5′</div>
   <div data-key="pair-cluster">Copies of one strand on the flow cell</div>
@@ -1214,7 +1233,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-polymerase">DNA polymerase</div>
   <div data-key="pair-primer">Primer</div>
   <div data-key="pair-part-primer">primer</div>
-  <div data-key="pair-part-insert">[stand-in] insert</div>
+  <div data-key="pair-part-insert">insert</div>
   <div data-key="pair-tag-F">forward strand</div>
   <div data-key="pair-tag-R">reverse strand</div>
   <div data-key="pair-site">Primer-binding site</div>
@@ -1225,13 +1244,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-reversed">R2 in reverse order · 3′ → 5′</div>
   <div data-key="pair-aligned">Reverse complement of R2 · 5′ → 3′</div>
   <div data-key="pair-consensus">Consensus · the assembled fragment, {fragment_length} bp</div>
-  <div data-key="pair-slides-title">[stand-in] How a pair of reads is made</div>
+  <div data-key="pair-slides-title">From two reads to one insert</div>
   <div data-key="pair-board-title">Try it on the overlap board</div>
   <div data-key="pair-board-open">Assemble the reads ▶</div>
-  <div data-key="pair-files-seq">[stand-in] The sequencer read our fragment from both ends, {read_length} bases each time. <b>Read 1</b> is in forward orientation. <b>Read 2</b> came from the partner strand and is in reverse-complement orientation, so its letters don't match Read 1 yet. Every Read 1 is saved in one file (R1) and every Read 2 in another (R2), each as a <b>FASTQ</b> record of four lines. The bases are the second line.</div>
-  <div data-key="pair-files-header"><span data-say="name">[stand-in] The first line is the read's <b>name</b>, starting with <code>@</code>: the instrument, run, flow cell, lane and tile, then the x:y position of the cluster on the tile.</span> <span data-say="mate">Both reads have the same name; only the <b>mate number</b> after the space (1 or 2) differs. That is how we know they are mates.</span> (These reads are simulated, so the names are made up.)</div>
-  <div data-key="pair-files-plus"><span data-say="plus">[stand-in] The <b>third line</b> is just a <code>+</code>. It separates the bases from the line under them, and sometimes repeats the information from line 1.</span></div>
-  <div data-key="pair-files-quality"><span data-say="q">[stand-in] The fourth line gives each base a <b>quality score</b>: how sure the sequencer was of that base. Higher is surer. It has one score per base, so it is the same length as line 2.</span> The file stores each score as a single character; for now we show the numbers. The next stage explains them.</div>
+  <div data-key="pair-files-seq">The sequencer read our fragment from both ends, {read_length} bases each time. <b>Read 1</b> is in forward orientation. <b>Read 2</b> came from the partner strand and is in reverse-complement orientation, so its letters don't match Read 1 yet. Every Read 1 is saved in one file (R1) and every Read 2 in another (R2), each as a <b>FASTQ</b> record of four lines. The bases are the second line.</div>
+  <div data-key="pair-files-header"><span data-say="name">The first line is the read's <b>name</b>. It starts with <code>@</code>, followed by the instrument, run, flow cell, lane and tile, then the x:y position of the cluster on the tile.</span> <span data-say="mate">Both reads have the same name; only the <b>mate number</b> after the space (1 or 2) differs. That is how we know they are mates.</span> (These reads are simulated, so the names are made up.)</div>
+  <div data-key="pair-files-plus"><span data-say="plus">The <b>third line</b> is just a <code>+</code>. It separates the bases from the quality line below, and sometimes repeats the name from line 1.</span></div>
+  <div data-key="pair-files-quality"><span data-say="q">The fourth line gives each base a <b>quality score</b>: how sure the sequencer was of that base, where higher means surer. There is one score per base, so this line is as long as line 2.</span> The file stores each score as a single character; for now we show the numbers, and the next stage explains the characters.</div>
   <div data-key="pair-file-r1">R1 file</div>
   <div data-key="pair-file-r2">R2 file</div>
   <div data-key="pair-board-intro"><p>Your turn. Fragments A and B each gave you a pair of reads. Assemble them into one sequence by lining up the overlapping letters.</p><p>If a read faces the wrong way, click it and press its <b>↶</b> button (or <b>R</b>) to reverse-complement it. Then try the overlap again.</p></div>
@@ -1248,70 +1267,70 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- stage: dna k-mers (the repeats activity on a stretch of phix174) -->
   <div data-key="dna-kmers-short">DNA k-mers</div>
   <div data-key="dna-kmers-title">K-mers in real DNA</div>
-  <div data-key="dna-kmers"><p>[stand-in] DNA has only four letters, so short stretches turn up again by chance. Chop these {dna_line_length} bases of phiX174 into k-mers and see what happens to the graph. (An assembler chops every read; here we start with the stretch itself, to keep the graph small, and chop reads at the end.)</p></div>
-  <div data-key="dna-kmers-graph-title"><h3>[stand-in] Chop the stretch into k-mers</h3></div>
-  <div data-key="dna-kmers-more"><p>[stand-in] With only four letters, a short k-mer such as {repeat} can appear twice just by chance. Both copies share one box, so the graph loops. Real assemblers use k-mers of 21 bases or more, so that most of them are found only once in a genome.</p></div>
+  <div data-key="dna-kmers"><p>DNA has only four letters, so short stretches turn up again by chance. Chop these {dna_line_length} bases of phiX174 into k-mers and see what happens to the graph. (An assembler chops every read; to keep the graph small, we start with the stretch itself and chop reads at the end.)</p></div>
+  <div data-key="dna-kmers-graph-title"><h3>Chop the stretch into k-mers</h3></div>
+  <div data-key="dna-kmers-more"><p>With only four letters, a short k-mer such as {repeat} can appear twice just by chance. Both copies share one box, so the graph loops. Real assemblers use k-mers of 21 bases or more, so that most k-mers occur only once in a genome.</p></div>
   <div data-key="dna-kmers-header">&gt;{phix_accession}:{dna_line_from}-{dna_line_to} Escherichia phage phiX174</div>
   <div data-key="dna-kmers-chop">1. Chop into k-mers ▶</div>
   <div data-key="dna-kmers-grow">2. Build the graph ▶</div>
   <div data-key="dna-kmers-walk">3. Walk the graph ▶</div>
   <div data-key="note-dna-kmers-graph"></div>
-  <div data-key="dna-kmers-thick-note">[stand-in] This arrow is thicker: the same connection was seen more than once.</div>
-  <div data-key="dna-kmers-loop-note">[stand-in] A loop! {repeat} appears twice, so the walk comes back to a box it has already visited.</div>
-  <div data-key="dna-kmers-contigs-note">[stand-in] So the assembler stops at the repeat and reports separate contigs.</div>
-  <div data-key="dna-kmers-k-note">[stand-in] In DNA, short k-mers repeat just by chance, because there are only 4 letters to choose from. That's why assemblers use longer k-mers, and why Unicycler tries several values of k and keeps the best graph.</div>
-  <div data-key="dna-kmers-rerun-note">[stand-in] Try k = {dna_k_high}, then run the three steps again.</div>
-  <div data-key="dna-strands"><h3>[stand-in] Both strands</h3><p>[stand-in] Real reads come off both strands, like Read 1 and Read 2 in stage 3. Here are four reads of the same {dna_line_length} bases: reads 2 and 4 came off the other strand, so they are written as its reverse complement. An assembler chops every read into k-mers, here with k = {strand_k}.</p></div>
+  <div data-key="dna-kmers-thick-note">This arrow is thicker because the same connection was seen more than once.</div>
+  <div data-key="dna-kmers-loop-note">A loop! {repeat} appears twice, so the walk comes back to a box it has already visited.</div>
+  <div data-key="dna-kmers-contigs-note">So the assembler stops at the repeat and reports separate contigs.</div>
+  <div data-key="dna-kmers-k-note">In DNA, short k-mers repeat just by chance, because there are only four letters to choose from. That's why assemblers use longer k-mers, and why Unicycler tries several values of k and keeps the best graph.</div>
+  <div data-key="dna-kmers-rerun-note">Try k = {dna_k_high}, then run the three steps again.</div>
+  <div data-key="dna-strands"><h3>Both strands</h3><p>Real reads come from both strands, like Read 1 and Read 2 in stage 3. Here are four reads of the same {dna_line_length} bases. Reads 2 and 4 came from the other strand, so they are written as its reverse complement. An assembler chops every read into k-mers, here with k = {strand_k}.</p></div>
   <div data-key="dna-strands-as-read">4. Chop the reads as sequenced ▶</div>
   <div data-key="dna-strands-add">5. Add each read's reverse complement ▶</div>
   <div data-key="dna-strands-line">phiX</div>
   <div data-key="dna-strands-read">read {n}</div>
   <div data-key="dna-strands-turned">read {n} turned</div>
-  <div data-key="dna-strands-pieces">[stand-in] {n} contigs. The k-mers of reads 2 and 4 are written on the other strand, so they never overlap the k-mers of reads 1 and 3, and the graph falls into pieces.</div>
-  <div data-key="dna-strands-joined">[stand-in] ✔ With each read's reverse complement added, every k-mer is there on both strands and the pieces join: one contig spells the whole stretch, the other spells its reverse complement, the same DNA read from the other strand. Unicycler builds its graph from both strands like this and reports each contig once.</div>
-  <div data-key="dna-kmers-longer-note">[stand-in] No loop: with {k}-letter k-mers, nothing in this stretch appears twice.</div>
+  <div data-key="dna-strands-pieces">{n} contigs. The k-mers of reads 2 and 4 are written on the other strand, so they never overlap the k-mers of reads 1 and 3, and the graph falls into pieces.</div>
+  <div data-key="dna-strands-joined">✔ With each read's reverse complement added, every k-mer is present on both strands and the pieces join. One contig spells the whole stretch; the other spells its reverse complement, the same DNA read from the other strand. Unicycler builds its graph from both strands like this and reports each contig once.</div>
+  <div data-key="dna-kmers-longer-note">No loop: with {k}-base k-mers, nothing in this stretch appears twice.</div>
   <div data-key="phred-short">Phred scores</div>
   <div data-key="phred-title">Phred scores</div>
-  <div data-key="phred"><p>[stand-in] The sequencer gives every base a <b>Phred score</b>: how sure it was of that base. Each 10 points makes an error ten times less likely.</p></div>
-  <div data-key="phred-meaning"><h3>[stand-in] What a score means</h3><p>[stand-in] The higher the score, the surer the sequencer was. Q30 means a 1 in 1,000 chance that the base is wrong; scores of 30 and above count as good.</p></div>
-  <div data-key="phred-numbers"><h3>[stand-in] The weakest base</h3><p>[stand-in] Here is Read 2 with its scores. Click a base to see its score. Which base would you most want another read to check?</p></div>
-  <div data-key="phred-chars"><h3>[stand-in] Scores as characters</h3><p>[stand-in] The FASTQ file doesn't store the numbers. It stores each score as one character: the score plus 33, looked up in a table called <b>ASCII</b>. Click a base to see its character turned back into a score.</p></div>
-  <div data-key="phred-ascii"><h3>[stand-in] The whole table</h3><p>[stand-in] Every score from Q0 to Q41, with its character and ASCII number.</p></div>
+  <div data-key="phred"><p>The sequencer gives every base a <b>Phred score</b> (Q score) that says how sure it was of that base. Every 10 points makes an error ten times less likely.</p></div>
+  <div data-key="phred-meaning"><h3>What a score means</h3><p>The higher the score, the surer the sequencer was. Q30 means a 1 in 1,000 chance that the base is wrong, and scores of 30 and above are usually counted as good.</p></div>
+  <div data-key="phred-numbers"><h3>The weakest base</h3><p>Here is Read 2 with its scores. Click a base to see its score. Which base would you most want another read to check?</p></div>
+  <div data-key="phred-chars"><h3>Scores as characters</h3><p>The FASTQ file doesn't store the numbers. It stores each score as a single character: the score plus 33, looked up in a table called <b>ASCII</b>. Click a base to see its character turned back into a score.</p></div>
+  <div data-key="phred-ascii"><h3>The whole table</h3><p>Every score from Q0 to Q41, with its character and its ASCII number.</p></div>
   <div data-key="quality-to-numbers">⇄ Q score</div>
   <div data-key="quality-to-chars">⇄ ASCII</div>
   <div data-key="phred-base">Base {position}: {base}, quality character {quality}</div>
   <div data-key="phred-base-number">Base {position}: {base}, Q{score}</div>
-  <div data-key="phred-decide-right">[stand-in] ✔ Yes: at Q{score}, base {position} has a {chance}% chance of being wrong, the highest in this read.</div>
-  <div data-key="phred-decide-wrong">[stand-in] Base {position} is Q{score}: a {chance}% chance of being wrong. Is there a base the sequencer was less sure of?</div>
+  <div data-key="phred-decide-right">✔ Yes: at Q{score}, base {position} has a {chance}% chance of being wrong, the highest in this read.</div>
+  <div data-key="phred-decide-wrong">Base {position} is Q{score}: a {chance}% chance of being wrong. Is there a base the sequencer was less sure of?</div>
   <div data-key="trim-short">Trimming</div>
-  <div data-key="trim-title">[stand-in] Trimming the reads</div>
-  <div data-key="trim"><p>[stand-in] Before assembly, the reads are cleaned up. In the practical, <b>fastp</b> does this, and a second <b>FastQC</b> run checks the result. Two things get trimmed: adapter that a read ran into, and low-quality bases at the end of a read.</p></div>
-  <div data-key="trim-adapter"><h3>[stand-in] Adapter trimming</h3><p>[stand-in] This fragment's insert was only {insert_length} bases long, but the sequencer still ran {read_length} cycles. After the insert, it read on into the adapter, which starts <code>{adapter}</code>. Drag the scissors to where the adapter starts, then press <b>Trim</b>.</p></div>
-  <div data-key="trim-adapter-right">[stand-in] ✔ Yes: from here on the read is adapter, not genome. Those {adapter_length} bases are trimmed, even though the sequencer read them well.</div>
-  <div data-key="trim-adapter-early">[stand-in] That cut would take some of the insert too. Move the scissors along to the start of <code>{adapter}</code>.</div>
-  <div data-key="trim-adapter-late">[stand-in] Some adapter is still in front of the scissors. Move them back to the adapter's first letters.</div>
-  <div data-key="trim-quality"><h3>[stand-in] Low-quality ends</h3><p>[stand-in] This is Read 2 from the Phred stage, with its scores as numbers. fastp cuts bases from the end of a read while their score is below a cut-off, here Q{trim_q}. Drag the scissors to where fastp would cut, then press <b>Trim</b>.</p></div>
+  <div data-key="trim-title">Trimming the reads</div>
+  <div data-key="trim"><p>Before assembly, the reads are cleaned up. In the practical, <b>fastp</b> does this, and a second <b>FastQC</b> run checks the result. Two things get trimmed: adapter sequence that a read ran into, and low-quality bases at the end of a read.</p></div>
+  <div data-key="trim-adapter"><h3>Adapter trimming</h3><p>This fragment's insert was only {insert_length} bases long, but the sequencer still ran {read_length} cycles. After the insert, it carried on reading into the adapter, which starts <code>{adapter}</code>. Drag the scissors to where the adapter starts, then press <b>Trim</b>.</p></div>
+  <div data-key="trim-adapter-right">✔ Yes: from here on the read is adapter, not genome. Those {adapter_length} bases are trimmed, even though the sequencer read them well.</div>
+  <div data-key="trim-adapter-early">That cut would remove some of the insert too. Move the scissors along to the start of <code>{adapter}</code>.</div>
+  <div data-key="trim-adapter-late">Some adapter is still in front of the scissors. Move them back to the adapter's first letters.</div>
+  <div data-key="trim-quality"><h3>Low-quality ends</h3><p>This is Read 2 from the Phred stage, with its scores as numbers. fastp cuts bases from the end of a read for as long as their score is below a cut-off, here Q{trim_q}. Drag the scissors to where fastp would cut, then press <b>Trim</b>.</p></div>
   <div data-key="trim-button">Trim ✂</div>
   <div data-key="trim-scissors">Scissors: where to cut the read</div>
   <div data-key="trim-scissors-at">{n} bases cut off</div>
-  <div data-key="trim-q-early">[stand-in] That cut takes a base of Q{trim_q} or above. fastp works in from the end and stops at the first base that good, even if a worse one lies further in.</div>
-  <div data-key="trim-q-late">[stand-in] The read still ends in a base below Q{trim_q}. Move the scissors further in.</div>
-  <div data-key="trim-q-done">[stand-in] ✔ The last {n_cut} bases were below Q{trim_q}, so they're gone. Bases further in stay: trimming works in from the end and stops at the first base of Q{trim_q} or above.</div>
-  <div data-key="trim-chart"><h3>[stand-in] The whole run</h3><p>[stand-in] FastQC shows the mean quality at each position in the reads, across all of them. Here are {n_qc_reads} <b>simulated</b> reads from the same run. Quality drops along the read, as on the Read 1 slide of the Illumina slideshow.</p></div>
+  <div data-key="trim-q-early">That cut removes a base of Q{trim_q} or above. fastp works in from the end and stops at the first base that good, even if a worse one lies further in.</div>
+  <div data-key="trim-q-late">The read still ends in a base below Q{trim_q}. Move the scissors further in.</div>
+  <div data-key="trim-q-done">✔ The last {n_cut} bases were below Q{trim_q}, so they're gone. Bases further in stay, because trimming works in from the end and stops at the first base of Q{trim_q} or above.</div>
+  <div data-key="trim-chart"><h3>The whole run</h3><p>FastQC shows the mean quality at each position, across all the reads. Here are {n_qc_reads} <b>simulated</b> reads from the same run. Quality drops along the read, as it did on the Read 1 slide of the Illumina slideshow.</p></div>
   <div data-key="trim-chart-before">Before trimming</div>
   <div data-key="trim-chart-after-title">After trimming</div>
-  <div data-key="trim-chart-key"><p class="small-note">[stand-in] Each dot is the mean Q score of the reads' bases at that position. Green: Q28 and above (good). Yellow: Q{trim_q} to 28. Red: below Q{trim_q}.</p></div>
+  <div data-key="trim-chart-key"><p class="small-note">Each dot is the mean Q score of the reads' bases at that position. Green: Q28 and above (good). Yellow: Q{trim_q} to Q28. Red: below Q{trim_q}.</p></div>
   <div data-key="trim-chart-x">Position in read (base)</div>
   <div data-key="trim-chart-label">Mean quality score at each position along the reads</div>
   <div data-key="trim-chart-point">Position {position}: mean Q{mean} from {n} reads</div>
   <div data-key="trim-all-button">Trim all the reads ✂</div>
-  <div data-key="trim-chart-done">[stand-in] After trimming, the means at the last positions go up, because the poor calls have gone. Fewer reads reach the end now: the numbers under the chart show how many are left at each position. This is what the second FastQC report shows after fastp.</div>
+  <div data-key="trim-chart-done">After trimming, the means at the last positions go up, because the poor calls have gone. Each read lost a different number of bases, so fewer reads now reach the last positions. This is what the second FastQC report shows after fastp.</div>
   <div data-key="phred-table-score">Score</div>
   <div data-key="phred-scale-chance">Chance the base is wrong</div>
-  <div data-key="phred-score">[stand-in] Base <b>{position} ({base})</b>: <code>{quality}</code> is {code} in ASCII, and {code} − 33 = <b>Q{score}</b>.</div>
+  <div data-key="phred-score">Base <b>{position} ({base})</b>: <code>{quality}</code> is {code} in ASCII, and {code} − 33 = <b>Q{score}</b>.</div>
   <div data-key="n50-short">Assembly report</div>
-  <div data-key="n50-title">[stand-in] The assembly report</div>
-  <div data-key="n50"><p>[stand-in] In the practical, <b>QUAST</b> reports how the assembly turned out: how many contigs, the largest, the total length and the <b>N50</b>. Here is that report for the phiX stretch from the DNA k-mers stage. The N50 describes how long the pieces are: add up the contig lengths, starting with the longest, and the N50 is the length of the contig that takes the running total to at least half of all the assembled bases. Click a <b>?</b> in the table to see what each number means.</p></div>
+  <div data-key="n50-title">The assembly report</div>
+  <div data-key="n50"><p>In the practical, <b>QUAST</b> reports how the assembly turned out: how many contigs there are, the largest one, the total length and the <b>N50</b>. Here is that report for the phiX stretch from the DNA k-mers stage. Click a <b>?</b> in the table to see what each number means.</p></div>
   <div data-key="n50-fasta">Show assembly FASTA</div>
   <div data-key="n50-row-metric">Statistic</div>
   <div data-key="n50-col">k = {k}</div>
@@ -1321,58 +1340,58 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="n50-row-total">Total length (bp)</div>
   <div data-key="n50-row-n50">N50 (bp)</div>
   <div data-key="n50-help-label">What does {term} mean?</div>
-  <div data-key="n50-help-contigs">[stand-in] A <b>contig</b> is a stretch of sequence the assembler is sure of: one
+  <div data-key="n50-help-contigs">A <b>contig</b> is a stretch of sequence the assembler is sure of: one
     path through the graph with no forks. Where the graph forks (at a repeat), the assembler stops and starts a new
     contig. Fewer contigs usually means a more complete assembly.</div>
-  <div data-key="n50-help-largest">[stand-in] The <b>largest contig</b> is the length of the longest contig, in base
+  <div data-key="n50-help-largest">The <b>largest contig</b> is the length of the longest contig, in base
     pairs (bp): the biggest piece the assembler could put together.</div>
-  <div data-key="n50-help-total">[stand-in] The <b>total length</b> adds up the lengths of all the contigs. Compare it
+  <div data-key="n50-help-total">The <b>total length</b> adds up the lengths of all the contigs. Compare it
     with the size you expect: much shorter means parts are missing, and longer means some bases are counted twice
     (here, the bases that neighbouring contigs share).</div>
-  <div data-key="n50-help-n50">[stand-in] The <b>N50</b> says how long the pieces are. Sort the contigs from longest to
+  <div data-key="n50-help-n50">The <b>N50</b> says how long the pieces are. Sort the contigs from longest to
     shortest and add up their lengths: the N50 is the length of the contig that takes the running total to half the
     total length or more. So half of the assembly is in contigs at least that long, and a bigger N50 means longer
     pieces.</div>
-  <div data-key="n50-overlap-note">[stand-in] The contigs add up to {total} bp, more than the {line_length}-base stretch, because neighbouring contigs share {k_minus_1} bases where they meet.</div>
+  <div data-key="n50-overlap-note">The contigs add up to {total} bp, more than the {line_length}-base stretch, because neighbouring contigs share {k_minus_1} bases where they meet.</div>
   <div data-key="n50-bar">Contig {id} · {length} bp {found}</div>
-  <div data-key="n50-find-title"><h3>[stand-in] Read the report</h3></div>
-  <div data-key="n50-join-title"><h3>[stand-in] Force a join</h3></div>
-  <div data-key="n50-panels">[stand-in] The graph of the stretch at each k. Click one to see its assembly report.</div>
+  <div data-key="n50-find-title"><h3>Read the report</h3></div>
+  <div data-key="n50-join-title"><h3>Force a join</h3></div>
+  <div data-key="n50-panels">The graph of the stretch at each k. Click one to see its assembly report.</div>
   <div data-key="n50-panel">k = {k} · contigs: {n}</div>
   <div data-key="n50-join">Force a join across the repeat</div>
-  <div data-key="n50-joined">[stand-in] The assembler stopped at the repeat because the graph forked there. We have joined across it anyway, picking one way out. Look at the N50 in the report now.</div>
-  <div data-key="n50-evidence"><p>[stand-in] N50 went up. What new evidence did we gain for the join?</p></div>
+  <div data-key="n50-joined">The assembler stopped at the repeat because the graph forked there. We have joined across it anyway, picking one way out. Now look at the N50 in the report.</div>
+  <div data-key="n50-evidence"><p>N50 went up. What new evidence did we gain for the join?</p></div>
   <div data-key="n50-ev-none">None: no read links the pieces that way</div>
   <div data-key="n50-ev-reads">More reads now support it</div>
   <div data-key="n50-ev-longer">Longer contigs are more accurate</div>
-  <div data-key="n50-ev-right">[stand-in] ✔ Right: nothing new came from the reads. We only guessed which way to go at the fork.</div>
-  <div data-key="n50-ev-wrong">[stand-in] Think about what changed: did we read anything new, or only join pieces?</div>
+  <div data-key="n50-ev-right">✔ Right: nothing new came from the reads. We only guessed which way to go at the fork.</div>
+  <div data-key="n50-ev-wrong">Think about what changed: did we read anything new, or only join pieces together?</div>
   <div data-key="n50-check">Check against the known stretch</div>
   <div data-key="n50-in-line">✔ in the known stretch</div>
   <div data-key="n50-not-in-line">✘ not in the known stretch</div>
-  <div data-key="n50-check-done">[stand-in] The joined contig ({joined_length} bp) does not occur in the known stretch: the join put together two pieces that are not neighbours. N50 went up, but the assembly got worse. A bigger N50 only means a better assembly when the joins are supported by the reads.</div>
-  <div data-key="recall-practice-1"><p>[stand-in] Why does a paired-end run give two FASTQ files, R1 and R2?</p>
+  <div data-key="n50-check-done">The joined contig ({joined_length} bp) does not occur in the known stretch: the join put together two pieces that are not neighbours. N50 went up, but the assembly got worse. A bigger N50 only means a better assembly when the reads support the joins.</div>
+  <div data-key="recall-practice-1"><p>Why does a paired-end run give two FASTQ files, R1 and R2?</p>
     <ul><li>✔ Each fragment gives two reads, one from each end. <i>Read 1s go in one file and Read 2s in the other, in the same order, so mates can be matched up.</i></li>
     <li>One file is a backup of the other. <i>The files hold different reads: the two ends of each fragment.</i></li></ul></div>
   <div data-key="recall-practice-2"><p>One base has Q20 and another has Q30. Which has the smaller estimated chance of being wrong?</p>
     <ul><li>Q20. <i>A score of Q20 means an estimated 1% chance of error.</i></li>
     <li>✔ Q30. <i>A score of Q30 means an estimated 0.1% chance of error.</i></li></ul></div>
-  <div data-key="recall-practice-3"><p>[stand-in] The last bases of a read are Q40, but they are adapter. Should they be trimmed?</p>
+  <div data-key="recall-practice-3"><p>The last bases of a read are Q40, but they are adapter. Should they be trimmed?</p>
     <ul><li>✔ Yes. <i>They were read well, but they aren't from the genome.</i></li>
     <li>No. <i>A high score only says the base was read correctly; adapter still isn't genome.</i></li></ul></div>
-  <div data-key="recall-practice-4"><p>[stand-in] A read's bases clash with every other read wherever you put it. What could be wrong?</p>
+  <div data-key="recall-practice-4"><p>A read's bases clash with every other read wherever you put it. What could be wrong?</p>
     <ul><li>✔ It came off the other strand. <i>Turn it round (reverse complement) and it may fit.</i></li>
     <li>It is from a different genome. <i>Possible, but first check the other strand: reads come from both.</i></li></ul></div>
-  <div data-key="recall-practice-5"><p>[stand-in] In the phiX stretch, why did k = {dna_k_high} give one contig when k = {dna_k_low} gave several?</p>
+  <div data-key="recall-practice-5"><p>In the phiX stretch, why did k = {dna_k_high} give one contig when k = {dna_k_low} gave several?</p>
     <ul><li>✔ Nothing that long repeats there, so the graph doesn't fork. <i>At k = {dna_k_low}, {repeat} turns up twice; no {dna_k_high}-base k-mer does.</i></li>
     <li>Longer k-mers correct sequencing errors. <i>There were no errors here: the fork came from a repeat.</i></li></ul></div>
-  <div data-key="recall-practice-6"><p>[stand-in] Why do real assemblers use k-mers of 21 bases or more, not 4?</p>
+  <div data-key="recall-practice-6"><p>Why do real assemblers use k-mers of 21 bases or more, not 4?</p>
     <ul><li>✔ Short k-mers turn up many times in DNA by chance. <i>With only four letters, a 4-mer is found every few hundred bases.</i></li>
     <li>Longer k-mers are faster to count. <i>Speed isn't the reason: short k-mers aren't unique, so the graph tangles.</i></li></ul></div>
   <div data-key="recall-practice-7"><p>An unsupported join raises N50. What improved?</p>
     <ul><li>✔ The measured contiguity. <i>N50 measures lengths. Check read support to assess the join.</i></li>
     <li>The evidence that the assembly is correct. <i>A longer contig can contain a wrong join.</i></li></ul></div>
-  <div data-key="practice-points"><ul><li>[stand-in] <b>R1 and R2 files:</b> the two reads of each fragment, in the same order.</li><li>[stand-in] <b>FastQC:</b> Phred scores estimate the chance a base call is wrong; quality falls towards the end of a read.</li><li>[stand-in] <b>fastp:</b> trims adapter and low-quality ends; a second FastQC run checks the result.</li><li>[stand-in] <b>Unicycler (SPAdes):</b> builds De Bruijn graphs from k-mers at several k, using each read and its reverse complement. Repeats longer than k fork the graph and split contigs.</li><li>[stand-in] <b>QUAST:</b> contigs, total length and N50. A bigger N50 means a better assembly only when the joins are supported.</li></ul></div>
+  <div data-key="practice-points"><ul><li><b>R1 and R2 files:</b> the two reads of each fragment, in the same order.</li><li><b>FastQC:</b> Phred scores estimate the chance that a base call is wrong; quality falls towards the end of a read.</li><li><b>fastp:</b> trims adapter and low-quality ends; a second FastQC run checks the result.</li><li><b>Unicycler (SPAdes):</b> builds De Bruijn graphs from k-mers at several values of k, using each read and its reverse complement. Repeats longer than k fork the graph and split contigs.</li><li><b>QUAST:</b> counts contigs and reports the total length and N50. A bigger N50 means a better assembly only when the joins are supported by the reads.</li></ul></div>
 
   <!-- the comparisons line (whole passage) -->
   <div data-key="compare-question">How many comparisons would a computer make?</div>
@@ -1385,7 +1404,7 @@ body:not(.editing) .edit-only { display: none !important; }
 
   <!-- board labels and messages (all puzzles) -->
   <div data-key="assemble-this">Assemble this stretch using the reads.</div>
-  <div data-key="assemble-hidden">[stand-in] The sequence is hidden, as a genome would be. Assemble the reads to find out what it is.</div>
+  <div data-key="assemble-hidden">The sequence is hidden, as a real genome would be. Assemble the reads to find out what it is.</div>
   <div data-key="label-reads">Reads</div>
   <div data-key="demo-1">Watch first. Drag a read from the Reads box onto the board. Start with the read that begins
     the stretch.</div>
@@ -1473,7 +1492,6 @@ body:not(.editing) .edit-only { display: none !important; }
   <footer id="footer"></footer>
   <div class="options">
     <label id="fastforward" class="edit-only"><input type="checkbox" autocomplete="off"> <span></span></label>
-    <label id="seed"><span></span> <input type="number" step="1" autocomplete="off"></label>
     <button class="btn restart" id="restart-all"></button>
   </div>
   </div>
@@ -1494,8 +1512,8 @@ const phix_genome = "CAAAAAGAGCTTACTAAAATGCAACTGGACAATCAGAAAGAGATTGCCGAGATGCAAAA
 //the four letters of dna: sequencing errors swap one of them for another
 const dna_letters = "ACGT";
 
-//one seed for everything random (the box at the bottom of the page changes it)
-let seed = 42;
+//one seed for everything random, so every student gets the same reads
+const seed = 42;
 //the other random streams are offsets from it: with the default seed 42 these give the reads the game was designed around
 const dbg_seed_offset = -35;     //de bruijn reads
 const build_seed_offset = -39;   //"build a graph" reads
@@ -1837,8 +1855,8 @@ function words(key, values) {
   const out = fill(el.innerHTML.trim(), values);
   if (!shown.has(key)) shown.set(key, new Map());
   shown.get(key).set(out, values);
-  //solved text (starting with a tick, after any "[stand-in]") sits on a green card, everywhere it is shown
-  return out.replace(/^\[stand-in\]\s*/, "").startsWith("✔") ? `<span class="solved">${out}</span>` : out;
+  //solved text (starting with a tick) sits on a green card, everywhere it is shown
+  return out.startsWith("✔") ? `<span class="solved">${out}</span>` : out;
 }
 
 //a list of texts (e.g. hints) from a <ul> in the TEXT section
@@ -6445,8 +6463,7 @@ function make_slides(area, slides, options = {}) {
     <div class="buttons">${text_button("nav-back", "slide-back")}
       ${text_button("slide-play", "fill slide-play", "hidden")}${text_button("seq-continue", "fill slide-next")}${replay_btn}${detail_btn}${listen_button()}
       <span class="small-note slide-count"></span></div>
-    <div class="slide-panel"></div>
-    <div class="slide-below"></div></div>`);
+    <div class="slide-figure"><div class="slide-panel"></div><div class="slide-below"></div></div></div>`);
   const panel = area.querySelector(".slide-panel");
   const below = area.querySelector(".slide-below");
   const text = area.querySelector(".slide-text");
@@ -6483,10 +6500,10 @@ function make_slides(area, slides, options = {}) {
   const shown = () => slides.filter(slide => !slide.optional || detail);
   //the text box keeps the height of the longest slide text (measured again when its width changes), so the picture and
   //the buttons under it stay put from slide to slide
+  //(again when More detail changes what the texts hold)
   let text_width = 0;
-  //(on the next frame, as changing the box's height inside the observer would set it off again)
-  new ResizeObserver(() => requestAnimationFrame(() => {
-    if (!text.offsetWidth || text.offsetWidth === text_width) return;
+  const fit_text = (again = false) => {
+    if (!text.offsetWidth || (text.offsetWidth === text_width && !again)) return;
     text_width = text.offsetWidth;
     //measured on a hidden copy, so a screen reader does not hear every text
     const probe = document.createElement("div");
@@ -6497,9 +6514,21 @@ function make_slides(area, slides, options = {}) {
       probe.innerHTML = words(slide.text_key, slide.values);
       return probe.offsetHeight;
     }));
-    probe.remove();
     text.style.minHeight = tallest + "px";
-  })).observe(text);
+    //the caption likewise, at the panel's width
+    if (now_line) {
+      probe.className = "slide-now";
+      probe.style.width = panel.clientWidth + "px";
+      const keys = slides.flatMap(slide => [slide.now, ...(slide.steps || []).map(step => step.now)]).filter(Boolean);
+      now_line.style.minHeight = Math.max(...keys.map(key => {
+        probe.innerHTML = words(key);
+        return probe.offsetHeight;
+      })) + "px";
+    }
+    probe.remove();
+  };
+  //(on the next frame, as changing the box's height inside the observer would set it off again)
+  new ResizeObserver(() => requestAnimationFrame(() => fit_text())).observe(text);
 
   //pointing at a label or at its sentence in the text (both carry data-say) tints the two together
   const light = (event, on) => {
@@ -6687,6 +6716,7 @@ function make_slides(area, slides, options = {}) {
       const was = slides.indexOf(shown()[frame]);
       detail = !detail;
       label();
+      fit_text(true);
       draw(Math.max(0, shown().findLastIndex(slide => slides.indexOf(slide) <= was)), false);
     });
   }
@@ -6712,6 +6742,7 @@ const PREP_CONFIG = {
   // it; lawn: the spacing of the unused surface strands, in strand widths
   //glide: how long (ms) the camera takes to move from one slide's last view to the next slide's first view
   flow: { surface: 170, headroom: 10, squeeze: .35, closest: .55, stalk: 4, lawn: 3, glide: 700,
+          name_room: 40,   //screen pixels kept over the strands for a slide's name and its bracket
           rounds: 3, arch: 1,   //the cluster: rounds of bridging, each arch reaching arch surface strands along and arch back
           //the cluster seen from above: how far the camera tips down over the glass (radians), and how much of the
           //room between rows of surface strands each one fills then (so they don't run into each other)
@@ -7207,6 +7238,13 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
           .flatMap(st => (placed[st.key] || []).filter(p => p).map(p => [p.x, p.y + (st.away || 0)]))
           .concat((scene.enzymes || []).filter(e => e.framed).flatMap(e => [[e.x - reach, e.y - reach], [e.x + reach, e.y + reach]]));
         const points = points_of(framed);
+        //a slide with a name keeps room over the strands for the name and its bracket (name_room screen pixels, at the
+        //zoom the last frame had), from the start, so the camera does not move when the name comes in
+        if (scene.name && points.length) {
+          const zoom_was = +svg.getAttribute("viewBox").split(" ")[2] / (svg.getBoundingClientRect().width || cfg.views.flow[2]);
+          const top = points.reduce((a, p) => (p[1] < a[1] ? p : a));
+          points.push([top[0], top[1] - cfg.flow.name_room * zoom_was]);
+        }
         //strands being cut away hand the camera over to what stays as they fade (gone: 0 still there, 1 faded out)
         const leaving = framed.filter(st => st.away && st.opacity > 0 && st.opacity < 1);
         const gone = leaving.length ? 1 - Math.min(...leaving.map(st => st.opacity)) : 0;
@@ -8442,18 +8480,6 @@ fastforward_box.addEventListener("change", () => {
 const restart_all = document.getElementById("restart-all");
 restart_all.innerHTML = words("restart-all");
 restart_all.addEventListener("click", () => restart_tutorials([...stages.keys()].filter(n => stages[n].tutorial)));
-
-//seed: a different seed gives different reads
-const seed_box = document.querySelector("#seed input");
-document.querySelector("#seed span").innerHTML = words("seed");
-seed_box.value = seed;
-seed_box.addEventListener("change", () => {
-  const s = Math.round(+seed_box.value);
-  if (seed_box.value === "" || !Number.isFinite(s)) { seed_box.value = seed; return; }
-  seed_box.value = s;
-  seed = s;
-  remake();
-});
 
 //the scroll bar beside the stage card: as long as the part of the card on screen, shown when the card is taller than
 //the window, filled as far through the card as you've scrolled

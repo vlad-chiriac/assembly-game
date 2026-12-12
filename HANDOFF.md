@@ -49,14 +49,15 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
 - The DNA k-mers stage and the report stage still use k 4 and 5 on a 26-base line: their point is that short k-mers
   repeat by chance in DNA.
 - Credits: the Julius Caesar line is replaced by a link to the phiX record.
-- New student text is marked `[stand-in]`.
+- New student text was marked `[stand-in]` until the writing pass of 2026-12-12, which rewrote every such text in the
+  teacher's style (`docs/2026-12-08-review/style-examples.md`) and removed all the tags.
 - Phred stage in the Trimming stage's layout: a two-line intro, then four cards, one idea each: what a score means
   (the Q10-Q40 table), the weakest base (Read 2 with numbers, and the question), scores as characters (Read 2 as the
   file stores it), and the whole Q0-Q41 table, all shown from the start. The two records no longer share a selection;
   a base picked in 4.3 (and its character in 4.4) is yellow with a black edge, so it isn't taken for 4.2's green
   right answer. Dropped: the accuracy column, the FASTQ-lines paragraph (the paired
   stage covers it) and the record labels.
-- Every success text (one starting with ✔, also after "[stand-in]") sits on the green card, in every stage.
+- Every success text (one starting with ✔) sits on the green card, in every stage.
 - Each activity in a stage sits on its own card (`.step-card`), and `build_stage` numbers the cards' headings after
   the stage: 3.1-3.2 (slides, board), 4.1-4.4, 5.1-5.3, 8.1-8.3 (the three boards), 11.1-11.2 (chop, graph),
   12.1-12.2 (graph, both strands), 17.1-17.2 (read the report, force a join). Stages with one activity have no cards.
@@ -68,7 +69,22 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
   a tutorial card (over the graph panels) explaining it (`n50-help-*`, named after the row keys). 17.2 Force a join is
   offered as soon as the chosen k has a repeat, and the evidence question follows the join straight away.
 - FASTA headers (stage 2's genome, stage 12's line) sit inside the sequence block, as the first line.
-- Stage 3's slideshow card has its own class (`read-slides`): no fixed panel height (that is for stage 1's flow-cell diagrams), so the panel is as tall as the read records, which start at the top. 3.2 shows from the start, not only after 3.1's last slide. On the board the selected read carries a ↶ button just right of it (drawn above other reads) that reverse-complements it (same as R and the select + button).
+- Stage 3's slideshow card has its own class (`read-slides`, side by side on a wide window, see the layout note): no fixed panel height (that is for stage 1's flow-cell diagrams), so the panel is as tall as the read records, which start at the top. 3.2 shows from the start, not only after 3.1's last slide. On the board the selected read carries a ↶ button just right of it (drawn above other reads) that reverse-complements it (same as R and the select + button).
+- Slideshow layout (2026-12-12). Stage 1's card is never taller than the window (`max-height: 100svh - 24px`): the
+  panel gives up height first (down to 10rem) and the flow-cell camera refits, so text, picture, caption, legend and
+  read rows are in view together. Text stays above the picture. A side-by-side layout (text column beside the
+  picture, as in scrollytelling) was built and measured, and it made every picture smaller: the page column is at
+  most 920px, so the picture column was only 520-580px wide, and stage 1's pictures are wide (drawn widths 1.3-1.5x
+  bigger stacked, at 1280x600 to 1920x1080). Stage 3's slideshow does use side by side on windows 1000px and wider:
+  its read records fit the narrower column, and its last slide (with the consensus row) then fits a 720px-tall window
+  (617px against 732px stacked). It is still a little taller than the window at 600px tall. Sources: Pudding's
+  responsive and sticky scrollytelling notes, the scrollama README, and the data.europa.eu guide on scaling charts.
+- The cluster slide keeps 40 screen pixels over the strands for its name (`flow.name_room`), from the start, so the
+  camera does not move when the name comes in.
+- The seed box is gone: one fixed seed (`const seed = 42`) drives everything random, so every student gets the same
+  reads.
+- Files are saved with LF line endings (`.gitattributes` stores bytes as they are). Commit 34ca994 went in with CRLF
+  by mistake (Python text mode on Windows); the next commit puts LF back.
 - Trimming chart (5.3): no read-count row under the x axis (its 40s read like Q40s); the y axis is labelled Q0-Q40.
 
 ## Checks done
@@ -79,7 +95,7 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
 
 ## Open
 
-- A teacher pass over the `[stand-in]` texts on this branch.
+- A teacher read-through of the texts the 2026-12-12 writing pass rewrote (they are no longer tagged).
 - Timing: the stage count is the same as before; a test run will show whether DNA boards are slower than English.
 - The single-coverage puzzle (stage 8) can deal two identical reads (it did before too).
 
