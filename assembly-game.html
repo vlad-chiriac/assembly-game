@@ -196,14 +196,14 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 }
 .strand-slides .slide-panel > * { flex:none; }
 /* the Illumina slideshow card is never taller than the window, so once it is scrolled into view its text, picture,
-   legend, caption and read rows are all in sight together: the panel gives up height first (down to 10rem), and the
+   legend, caption and read rows are all in sight together: the panel gives up height first (down to 9.5rem), and the
    flow-cell camera refits to it */
 .tint-card.strand-slides:not(.read-slides) { display:flex; flex-direction:column; max-height:calc(100svh - 24px);
   box-sizing:border-box; }
 .tint-card.strand-slides:not(.read-slides) > * { flex:none; }
 .tint-card.strand-slides:not(.read-slides) > .slide-figure { flex:0 1 auto; min-height:0; display:flex; flex-direction:column; }
 .tint-card.strand-slides:not(.read-slides) .slide-figure > * { flex:none; }
-.tint-card.strand-slides:not(.read-slides) .slide-figure > .slide-panel { flex:0 1 auto; min-height:10rem; }
+.tint-card.strand-slides:not(.read-slides) .slide-figure > .slide-panel { flex:0 1 auto; min-height:9.5rem; }
 /* stage 3's slideshow on a wide window: the text stands in a column beside the read records (side by side, as in
    scrollytelling), with the buttons on top of the records, so the last slide with its consensus row fits the screen.
    Stage 1 keeps its text above the picture: its pictures are wide, and the page column is only so wide */
@@ -261,14 +261,19 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .pointy-box .stalk { position:absolute; background:var(--accent); transform-origin:0 50%; }
 /* the line ends in a dot on the target (a box placed away from its target has no point: its line runs from its edge) */
 .pointy-box .dot { position:absolute; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; background:var(--accent); }
-/* a label: a pointy box holding only a term from the slide's text. The term is underlined in the text, and the label
-   (its point too: --fill) and the term share a highlighter tint (--link, set per slide by make_slides) */
-.pointy-box.term { --fill:var(--link, var(--card)); padding:2px 8px; font-weight:600; }
+/* a label: a pointy box naming a term from the slide's text (in bold), and where it helps what it is or does. The term
+   is underlined in the text, and the label (its point too: --fill) and the term share a highlighter tint (--link, set
+   per slide by make_slides) */
+.pointy-box.term { --fill:var(--link, var(--card)); padding:2px 8px; }
+.pointy-box.term b { font-weight:700; }
 .slide-text [data-say] b { text-decoration:underline 2px var(--accent); text-underline-offset:3px;
   background:var(--link, none); box-shadow:0 0 0 .12em var(--link, transparent); border-radius:2px; }
-/* the caption: what the picture is doing right now, just above the legend (as tall as the deck's longest caption, so
-   nothing moves) */
-.slide-now { min-height:1lh; margin:8px 0 4px; text-align:center; font-size:calc(var(--small) * 1.1); line-height:1.4; }
+/* the caption: what the picture is doing right now, over the picture and just under the buttons, where the eye is when
+   Play is pressed. Light words on a dark bar (as subtitles are), in the main text size, as tall as the deck's longest
+   caption (so nothing moves); empty (before Play) it shows nothing. The panel's padding is the gap under it */
+.slide-now { box-sizing:border-box; min-height:calc(1lh + 8px); margin:0; padding:4px 10px; line-height:1.3;
+  text-align:center; font-weight:600; color:#fff; background:var(--accent); border-radius:6px; }
+.slide-now:empty { background:none; }
 .pointy-box::before, .pointy-box::after { content:""; position:absolute; border:solid transparent; }
 .pointy-box.right::before { left:-11px; top:calc(var(--ay, 50%) - 9px); border-width:9px 10px 9px 0; border-right-color:var(--accent); }
 .pointy-box.right::after { left:-7px; top:calc(var(--ay, 50%) - 7px); border-width:7px 8px 7px 0; border-right-color:var(--fill); }
@@ -1206,7 +1211,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-denature">To let the adapter bases pair with DNA on the sequencer’s surface, we separate the fragment’s two strands. This separation is called <b>denaturation</b>. Each strand keeps its adapters, and we’ll follow the lower strand, <b>our strand</b>. The other strand is sequenced too: it binds elsewhere on the surface and grows a cluster of its own.</div>
   <div data-key="pair-surface">Flow-cell surface</div>
   <div data-key="pair-capture">Flow-cell binding region</div>
-  <div data-key="pair-step-attach">Inside the sequencer, the library flows across a glass slide called a <b>flow cell</b>, whose surface is covered with short DNA strands called <b>oligos</b>. <span data-say="attach">The tip of <b>our strand</b> pairs with a complementary oligo, which holds our strand by one end.</span></div>
+  <div data-key="pair-step-attach">Inside the sequencer, the library flows across a glass slide called a <b>flow cell</b>. <span data-say="oligos">Its surface is covered with short DNA strands called <b>oligos</b>.</span> <span data-say="attach">The tip of <b>our strand</b> pairs with a complementary oligo, which holds our strand by one end.</span></div>
   <div data-key="pair-step-extend"><span data-say="oligo">The <b>oligo</b> now acts as a primer:</span> an enzyme called <b>DNA polymerase</b> extends it along our strand, one base at a time. <span data-say="copy">The result is a <b>copy</b> of our strand, complementary to it and fixed to the flow cell at one end.</span> <span data-say="wash">The two strands are then separated, and <b>our strand</b> is washed away.</span> <span data-say="kept-copy">Only the <b>copy</b> stays, and every other strand in the cluster will be made from it.</span></div>
   <div data-key="pair-step-bend"><span data-say="bridge">The free end of the copy bends towards the surface. Its adapter tip pairs with a second surface strand nearby, so the DNA forms an arch called a <b>bridge</b>.</span> Copying across these bridges is why the method is called <b>bridge amplification</b>.</div>
   <div data-key="pair-step-copy">To copy the DNA in the bridge, DNA polymerase extends the second surface strand. As the enzyme moves along the bridge, it adds one base at a time, pairing A with T and C with G.</div>
@@ -1241,22 +1246,23 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="now-complement">Each base of Read 2 becomes its partner; the quality scores stay the same.</div>
   <div data-key="now-overlap-1">Read 2 slides along until its bases match Read 1.</div>
   <div data-key="now-overlap-2">The consensus row reads down each column, giving the whole insert.</div>
-  <div data-key="label-insert">insert</div>
-  <div data-key="label-attach">our strand</div>
-  <div data-key="label-oligo">oligo</div>
-  <div data-key="label-copy">copy</div>
-  <div data-key="label-wash">washed away</div>
-  <div data-key="label-kept-copy">copy</div>
-  <div data-key="label-bridge">bridge</div>
-  <div data-key="label-phasing">phasing</div>
-  <div data-key="label-quality">quality score</div>
-  <div data-key="label-name">name</div>
-  <div data-key="label-mate">mate number</div>
-  <div data-key="label-plus">third line</div>
-  <div data-key="label-q">quality score</div>
-  <div data-key="label-qrev">quality score</div>
-  <div data-key="label-overlap">overlap</div>
-  <div data-key="label-seq-overlap">overlap</div>
+  <div data-key="label-insert"><b>insert</b></div>
+  <div data-key="label-attach"><b>our strand</b></div>
+  <div data-key="label-oligos"><b>oligos</b>: short DNA strands fixed to the glass</div>
+  <div data-key="label-oligo"><b>oligo</b>, now acting as a primer</div>
+  <div data-key="label-copy"><b>copy</b>: complementary to our strand</div>
+  <div data-key="label-wash"><b>our strand</b>: washed away, no longer needed</div>
+  <div data-key="label-kept-copy"><b>copy</b>: the template for the whole cluster</div>
+  <div data-key="label-bridge"><b>bridge</b>: the copy bent over to a second oligo</div>
+  <div data-key="label-phasing"><b>phasing</b>: this strand is a base behind</div>
+  <div data-key="label-quality"><b>quality score</b> drops: less sure of this base</div>
+  <div data-key="label-name"><b>name</b></div>
+  <div data-key="label-mate"><b>mate number</b>: 1 or 2</div>
+  <div data-key="label-plus"><b>third line</b></div>
+  <div data-key="label-q"><b>quality score</b> of the base above it</div>
+  <div data-key="label-qrev"><b>quality score</b>: moves with its base</div>
+  <div data-key="label-overlap"><b>overlap</b>: the same bases in both reads</div>
+  <div data-key="label-seq-overlap"><b>overlap</b>: the same letters in two reads</div>
   <div data-key="slides-detail">More detail</div>
   <div data-key="slides-detail-on">Less detail</div>
   <div data-key="pair-step-r2">Next, the reverse strands are read. A primer binds near the free end of each one, so <b>Read 2</b> starts from the fragment’s other end and runs the other way; its quality also drops towards the end. A read is usually shorter than its fragment, so reading both ends covers more of it. Both reads come from the same cluster, so we know they belong to the same fragment.</div>
@@ -6193,7 +6199,10 @@ const box_far = 15;        //what each px of standing further off costs, as px²
 const box_move = .4;       //a box only moves to a place that uncovers at least this share of its own area
 const box_settle_ms = 150; //a moved target counts as settled after this long
 const box_look_ms = 1000;  //how often a box on a still target looks for a better place
-const box_glide_ms = 300;  //how long a box takes to glide to a better place
+const box_glide_ms = 450;  //how long a box takes to glide to a better place
+const box_moving_ms = 450; //how often a box on a moving target looks for a better place
+const box_piece = 24;      //how long a piece of a line a box points at, when it points at a piece
+const box_jump = 20;       //a target whose middle moves this far in one frame has jumped: its box glides after it
 const box_grid = 20;       //away from its target, a box is tried every this many px across the host
 const box_outward = .5;    //what a place on a strand's inner side costs (labels beside strands face outwards), as a share of the box's area
 const box_free = .15;      //what a place away from the target costs over one beside it, as a share of the box's area
@@ -6302,14 +6311,17 @@ function best_spot(host, box, t, target_el, side, here) {
   box.style.maxWidth = was;
   const { w, h } = sizes[0];
   const tall = t.height > t.width;
-  const sides = side !== "beside" ? ["right", "below", "above", "left"] : tall ? ["right", "left"] : ["below", "above"];
+  const sides = side === "over" ? ["above"] : side !== "beside" ? ["right", "below", "above", "left"]
+              : tall ? ["right", "left"] : ["below", "above"];
+  const prefer = side === "beside" || side === "over" ? null : side;
   //beside a tall strand, the side facing away from the middle of the picture's strands is preferred, so the labels of
   //two neighbouring strands each stand on their own strand's outer side and their lines don't cross
   const strands = host.querySelector(".flow-strands")?.getBoundingClientRect();
   const outward = side === "beside" && tall && strands?.width ? (cx < strands.left + strands.width / 2 ? "left" : "right") : null;
   const inward = (where, x, w) => outward && (where === "free" ? (x + w / 2 < cx) !== (outward === "left") : where !== outward);
-  //(a place away from the target, if beside, only clear of its ends: wholly to one side of a tall target, or above or below a wide one)
-  const off_ends = (x, y, w, h) => side !== "beside" ||
+  //(a place away from the target, if beside, only clear of its ends: wholly to one side of a tall target, or above or
+  //below a wide one; if over, wholly above it)
+  const off_ends = (x, y, w, h) => side === "over" ? y + h + box_gaps[0] < t.top : side !== "beside" ||
     (tall ? x + w < t.left || x > t.right : y + h < t.top || y > t.bottom);
   const tries = sides.flatMap(where => {
     const reach = Math.max(0, where === "right" || where === "left" ? h / 2 - 16 : w / 2 - 20);
@@ -6331,7 +6343,7 @@ function best_spot(host, box, t, target_el, side, here) {
     const outside = Math.abs(want.x - x) * h + Math.abs(want.y - y) * w;
     const turned = inward(spot.where, x, w) ? box_outward * w * h : 0;
     if (spot.where === "free") return covered + 10 * outside + box_free * w * h + box_line(t, x, y, w, h).length * box_line_far + turned;
-    return covered + 10 * outside + (side && side !== "beside" && spot.where !== side ? .1 * w * h : 0) + Math.abs(spot.along) +
+    return covered + 10 * outside + (prefer && spot.where !== prefer ? .1 * w * h : 0) + Math.abs(spot.along) +
            (spot.gap - box_gaps[0]) * box_far + turned;
   };
   //what a free place's line crosses (worked out only for the likeliest places, as it is slow), short of the target
@@ -6356,25 +6368,34 @@ function best_spot(host, box, t, target_el, side, here) {
 
 //a pointy box: words drawn over `host`, its point on `target`, moved with it every frame (things move, panels scroll)
 //until the box is removed. target: a selector (looked for in host), or a function of host giving an element, a text
-//range or a rectangle. side: right, below,
-//above or left to prefer, or beside (across the target's thin way, never off its ends). The box sits where it covers least of the picture;
-//while the target moves the box goes with it. Once the target settles, and every second while it is still (things
-//fade in around it), the box looks again and glides to a clearly better place. A box fades with its target. kind: a
-//class that changes its look (term: a label holding one term from the slide text), set before it is first placed
+//range, a rectangle (its source, if it has one, says when it fades) or a list of these (one box, a line to each).
+//side: right, below, above or left to prefer, beside (across the target's thin way, never off its ends) or over
+//(only above it, wholly clear: for several targets, the lines come down to them). The box
+//sits where it covers least of the picture and goes with its target as it moves; while it moves (every
+//box_moving_ms), once it settles, and every second while it is still (things fade in around it), the box looks again
+//and glides to a clearly better place, joined to its target by a straight line on the way. A box fades with its
+//target. kind: a class that changes its look (term: a label naming one term from the slide text), set before it is
+//first placed
 function pointy_box(host, target, html, side, kind = "") {
   if (getComputedStyle(host).position === "static") host.style.position = "relative";
   const box = document.createElement("div");
   box.className = ("pointy-box " + kind).trim();
   box.innerHTML = html;
   host.appendChild(box);
-  let spot = null, from = null, since = 0, last = null, moved_at = 0, unsettled = false, looked_at = 0;
+  //drawn: where the box was last drawn, from its target's middle (a glide starts from there, so a new glide that
+  //starts during another does not jump)
+  let spot = null, from = null, since = 0, last = null, moved_at = 0, unsettled = false, looked_at = 0, drawn = null;
   const move = () => {
     if (!box.isConnected) { box_moves.delete(move); return; }
-    const el = typeof target === "function" ? target(host) : host.querySelector(target);
+    const found = typeof target === "function" ? target(host) : host.querySelector(target);
+    //several targets: the box is placed by the rectangle round them all, with a line to each
+    const many = Array.isArray(found) ? found.filter(Boolean).map(e => e instanceof DOMRect ? e : e.getBoundingClientRect()) : null;
+    const el = many ? (many.length ? rect_round(many) : null) : found;
     const t = el instanceof DOMRect ? el : el?.getBoundingClientRect();
     //hidden while its target is missing, hidden, faded out or scrolled out of sight
-    const amount = !t || el instanceof DOMRect ? 1 : seen_amount(el, host);
-    const gone = !t || (!t.width && !t.height) || host.offsetParent === null || !in_sight(el) || amount < .05;
+    const looked = el instanceof DOMRect ? el.source : el;
+    const amount = !t || !looked ? 1 : seen_amount(looked, host);
+    const gone = !t || (!t.width && !t.height) || host.offsetParent === null || (looked && !in_sight(looked)) || amount < .05;
     box.style.display = gone ? "none" : "";
     if (gone) return;
     box.style.opacity = Math.min(1, amount / .6);
@@ -6385,68 +6406,89 @@ function pointy_box(host, target, html, side, kind = "") {
       unsettled = true;
       moved_at = now;
     }
+    const cx = t.left + t.width / 2, cy = t.top + t.height / 2;
+    //a target that jumps (several targets, as one comes or goes) is followed by a glide from where the box was drawn
+    if (last && drawn && Math.hypot(cx - last.left - last.width / 2, cy - last.top - last.height / 2) > box_jump) {
+      from = { dx: drawn.dx + last.left + last.width / 2 - cx, dy: drawn.dy + last.top + last.height / 2 - cy };
+      since = now;
+    }
     last = { left: t.left, top: t.top, width: t.width, height: t.height };
-    //the first place, or a better one once the target has been still for a moment (and every second after)
-    if (!spot || (unsettled && now - moved_at > box_settle_ms) || (!unsettled && !from && now - looked_at > box_look_ms)) {
+    //the first place, or a better one: once the target has settled, and (between glides) every so often
+    const moving = unsettled && now - moved_at <= box_settle_ms;
+    if (!spot || (unsettled && !moving) || (!from && now - looked_at > (moving ? box_moving_ms : box_look_ms))) {
       const next = best_spot(host, box, t, el, side, spot);
       looked_at = now;
-      if (spot && next !== spot) { from = spot; since = now; }
+      if (spot && next !== spot && drawn) { from = drawn; since = now; }
       spot = next;
-      unsettled = false;
+      if (!moving) unsettled = false;
     }
     box.style.maxWidth = spot.wrap;
     const w = box.offsetWidth, h = box.offsetHeight;
     let { x, y } = box_spot(t, spot, w, h);
-    //gliding from the old place to the new one
+    //gliding from where the box was drawn to the new place
     if (from) {
       const k = Math.min(1, (now - since) / box_glide_ms), ease = k * k * (3 - 2 * k);
-      const was = box_spot(t, from, w, h);
-      x = was.x + (x - was.x) * ease;
-      y = was.y + (y - was.y) * ease;
+      x = cx + from.dx + (x - cx - from.dx) * ease;
+      y = cy + from.dy + (y - cy - from.dy) * ease;
       if (k === 1) from = null;
     }
     ({ x, y } = box_inside(c, x, y, w, h));
-    const cx = t.left + t.width / 2, cy = t.top + t.height / 2;
+    drawn = { dx: x - cx, dy: y - cy };
     const ax = Math.min(Math.max(cx - x, 14), w - 14), ay = Math.min(Math.max(cy - y, 12), h - 12);
     box.style.setProperty("--ax", ax + "px");
     box.style.setProperty("--ay", ay + "px");
+    //(on the way to a new place, and with several targets, the box has no point: a straight line joins it to each)
+    const where = from || many ? "free" : spot.where, side_way = where === "right" || where === "left";
     box.classList.remove("right", "left", "below", "above", "free");
-    box.classList.add(spot.where);
+    box.classList.add(where);
     box.style.left = x - c.left + "px";
     box.style.top = y - c.top + "px";
-    //the stalk: from the tip of the point to the target's edge (the point's tip is 9px out from the box's edge, and the
-    //stalk is placed from inside the 2px border)
-    const where = spot.where, side_way = where === "right" || where === "left";
-    //the line ends in a dot at px, py (inside the box)
-    const line_end = (px, py) => { dot.style.left = px + "px"; dot.style.top = py + "px"; };
-    //(away from the target: a line from the box's nearest edge to the target's, turned to point at it)
-    if (where === "free") {
-      const l = box_line(t, x, y, w, h);
-      line_end(l.tx - x - 2, l.ty - y - 2);
+    //a line from the box's nearest edge to the nearest edge of each target (r), ending in a dot, turned to point at it.
+    //A box wholly over several targets spreads its lines' starts, in the targets' order, along the part of its bottom
+    //edge over them (or all of it, if little is), so the lines fan out to their tops rather than all leaving one corner
+    const over = many && many.every(r => y + h < r.top);
+    const order = many ? [...many].sort((a, b) => a.left - b.left) : [];
+    let from_x = Math.max(x, t.left - box_near), to_x = Math.min(x + w, t.right + box_near);
+    if (to_x - from_x < 12 * order.length) [from_x, to_x] = [x, x + w];
+    const line_to = (r, stalk, dot) => {
+      const start = from_x + (to_x - from_x) * (order.indexOf(r) + .5) / order.length;
+      const l = over ? { px: start, py: y + h, tx: r.left + r.width / 2, ty: r.top } : box_line(r, x, y, w, h);
+      l.length = Math.hypot(l.tx - l.px, l.ty - l.py);
       stalk.style.display = dot.style.display = l.length > 2 ? "" : "none";
+      dot.style.left = l.tx - x - 2 + "px";
+      dot.style.top = l.ty - y - 2 + "px";
       stalk.style.left = l.px - x - 2 + "px";
       stalk.style.top = l.py - y - 3 + "px";
       stalk.style.width = l.length + "px";
       stalk.style.height = "2px";
       stalk.style.transform = `rotate(${Math.atan2(l.ty - l.py, l.tx - l.px)}rad)`;
-      return;
+    };
+    const targets = many || [t];
+    while (lines.length < targets.length) {
+      const pair = [document.createElement("div"), document.createElement("div")];
+      pair[0].className = "stalk";
+      pair[1].className = "dot";
+      box.append(...pair);
+      lines.push(pair);
     }
+    lines.forEach(([stalk, dot], i) => { if (i >= targets.length) stalk.style.display = dot.style.display = "none"; });
+    if (where === "free") { targets.forEach((r, i) => line_to(r, ...lines[i])); return; }
+    //beside the target: the stalk runs from the tip of the point to the target's edge (the point's tip is 9px out from
+    //the box's edge, and the stalk is placed from inside the 2px border), ending in a dot
+    const [stalk, dot] = lines[0];
     stalk.style.transform = "";
     const reach = where === "right" ? x - t.right : where === "left" ? t.left - x - w
                 : where === "below" ? y - t.bottom : t.top - y - h;
-    line_end(where === "right" ? t.right - x - 2 : where === "left" ? t.left - x - 2 : ax,
-             where === "below" ? t.bottom - y - 2 : where === "above" ? t.top - y - 2 : ay);
+    dot.style.left = (where === "right" ? t.right - x - 2 : where === "left" ? t.left - x - 2 : ax) + "px";
+    dot.style.top = (where === "below" ? t.bottom - y - 2 : where === "above" ? t.top - y - 2 : ay) + "px";
     stalk.style.display = dot.style.display = reach - 9 > 2 ? "" : "none";
     stalk.style.left = (where === "right" ? -2 - reach : where === "left" ? w + 7 : ax - 1) + "px";
     stalk.style.top = (where === "below" ? -2 - reach : where === "above" ? h + 7 : ay - 1) + "px";
     stalk.style.width = (side_way ? reach - 9 : 2) + "px";
     stalk.style.height = (side_way ? 2 : reach - 9) + "px";
   };
-  const stalk = document.createElement("div");
-  stalk.className = "stalk";
-  const dot = document.createElement("div");
-  dot.className = "dot";
-  box.append(stalk, dot);
+  //each line: a stalk and the dot it ends in
+  const lines = [];
   //placed at once (so it is never drawn a frame in the corner), then every frame. Not d3.timer: d3 loads after this
   //script, and the first slide's boxes are made before it
   const each_frame = () => { move(); if (box.isConnected) requestAnimationFrame(each_frame); };
@@ -6454,6 +6496,12 @@ function pointy_box(host, target, html, side, kind = "") {
   each_frame();
   return box;
 }
+
+//the rectangle round several
+const rect_round = rects => {
+  const left = Math.min(...rects.map(r => r.left)), top = Math.min(...rects.map(r => r.top));
+  return new DOMRect(left, top, Math.max(...rects.map(r => r.right)) - left, Math.max(...rects.map(r => r.bottom)) - top);
+};
 
 //whether the middle of an element (or text range) is inside every box around it that clips (a scrolling panel, an svg)
 function in_sight(el) {
@@ -6496,6 +6544,35 @@ function middle_of(sel) {
 }
 //the first target found, of several
 function either(...targets) { return host => targets.map(t => t(host)).find(el => el); }
+//a short piece of an svg line (the first of sel in sight), box_piece px long round share of the way along it, as a
+//rectangle: so a box's point lands on the line itself however the line is turned (round a slanted line, most of the
+//line's own rectangle is empty). The line is the rectangle's source: the box fades with it
+function piece_of(sel, share = .5) {
+  return host => {
+    const line = seen_all(host, sel)[0];
+    const m = line?.getScreenCTM(), length = line?.getTotalLength?.();
+    if (!m || !length) return null;
+    const half = box_piece / 2 / Math.hypot(m.a, m.b);
+    const ends = [share * length - half, share * length + half].map(at =>
+      line.getPointAtLength(Math.min(length, Math.max(0, at))).matrixTransform(m));
+    const r = rect_round(ends.map(p => new DOMRect(p.x, p.y, 0, 0)));
+    r.source = line;
+    return r;
+  };
+}
+//(the flow cell) the tip of the strand at key, standing on the glass like a surface strand, and the n surface strands
+//of the lawn nearest it on its left (strands that land on it stand to its right): one box, a line to each
+function oligos_near(key, n) {
+  return host => {
+    const tip = host.querySelector(`[data-key="${key}"] .strand-capture`);
+    if (!tip || seen_amount(tip, host) < .3) return null;
+    const at = tip.getBoundingClientRect();
+    const away = r => Math.abs(r.left + r.width / 2 - at.left - at.width / 2);
+    const lawn = [...host.querySelectorAll(".flow-glass .flow-oligo")].map(e => e.getBoundingClientRect())
+      .filter(r => (r.width || r.height) && r.right < at.left).sort((a, b) => away(a) - away(b)).slice(0, n);
+    return [at, ...lawn];
+  };
+}
 //(stage 3) the text of the n-th plain line (name or +) of the i-th fastq record, not the whole width of the line
 function nth_line(i, n) {
   return host => {
@@ -6555,12 +6632,14 @@ function make_slides(area, slides, options = {}) {
   let start_play = null;
   let step_go = null;   //the next step of a slide played in steps, started by Play
   let detail = Boolean(options.detail_on);
-  //the caption over the legend (or under the picture), in decks with any: what the picture is doing right now
+  //the caption over the picture, just under the buttons (where the eye is when Play is pressed), in decks with any:
+  //what the picture is doing right now
   const captioned = slides.some(slide => slide.now || slide.steps?.some(step => step.now));
   const now_line = captioned ? document.createElement("div") : null;
   if (now_line) {
     now_line.className = "slide-now";
     now_line.setAttribute("aria-live", "polite");
+    panel.before(now_line);
   }
   const say_now = (keys, values) => {
     if (now_line) now_line.innerHTML = keys.filter(Boolean).map(key => words(key, values)).join(" ");
@@ -6689,12 +6768,6 @@ function make_slides(area, slides, options = {}) {
     //simple and the detailed sentence keeps one tint); its label takes the same tint in put()
     text.querySelectorAll("[data-say]").forEach(span => span.style.setProperty("--link", link_tint(span.dataset.say)));
     if (slide.on_mount) cleanup = slide.on_mount(panel, motion) || null;
-    //the caption sits just above the legend, or under the picture
-    if (now_line) {
-      const legend = panel.querySelector(".prep-legend");
-      if (legend) legend.before(now_line);
-      else panel.append(now_line);
-    }
     slide_hold = null;
     //css and web animations stop on their first frame until Play
     const paused = hold ? card.getAnimations({ subtree: true }) : [];
@@ -6810,7 +6883,7 @@ const PREP_CONFIG = {
   //adapter: adapter 1 (the left end) and adapter 2 (the right end), and the surface strands each pairs with
   colours: { ink: "var(--ink)", muted: "var(--muted)", adapter: ["var(--prep-adapter)", "var(--prep-adapter-2)"],
              index: "var(--prep-index)", primer: "var(--prep-primer)" },
-  views: { wide: [0, 21, 344, 104], flow: [0, 0, 344, 190] },   //flow: the width the camera starts from, and its centre
+  views: { wide: [0, 21, 344, 104], flow: [0, 0, 344, 190] },   //flow: where the camera starts across, its width, and its shape
   // flow cell: where the surface is, the room above an upright strand, and how short the indexes and primer-binding
   // sites get once the strand is on the surface (not to scale: the tips and the insert keep their full size)
   // closest: how far the camera may zoom in; stalk: the gap between the glass and the first base of a strand fixed to
@@ -6818,6 +6891,7 @@ const PREP_CONFIG = {
   //glide: how long (ms) the camera takes to move from one slide's last view to the next slide's first view
   flow: { surface: 170, headroom: 10, squeeze: .35, closest: .55, stalk: 4, lawn: 3, glide: 700,
           name_room: 40,   //screen pixels kept over the strands for a slide's name and its bracket
+          band: 24,        //how deep the glass is drawn side on, in screen pixels (its name sits in it)
           rounds: 3, arch: 1,   //the cluster: rounds of bridging, each arch reaching arch surface strands along and arch back
           //the cluster seen from above: how far the camera tips down over the glass (radians), and how much of the
           //room between rows of surface strands each one fills then (so they don't run into each other)
@@ -7092,9 +7166,10 @@ function make_strand(group, bases, cfg) {
   const runs = [];
   bases.forEach((base, i) => {
     if (runs.length && runs.at(-1).colour === colour_of(base)) runs.at(-1).end = i + 1;
-    else runs.push({ colour: colour_of(base), start: i, end: i + 1 });
+    else runs.push({ colour: colour_of(base), kind: base.kind, start: i, end: i + 1 });
   });
-  group.innerHTML = runs.map(run => `<path fill="none" stroke="${run.colour}"/>`).join("")
+  //each run of one colour is a path named for its part (strand-capture: a tip, strand-insert, ...), for pointy boxes
+  group.innerHTML = runs.map(run => `<path class="strand-${run.kind}" fill="none" stroke="${run.colour}"/>`).join("")
     + bases.map(base => `<g><rect x="-4.2" y="-5" width="8.4" height="10" rx="2"/>`
       + `<text class="prep-base" y="3">${base.letter}</text></g>`).join("");
   const paths = [...group.querySelectorAll("path")];
@@ -7262,14 +7337,17 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
       const enzymes = svg.querySelector(".flow-enzymes");
       const labels = svg.querySelector(".flow-labels");
       const drawn = new Map();
-      //the picture's shape on screen (height / width), and the view the slide opens on: the starting width and
-      //centre, in that shape
+      //the picture's shape on screen (height / width), and the view the slide opens on: the starting width, in that
+      //shape, down to the bottom of the glass (so the glass and its name are never cut off)
       const aspect_now = () => {
         const shape = svg.getBoundingClientRect();
         return shape.height / shape.width || cfg.views.flow[3] / cfg.views.flow[2];
       };
-      const [fx, fy, fw, fh] = cfg.views.flow;
-      const opening_in = aspect => [fx, fy + fh / 2 - fw * aspect / 2, fw, fw * aspect];
+      const [fx, , fw] = cfg.views.flow;
+      const opening_in = aspect => {
+        const bottom = cfg.flow.surface + cfg.flow.band * fw / (svg.getBoundingClientRect().width || fw);
+        return [fx, bottom - fw * aspect, fw, fw * aspect];
+      };
       svg.setAttribute("viewBox", opening_in(aspect_now()).join(" "));
       const start = motion && before ? before(svg) : null;
       const state = {};
@@ -7368,9 +7446,9 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         const zoom = view[2] / (svg.getBoundingClientRect().width || cfg.views.flow[2]);
         const text = (x, y, words_key, anchor = "middle") => `<text class="prep-label" x="${x}" y="${y}"
           style="font-size:${13 * zoom}px;text-anchor:${anchor}">${words(words_key)}</text>`;
-        //the glass: a band 24 pixels deep, with a lawn of unused surface strands on it, drawn the size the strands are,
+        //the glass: a band flow.band pixels deep, with a lawn of unused surface strands on it, drawn the size the strands are,
         //except where a strand already stands (each new strand grows from one)
-        const bottom = cfg.flow.surface + 24 * zoom;
+        const bottom = cfg.flow.surface + cfg.flow.band * zoom;
         const lawn_k = geo.pitch / cfg.pitch;
         const stub = geo.tip * lawn_k * cfg.pitch;
         //where strands stand on the glass (along it, and back into it), so the lawn leaves those spots free; a strand
@@ -7381,11 +7459,13 @@ function flow_slide(id, cfg, geo, duration, frame, before, extra = {}) {
         });
         const fill = "color-mix(in srgb, var(--muted) 13%, var(--card))";
         //the lawn has two kinds of surface strand, one for each adapter, taking turns along the glass (the reverse
-        //strands stand on adapter 1's kind, the forward strands on adapter 2's); lawn: a path for each kind
+        //strands stand on adapter 1's kind, the forward strands on adapter 2's); lawn: the segments of each kind, each
+        //drawn as its own path (so a pointy box can point at a few)
         const kind_at = x => (Math.round((x - geo.xa) / step) % 2 + 2) % 2;
         const lawn_svg = (lawn, stalks, opacity) => `<g opacity="${(.3 * opacity).toFixed(3)}">`
           + `<path d="${stalks}" stroke="${cfg.colours.muted}" stroke-width="${2 * lawn_k}"/>`
-          + lawn.map((d, kind) => `<path d="${d}" stroke="${cfg.colours.adapter[kind]}" stroke-width="${4 * lawn_k}"/>`).join("") + "</g>";
+          + lawn.map((d, kind) => d.split("M").filter(Boolean).map(one => `<path class="flow-oligo" d="M${one}"
+            stroke="${cfg.colours.adapter[kind]}" stroke-width="${4 * lawn_k}"/>`).join("")).join("") + "</g>";
         let band = "", sheet = "";
         if (seen < 1) {
           const lawn = ["", ""];
@@ -7891,7 +7971,8 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
   //each slide's pointy boxes: [target, key of its words, side]
   const boxes = {
     focus: [[middle_of(".prep-piece:not(.prep-other)"), "label-insert"]],
-    attach: [[first_of('[data-key="template"]'), "label-attach", "beside"]],
+    attach: [[piece_of('[data-key="template"] .strand-insert'), "label-attach", "beside"],
+             [oligos_near("reverse", 3), "label-oligos", "over"]],
     bend: [[first_of('[data-key="reverse"]'), "label-bridge"]]
   };
   //slides played in steps: look boxes point at what is about to change, the motion runs, then explain boxes say what
@@ -7899,7 +7980,7 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
   //first step ends at its phasing cycle instead
   const surface_copy = first_of('[data-key="reverse"]');
   const steps = {
-    extend: [{ look: [[surface_copy, "label-oligo", "beside"]], stop: .64, explain: [[surface_copy, "label-copy", "beside"]],
+    extend: [{ look: [[first_of('[data-key="reverse"] .strand-capture'), "label-oligo", "beside"]], stop: .64, explain: [[surface_copy, "label-copy", "beside"]],
                now: "now-extend-1" },
              { look: [[first_of('[data-key="template"]'), "label-wash", "beside"]],
                explain: [[surface_copy, "label-kept-copy", "beside"]], now: "now-extend-2" }],

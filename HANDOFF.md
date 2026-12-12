@@ -112,6 +112,29 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
     think-aloud guide.
   - Already in line with the research, so unchanged: the prediction questions are optional and the answer always
     follows on Play; processes are animated and structures are still pictures.
+- Labels, caption and box motion (2026-12-12, second round).
+  - **Labels say more where it helps.** Each label names its term in bold, then, where the picture alone does not
+    show it, what the thing is or does ("copy: complementary to our strand", "oligo, now acting as a primer"). Bare
+    terms stay where the slide's one sentence already defines them (insert, our strand, name, third line). A 2021
+    eye-tracking study (Frontiers in Psychology 12:736922) found larger, explanatory labels helped retention. "Our
+    strand: washed away" says "no longer needed", not "to bind elsewhere": the template is washed out of the flow
+    cell; it is the *other* strand of the fragment that seeds its own cluster (denature slide).
+  - **Caption** (`.slide-now`): moved from above the legend to the top of the picture, right under the buttons, where
+    the eye is when Play is pressed; light words on a dark bar, in the main text size.
+  - **Slide 8 oligos.** One label with a line to the oligo our strand lands on and the three lawn oligos to its left
+    (`oligos_near`, side `over`: only above them, lines fanning down from its bottom edge). The lawn is now drawn one
+    path per surface strand (`.flow-oligo`) so boxes can find them; each strand run path has a class for its part
+    (`.strand-capture`, `.strand-insert`, ...).
+  - **Slide 9 oligo label** points at the oligo (the first run of the surface strand), not the whole strand, so it no
+    longer climbs with the polymerase.
+  - **Box motion.** A box on a moving target looks for a better place every `box_moving_ms` (it used to wait until
+    the target stopped), glides `box_glide_ms` from wherever it was drawn (a glide started during another no longer
+    jumps), and shows a straight line, not a point, on the way. A target that jumps (`box_jump`) is followed by a
+    glide too. `piece_of` points a box at a short piece of a line, so on the swinging strand the dot stays on the
+    strand (a slanted line's own rectangle is mostly empty).
+  - **Flow camera** opens with the glass and its name in view (`flow.band`), whatever the panel's shape.
+  - The stacked card still fits 1280×600 and up (panel floor now 9.5rem). On a 390px phone the detail slides were
+    already taller than the screen; they still are.
 
 ## Checks done
 
