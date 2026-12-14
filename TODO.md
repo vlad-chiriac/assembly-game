@@ -14,6 +14,7 @@
 - [x] Stage 1 Illumina slideshow: core route of 16 slides with a More detail toggle (21), predict-the-first-base, phasing slide (revision branch)
 - [ ] Test-run the Illumina slideshow's core route: is it short enough, and is anything in the detail slides needed?
 - [ ] Cut stages down to fit the two 30-minute game blocks (break after stage 7), after a test run
+- [ ] Final recall: add one question in a different form from the text questions (e.g. a letter grid: which read crosses this cut?)
 - [x] Paired stage's gap slide cut, with its recall question (revision branch)
 - [ ] Human pass of every `[stand-in]` text (the revision added many)
 - [ ] Stages 8–11: what an arrow means drifts (next window; seen side by side; possible but unseen); one read-support guess at the first fork is in

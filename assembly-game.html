@@ -841,7 +841,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="genome-title">One genome, start to finish</div>
   <div data-key="genome">
     <p><b>phiX174</b> is a virus that infects <i>E. coli</i>. Its genome is a loop just 5,386 bases long. Labs add phiX to Illumina runs as a check, because its sequence is known.</p>
-    <p>The assembly stages rebuild the short stretch of phiX below, so you can always compare what you build with the real sequence. The reads and k-mer stages use other short pieces of the same genome. It’s written as a <b>FASTA</b> record: a header line starting with <code>&gt;</code>, then the bases.</p>
+    <p>The assembly stages rebuild the short stretch of phiX below, so you can always compare what you build with the real sequence. The reads and k-mer stages use other short pieces of the same genome. The stretch is written as a <b>FASTA</b> record. The first line is a header that starts with <code>&gt;</code>, and the bases go underneath.</p>
   </div>
   <div data-key="plan-heading"><h3>What’s ahead</h3></div>
   <div data-key="plan-stages">Stages {from}–{to}</div>
@@ -850,7 +850,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="plan-block-olc">Put reads together by hand from their overlaps, then see what a gap, a lone read and a wrong base do to the result.</div>
   <div data-key="plan-block-dbg">Cut reads into k-mers and join them into a graph. SPAdes, the assembler inside Unicycler, works this way. Change k and see whether a repeat splits the graph.</div>
   <div data-key="plan-block-report">Read the number of contigs, the total length and N50, and compare two assemblies of the same reads, as you will with QUAST.</div>
-  <div data-key="plan-after">Short questions follow most stages. They’re there so you can check your own understanding, not to mark you.</div>
+  <div data-key="plan-after">Short questions follow most stages, so you can check your understanding as you go. Nothing is marked.</div>
   <div data-key="genome-header">&gt;{phix_accession}:{genome_from}-{genome_to} Escherichia phage phiX174</div>
   <div data-key="genome-length">{genome_length} bases, out of the 5,386 in the whole genome.</div>
 
@@ -859,13 +859,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="depth-short">Coverage</div>
   <div data-key="depth-title">Coverage</div>
   <div data-key="depth">
-    <p>Trimming left us with shorter reads, and the next stages put reads back together. Before that, why does a run read every part of the genome many times? The number of reads covering a base is its <b>coverage</b>, also called depth.</p>
+    <p>A sequencing run reads every part of the genome many times over. Before we start putting reads back together, these slides show why that matters. The number of reads that cover a base is called its <b>coverage</b>, or depth.</p>
   </div>
   <div data-key="cover-1">Take one copy of a {cover_length}-base stretch of phiX. A sample holds many copies like this one.</div>
   <div data-key="cover-2">Library preparation cuts the copy into pieces and the sequencer reads each one. Every base is in one read: <b>1× coverage</b>.</div>
-  <div data-key="cover-3">The reads come off the sequencer shuffled. No read shares any bases with another, so nothing tells us which comes next. Assembling without a reference genome (<b>de novo assembly</b>), we’re stuck.</div>
-  <div data-key="cover-4">So we sequence many copies. Each copy is cut in different places, and every base is now in {cover_copies} reads: <b>{cover_copies}× coverage</b>. Real runs often aim for 30× or more.</div>
-  <div data-key="cover-5">A read from copy 2 crosses a cut in copy 1. Its bases <b data-say="seq-overlap">overlap</b> the end of one read and the start of the next, so those two belong side by side. In the next stage you’ll put all {n_cover} reads back together from overlaps like these.</div>
+  <div data-key="cover-3">The reads come off the sequencer shuffled. No two reads share any bases, so nothing tells us which one comes next. Without a reference genome to compare against (this is called <b>de novo assembly</b>), we can’t put them back in order.</div>
+  <div data-key="cover-4">This time we sequence {cover_copies} copies, each cut in different places. Every base is now in {cover_copies} reads, which is <b>{cover_copies}× coverage</b>. Real runs usually aim for 30× or more.</div>
+  <div data-key="cover-5">A read from copy 2 crosses a cut in copy 1. Its bases <b data-say="seq-overlap">overlap</b> the end of one read and the start of the next, so those two reads must sit side by side. In the next stage you’ll put all {n_cover} reads back together using overlaps like this one.</div>
   <div data-key="cover-copy">Copy {n}</div>
   <div data-key="cover-read">Read {n}</div>
   <div data-key="cover-depth">Coverage</div>
@@ -882,7 +882,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="olc-title">Overlap, layout, consensus</div>
   <div data-key="olc-shakespeare"><h3>One overlap in English</h3><p>Shakespeare wrote “The time is out of joint.” Suppose all we had were two pieces of the line. Move the second tile until <code>TIME IS</code> lines up in both rows.</p></div>
   <div data-key="olc-shakespeare-start">Put the matching letters in the same columns.</div>
-  <div data-key="olc-shakespeare-done">✔ <code>TIME IS</code> lines up in both rows. That’s the overlap.</div>
+  <div data-key="olc-shakespeare-done">✔ <code>TIME IS</code> now lines up in both rows. Letters that two reads share like this are called an <b>overlap</b>.</div>
   <ul data-key="olc-shakespeare-hints"><li>Line up the T in TIME on both tiles.</li></ul>
   <div data-key="note-board-shakespeare"></div>
   <div data-key="olc">
@@ -897,24 +897,24 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>Find a read whose start matches the end of the last one you placed.</li>
     <li>A short read can sit entirely inside a longer one, because both copies start and end in the same places. Put it where all its bases agree.</li>
   </ul>
-  <div data-key="olc-success">✔ The overlaps agree. Read down each column to see where the consensus bases came from.</div>
+  <div data-key="olc-success">✔ You’ve assembled the reads! Every overlap agrees. Read down each column to see where each consensus base came from.</div>
   <!-- the olc join checks: reads from the phix stretch, drawn base by base; {first}, {right}, {decoy}... are filled in -->
   <div data-key="olc-defend-title">Which join can you defend?</div>
-  <div data-key="olc-defend"><p>Here is one read. Which read comes next? Pick one to line it up under this read at its longest overlap.</p></div>
+  <div data-key="olc-defend"><p>Which of these reads comes after the read at the top? Pick one, and it will line up where it overlaps the most.</p></div>
   <div data-key="join-read">Read</div>
   <div data-key="join-next">Next?</div>
   <div data-key="join-longer">Longer read</div>
   <div data-key="olc-defend-right">✔ The last {n} bases of the read, <code>{shared}</code>, are the first {n} of this one. A run that long rarely matches by chance, so the join is well supported.</div>
-  <div data-key="olc-defend-decoy">Only <code>{shared}</code> matches: {n} bases. With four letters, a 3-base match turns up by chance all the time. Look for a run of {need} or more.</div>
-  <div data-key="olc-defend-both">Only one of them shares {need} bases with the end of the read. Look at the green cells under each one.</div>
+  <div data-key="olc-defend-decoy">Only {n} bases match (<code>{shared}</code>). DNA has just four letters, so a match that short turns up by chance all the time. Look for a run of {need} or more.</div>
+  <div data-key="olc-defend-both">Only one of them shares {need} or more bases with the end of the read. Compare the green cells under each one.</div>
   <div data-key="olc-defend-both-button">Both fit equally well</div>
   <div data-key="olc-tie-title">Two reads fit</div>
   <div data-key="olc-tie"><p>This read ends in the middle of the phiX stretch's repeat. Two reads start with its last {n} bases. Which one comes next?</p></div>
-  <div data-key="olc-tie-pick">Both share <code>{shared}</code> with the end of the read, so this join has no more support than the other. From these reads alone, you can't tell.</div>
-  <div data-key="olc-tie-right">✔ Both share <code>{shared}</code> with the end of the read. The overlaps give no reason to pick one, so an assembler stops here.</div>
+  <div data-key="olc-tie-pick">Both reads share <code>{shared}</code> with the end of the read, so this one has no more support than the other. These reads alone can’t tell you which is right.</div>
+  <div data-key="olc-tie-right">✔ Both reads share <code>{shared}</code> with the end of the read. Nothing in the overlaps favours one of them, so an assembler stops here.</div>
   <div data-key="olc-tie-neither-button">There is too little evidence to pick one</div>
   <div data-key="olc-tie-longer-button">Show a longer read ▶</div>
-  <div data-key="olc-tie-longer-done">This longer read starts where our read starts and runs right through the {repeat_length}-base repeat. It agrees with the first read all the way, and clashes with the second just after the repeat ends. A read only {read_length} bases long can't do this, because it is barely longer than the repeat.</div>
+  <div data-key="olc-tie-longer-done">This longer read starts where our read starts and runs right through the {repeat_length}-base repeat. It agrees with the first read all the way, but clashes with the second one just after the repeat ends, so the first read is the right one. A {read_length}-base read can’t settle this, because it is barely longer than the repeat.</div>
 
   <!-- stage: coverage and errors, last puzzle -->
   <div data-key="errors">
@@ -924,7 +924,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <ul data-key="errors-hints">
     <li>One read still carries the same wrong base. What do the extra reads say in that column?</li>
   </ul>
-  <div data-key="errors-success">✔ The underlined base still disagrees. The extra reads vote for a different base in that column, so the consensus changes.</div>
+  <div data-key="errors-success">✔ The read with the error still says the wrong base, but now the extra reads in that column outvote it, so the consensus is right.</div>
 
   <!-- stage: coverage and errors -->
   <div data-key="coverage-short">Gaps &amp; errors</div>
@@ -939,7 +939,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>Build as much as you can. You won't be able to connect all the reads into a single sequence. You should end up with two separate pieces.</li>
   </ul>
   <div data-key="coverage-gap-wrong">Find the column where you joined the pieces. Which read crosses that join?</div>
-  <div data-key="coverage-gap-success">✔ Two <b>contigs</b>. A read that covers bases on both sides could connect them.</div>
+  <div data-key="coverage-gap-success">✔ You end up with two separate pieces, called <b>contigs</b>. Only a read that covers bases on both sides of the gap could join them.</div>
   <div data-key="coverage-single">
     <h3>Only one read</h3>
 <p>Place the remaining reads. Find the column where coverage drops to one.</p>
@@ -947,7 +947,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <ul data-key="coverage-single-hints">
     <li>Use the numbers below the consensus. Start near the middle of the stretch.</li>
   </ul>
-  <div data-key="coverage-single-success">✔ Compare <code>{wrong_word}</code> in the consensus with <code>{right_word}</code> in the source. The middle base differs. Only one read covers that column, so the consensus takes its letter.</div>
+  <div data-key="coverage-single-success">✔ Compare <code>{wrong_word}</code> in the consensus with <code>{right_word}</code> in the real sequence. The middle base is different. Only one read covers that column, so the consensus has to take its letter, error and all.</div>
   <div data-key="coverage-pause"><p>If you’re taking a break here, compare the gap and the wrong base with a neighbour. What would another read have to cover in each case?</p></div>
 
   <!-- stage: whole passage -->
@@ -1004,7 +1004,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="label-contigs">Assembled contigs:</div>
   <div data-key="contig-note">This box shows the <b>assembled contig</b>: the bases the graph spells as it is walked,
     one new base for each step. "Contig" is short for <i>contiguous</i>: one unbroken stretch of sequence, put back
-    together from reads that overlap. An assembler rarely gets a whole genome in one piece; it reports many contigs,
+    together from reads that overlap. An assembler rarely gets a whole genome in one piece. It reports many contigs,
     each ending where the graph forks or the reads run out.</div>
 
   <!-- stage: graphs -->
@@ -1025,7 +1025,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="note-build-graph"></div>
   <div data-key="build-seq-done">{copies} copies cut into {n} reads. {n_errors} of them have a sequencing error.</div>
   <div data-key="build-short-note">This read is only {n} bases long, shorter than k = {k}, so it gives no k-mers at
-    all. Its bases are lost to the graph: other reads have to cover them.</div>
+    all. Other reads have to cover its bases instead.</div>
   <div data-key="build-chop-done">{n} different k-mers in the pool. Now build the graph.</div>
   <div data-key="build-auto-note">Only one k-mer in the pool, "<b>{next}</b>", starts with "<b>{suffix}</b>"
     (the last {k_minus_1} bases of "{cur}"). There's no choice to make, so it's picked for you.</div>
@@ -1055,7 +1055,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="build-pick"><b>{n} k-mers start with "{shared}".</b> Click the one to follow.</div>
   <div data-key="build-pick-back"><b>{n} k-mers end with "{shared}".</b> Click the one that comes before.</div>
   <div data-key="build-yes">Right: "{a}" then "{b}" is seen in {w} of the reads, more than any other way on.</div>
-  <div data-key="build-no-zero">No read has <code>{a}</code> and <code>{b}</code> side by side. The overlap alone leaves the join unsupported.</div>
+  <div data-key="build-no-zero">No read has <code>{a}</code> and <code>{b}</code> side by side. They overlap, but without a read that contains both, nothing supports the join.</div>
   <div data-key="build-no-loop">"{picked}" is already in the graph: going there would loop back round.</div>
   <div data-key="build-no-weak">{w} read supports this join. {best} support the other one. In this example the weaker join comes from a sequencing error.</div>
   <div data-key="build-done">✔ The graph spells the whole line.</div>
@@ -1082,14 +1082,14 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="repeats-own-whole">At k = {k}, you got one contig. Try repeating a stretch of {k} bases or more.</div>
 
   <!-- stage: de bruijn graph, whole genome -->
-  <div data-key="fork-evidence"><h3>Which way does the read go?</h3><p>In this example, k = {k}. Both arrows have the right shared bases. Study the reads below. Can you support just one continuation from <code>{seed}</code>?</p></div>
+  <div data-key="fork-evidence"><h3>Which way does the read go?</h3><p>In this example, k = {k}. Both arrows share the right bases. Look at the reads below. Do they support only one way on from <code>{seed}</code>?</p></div>
   <div data-key="fork-evidence-neither">Neither has support</div>
   <div data-key="fork-evidence-both">Both are supported</div>
   <div data-key="fork-evidence-count"><code>{from} → {to}</code> appears side by side in {n} of the reads.</div>
-  <div data-key="fork-evidence-stop">Both arrows have support here. To link a particular entrance to an exit, we’d need evidence that connects the two. Leave the fork unresolved.</div>
+  <div data-key="fork-evidence-stop">Both arrows have reads behind them. To know which way the genome goes, we’d need a read that runs through the whole fork, so the assembler leaves it open.</div>
   <div data-key="fork-evidence-right">Only the arrow from <code>{seed}</code> to <code>{next}</code> has a read spanning the join.</div>
   <div data-key="fork-evidence-next">Try another set of reads</div>
-  <div data-key="fork-evidence-try">Look for both k-mers side by side within a single read. The overlap by itself leaves the join unconfirmed.</div>
+  <div data-key="fork-evidence-try">Look for both k-mers side by side in a single read. Overlapping bases on their own don’t prove the join.</div>
   <div data-key="k-experiment"><h3>Same reads, different k</h3><p>These reads come from the sequence with a repeat. Pick k, predict whether the walk will give one contig, then check.</p></div>
   <div data-key="k-experiment-one">One contig</div>
   <div data-key="k-experiment-many">Several contigs</div>
@@ -1104,7 +1104,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dbg-reads-label">The reads: the {genome_name} cut into {dbg_n_reads} pieces of about {dbg_read_min}–{dbg_read_max} bases
     ({dbg_copies} copies).</div>
   <div data-key="dbg-k-label">k-mer size (k):</div>
-  <div data-key="dbg-help">Move over a graph to zoom in where you point; click a k-mer to see where it is in the {genome_name}. With Zoom controls: scroll or +/− to zoom, drag the background to pan.
+  <div data-key="dbg-help">Move over a graph to zoom in where you point. Click a k-mer to see where it is in the {genome_name}. With Zoom controls: scroll or +/− to zoom, drag the background to pan.
 </div>
 
 
@@ -1116,7 +1116,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dbg-step-walk">4. Walk the graph ▶</div>
   <div data-key="dbg-seq-done">The {genome_name} copied {copies} times and cut into <b>{n}</b> reads ({n_errors} with a wrong base,
     underlined).</div>
-  <div data-key="dbg-chop-done"><b>{kmers}</b> different k-mers counted in {n} reads; a count shows a k-mer seen more than once.</div>
+  <div data-key="dbg-chop-done"><b>{kmers}</b> different k-mers counted in {n} reads. A number on a k-mer shows it was seen more than once.</div>
   <div data-key="dbg-build-seed">The graph has no start marked on it, so the assembler picks a k-mer at random, "<b>{seed}</b>", and
     grows the graph from it both ways.</div>
   <div data-key="dbg-build-no">"<b>{b}</b>" doesn't overlap "<b>{a}</b>" (the underlined bases don't match): back to the pool.</div>
@@ -1130,7 +1130,7 @@ body:not(.editing) .edit-only { display: none !important; }
     out below the graph, one base per step.</div>
   <div data-key="dbg-coverage-label">Coverage:</div>
   <div data-key="dbg-whole">✔ One contig spells the whole {genome_name}. Its longest repeat, <code>{repeat_text}</code>, is {repeat_length} bases long. The window reaches beyond it, and the reads still overlap enough to join.</div>
-  <div data-key="dbg-step4-status"><b>{contigs}</b> contigs; the longest is <b>{longest}</b> bases.
+  <div data-key="dbg-step4-status"><b>{contigs}</b> contigs. The longest is <b>{longest}</b> bases.
     ({hidden} rare k-mers thrown away.)</div>
   <div data-key="note-dbg-step3"></div>
   <div data-key="dbg-contigs-label">Contigs, longest first (hover or click to find one in the {genome_name} and in the graph)</div>
@@ -1165,19 +1165,19 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="warm-dbg-3-title">What would you do at the fork?</div>
   <div data-key="warm-reads-1"><p>In the R1 and R2 files, two reads have the same name except for 1 or 2 after the space. What does that tell you?</p>
     <ul>
-    <li>✔ They are mates: the two ends of one fragment. <i>Same cluster, same name; only the mate number differs.</i></li>
+    <li>✔ They are mates: the two ends of one fragment. <i>They come from the same cluster, so they share a name. Only the mate number differs.</i></li>
     <li>One is a copy of the other. <i>They are read from opposite ends of the fragment, so their bases differ.</i></li>
     <li>They came from two different samples. <i>Samples are told apart by their indexes, not by the mate number.</i></li>
     </ul></div>
   <div data-key="warm-reads-2"><p>A base's quality character is <code>5</code>, which has ASCII code 53. What is its Q score?</p>
     <ul>
     <li>✔ Q20 <i>53 − 33 = 20.</i></li>
-    <li>Q53 <i>That's the ASCII code; take away 33 first.</i></li>
+    <li>Q53 <i>That’s the ASCII code. Take away 33 first.</i></li>
     <li>Q5 <i>The character isn't the score: look up its code and take away 33.</i></li>
     </ul></div>
   <div data-key="warm-reads-3"><p>Use the game’s trimming rule: cut bases from the end while their score is below Q20. The last four scores are 32, 12, 25 and 8. How many bases come off?</p>
     <ul>
-    <li>✔ One <i>The 8 goes; the 25 before it is good enough, so trimming stops there.</i></li>
+    <li>✔ One <i>The 8 goes. The 25 before it is good enough, so trimming stops there.</i></li>
     <li>Three <i>Trimming stops at the first base of Q20 or above, so the 12 behind the 25 stays.</i></li>
     <li>None <i>The last base is Q8, below the cut-off.</i></li>
     </ul></div>
@@ -1197,12 +1197,12 @@ body:not(.editing) .edit-only { display: none !important; }
     <ul>
     <li>✔ T <i>With only one read, nothing can outvote the error.</i></li>
     <li>C <i>The assembler never sees the genome, only the reads.</i></li>
-    <li>It leaves a gap <i>A gap is where no read covers a base; here one read does.</i></li>
+    <li>It leaves a gap <i>A gap is where no read covers a base. Here, one read does.</i></li>
     </ul></div>
   <div data-key="warm-dbg-1"><p>With k = 4, which k-mer can follow <code>GATT</code>?</p>
     <ul>
     <li>✔ <code>ATTC</code> <i>It starts with ATT, the last 3 bases of GATT.</i></li>
-    <li><code>TTCA</code> <i>It shares only TT; an arrow needs <code>k − 1</code> = 3 bases.</i></li>
+    <li><code>TTCA</code> <i>It shares only TT, and an arrow needs <code>k − 1</code> = 3 bases.</i></li>
     <li><code>GATC</code> <i>It starts with GAT, the first bases of GATT, not the last.</i></li>
     </ul></div>
   <div data-key="warm-dbg-2"><p>A 30-base read is chopped with k = 25. How many k-mers does it give?</p>
@@ -1213,8 +1213,8 @@ body:not(.editing) .edit-only { display: none !important; }
     </ul></div>
   <div data-key="warm-dbg-3"><p>Two arrows leave one k-mer, and both are seen in several reads. What does the assembler do there?</p>
     <ul>
-    <li>✔ Ends the contig <i>Both ways have support. The reads shown leave the route through the fork unresolved.</i></li>
-    <li>Follows the arrow seen in more reads <i>A higher count alone leaves the other supported route unexplained.</i></li>
+    <li>✔ Ends the contig <i>Both ways have reads behind them, so the reads can’t say which way the genome goes.</i></li>
+    <li>Follows the arrow seen in more reads <i>The other way has reads behind it too, so a higher count doesn’t rule it out.</i></li>
     <li>Puts both ways into one contig <i>A contig is one unbroken path, so it can't go two ways.</i></li>
     </ul></div>
   <div data-key="recall-count">Question {n} of {total}</div>
@@ -1282,7 +1282,7 @@ body:not(.editing) .edit-only { display: none !important; }
     </ul></div>
   <div data-key="recall-dbg-4"><p>True or false: the first box drawn in the graph marks the start of the genome.</p>
     <ul>
-    <li>True <i>The first box is just where drawing begins; the graph has no start marked on it.</i></li>
+    <li>True <i>The first box is only where drawing began. The graph has no start marked on it.</i></li>
     <li>✔ False <i>We started drawing in the middle, then added boxes in both directions.</i></li>
     </ul></div>
   <div data-key="recall-dbg-5"><p>What does a fork in the graph mean?</p>
@@ -1291,7 +1291,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>The reads ran out. <i>Then the path would just end.</i></li>
     <li>The genome splits in two. <i>The genome is one sequence. The graph just can't tell which way it goes.</i></li>
     </ul></div>
-  <div data-key="recall-dbg-6"><p>The reads leave a fork at a repeat. What does the walk do there?</p>
+  <div data-key="recall-dbg-6"><p>The reads leave a fork at a repeat. What does the walk give you?</p>
     <ul>
     <li>✔ Separate contigs. <i>It stops where it can't tell which way to go.</i></li>
     <li>The whole sequence. <i>Every copy of the repeat shares the same k-mers, so their order is lost.</i></li>
@@ -1491,7 +1491,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dna-strands-read">read {n}</div>
   <div data-key="dna-strands-turned">Read {n} · reverse complement</div>
   <div data-key="dna-strands-pieces">{n} contigs. The k-mers of reads 2 and 4 are written on the other strand, so they never overlap the k-mers of reads 1 and 3, and the graph falls into pieces.</div>
-  <div data-key="dna-strands-joined">✔ With each read's reverse complement added, every k-mer is present on both strands and the pieces join. One contig spells the whole stretch; the other spells its reverse complement, the same DNA read from the other strand. Unicycler builds its graph from both strands like this and reports each contig once.</div>
+  <div data-key="dna-strands-joined">✔ With each read's reverse complement added, every k-mer is present on both strands and the pieces join. One contig spells the whole stretch, and the other spells its reverse complement, the same DNA read from the other strand. Unicycler builds its graph from both strands like this and reports each contig once.</div>
   <div data-key="dna-kmers-longer-note">No loop: with {k}-base k-mers, nothing in this stretch appears twice.</div>
   <div data-key="phred-short">Phred scores</div>
   <div data-key="phred-title">Phred scores</div>
@@ -1510,7 +1510,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="trim-title">Trimming the reads</div>
   <div data-key="trim"><p>Before assembly, the reads are cleaned up. In the practical, <b>fastp</b> does this, and a second <b>FastQC</b> run checks the result. Two things get trimmed: adapter sequence that a read ran into, and low-quality bases at the end of a read.</p></div>
   <div data-key="trim-adapter"><h3>Adapter trimming</h3><p>This fragment's insert was only {insert_length} bases long, but the sequencer still ran {read_length} cycles. After the insert, it carried on reading into the adapter, which starts <code>{adapter}</code>. Drag the scissors to where the adapter starts, then press <b>Trim</b>.</p></div>
-  <div data-key="trim-adapter-right">✔ Yes: from here on the read is adapter, not genome. Those {adapter_length} bases are trimmed, even though the sequencer read them well.</div>
+  <div data-key="trim-adapter-right">✔ Right. From here on the read is adapter, not genome, so those {adapter_length} bases are trimmed even though the sequencer read them well.</div>
   <div data-key="trim-adapter-early">That cut would remove some of the insert too. Move the scissors along to the start of <code>{adapter}</code>.</div>
   <div data-key="trim-adapter-late">Some adapter is still in front of the scissors. Move them back to the adapter's first letters.</div>
   <div data-key="trim-quality"><h3>Low-quality ends</h3><p>Here’s Read 2 again. In this example, we cut from the end until we reach a base with Q{trim_q} or higher. Put the scissors where that leaves the read and press <b>Trim</b>.</p><p>In the practical we used fastp’s <code>--cut_right</code>. It checks an average across a moving window before deciding where to cut.</p></div>
@@ -1519,7 +1519,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="trim-scissors-at">{n} bases cut off</div>
   <div data-key="trim-q-early">That cut takes off a base of Q{trim_q} or higher. Start at the last base and stop at the first one that meets the cutoff.</div>
   <div data-key="trim-q-late">The read still ends in a base below Q{trim_q}. Move the scissors further in.</div>
-  <div data-key="trim-q-done">✔ The last {n_cut} bases were below Q{trim_q}. The low score farther inside stays because the score just before that tail met the cutoff.</div>
+  <div data-key="trim-q-done">✔ The last {n_cut} bases were below Q{trim_q}. The low score farther in stays, because trimming stops at the first base from the end that meets the cutoff.</div>
   <div data-key="trim-chart-title">The whole run</div>
   <div data-key="trim-chart-read">Read {n}</div>
   <div data-key="trim-chart"><p>The dots show the mean quality score at each base position across all {n_qc_reads} simulated reads, including the examples above. Look at how the mean drops towards the end.</p><p>Trim each read from the end until it reaches a base with a score of Q{trim_q} or higher. Which part of the graph do you expect to change most?</p></div>
@@ -1535,7 +1535,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="phred-score">A score of <code>{quality}</code> is <b>Q{score}</b>, because the ASCII code of <code>{quality}</code> is {code}, and {code} − 33 = {score}.</div>
   <div data-key="n50-short">Assembly report</div>
   <div data-key="n50-title">The assembly report</div>
-  <div data-key="n50"><p><b>QUAST</b> reports the contig count, largest contig, total length and N50. Compare the reports for the two graphs of the phiX stretch. Use the <b>?</b> buttons to check what each number measures.</p></div>
+  <div data-key="n50"><p><b>QUAST</b> reports the contig count, largest contig, total length and N50. Compare the reports for two graphs of a short piece of phiX. Use the <b>?</b> buttons to check what each number measures.</p></div>
   <div data-key="n50-fasta">Show assembly FASTA</div>
   <div data-key="n50-row-metric">Statistic</div>
   <div data-key="n50-col">k = {k}</div>
@@ -1552,7 +1552,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="n50-help-total">Add up the lengths of all the contigs. In this example the total can exceed the original stretch because neighbouring contigs share some bases at their ends.</div>
   <div data-key="n50-help-n50">The <b>N50</b> says how long the pieces are. Sort the contigs from longest to
     shortest and add up their lengths: the N50 is the length of the contig that takes the running total to half the
-    total length or more. At least half the assembly is in contigs this long or longer. To judge a join, look for reads that support it.</div>
+    total length or more. At least half the assembly is in contigs this long or longer.</div>
   <div data-key="n50-overlap-note">The contigs add up to {total} bp, more than the {line_length}-base stretch, because neighbouring contigs share {k_minus_1} bases where they meet.</div>
   <div data-key="n50-bar">Contig {id} · {length} bp {found}</div>
   <div data-key="n50-find-title"><h3>Read the report</h3></div>
@@ -1561,13 +1561,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="n50-panel">k = {k} · contigs: {n}</div>
   <div data-key="n50-join">Force a join across the repeat</div>
   <div data-key="n50-join-unavailable">Choose the graph with a repeat to try a forced join.</div>
-  <div data-key="n50-joined">We picked one route across the repeat. Check how the N50 changed.</div>
+  <div data-key="n50-joined">We picked one way across the repeat. Look at how N50 changed.</div>
   <div data-key="n50-evidence"><p>N50 went up. What new evidence did we gain for the join?</p></div>
   <div data-key="n50-ev-none">None: no read links the pieces that way</div>
   <div data-key="n50-ev-reads">More reads now support it</div>
   <div data-key="n50-ev-longer">Longer contigs are more accurate</div>
-  <div data-key="n50-ev-right">✔ The join changed. The reads stayed the same.</div>
-  <div data-key="n50-ev-wrong">The reads are the same as before. Which part of the assembly changed?</div>
+  <div data-key="n50-ev-right">✔ Right. We only changed the join. The reads are the same as before, so there’s no new evidence for it.</div>
+  <div data-key="n50-ev-wrong">The reads haven’t changed. What did we change to raise N50?</div>
   <div data-key="n50-check">Check against the known stretch</div>
   <div data-key="n50-in-line">✔ in the known stretch</div>
   <div data-key="n50-not-in-line">✘ not in the known stretch</div>
@@ -1579,9 +1579,9 @@ body:not(.editing) .edit-only { display: none !important; }
     <ul>
     <li>✔ Whether any reads support the joins that made B's longer contig <i>B has longer pieces, but these numbers can't say whether its joins are right. Here B was made by joining across the repeat without any read that spans it.</i></li>
     <li>Nothing: use B, because its N50 is higher <i>Joining the wrong pieces also raises N50.</i></li>
-    <li>Nothing: use A, because it has more contigs <i>More contigs doesn't make an assembly right either; check the joins.</i></li>
+    <li>Nothing: use A, because it has more contigs <i>More contigs doesn’t make an assembly right either. Check the joins.</i></li>
     </ul></div>
-  <div data-key="n50-check-done">The {joined_length}-bp contig puts two stretches together that aren’t neighbours in the known sequence. The wrong join raised N50.</div>
+  <div data-key="n50-check-done">The {joined_length}-bp contig puts together two stretches that aren’t neighbours in the known sequence. The join was wrong, and it still raised N50.</div>
   <div data-key="recall-practice-1"><p>Why does a paired-end run give two FASTQ files, R1 and R2?</p>
     <ul><li>✔ Each fragment gives two reads, one from each end. <i>Read 1s go in one file and Read 2s in the other, in the same order, so mates can be matched up.</i></li>
     <li>One file is a backup of the other. <i>The files hold different reads: the two ends of each fragment.</i></li></ul></div>
@@ -1590,7 +1590,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>✔ Q30. <i>A score of Q30 means an estimated 0.1% chance of error.</i></li></ul></div>
   <div data-key="recall-practice-3"><p>The last bases of a read are Q40, but they are adapter. Should they be trimmed?</p>
     <ul><li>✔ Yes. <i>They were read well, but they aren't from the genome.</i></li>
-    <li>No. <i>A high score only says the base was read correctly; adapter still isn't genome.</i></li></ul></div>
+    <li>No. <i>A high score only says the base was read correctly. Adapter still isn’t genome.</i></li></ul></div>
   <div data-key="recall-practice-4"><p>Your assembly comes out as two contigs, because no read covers a stretch between them. What would most likely help?</p>
     <ul><li>✔ Sequence more reads (higher coverage). <i>The more reads land on the genome, the likelier it is that one covers the gap.</i></li>
     <li>Trim the reads harder. <i>Trimming makes reads shorter, so gaps get likelier, not rarer.</i></li>
@@ -1599,7 +1599,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <ul><li>✔ Try its reverse complement. <i>The read may come from the other strand.</i></li>
     <li>Reverse the order of its bases. <i>Reversing puts the bases in the right order. You also need to replace them with their partners.</i></li></ul></div>
   <div data-key="recall-practice-6"><p>In the phiX stretch, why did k = {dna_k_high} give one contig when k = {dna_k_low} gave several?</p>
-    <ul><li>✔ Nothing that long repeats there, so the graph doesn't fork. <i>At k = {dna_k_low}, {repeat} turns up twice; no {dna_k_high}-base k-mer does.</i></li>
+    <ul><li>✔ Nothing that long repeats there, so the graph doesn't fork. <i>At k = {dna_k_low}, {repeat} turns up twice, but no {dna_k_high}-base k-mer does.</i></li>
     <li>Longer k-mers correct sequencing errors. <i>There were no errors here: the fork came from a repeat.</i></li></ul></div>
   <div data-key="recall-practice-7"><p>What could happen if you used 4-mers to assemble a whole genome?</p>
     <ul><li>✔ The same 4-mer could show up in many places. <i>There are just 256 possible 4-mers. Copies of the same 4-mer share a box.</i></li>
@@ -1609,7 +1609,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>k = 21 <i>Shorter than the repeat, so both copies share k-mers and the graph forks.</i></li>
     <li>k = 61 <i>Longer than the reads, so no read gives any k-mers at all.</i></li></ul></div>
   <div data-key="recall-practice-9"><p>An unsupported join raises N50. What improved?</p>
-    <ul><li>✔ The measured contiguity. <i>N50 measures lengths. Check read support to assess the join.</i></li>
+    <ul><li>✔ How long the contigs are. <i>N50 only measures length. To check the join, look for reads that support it.</i></li>
     <li>The evidence that the assembly is correct. <i>A longer contig can contain a wrong join.</i></li></ul></div>
   <div data-key="recall-practice-10"><p>The genome should be about 120,000 bp. Assembly A has 3 contigs, a total length of 119,000 bp and an N50 of 50,000 bp. Assembly B has 1 contig of 160,000 bp. Which would you trust more?</p>
     <ul><li>B <i>One contig and a bigger N50, but its total length is far over the genome's size, so something in it is wrong.</i></li>
