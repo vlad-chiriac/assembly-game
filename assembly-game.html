@@ -861,7 +861,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="depth-title">Coverage</div>
   <div data-key="depth"><p>Why does a sequencing run read every part of the genome many times over? These slides follow one short stretch of phiX through sequencing to find out. The number of reads that cover a base is called its <b>coverage</b>, or depth.</p></div>
   <div data-key="cover-1">Take one copy of a {cover_length}-base stretch of phiX. A sample holds many copies like this one.</div>
-  <div data-key="cover-2">Library preparation breaks the copy at random, and the sequencer reads each piece. These short sequences are the <b>reads</b>. Each base ends up in exactly one read, which is <b>1× coverage</b>.</div>
+  <div data-key="cover-2">Library preparation breaks the copy at random, and the sequencer reads each piece. These short sequences are the <b>reads</b>. Each base ends up in exactly one read, which is <b>1× coverage</b>. (Reads from a real run all start the same length, often 150 bases. Here they vary so the pieces fit the copy.)</div>
   <div data-key="cover-3">The reads come off the sequencer shuffled, with nothing to say where each one came from. Can you tell which read follows which? No two reads share any bases, so there is nothing to go on. Without a reference genome to compare against (this is called <b>de novo assembly</b>), the reads are all we have.</div>
   <div data-key="cover-4">So we sequence {cover_copies} copies. Each copy breaks in different places, so its reads start and end somewhere new. Every base is now in {cover_copies} reads, which is <b>{cover_copies}× coverage</b>. Real runs usually aim for 30× or more, and because reads land at random, some bases get more reads than others.</div>
   <div data-key="cover-5">Look at the read from copy 2 that crosses a cut in copy 1. Its bases <b data-say="seq-overlap">overlap</b> the end of one read and the start of the next, so those two reads must sit side by side. Overlaps like this are the clues an assembler works from. In the next stage you’ll put all {n_cover} reads back together.</div>
@@ -1414,8 +1414,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="slides-detail-on">Less detail</div>
   <div data-key="pair-step-r2">A primer binds to the reverse template. Look at where <b>Read 2</b> starts: its first base is at the right of the diagram, and the read grows towards the left, along the partner strand. This sequence goes into the R2 file. Like Read 1, it runs past the short insert into the <b data-say="through">adapter</b>. Read 2 comes after many more cycles of chemistry, so its quality is usually a little lower than Read 1’s.</div>
   <div data-key="pair-step-reverse">Reverse Read 2 so its last base comes first. Each <b data-say="qrev">quality score</b> moves with its base, so reverse the quality line too. The labels’ 5′ → 3′ gives the direction each read was built in, and Read 2 was built the opposite way to Read 1.</div>
-  <div data-key="pair-step-complement">Read 2 also came from the partner strand. Replace each letter with its partner: A with T and C with G. Read 2’s <b>reverse complement</b> is now written in the same direction and on the same strand as Read 1. Its quality scores stay with their positions.</div>
-  <div data-key="pair-step-overlap">Slide the two rows until their bases agree. Both rows now hold <code>{overlap}</code> in the same columns: the <b data-say="overlap">overlap</b>. Two {read_length}-base reads cover the {fragment_length}-base insert because those {overlap_length} shared bases count once.</div>
+  <div data-key="pair-step-complement">Read 2 also came from the partner strand. Replace each letter with its partner: A with T and C with G. Read 2’s <b>reverse complement</b> is now written in the same direction and on the same strand as Read 1. Its quality scores stay with their positions. You won’t do this by hand: assemblers and trimming tools turn Read 2 round themselves.</div>
+  <div data-key="pair-step-overlap">Slide the two rows until their bases agree. Both rows now hold <code>{overlap}</code> in the same columns: the <b data-say="overlap">overlap</b>. Two {read_length}-base reads cover the {fragment_length}-base insert because those {overlap_length} shared bases count once. fastp can merge overlapping pairs like this into one longer read.</div>
   <div data-key="pair-upper">Upper strand · 5′ → 3′</div>
   <div data-key="pair-lower">Lower strand · 3′ → 5′</div>
   <div data-key="pair-cluster">Copies of one strand on the flowcell</div>
@@ -1432,7 +1432,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-tag-R">reverse strand</div>
   <div data-key="pair-site">Primer-binding site</div>
   <div data-key="pair-insert">DNA insert</div>
-  <div data-key="pair-r1">R1 · read from the left →</div>
+  <div data-key="pair-r1">R1 as recorded · 5′ → 3′</div>
   <div data-key="pair-r2">R2 · read from the right ←</div>
   <div data-key="pair-raw">R2 as recorded · 5′ → 3′</div>
   <div data-key="pair-reversed">R2 in reverse order · 3′ → 5′</div>
@@ -1441,7 +1441,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-slides-title">From two reads to one insert</div>
   <div data-key="pair-board-title">Place the last read</div>
   <div data-key="pair-board-open">Assemble the reads ▶</div>
-  <div data-key="pair-files">Read 1 and Read 2 are each saved as a <b>FASTQ</b> record of four lines. Press Play to show one line at a time: the <b data-fq="bases">bases</b>, the read's <b data-fq="name">name</b>, one <b data-fq="quality">quality score</b> for each base, and the <b data-fq="plus">+</b> line that separates the bases from the scores. The name says where the cluster sat: the instrument, run, flowcell, lane and tile, then its x and y position. After the space come the mate number (1 or 2, the only part that differs between mates), N for a read that passed the quality filter, a control number, and the sample number.</div>
+  <div data-key="pair-files">Read 1 and Read 2 are each saved as a <b>FASTQ</b> record of four lines. Press Play to show one line at a time: the <b data-fq="bases">bases</b>, the read's <b data-fq="name">name</b>, one <b data-fq="quality">quality score</b> for each base (shown here as numbers; the file stores each as a character, as the Phred stage explains), and the <b data-fq="plus">+</b> line that separates the bases from the scores. The name says where the cluster sat: the instrument, run, flowcell, lane and tile, then its x and y position. After the space come the mate number (1 or 2, the only part that differs between mates), N for a read that passed the quality filter, a control number, and the sample number.</div>
   <div data-key="pair-line-name">Sequence name</div>
   <div data-key="pair-line-bases">Bases</div>
   <div data-key="pair-line-plus">Separator</div>
