@@ -858,14 +858,12 @@ body:not(.editing) .edit-only { display: none !important; }
        stretch cut into reads; the next stage's board uses the same reads) -->
   <div data-key="depth-short">Coverage</div>
   <div data-key="depth-title">Coverage</div>
-  <div data-key="depth">
-    <p>A sequencing run reads every part of the genome many times over. Before we start putting reads back together, these slides show why that matters. The number of reads that cover a base is called its <b>coverage</b>, or depth.</p>
-  </div>
+  <div data-key="depth"><p>Why does a sequencing run read every part of the genome many times over? These slides follow one short stretch of phiX through sequencing to find out. The number of reads that cover a base is called its <b>coverage</b>, or depth.</p></div>
   <div data-key="cover-1">Take one copy of a {cover_length}-base stretch of phiX. A sample holds many copies like this one.</div>
-  <div data-key="cover-2">Library preparation cuts the copy into pieces and the sequencer reads each one. Every base is in one read: <b>1× coverage</b>.</div>
-  <div data-key="cover-3">The reads come off the sequencer shuffled. No two reads share any bases, so nothing tells us which one comes next. Without a reference genome to compare against (this is called <b>de novo assembly</b>), we can’t put them back in order.</div>
-  <div data-key="cover-4">This time we sequence {cover_copies} copies, each cut in different places. Every base is now in {cover_copies} reads, which is <b>{cover_copies}× coverage</b>. Real runs usually aim for 30× or more.</div>
-  <div data-key="cover-5">A read from copy 2 crosses a cut in copy 1. Its bases <b data-say="seq-overlap">overlap</b> the end of one read and the start of the next, so those two reads must sit side by side. In the next stage you’ll put all {n_cover} reads back together using overlaps like this one.</div>
+  <div data-key="cover-2">Library preparation breaks the copy at random, and the sequencer reads each piece. These short sequences are the <b>reads</b>. Each base ends up in exactly one read, which is <b>1× coverage</b>.</div>
+  <div data-key="cover-3">The reads come off the sequencer shuffled, with nothing to say where each one came from. Can you tell which read follows which? No two reads share any bases, so there is nothing to go on. Without a reference genome to compare against (this is called <b>de novo assembly</b>), the reads are all we have.</div>
+  <div data-key="cover-4">So we sequence {cover_copies} copies. Each copy breaks in different places, so its reads start and end somewhere new. Every base is now in {cover_copies} reads, which is <b>{cover_copies}× coverage</b>. Real runs usually aim for 30× or more.</div>
+  <div data-key="cover-5">Look at the read from copy 2 that crosses a cut in copy 1. Its bases <b data-say="seq-overlap">overlap</b> the end of one read and the start of the next, so those two reads must sit side by side. Overlaps like this are the clues an assembler works from. In the next stage you’ll put all {n_cover} reads back together.</div>
   <div data-key="cover-copy">Copy {n}</div>
   <div data-key="cover-read">Read {n}</div>
   <div data-key="cover-depth">Coverage</div>
@@ -897,10 +895,10 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>Find a read whose start matches the end of the last one you placed.</li>
     <li>A short read can sit entirely inside a longer one, because both copies start and end in the same places. Put it where all its bases agree.</li>
   </ul>
-  <div data-key="olc-success">✔ You’ve assembled the reads! Every overlap agrees. Read down each column to see where each consensus base came from.</div>
+  <div data-key="olc-success">✔ Well done, you’ve just done what an OLC assembler does: found the overlaps, laid the reads out and read off the consensus. Read down a column to see where each consensus base came from.</div>
   <!-- the olc join checks: reads from the phix stretch, drawn base by base; {first}, {right}, {decoy}... are filled in -->
-  <div data-key="olc-defend-title">Which join can you defend?</div>
-  <div data-key="olc-defend"><p>Which of these reads comes after the read at the top? Pick one, and it will line up where it overlaps the most.</p></div>
+  <div data-key="olc-defend-title">Which read comes next?</div>
+  <div data-key="olc-defend"><p>Pick the read that follows the one at the top. It will slide to where it overlaps the most.</p></div>
   <div data-key="join-read">Read</div>
   <div data-key="join-next">Next?</div>
   <div data-key="join-longer">Longer read</div>
@@ -929,9 +927,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- stage: coverage and errors -->
   <div data-key="coverage-short">Gaps &amp; errors</div>
   <div data-key="coverage-title">Gaps and errors</div>
-  <div data-key="coverage">
-    <p>Look for a gap where no read reaches, then a wrong base that only one read covers. What changes when we add more reads?</p>
-  </div>
+  <div data-key="coverage"><p>Sequencers sometimes misread a base, and reads land at random. With too few reads, two things can go wrong: a gap that no read reaches, and a wrong base that only one read covers. What would more reads change?</p></div>
   <div data-key="coverage-gap">
     <h3>Not enough reads</h3>
   </div>
@@ -939,7 +935,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>Build as much as you can. You won't be able to connect all the reads into a single sequence. You should end up with two separate pieces.</li>
   </ul>
   <div data-key="coverage-gap-wrong">Find the column where you joined the pieces. Which read crosses that join?</div>
-  <div data-key="coverage-gap-success">✔ You end up with two separate pieces, called <b>contigs</b>. Only a read that covers bases on both sides of the gap could join them.</div>
+  <div data-key="coverage-gap-success">✔ That’s as far as these reads go. Nothing crosses the gap, so you’re left with two separate pieces, called <b>contigs</b>. We can’t say what lies between them, or even how long the gap is. Only a read covering bases on both sides could join them.</div>
   <div data-key="coverage-single">
     <h3>Only one read</h3>
 <p>Place the remaining reads. Find the column where coverage drops to one.</p>
@@ -947,19 +943,19 @@ body:not(.editing) .edit-only { display: none !important; }
   <ul data-key="coverage-single-hints">
     <li>Use the numbers below the consensus. Start near the middle of the stretch.</li>
   </ul>
-  <div data-key="coverage-single-success">✔ Compare <code>{wrong_word}</code> in the consensus with <code>{right_word}</code> in the real sequence. The middle base is different. Only one read covers that column, so the consensus has to take its letter, error and all.</div>
+  <div data-key="coverage-single-success">✔ It assembled, but look again: the consensus says <code>{wrong_word}</code> where the real sequence has <code>{right_word}</code>. Only one read covers that column, so nothing could outvote its error. At low coverage, mistakes like this get into the assembly without anyone noticing.</div>
   <div data-key="coverage-pause"><p>If you’re taking a break here, compare the gap and the wrong base with a neighbour. What would another read have to cover in each case?</p></div>
 
   <!-- stage: whole passage -->
   <div data-key="whole-short">Whole stretch</div>
   <div data-key="whole-title">The whole stretch</div>
-  <div data-key="whole"><p>These {whole_n_reads} reads cover the {genome_name} from Stage 2. Comparing every read with every other read quickly adds up. Try placing the last three reads to see the board at this scale.</p></div>
+  <div data-key="whole"><p>Here is the whole {genome_name} from Stage 2, as {whole_n_reads} reads. Most are already on the board. Place the last three, and think about how long the whole board would have taken by hand.</p></div>
   <div data-key="whole-board">Place the last three reads (optional)</div>
   <ul data-key="whole-hints">
     <li>Find a read whose start matches the end of one you've placed.</li>
 <li>The finished assembly should have roughly {copies}× coverage throughout.</li>
   </ul>
-  <div data-key="whole-success">✔ The last three reads fit.</div>
+  <div data-key="whole-success">✔ The last three reads fit. A human genome would need about 600 million of them.</div>
   <div data-key="whole-points">
 <ul>
 <li>Sequencers give us short, overlapping reads, and assembly puts them back together.</li>
@@ -975,8 +971,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- stage: k-mers -->
   <div data-key="kmers-short">K-mers</div>
   <div data-key="kmers-title">K-mers</div>
-  <div data-key="kmers"><p>A <b>k-mer</b> is a stretch of <b>k</b> bases. Start with a window four bases wide. Chop the bases under the window, move it one place, and chop again. How many bases do the two pieces share?</p>
-<p>De Bruijn assemblers use these shorter pieces to find overlaps. Try joining the pieces from one read before we use k-mers from many reads.</p></div>
+  <div data-key="kmers"><p>A <b>k-mer</b> is a piece of sequence <b>k</b> bases long. The <b>k</b> gives the length, and <b>mer</b> just means “part”. Start with a window four bases wide. Chop the bases under the window, move it one place, and chop again. How many bases do the two pieces share?</p> <p>Comparing every read with every other read gets slow. De Bruijn assemblers cut the reads into k-mers instead, and look for overlaps between those. Try joining the pieces from one read before we use k-mers from many reads.</p></div>
   <div data-key="kmers-one"><h3>Chop a read into k-mers</h3></div>
   <div data-key="kmer-window-left">← Move left</div>
   <div data-key="kmer-window-right">Move right →</div>
@@ -1009,7 +1004,7 @@ body:not(.editing) .edit-only { display: none !important; }
 
   <!-- stage: graphs -->
 
-  <div data-key="graphs-chain"><h3>From k-mers to a graph</h3><p>Each k-mer gets a box. Pick the tile whose first <code>k − 1</code> bases match the end of the last box. Its final base extends the sequence.</p></div>
+  <div data-key="graphs-chain"><h3>From k-mers to a graph</h3><p>Each k-mer gets a box. We’re still joining by overlaps, only now between k-mers rather than whole reads. Pick the tile whose first <code>k − 1</code> bases match the end of the last box. Its final base extends the sequence.</p></div>
 
   <!-- stage: build a graph -->
   <div data-key="build-short">Build a graph</div>
@@ -1337,8 +1332,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- real dna block -->
   <div data-key="paired-short">Paired reads</div>
   <div data-key="paired-title">Paired-end sequencing</div>
-  <div data-key="paired"><p>With <b>paired-end sequencing</b>, each DNA fragment is read from both ends. The two reads face opposite ways, so before we can look for an overlap between them, we need to turn one of them round to match the other.</p></div>
-  <div data-key="pair-step-overview">This is one long DNA molecule from the purified sample. At this scale it looks like a single line. Zoom in to see its two strands before we start library preparation.</div>
+  <div data-key="paired"><p>With <b>paired-end sequencing</b>, each DNA fragment is read from both ends, so the two reads face opposite ways. How do we line them up to look for an overlap?</p></div>
+  <div data-key="pair-step-overview">We start with one long molecule of DNA from the purified sample. At this scale it looks like a single line. Zoom in to see its two strands.</div>
   <div data-key="pair-brief-cut">The two rows show one molecule of purified DNA. Library preparation starts here, with the DNA breaking into short <b>fragments</b>. We’ll follow the dark fragment in the middle.</div>
   <div data-key="pair-brief-adapters">We add <b>adapters</b> to both ends of each fragment. They help the DNA attach to the flowcell and give the sequencing primer a place to bind. An <b>index</b> in an adapter identifies the sample. The prepared fragments make up the <b>sequencing library</b>.</div>
   <div data-key="pair-brief-attach">The DNA strands separate. Short strands called <b data-say="oligos">oligos</b> line the <b>flowcell</b>. Watch one DNA strand’s adapter tip pair with one of them.</div>
@@ -1346,24 +1341,24 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-brief-r1">Each flash gives us the next base of <b>Read 1</b>. A copy that falls <b data-say="out-of-phase">out of phase</b> can flash the colour for the previous base. Look at the <b data-say="quality">quality scores</b> under the letters.</div>
   <div data-key="pair-brief-r2">The instrument switches templates and reads from the other end. That gives <b>Read 2</b>. The next stage lines up the letters in the two reads.</div>
   <div data-key="pair-zoom">Zoom in</div>
-  <div data-key="pair-step-whole">Pick an A on either strand and look across the ladder. You’ll find a T. C pairs with G in the same way. Each rung is a <b>base pair</b>, held together by hydrogen bonds.</div>
-  <div data-key="pair-step-cut">Before sequencing, we break the DNA into <b>fragments</b>. The breaks fall in different places, so the pieces vary in length. Follow the dark fragment in the middle.</div>
-  <div data-key="pair-step-focus">This fragment is our <b data-say="insert">insert</b>, the piece of sample DNA that will sit between the two adapters. The diagram uses far fewer bases than a real insert.</div>
-  <div data-key="pair-step-index">An <b>index</b> is a short DNA barcode within an adapter. Samples prepared with different indexes can go into one run. Afterwards the software uses the index reads to sort the data back into samples.</div>
-  <div data-key="pair-step-tip">The <b>adapter tip</b> is the part farthest from the insert. Its bases can pair with short DNA strands fixed to the flowcell. That holds the insert close to the surface.</div>
-  <div data-key="pair-step-sites">A <b>sequencing primer</b> binds at the marked site beside the insert. DNA polymerase adds bases to the primer, starting at the end nearest the insert.</div>
-  <div data-key="pair-step-library">We attach <b>adapters</b> to the two ends. Their sequences are known, so the sequencer has somewhere to start reading even though we don’t yet know the insert sequence. All the prepared fragments together make up the <b>library</b>.</div>
-  <div data-key="pair-step-denature">We separate the two strands so their bases can pair with DNA on the flowcell. This is called <b>denaturation</b>. The drawing follows the lower strand, which still has its adapters.</div>
+  <div data-key="pair-step-whole">Pick an A on either strand and look straight across. Its partner is a T, and C pairs with G. So if we know one strand, we also know the other. Each rung is a <b>base pair</b>, held together by hydrogen bonds.</div>
+  <div data-key="pair-step-cut">Before sequencing, we break the DNA into <b>fragments</b>. The breaks fall in different places, so the pieces come out different lengths. Find the dark fragment in the middle.</div>
+  <div data-key="pair-step-focus">We’ll follow this fragment through the sequencer. The sample DNA that ends up between the two adapters is called the <b data-say="insert">insert</b>. A real insert has far more bases than this.</div>
+  <div data-key="pair-step-index">Several samples can share one run. Each sample’s adapters carry their own short barcodes, called <b>indexes</b>. After the run, the software reads the indexes to sort the reads back into samples.</div>
+  <div data-key="pair-step-tip">The outer end of each adapter is its <b>adapter tip</b>. Its bases can pair with short DNA strands fixed to the flowcell, and that is what holds the insert in place.</div>
+  <div data-key="pair-step-sites">A <b>sequencing primer</b> binds at the marked site beside the insert. DNA polymerase then adds bases to the primer’s end, starting with the first base of the insert.</div>
+  <div data-key="pair-step-library">How does the sequencer know where to start, when nobody knows the insert’s sequence yet? We give it a known sequence to start from. Short stretches of known DNA, called <b>adapters</b>, go on both ends. All the prepared fragments together make up the <b>library</b>.</div>
+  <div data-key="pair-step-denature">Next, the two strands come apart. This is called <b>denaturation</b>, and it leaves each adapter tip free to pair with DNA on the flowcell. Each strand keeps its adapters. Follow the lower strand.</div>
   <div data-key="pair-surface">Flowcell surface</div>
-  <div data-key="pair-step-attach">DNA is copied and read on the <b>flowcell</b>. Short DNA strands called <b data-say="oligos">oligos</b> are fixed to it. <b data-say="attach">Our strand</b> binds when its adapter tip pairs with an oligo.</div>
+  <div data-key="pair-step-attach">Inside the sequencer is the <b>flowcell</b>, a surface covered in short DNA strands called <b data-say="oligos">oligos</b>. <b data-say="attach">Our strand</b>’s adapter tip pairs with one of them, and that holds the strand in place.</div>
   <div data-key="pair-step-extend">The <b data-say="oligo">oligo</b> acts as a primer. DNA polymerase adds bases to it, making a <b data-say="copy">complementary copy</b>. The <b data-say="wash">original strand</b> washes away when the pair separates. The <b data-say="kept-copy">new copy</b> stays attached to the flowcell.</div>
-  <div data-key="pair-step-bend">The free adapter tip on the copy pairs with an oligo nearby. Both ends are now attached to the flowcell, so the strand forms an arch called a <b data-say="bridge">bridge</b>.</div>
-  <div data-key="pair-step-copy">DNA polymerase extends the second oligo along the bridge. The new strand follows the usual pairing rules, A with T and C with G.</div>
-  <div data-key="pair-step-split">The strands separate, leaving each attached at one end. Both can now form a new bridge. The labels F and R mark the two kinds of template used for Read 1 and Read 2.</div>
-  <div data-key="pair-step-cluster">Copying the strands over and over makes a <b data-say="cluster">cluster</b>. When the copies are read together, the camera gets a bright spot at that position. The copies shown here stand in for about a thousand strands.</div>
+  <div data-key="pair-step-bend">The copy is held at one end. Its free adapter tip bends over and pairs with an oligo nearby, so the strand forms an arch called a <b data-say="bridge">bridge</b>.</div>
+  <div data-key="pair-step-copy">Now DNA polymerase extends the second oligo along the bridge. It adds the partner of each base it meets: T opposite A, G opposite C.</div>
+  <div data-key="pair-step-split">The two strands separate, and each stays attached by one end, so both can form a new bridge. The labels F and R mark the two kinds of template used for Read 1 and Read 2. What happens to the number of copies each time this repeats?</div>
+  <div data-key="pair-step-cluster">It doubles each round, so the copies pile up into a <b data-say="cluster">cluster</b> of strands from one fragment. When they are all read at once, their light adds up to a spot bright enough for the camera. The copies shown here stand in for about a thousand strands.</div>
   <div data-key="pair-step-pick">The two kinds of strand are attached by different oligos. The reverse strands are cut away before Read 1, leaving one kind of template in the cluster.</div>
   <div data-key="pair-step-r1">A primer binds to each forward template. The sequencer adds one tagged base per cycle, photographs the cluster, then removes the tag so the next cycle can start. Some strands fall a cycle behind (<b data-say="phasing">phasing</b>) or get a cycle ahead (<b>pre-phasing</b>). Their colours can disagree. Each base call gets a <b data-say="quality">quality score</b> for how confident the sequencer was.</div>
-  <div data-key="pair-step-turn">The sequencer also reads the indexes to tell the samples apart. After Read 1, the forward strands are copied again, then washed away. The reverse copies stay on the flowcell for Read 2.</div>
+  <div data-key="pair-step-turn">That’s one end of the insert. To read the other end, the forward strands are copied again, then washed away, leaving the reverse copies for Read 2. The sequencer also reads the indexes here, to tell the samples apart.</div>
   <div data-key="pair-step-reads">The two rows are mates. They came from opposite ends of the same fragment. Read 1 goes into the R1 file and Read 2 goes into the R2 file. Their names let us match them up later.</div>
   <div data-key="box-copy-look">If the next letter on the bridge is A, which base will DNA polymerase add?</div>
   <div data-key="box-copy">T goes opposite A. C and G pair in the same way.</div>
@@ -1415,10 +1410,10 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="label-seq-overlap"><b>overlap</b>: the same letters in two reads</div>
   <div data-key="slides-detail">More detail</div>
   <div data-key="slides-detail-on">Less detail</div>
-  <div data-key="pair-step-r2">A primer binds to the reverse template. Now the sequencer reads from the other end of the insert, along the partner strand. The resulting sequence goes into the R2 file.</div>
+  <div data-key="pair-step-r2">A primer binds to the reverse template. Look at where <b>Read 2</b> starts: its first base is at the right of the diagram, and the read grows towards the left, along the partner strand. This sequence goes into the R2 file.</div>
   <div data-key="pair-step-reverse">Reverse Read 2 so its last base comes first. Each <b data-say="qrev">quality score</b> moves with its base, so reverse the quality line too.</div>
   <div data-key="pair-step-complement">Read 2 also came from the partner strand. Replace each letter with its partner: A with T and C with G. Read 2’s <b>reverse complement</b> is now written in the same direction and on the same strand as Read 1. Its quality scores stay with their positions.</div>
-  <div data-key="pair-step-overlap">Slide the two rows until their bases agree. The <b data-say="overlap">overlap</b> is <code>{overlap}</code>. Count those {overlap_length} bases once when you join the two {read_length}-base reads to span the {fragment_length}-base insert.</div>
+  <div data-key="pair-step-overlap">Slide the two rows until their bases agree. Both rows now hold <code>{overlap}</code> in the same columns: the <b data-say="overlap">overlap</b>. Two {read_length}-base reads cover the {fragment_length}-base insert because those {overlap_length} shared bases count once.</div>
   <div data-key="pair-upper">Upper strand · 5′ → 3′</div>
   <div data-key="pair-lower">Lower strand · 3′ → 5′</div>
   <div data-key="pair-cluster">Copies of one strand on the flowcell</div>
