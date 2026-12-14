@@ -786,3 +786,5 @@ Active recall (`show_recall`):
   quality, Read 2 lower quality). More detail adds tagmentation, i7/i5, P5/P7, the cut oligo, the blocking cap,
   read length, substitution errors, 5′/3′.
 - 3.1 and the 3.2 board still use the 19-base practice fragment (`practice_pair()`).
+
+- Code review (2026-12-14): best-practice research and a code review are listed in TODO.md under "Code review". Nothing was changed; the user put content polish first.

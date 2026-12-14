@@ -39,3 +39,17 @@
 - [ ] Checking an assembly is right, not just long (BUSCO)
 - [ ] Two copies of each chromosome: differences between them make bubbles in the graph
 - [ ] Show that a longer k isn't always best: too long, and the assembly breaks into lots of small contigs
+
+## Code review (2026-12-14): research done, nothing changed yet
+
+Best-practice research (WCAG 2.2 AA, MDN, web.dev, OWASP) and a review of the code. Already fine: localStorage wrapped, typed input checked and escaped, reduced motion respected, decorative SVGs hidden, board keyboard-usable, focus outlines, a11y-dialog menu.
+
+- [ ] Read aloud: `last.onend` throws if a button finds no text; speak one sentence at a time (Chrome cuts long utterances).
+- [ ] One teardown per stage: restart tutorials / remake rebuild stages without stopping timers and ResizeObservers (the slideshow's text observer is never disconnected).
+- [ ] Reduced motion read once at load: listen for changes to the media query.
+- [ ] Changing stage: move focus to the stage heading (tabindex -1) and update document.title.
+- [ ] K-mer pool chips are spans (mouse only): make them buttons; give each graph a short text description (WCAG 2.1.1).
+- [ ] Slideshows: slide text and caption are both aria-live, so each step is announced twice; keep the caption only.
+- [ ] Measure: a click-then-click way to place a read without dragging (WCAG 2.5.7); small controls at least 24x24 px (2.5.8).
+- [ ] Move the headless probes (whole-stage walk, slideshow walk, placeholder check) and a run script into tests/ in the repo.
+- Leave as is: innerHTML only takes our own text or escaped input; the text editor's saved HTML is per browser; D3 v4.8 works offline; no CSP needed for a local file.
