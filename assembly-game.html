@@ -1338,8 +1338,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-brief-adapters">We add <b>adapters</b> to both ends of each fragment. They help the DNA attach to the flowcell and give the sequencing primer a place to bind. An <b>index</b> in an adapter identifies the sample. The prepared fragments make up the <b>sequencing library</b>.</div>
   <div data-key="pair-brief-denature">Before the DNA can attach to the flowcell, its two strands have to come apart. This is called <b>denaturation</b>. Each strand keeps its adapters. We’ll follow the lower one.</div>
   <div data-key="pair-brief-attach">Short strands called <b data-say="oligos">oligos</b> line the <b>flowcell</b>. Watch the adapter tip of our strand pair with one of them.</div>
-  <div data-key="pair-brief-cluster">The strand on the flowcell is copied in place. The copies stay near each other in a <b data-say="cluster">cluster</b>, so their combined signal is bright enough for the camera to see.</div>
-  <div data-key="pair-brief-r1">Each flash gives us the next base of <b>Read 1</b>. A copy that falls <b data-say="out-of-phase">out of phase</b> can flash the colour for the previous base. Look at the <b data-say="quality">quality scores</b> under the letters.</div>
+  <div data-key="pair-brief-cluster">The strand on the flowcell is copied in place. The copies stay near each other in a <b data-say="cluster">cluster</b>. One strand gives off too little light to see, but a whole cluster lighting up together makes a spot the camera can pick up.</div>
+  <div data-key="pair-brief-r1">How does the sequencer see which base was added? Each cycle, every strand in the cluster gains one base. Each kind of base carries its own <b>fluorescent dye</b>, so the cluster glows the colour of that base and a camera photographs it. The colours give us <b>Read 1</b>, one base at a time. A copy that falls <b data-say="out-of-phase">out of phase</b> glows the colour of the previous base. Look at the <b data-say="quality">quality scores</b> under the letters.</div>
   <div data-key="pair-brief-r2">The instrument switches templates and reads from the other end. That gives <b>Read 2</b>. The next stage lines up the letters in the two reads.</div>
   <div data-key="pair-zoom">Zoom in</div>
   <div data-key="pair-step-whole">Pick an A on either strand and look straight across. Its partner is a T, and C pairs with G. So if we know one strand, we also know the other. Each rung is a <b>base pair</b>, held together by hydrogen bonds.</div>
@@ -1358,7 +1358,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-split">The two strands separate, and each stays attached by one end, so both can form a new bridge. The labels F and R mark the two kinds of template used for Read 1 and Read 2. What happens to the number of copies each time this repeats?</div>
   <div data-key="pair-step-cluster">It doubles each round, so the copies pile up into a <b data-say="cluster">cluster</b> of strands from one fragment. When they are all read at once, their light adds up to a spot bright enough for the camera. The copies shown here stand in for about a thousand strands.</div>
   <div data-key="pair-step-pick">The two kinds of strand are attached by different oligos. The reverse strands are cut away before Read 1, leaving one kind of template in the cluster.</div>
-  <div data-key="pair-step-r1">A primer binds to each forward template. The sequencer adds one tagged base per cycle, photographs the cluster, then removes the tag so the next cycle can start. Some strands fall a cycle behind (<b data-say="phasing">phasing</b>) or get a cycle ahead (<b>pre-phasing</b>). Their colours can disagree. Each base call gets a <b data-say="quality">quality score</b> for how confident the sequencer was.</div>
+  <div data-key="pair-step-r1">A primer binds to each forward template. Each cycle, DNA polymerase adds one base to every strand. That base carries a <b>fluorescent dye</b> whose colour says whether it is A, C, G or T, and a cap that stops the strand growing any further. A laser makes the dyes glow, and the camera photographs the cluster’s colour. Then the dye and the cap are cut off so the next cycle can start. Some strands fall a cycle behind (<b data-say="phasing">phasing</b>) or get a cycle ahead (<b>pre-phasing</b>), so their colours can disagree. Each base call gets a <b data-say="quality">quality score</b> for how confident the sequencer was.</div>
   <div data-key="pair-step-turn">That’s one end of the insert. To read the other end, the forward strands are copied again, then washed away, leaving the reverse copies for Read 2. The sequencer also reads the indexes here, to tell the samples apart.</div>
   <div data-key="pair-step-reads">The two rows are mates. They came from opposite ends of the same fragment. Read 1 goes into the R1 file and Read 2 goes into the R2 file. Their names let us match them up later.</div>
   <div data-key="box-copy-look">If the next letter on the bridge is A, which base will DNA polymerase add?</div>
@@ -1386,9 +1386,9 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="now-split">Each strand keeps the end attached to the flowcell.</div>
   <div data-key="now-cluster">One strand is copied over and over into a cluster.</div>
   <div data-key="now-pick">The reverse strands wash away before Read 1.</div>
-  <div data-key="now-r1">The camera records one base per cycle. Mixed colours make a call less certain.</div>
+  <div data-key="now-r1">Each new base glows its dye’s colour, and the camera records it. Mixed colours make a call less certain.</div>
   <div data-key="now-turn">The forward strands are copied to make templates for Read 2.</div>
-  <div data-key="now-r2">The camera records bases starting from the insert’s other end.</div>
+  <div data-key="now-r2">The same colour reading starts again from the insert’s other end.</div>
   <div data-key="now-reads">Read 1 and Read 2 come from opposite ends of the same fragment.</div>
   <div data-key="now-reverse">Read 2’s bases change order, and each quality score moves with its base.</div>
   <div data-key="now-complement">Each letter changes to its partner. Its quality score stays in the same column.</div>
