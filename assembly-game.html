@@ -212,7 +212,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .tint-card.strand-slides:not(.read-slides) > .slide-figure { flex:0 1 auto; min-height:0; display:flex; flex-direction:column; }
 .tint-card.strand-slides:not(.read-slides) .slide-figure > * { flex:none; }
 .tint-card.strand-slides:not(.read-slides) .slide-figure > .slide-panel { flex:0 1 auto; min-height:9.5rem; }
-/* stage 4's slides hold only read records, so its panel has no fixed height (that is for stage 1's flow-cell
+/* stage 3's slides hold only read records, so its panel has no fixed height (that is for stage 1's flow-cell
    diagrams): it is as tall as the records, which start at the top, so the consensus row added below moves nothing */
 .read-slides .slide-panel { height:auto; justify-content:flex-start; }
 .strand-slides .slide-panel > .prep-scene { flex:1 1 0; min-height:0; }
@@ -331,7 +331,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 @media (prefers-reduced-motion: no-preference) {
 }
 .strand-bases small { display: block; font: 10px/1 system-ui; }
-/* rows of bases, one cell per base (stage 4.3's pair, the olc join checks): the unread middle as ?, and in the join
+/* rows of bases, one cell per base (stage 3.3's pair, the olc join checks): the unread middle as ?, and in the join
    checks each base under a read green where it agrees and red where it clashes */
 .letter-grid { display: grid; grid-template-columns: max-content repeat(var(--span), minmax(0, 1.6rem)); gap: 3px 1px;
   margin: 12px 0; font: bold 15px/1.7 "Courier New", monospace; text-align: center; }
@@ -342,8 +342,17 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .letter-grid .read-cell { background: var(--soft); outline: 1px solid var(--line); outline-offset: -1px; }
 .letter-grid .agree-cell { background: var(--match-bg); color: var(--match-ink); }
 .letter-grid .clash-cell { background: var(--error-bg); color: var(--error-ink); }
+.letter-grid .cut-start { margin-left: 8px; }
+.letter-grid .depth-cell { font-weight: normal; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .strand-motion .letter-grid .moving.cut-start { animation: cut-open .6s ease-out .2s backwards; }
+  .strand-motion .letter-grid .new-copy { animation: prep-fade-in .6s ease-out backwards; }
+  .strand-motion .letter-grid .agree-cell { animation: agree-in .6s ease-out .2s backwards; }
+}
+@keyframes cut-open { from { margin-left: 0; } }
+@keyframes agree-in { from { background: var(--soft); color: inherit; } }
 .join-check .answer code { font: bold 15px "Courier New", monospace; letter-spacing: .15em; }
-/* stage 4.1: the records are laid out as on the next slides; each line has a tinted label just past the read's end
+/* stage 3.1: the records are laid out as on the next slides; each line has a tinted label just past the read's end
    (--record-end: where the read ends, as a share of the row) pointing back at it. The label and its word in the slide
    text share a highlighter tint, in the order the lines are revealed */
 .record-annotated, .slide-text { --fq-bases: var(--link-0); --fq-name: var(--link-1); --fq-quality: var(--link-2); --fq-plus: var(--link-3); }
@@ -366,7 +375,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 }
 /* fastq records: the header and + lines as text, the bases and qualities in the read-row grid */
 .fastq-record { margin-bottom: 14px; --fastq-text: clamp(12px,2.2vw,15px); }
-/* from stage 5.3 on, a button swaps a record's qualities between the characters and their Q scores; it sits just after
+/* from stage 4.3 on, a button swaps a record's qualities between the characters and their Q scores; it sits just after
    the quality row's last cell (--swap-at: where the read ends, as a share of the row; the reads there are shorter than
    the row) */
 .fastq-record.has-swap { position: relative; display: grid; grid-template-columns: minmax(0,1fr); }
@@ -836,8 +845,8 @@ body:not(.editing) .edit-only { display: none !important; }
   </div>
   <div data-key="plan-heading"><h3>What’s ahead</h3></div>
   <div data-key="plan-stages">Stages {from}–{to}</div>
-  <div data-key="plan-block-intro">How reads are made, this stretch of phiX, and why we read many copies of it.</div>
-  <div data-key="plan-block-reads">Follow one fragment into a pair of reads, read its FASTQ record and quality scores, and decide where to trim. These are the files and checks from the QC session.</div>
+  <div data-key="plan-block-intro">How reads are made, and the stretch of phiX we’ll use.</div>
+  <div data-key="plan-block-reads">Follow one fragment into a pair of reads, read its FASTQ record and quality scores, decide where to trim, and see why each base needs many reads. These are the files and checks from the QC session.</div>
   <div data-key="plan-block-olc">Put reads together by hand from their overlaps, then see what a gap, a lone read and a wrong base do to the result.</div>
   <div data-key="plan-block-dbg">Cut reads into k-mers and join them into a graph. SPAdes, the assembler inside Unicycler, works this way. Change k and see whether a repeat splits the graph.</div>
   <div data-key="plan-block-report">Read the number of contigs, the total length and N50, and compare two assemblies of the same reads, as you will with QUAST.</div>
@@ -845,31 +854,28 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="genome-header">&gt;{phix_accession}:{genome_from}-{genome_to} Escherichia phage phiX174</div>
   <div data-key="genome-length">{genome_length} bases, out of the 5,386 in the whole genome.</div>
 
-  <!-- stage: depth (the introduction's last stage: a short slideshow on coverage, using some of the sequencing slides: one line of text per slide) -->
-  <div data-key="depth-short">Many copies</div>
-  <div data-key="depth-title">Why we sequence many copies</div>
+  <!-- stage: depth (coverage: the end of the reads block, a short slideshow of copies of the first olc board's
+       stretch cut into reads; the next stage's board uses the same reads) -->
+  <div data-key="depth-short">Coverage</div>
+  <div data-key="depth-title">Coverage</div>
   <div data-key="depth">
-    <p>The Illumina slideshow followed one fragment. A sample holds many copies of the genome, and library preparation cuts each copy in different places. The slides show why we need them all. The number of reads covering a base is its <b>coverage</b>, also called depth.</p>
+    <p>Trimming left us with shorter reads, and the next stages put reads back together. Before that, why does a run read every part of the genome many times? The number of reads covering a base is its <b>coverage</b>, also called depth.</p>
   </div>
-  <div data-key="seq-slide-1">The <b>genome</b>: one long string of bases.</div>
-  <div data-key="seq-slide-2">The sequencer breaks the genome into short pieces at random and reads each one. The resulting short sequences are called <b>reads</b>.</div>
-  <div data-key="seq-slide-3">The <b>reads</b> come out shuffled: {n} of them, with no information about their original order.</div>
-  <div data-key="seq-slide-4">With no overlapping sequence between reads, we can't work out how they fit together.</div>
-  <div data-key="seq-slide-5">Every base was read once (<b>1× coverage</b>). No read crosses a cut. If we’re assembling without a reference genome (<b>de novo assembly</b>), these reads leave the order of the pieces unknown.</div>
-  <div data-key="seq-slide-6">Instead, we sequence many copies of the genome. Because <b>each copy</b> is broken up randomly, the fragments start and end in different places.</div>
-  <div data-key="seq-slide-7">Reads from different copies <b data-say="seq-overlap">overlap</b> across the cuts. Each base is in {copies} reads, giving {copies}× coverage.</div>
-  <div data-key="seq-cross">Find the cut between the two reads from copy 1. Which read from copy 2 crosses it?</div>
-  <div data-key="seq-cross-right">✔ This read matches both sides of the cut, so it shows which pieces belong together.</div>
-  <div data-key="seq-cross-wrong">This read matches only one side. Pick one that covers bases on both sides of the cut.</div>
-  <div data-key="cross-original">Original</div>
-  <div data-key="cross-placed">Your pick</div>
-  <div data-key="cross-choose">Click a read from copy 2 to line it up with the original.</div>
-  <div data-key="seq-slide-8">Overlaps are the clues that let us reconstruct the original sequence. Your dataset contains {n_reads} reads from {copies} copies of the genome. Next: OLC assembly.</div>
+  <div data-key="cover-1">Take one copy of a {cover_length}-base stretch of phiX. A sample holds many copies like this one.</div>
+  <div data-key="cover-2">Library preparation cuts the copy into pieces and the sequencer reads each one. Every base is in one read: <b>1× coverage</b>.</div>
+  <div data-key="cover-3">The reads come off the sequencer shuffled. No read shares any bases with another, so nothing tells us which comes next. Assembling without a reference genome (<b>de novo assembly</b>), we’re stuck.</div>
+  <div data-key="cover-4">So we sequence many copies. Each copy is cut in different places, and every base is now in {cover_copies} reads: <b>{cover_copies}× coverage</b>. Real runs often aim for 30× or more.</div>
+  <div data-key="cover-5">A read from copy 2 crosses a cut in copy 1. Its bases <b data-say="seq-overlap">overlap</b> the end of one read and the start of the next, so those two belong side by side. In the next stage you’ll put all {n_cover} reads back together from overlaps like these.</div>
+  <div data-key="cover-copy">Copy {n}</div>
+  <div data-key="cover-read">Read {n}</div>
+  <div data-key="cover-depth">Coverage</div>
+  <div data-key="now-cover-cut">The copy breaks into reads.</div>
+  <div data-key="now-cover-copy">A second copy breaks in different places.</div>
+  <div data-key="now-cover-overlap">The matching bases light up.</div>
   <div data-key="seq-continue">Continue ▶</div>
   <div data-key="seq-again">Start again</div>
   <div data-key="slide-play">Play animation ▶</div>
   <div data-key="slide-replay">Replay animation ↺</div>
-  <div data-key="copy-label">copy {n}</div>
 
   <!-- stage: olc -->
   <div data-key="olc-short">OLC</div>
@@ -883,7 +889,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <p>Try a join with a line of English, then use the same board to put DNA reads together.</p>
   </div>
   <div data-key="olc-dna-board"><h3>Assemble the DNA reads</h3>
-<p>These reads came from the {genome_name}. Move them so matching bases share a column.</p>
+<p>These are the {n_cover} reads from the two copies in the Coverage stage, shuffled. Move them so matching bases share a column.</p>
 <p><b>Overlap</b>: find reads that share matching sequence.<br><b>Layout</b>: arrange overlapping reads into their correct positions.<br><b>Consensus</b>: read down each column to reconstruct the original sequence.</p>
 <p>DNA has only four letters, so one or two matching bases turn up by chance all the time. Look for a run of five or more matching bases.</p>
   </div>
@@ -920,8 +926,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="errors-success">✔ The underlined base still disagrees. The extra reads vote for a different base in that column, so the consensus changes.</div>
 
   <!-- stage: coverage and errors -->
-  <div data-key="coverage-short">Coverage &amp; errors</div>
-  <div data-key="coverage-title">Coverage and errors</div>
+  <div data-key="coverage-short">Gaps &amp; errors</div>
+  <div data-key="coverage-title">Gaps and errors</div>
   <div data-key="coverage">
     <p>Look for a gap where no read reaches, then a wrong base that only one read covers. What changes when we add more reads?</p>
   </div>
@@ -1441,7 +1447,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-line-name">Sequence name</div>
   <div data-key="pair-line-bases">Bases</div>
   <div data-key="pair-line-plus">Separator</div>
-  <div data-key="pair-line-quality">Scores</div>
+  <div data-key="pair-line-quality">Quality score</div>
   <div data-key="pair-gap"><h3>When the reads don’t meet</h3><p>Many inserts are too long for their two reads to overlap. This one is {gap_insert} bases long, and each read covers {read_length} of them, one from each end. Read 2 is already turned round, as in 3.1, so both rows read the same way.</p></div>
   <div data-key="pair-gap-r1">Read 1</div>
   <div data-key="pair-gap-r2">Read 2, turned round</div>
@@ -1818,8 +1824,14 @@ const strand_k = 5;
 const fragment_at = 6;
 const fragment_length = 19;
 const read_length = 12;
-//stage 4.3: a longer insert from the same place, with this many bases between its two reads
+//stage 3.3: a longer insert from the same place, with this many bases between its two reads
 const pair_gap = 5;
+//coverage slides and the first olc board: copies of the olc stretch, each cut into reads of these lengths; every cut
+//is crossed by a read from another copy reaching join_overlap bases past it on both sides
+const cover_copies = 2;
+const cover_read_min = 7;    //with 30 bases, 2 copies and join_overlap 5, reads of 7 to 14 leave room for staggered cuts
+const cover_read_max = 14;
+const cover_seed_offset = 11;
 //olc join checks: the overlap a join needs (the olc stage tells students to look for 5 or more matching bases)
 const join_overlap = 5;
 //assembly report check: the k used on the whole phix stretch (shorter than its 11-base repeat, so the graph forks)
@@ -1899,10 +1911,10 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 // an "olc" stage with one_at_a_time: true shows each puzzle once the one before it is solved
 // a "recall" stage asks every question in the TEXT section whose key starts with its `questions`, then shows its points
 // checks: question keys, each shown as a separate activity after the stage that teaches it
-// a "sequencing" stage can have slides (the keys of the slides to show, default all) and analogy (a text above them)
+// a "sequencing" stage shows copies of the first olc board's stretch cut into reads (the coverage slides)
 // the depth, whole and de bruijn stages use the reads of the whole genome; the others use short stretches of it.
 // The order follows the practical (R1 and R2 files, FastQC, fastp, Unicycler, QUAST): reads and their quality first,
-// then assembly, then the report. The introduction ends with depth (why we sequence many copies).
+// then assembly, then the report. The reads block ends with depth (coverage), whose reads go on the first OLC board.
 
 const stages = [
   {
@@ -1915,12 +1927,6 @@ const stages = [
     name: "genome",
     text: "genome",
     activity: "passage"
-  },
-  {
-    name: "depth",
-    text: "depth",
-    activity: "sequencing",
-    slides: ["seq-slide-1", "seq-slide-3", "seq-slide-5", "seq-slide-6", "seq-slide-7"]
   },
 
   {
@@ -1941,6 +1947,11 @@ const stages = [
     text: "trim",
     activity: "trim",
     checks: ["warm-reads-3"]
+  },
+  {
+    name: "depth",
+    text: "depth",
+    activity: "sequencing"
   },
 
   {
@@ -2348,11 +2359,28 @@ function tile(text, len, lo, hi, rand_int) {
 //the bases around position pos of a line (three each side), to name a wrong base in the text
 const bases_around = (text, pos) => text.slice(Math.max(0, pos - 3), pos + 4);
 
-//olc: a stretch of 30 bases, tiled with 12-base reads that overlap by 6 or 7
-function olc_puzzle(rand_int) {
-  const sentence = puzzle_lines.olc;
-  const reads = shuffle(tile(sentence, 12, 6, 7, rand_int).map(r => r.text), rand_int);
-  return { target: [sentence], reads: reads, rows: reads.length };
+//the coverage slides' reads: cover_copies copies of the olc stretch, each cut into reads, every cut crossed
+function make_cover_reads(rand_int) {
+  const line = puzzle_lines.olc;
+  let pieces = [];
+  for (let attempt = 0; attempt < 5000; attempt++) {
+    pieces = [];
+    for (let copy = 0; copy < cover_copies; copy++) {
+      cut_copy(line, () => rand_int(cover_read_min, cover_read_max), cover_read_min, cover_read_max).forEach(p => {
+        p.copy = copy;
+        pieces.push(p);
+      });
+    }
+    if (cuts_bridged(pieces, line.length, join_overlap)) break;
+  }
+  if (!cuts_bridged(pieces, line.length, join_overlap)) console.warn("coverage slides: a cut is not crossed, try another seed");
+  return pieces.map(p => ({ copy: p.copy, start: p.start, text: line.slice(p.start, p.end) }));
+}
+
+//olc: the coverage slides' reads of the 30-base stretch, shuffled
+function olc_puzzle(cover, rand_int) {
+  const reads = shuffle(cover.map(r => r.text), rand_int);
+  return { target: [puzzle_lines.olc], reads: reads, rows: reads.length };
 }
 
 //not enough reads: a stretch of 30 bases with a gap of 4 near the middle that no read covers; each side is tiled
@@ -2421,6 +2449,7 @@ function errors_puzzle(single, rand_int) {
 
 let genome = phix_genome;          //the sequence the game works on
 let passage_reads = [];             //reads of the whole genome
+let cover_reads = [];               //the coverage slides' reads (copies of the olc stretch)
 let dbg_reads = [];                 //reads for the de bruijn stage
 let puzzles = {};                   //the content of each olc puzzle
 let kmer_reads = [];                //the two reads of the k-mers and graphs stages
@@ -2436,7 +2465,8 @@ function make_game() {
   const rand_int = make_rand_int(make_random(seed + puzzle_seed_offset));
   const quotation = "THE TIME IS OUT OF JOINT";
   const overlap_at = quotation.indexOf("TIME");
-  const olc = olc_puzzle(rand_int), gap = gap_puzzle(rand_int), single = single_puzzle(rand_int);
+  cover_reads = make_cover_reads(make_rand_int(make_random(seed + cover_seed_offset)));
+  const olc = olc_puzzle(cover_reads, rand_int), gap = gap_puzzle(rand_int), single = single_puzzle(rand_int);
   puzzles = {
     shakespeare: { target: [quotation], reads: [quotation.slice(0, quotation.indexOf(" OUT")), quotation.slice(overlap_at)], rows: 2 },
     olc, gap, single, errors: errors_puzzle(single, rand_int)
@@ -2453,6 +2483,7 @@ function make_game() {
   };
   fill_values.genome_name = words("genome-name-default");
   Object.assign(fill_values, {
+    cover_length: puzzle_lines.olc.length, cover_copies: cover_copies, n_cover: cover_reads.length,
     genome_length: genome.length, n_reads: passage_reads.length, dbg_n_reads: dbg_reads.length,
     whole_n_reads: whole_reads.length, whole_copies: whole_copies,
     k_minus_1: build_k - 1,
@@ -2591,149 +2622,53 @@ function show_recall(area, stage) {
 
 //sequencing, as a short slideshow: one copy cut into reads that can't be put back in order, then many copies whose
 //reads overlap. The text above the panel and the panel change together with each Continue
-function show_sequencing(area, stage) {
-  const one_copy = passage_reads.filter(r => r.copy === 0);
-  //the slide's copies and pile (set as each slide is drawn)
-  let copies_box = null;
-  let pile = null;
-
-  //copies 0 to n-1 of the genome as rows of their reads (in genome order, without errors), cut apart or not
-  function draw_copies(n, cut) {
-    copies_box.innerHTML = "";
-    copies_box.classList.toggle("cut", cut);
-    for (let c = 0; c < n; c++) {
-      if (n > 1) copies_box.insertAdjacentHTML("beforeend", `<div class="copy-label">${words("copy-label", { n: c + 1 })}</div>`);
-      const row = document.createElement("div");
-      row.className = "copy";
-      copies_box.appendChild(row);
-      passage_reads.filter(r => r.copy === c).sort((a, b) => a.start - b.start).forEach(r => {
-        const s = document.createElement("span");
-        s.className = "piece c" + c;
-        s.textContent = dots(genome.slice(r.start, r.start + r.text.length));
-        s.read = r;
-        row.appendChild(s);
-      });
-    }
-  }
-  //the reads of the shown copies tumble into a shuffled pile (as sequenced: with errors when there are many copies)
-  function to_pile(animate) {
-    const pieces = [...copies_box.querySelectorAll(".piece")];
-    const first = new Map(pieces.map(p => [p, p.getBoundingClientRect()]));
-    const many = pieces.some(p => p.read.copy > 0);
-    passage_reads.filter(r => pieces.some(p => p.read === r)).forEach(r => {
-      const p = pieces.find(x => x.read === r);
-      if (many) p.textContent = dots(r.text);
-      pile.appendChild(p);
-    });
-    copies_box.innerHTML = "";
-    if (animate) tumble(pieces, first);
-  }
-  //cut the drawn copies apart, the gaps opening up when animated
-  function cut(animate) {
-    if (!animate || reduced_motion || fastforward) copies_box.classList.add("cut");
-    else slide_timer(50, () => copies_box.classList.add("cut"));
-  }
-  //two reads from different copies that overlap, with their shared letters marked
-  function mark_overlap() {
-    const pieces = [...copies_box.querySelectorAll(".piece")];
-    for (const a of pieces.filter(p => p.read.copy === 0)) {
-      const b = pieces.find(p => p.read.copy === 1 && p.read.start > a.read.start + 3 &&
-                                 p.read.start < a.read.start + a.read.text.length - 4);
-      if (!b) continue;
-      const from = b.read.start;
-      const to = Math.min(a.read.start + a.read.text.length, b.read.start + b.read.text.length);
-      [a, b].forEach(p => {
-        const t = p.textContent, i = from - p.read.start, j = to - p.read.start;
-        p.innerHTML = esc(t.slice(0, i)) + `<mark>${esc(t.slice(i, j))}</mark>` + esc(t.slice(j));
-        p.classList.add("pick");
-      });
-      return;
-    }
-  }
-
-  //the crossing question: two neighbouring reads of copy 1 (left, right) and the copy 2 read that crosses the cut
-  //between them, overlapping both; the cut nearest the middle of the genome that has one. The two copy 2 reads
-  //either side of it are the wrong answers (each overlaps only one of the pair)
+function show_sequencing(area) {
+  const line = puzzle_lines.olc;
+  const copy_reads = c => cover_reads.filter(r => r.copy === c).sort((a, b) => a.start - b.start);
   const end_of = r => r.start + r.text.length;
-  const copy_2 = passage_reads.filter(r => r.copy === 1).sort((a, b) => a.start - b.start);
-  const sorted_1 = one_copy.slice().sort((a, b) => a.start - b.start);
-  const crossings = sorted_1.slice(1).map((right, i) => {
-    const left = sorted_1[i];
-    const k = copy_2.findIndex(r => r.start > left.start + 2 && r.start < right.start - 2 &&
-                                    end_of(r) > right.start + 2 && end_of(r) < end_of(right) - 2);
-    return k > 0 && k < copy_2.length - 1 ? { left, right, answer: copy_2[k], others: [copy_2[k - 1], copy_2[k + 1]] } : null;
-  }).filter(c => c).sort((a, b) => Math.abs(a.right.start - genome.length / 2) - Math.abs(b.right.start - genome.length / 2));
-  const cross = crossings[0];
-  const letters = r => dots(genome.slice(r.start, end_of(r)));
+  //the read of copy 2 that crosses the cut nearest the middle of copy 1, and the two copy 1 reads either side
+  const cuts = copy_reads(0).slice(1).map(r => r.start);
+  const cut = cuts.sort((a, b) => Math.abs(a - line.length / 2) - Math.abs(b - line.length / 2))[0];
+  const cross = copy_reads(1).find(r => r.start < cut && end_of(r) > cut);
+  const shared = r => cross && r.copy === 0 && (r.start === cut || end_of(r) === cut);
 
-  //the original over the pair of copy 1 reads, and the copy 2 reads to click; a clicked read is placed under the
-  //original, and the letters it shares with each copy 1 read are marked (for a wrong pick too, to show why)
-  function ask_crossing() {
-    const choices = [cross.answer, ...cross.others].sort((a, b) => letters(a) < letters(b) ? -1 : 1);
-    const from = Math.min(cross.left.start, ...choices.map(r => r.start));
-    const to = Math.max(end_of(cross.right), ...choices.map(end_of));
-    //a read as a piece, its letters at the places the other reads cover marked
-    const placed = (r, others) => `<span class="piece ${r.copy ? "c1" : "c0"}">${[...letters(r)].map((ch, i) =>
-      others.some(o => r.start + i >= o.start && r.start + i < end_of(o)) ? `<mark>${esc(ch)}</mark>` : esc(ch)).join("")}</span>`;
-    function draw_rows(pick) {
-      const picked = pick ? [pick] : [];
-      copies_box.querySelector(".cross-rows").innerHTML = `
-        <span class="label">${words("cross-original")}</span><span class="row original">${esc(dots(genome.slice(from, to)))}</span>
-        <span class="label">${words("copy-label", { n: 1 })}</span><span class="row">${" ".repeat(cross.left.start - from)}${placed(cross.left, picked)}
-${" ".repeat(cross.right.start - from)}${placed(cross.right, picked)}</span>
-        <span class="label">${words("cross-placed")}</span><span class="row">${pick ? " ".repeat(pick.start - from) + placed(pick, [cross.left, cross.right]) : "?"}</span>`;
+  //the copies as rows of the letter grid (cut: gaps at the cuts), a coverage row under them, and the class of
+  //each base: read-cell, with cut-start at each cut and agree-cell where the crossing read overlaps (overlap)
+  function copies_grid(n, { cut_copies = 0, overlap = false, depth = true } = {}) {
+    const rows = [];
+    for (let c = 0; c < n; c++) {
+      const reads = c < cut_copies ? copy_reads(c) : [{ copy: c, start: 0, text: line }];
+      reads.forEach((r, i) => rows.push({ ...r, seq: r.text, at: r.start, row: c, label: i === 0 ? "cover-copy" : null,
+                                          values: { n: c + 1 } }));
     }
-    copies_box.innerHTML = `<div class="cross-rows"></div>
-      <p class="cross-pick-label">${words("cross-choose")}</p>
-      <div class="buttons cross-choices">${choices.map((r, i) =>
-        `<button class="btn piece c1" data-i="${i}">${esc(letters(r))}</button>`).join("")}</div>
-      <p class="msg ask" aria-live="polite"></p>`;
-    draw_rows(null);
-    const say = copies_box.querySelector(".msg");
-    copies_box.querySelectorAll(".cross-choices button").forEach(button => button.addEventListener("click", () => {
-      const pick = choices[button.dataset.i];
-      copies_box.querySelectorAll(".cross-choices button").forEach(b => b.classList.toggle("chosen", b === button));
-      draw_rows(pick);
-      const right = pick === cross.answer;
-      say.className = "msg " + (right ? "good" : "bad");
-      say.innerHTML = words(right ? "seq-cross-right" : "seq-cross-wrong");
-    }));
+    //every copy covers each base once, so each base is in n reads
+    if (depth) rows.push({ seq: String(n).repeat(line.length), at: 0, row: n, label: "cover-depth", depth: true });
+    return letter_grid(rows, (r, i) => {
+      if (r.depth) return "depth-cell";
+      const col = r.at + i;
+      const marked = overlap && ((r.copy === 1 && r.start === cross.start) || (shared(r) && col >= cross.start && col < end_of(cross)));
+      //the last copy is the one that moves on this slide (cut, and faded in when it is not the first)
+      const moving = r.copy === n - 1 && !overlap;
+      return ["read-cell", i === 0 && r.at > 0 ? "cut-start" : "", moving ? "moving" : "", moving && n > 1 ? "new-copy" : "",
+              marked ? "agree-cell" : ""].join(" ");
+    });
+  }
+  //the reads of copy 1 on their own rows, shuffled, each starting at the left
+  function shuffled_grid() {
+    const reads = shuffle(copy_reads(0).slice(), make_rand_int(make_random(seed + cover_seed_offset)));
+    return letter_grid(reads.map((r, i) => ({ seq: r.text, at: 0, label: "cover-read", values: { n: i + 1 } })), () => "read-cell");
   }
 
-  //the slides: the text of each, and what it draws
-  const seq_slides = [
-    { key: "seq-slide-1", draw: () => draw_copies(1, false) },
-    { key: "seq-slide-2", draw: animate => { draw_copies(1, false); cut(animate); } },
-    { key: "seq-slide-3", draw: animate => { draw_copies(1, true); to_pile(animate); } },
-    //two reads picked out: which comes first?
-    { key: "seq-slide-4", draw: () => {
-      draw_copies(1, true);
-      to_pile(false);
-      const ps = pile.querySelectorAll(".piece");
-      ps[0].classList.add("pick");
-      ps[1].classList.add("pick");
-      ps[0].insertAdjacentHTML("afterend", `<span class="ask-mark">?</span>`);
-    } },
-    { key: "seq-slide-5", draw: () => { draw_copies(1, true); to_pile(false); pile.classList.add("faded"); } },
-    { key: "seq-slide-6", draw: animate => { draw_copies(copies, false); cut(animate); } },
-    //(when mark_overlap finds no pair, the box points at a read in copy 2)
-    { key: "seq-slide-7", draw: () => { draw_copies(copies, true); mark_overlap(); },
-      boxes: [[either(first_of(".piece.pick mark"), middle_of(".piece.c1")), "label-seq-overlap"]] },
-    { key: "seq-cross", draw: ask_crossing, needs: cross },
-    { key: "seq-slide-8", draw: animate => { draw_copies(copies, true); to_pile(animate); } }
-  ].filter(slide => (!("needs" in slide) || slide.needs) && (!stage.slides || stage.slides.includes(slide.key)));
-
-  const deck = make_slides(area, seq_slides.map(slide => ({
-    id: slide.key, text_key: slide.key, values: { n: one_copy.length }, auto: true, boxes: slide.boxes,
-    render: () => `<div class="copies"></div><div class="pile"></div>`,
-    on_mount: (panel, motion) => {
-      copies_box = panel.querySelector(".copies");
-      pile = panel.querySelector(".pile");
-      slide.draw(motion);
-    }
-  })));
-  //a table above the slideshow, if the stage has one
-  if (stage.analogy) area.insertAdjacentHTML("afterbegin", words(stage.analogy));
+  const slides = [
+    { key: "cover-1", render: () => copies_grid(1, { depth: false }) },
+    { key: "cover-2", render: () => copies_grid(1, { cut_copies: 1 }), now: "now-cover-cut" },
+    { key: "cover-3", render: shuffled_grid },
+    { key: "cover-4", render: () => copies_grid(cover_copies, { cut_copies: cover_copies }), now: "now-cover-copy" },
+    //(no coverage row here, so the overlap's label has room under the reads)
+    { key: "cover-5", render: () => copies_grid(cover_copies, { cut_copies: cover_copies, overlap: true, depth: false }),
+      now: "now-cover-overlap", boxes: [[last_of(".letter-grid .agree-cell"), "label-seq-overlap", "below"]] }
+  ];
+  const deck = make_slides(area, slides.map(slide => ({ ...slide, id: slide.key, text_key: slide.key })));
   return () => deck.finish();
 }
 
@@ -6998,7 +6933,7 @@ function oligo_group(bound_oligo, count) {
   };
 }
 
-//(stage 4) the first base of read 2 that was this letter before it was complemented
+//(stage 3) the first base of read 2 that was this letter before it was complemented
 function first_was(letter) {
   return host => seen_all(host, ".fastq-record:nth-of-type(2) .fastq-bases b").find(b => b.dataset.was === letter);
 }
@@ -8524,12 +8459,16 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
 //gives each base its class
 function letter_grid(rows, colour) {
   const n = Math.max(...rows.map(r => r.at + r.seq.length));
-  const cells = rows.map((r, row) => `<span class="gap-label" style="grid-row:${row + 1};grid-column:1">${words(r.label)}</span>`
-    + [...r.seq].map((ch, i) => `<span class="${colour(r, i)}" style="grid-row:${row + 1};grid-column:${r.at + i + 2}">${ch}</span>`).join(""));
+  //row: the grid row (default, one row each); label: the text before it (none for a second read on a row)
+  const cells = rows.map((r, i) => {
+    const row = (r.row ?? i) + 1;
+    const label = r.label ? `<span class="gap-label" style="grid-row:${row};grid-column:1">${words(r.label, r.values)}</span>` : "";
+    return label + [...r.seq].map((ch, j) => `<span class="${colour(r, j)}" style="grid-row:${row};grid-column:${r.at + j + 2}">${ch}</span>`).join("");
+  });
   return `<div class="letter-grid" style="--span:${n}">${cells.join("")}</div>`;
 }
 
-//stage 4.3: read 1 and read 2 (turned round) over their insert; the insert row shows ? where neither read reaches
+//stage 3.3: read 1 and read 2 (turned round) over their insert; the insert row shows ? where neither read reaches
 function pair_gap_picture(insert, first, second) {
   const n = insert.length;
   const rows = [{ label: "pair-gap-r1", seq: insert.slice(0, first), at: 0 },
@@ -9221,7 +9160,7 @@ function build_stage(n) {
 }
 //the stage's activity; returns a function that shows it finished, if it has one
 function build_activity(s, area, set_checks_ready) {
-  if (s.activity === "sequencing") return show_sequencing(area, s);
+  if (s.activity === "sequencing") return show_sequencing(area);
   if (s.activity === "olc") {
     const boxes = [];
     const solvers = s.puzzles.map((layout, i) => {

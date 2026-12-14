@@ -159,20 +159,27 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
   - Smaller: k-mers text tidied ("Switch to k = 5"), the De Bruijn stage is "De Bruijn graph" in the menu (two
     stages were "Whole stretch"), plainer success lines, unused `pair-capture` text removed.
 - Fourth round (2026-12-14), from the teacher's notes.
-  - **4.1 (FASTQ)** shows the bases first, then the name ("Sequence name"), quality and plus line, one per Play.
-    Each line and its word in the slide text share a highlighter tint (`--fq-*`); the pointy-box captions are gone.
+  - **3.1 (FASTQ)** shows the bases first, then the name ("Sequence name"), quality and plus line, one per Play.
+    The records are laid out exactly as on the next slides; each line has a tinted label just past the read's end
+    pointing back at it ("Quality score" for the scores), in the same tint as its word in the slide text.
   - **Stage buttons** sit above the stage too ("‹ Previous stage", "Next stage ›").
-  - **4.3** is rebuilt: a longer insert (`pair_gap` unread bases) drawn base by base with `letter_grid`, and a
+  - **3.3** is rebuilt: a longer insert (`pair_gap` unread bases) drawn base by base with `letter_grid`, and a
     question on what the pair tells us about the bases between the reads.
   - **Prototype checks at game standard.** 7.3 "Which join can you defend?" and 7.4 "Two reads fit" use phiX reads
     in a letter grid (green where bases agree, red where they clash); the tie uses phiX's 11-base repeat and a
     longer read settles it. 16.3 "Two reports" is computed from the stretch at `compare_k` with the report stage's
-    `contigs_of`, `force_join` and `report`. The "Read detective" prototype is not in the game (4.2 covers it).
+    `contigs_of`, `force_join` and `report`. The "Read detective" prototype is not in the game (3.2 covers it).
   - **Stage 2 is an overview** ("One genome, start to finish"): the FASTA record, then one line per block with its
     stage numbers, built from `stages` (texts `plan-<block>`). It names the QC session, Unicycler/SPAdes and QUAST.
-  - **"Why we sequence many copies" moved to stage 3**, the end of the introduction. It is about how the reads are
-    sampled, not about OLC, and its paragraph no longer repeats what the slides show. Menu name "Many copies", so
-    it is not confused with "Coverage & errors". Reads stages are now 4-6; OLC and later keep their numbers.
+  - **Coverage is stage 6, the end of the reads block** (after trimming, before OLC). It is about the reads a run
+    gives, not about OLC, and it hands its reads straight to the first OLC board. Five slides on the shared
+    `letter_grid`: one copy of the 30-base olc stretch, cut (1×), its reads shuffled, `cover_copies` copies cut in
+    different places with a coverage row (2×), then a copy 2 read crossing a copy 1 cut, its matching bases green.
+    `make_cover_reads` cuts the copies (`cover_read_min`/`max`, every cut crossed by `join_overlap` bases), and
+    `olc_puzzle` uses those same reads, so stage 7's DNA board says "These are the 6 reads from the two copies in
+    the Coverage stage". The old whole-genome slides (`seq-slide-*`, the crossing question) are gone.
+  - Stage 8 is "Gaps & errors" in the menu ("Gaps and errors" as its title), so it doesn't read as a second
+    Coverage stage.
 
 ## Checks done
 
