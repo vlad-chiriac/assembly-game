@@ -1336,7 +1336,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-overview">We start with one long molecule of DNA from the purified sample. At this scale it looks like a single line. Zoom in to see its two strands.</div>
   <div data-key="pair-brief-cut">The two rows show one molecule of purified DNA. Library preparation starts here, with the DNA breaking into short <b>fragments</b>. We’ll follow the dark fragment in the middle.</div>
   <div data-key="pair-brief-adapters">We add <b>adapters</b> to both ends of each fragment. They help the DNA attach to the flowcell and give the sequencing primer a place to bind. An <b>index</b> in an adapter identifies the sample. The prepared fragments make up the <b>sequencing library</b>.</div>
-  <div data-key="pair-brief-attach">The DNA strands separate. Short strands called <b data-say="oligos">oligos</b> line the <b>flowcell</b>. Watch one DNA strand’s adapter tip pair with one of them.</div>
+  <div data-key="pair-brief-denature">Before the DNA can attach to the flowcell, its two strands have to come apart. This is called <b>denaturation</b>. Each strand keeps its adapters. We’ll follow the lower one.</div>
+  <div data-key="pair-brief-attach">Short strands called <b data-say="oligos">oligos</b> line the <b>flowcell</b>. Watch the adapter tip of our strand pair with one of them.</div>
   <div data-key="pair-brief-cluster">The strand on the flowcell is copied in place. The copies stay near each other in a <b data-say="cluster">cluster</b>, so their combined signal is bright enough for the camera to see.</div>
   <div data-key="pair-brief-r1">Each flash gives us the next base of <b>Read 1</b>. A copy that falls <b data-say="out-of-phase">out of phase</b> can flash the colour for the previous base. Look at the <b data-say="quality">quality scores</b> under the letters.</div>
   <div data-key="pair-brief-r2">The instrument switches templates and reads from the other end. That gives <b>Read 2</b>. The next stage lines up the letters in the two reads.</div>
@@ -1378,7 +1379,6 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="now-tip">The outer tip helps the DNA attach to the flowcell.</div>
   <div data-key="now-denature">The two strands separate. Each keeps its adapters.</div>
   <div data-key="now-brief-adapters">Adding adapters turns the fragments into a sequencing library.</div>
-  <div data-key="now-brief-attach">The strands separate. One attaches to an oligo on the flowcell.</div>
   <div data-key="now-attach">The adapter tip pairs with an oligo on the flowcell.</div>
   <div data-key="now-extend">The strand is copied. The original washes away and the copy stays on the flowcell.</div>
   <div data-key="now-bend">The free tip pairs with the second oligo.</div>
@@ -8376,6 +8376,7 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
     caption: "now-" + step,
     brief: step === "cut" ? { text_key: "pair-brief-cut", auto: false }
       : step === "tip" ? { text_key: "pair-brief-adapters", caption: "now-brief-adapters", render: () => draw_prep_scene(step, fragment, PREP_CONFIG, true) }
+      : step === "denature" ? { text_key: "pair-brief-denature" }
       : null,
     next_key: step === "overview" ? "pair-zoom" : undefined,
     auto: true,
@@ -8413,31 +8414,10 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
     //the cut-away strands and the finale's rows only move into place: they play at once
     //the other slides that play have one caption, for the whole motion
     const auto = step === "reads";
+    //the strands have already separated on their own slide, so the short route uses the same flowcell picture
     const brief = step === "attach" ? {
       text_key: "pair-brief-attach",
-      caption: "now-brief-attach",
-      steps: [{ look: [], explain: [oligos] }],
-      render: () => draw_prep_scene("denature", fragment),
-      on_mount: (panel, motion) => {
-        last_prep_view = null;
-        const prep = panel.querySelector(".prep-scene");
-        let stop_binding;
-        const bind = () => {
-          last_strand_matrix = motion ? prep.querySelector(".prep-strand:not(.prep-strand-top)").getScreenCTM() : null;
-          panel.querySelector(".prep-legend")?.remove();
-          prep.outerHTML = drawn.render();
-          stop_binding = drawn.on_mount(panel, motion);
-        };
-        if (!motion) {
-          bind();
-          return stop_binding;
-        }
-        mount_prep_legend(panel, true, "denature");
-        //The glass takes over once the existing strand-separation animation has finished.
-        const duration = Math.max(0, ...prep.getAnimations({ subtree: true }).map(a => a.effect.getComputedTiming().endTime));
-        const stop_timer = slide_timer(duration, bind);
-        return () => { stop_timer(); stop_binding?.(); };
-      }
+      steps: [{ look: [], explain: [oligos] }]
     } : step === "cluster" ? { ...drawn.short_cluster, text_key: "pair-brief-cluster" }
       : step === "r1" ? { text_key: "pair-brief-r1", steps: null, boxes: [
         [first_of('.flow-light[data-lag="1"]'), "label-out-of-phase"],
