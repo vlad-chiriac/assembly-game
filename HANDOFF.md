@@ -158,10 +158,25 @@ Shakespeare passage, its sequencing slideshow and the Macbeth fork graph are gon
     reverse, complement); a fourth was not added, as the teacher took the Read 1 one out.
   - Smaller: k-mers text tidied ("Switch to k = 5"), the De Bruijn stage is "De Bruijn graph" in the menu (two
     stages were "Whole stretch"), plainer success lines, unused `pair-capture` text removed.
+- Fourth round (2026-12-14), from the teacher's notes.
+  - **4.1 (FASTQ)** shows the bases first, then the name ("Sequence name"), quality and plus line, one per Play.
+    Each line and its word in the slide text share a highlighter tint (`--fq-*`); the pointy-box captions are gone.
+  - **Stage buttons** sit above the stage too ("‹ Previous stage", "Next stage ›").
+  - **4.3** is rebuilt: a longer insert (`pair_gap` unread bases) drawn base by base with `letter_grid`, and a
+    question on what the pair tells us about the bases between the reads.
+  - **Prototype checks at game standard.** 7.3 "Which join can you defend?" and 7.4 "Two reads fit" use phiX reads
+    in a letter grid (green where bases agree, red where they clash); the tie uses phiX's 11-base repeat and a
+    longer read settles it. 16.3 "Two reports" is computed from the stretch at `compare_k` with the report stage's
+    `contigs_of`, `force_join` and `report`. The "Read detective" prototype is not in the game (4.2 covers it).
+  - **Stage 2 is an overview** ("One genome, start to finish"): the FASTA record, then one line per block with its
+    stage numbers, built from `stages` (texts `plan-<block>`). It names the QC session, Unicycler/SPAdes and QUAST.
+  - **"Why we sequence many copies" moved to stage 3**, the end of the introduction. It is about how the reads are
+    sampled, not about OLC, and its paragraph no longer repeats what the slides show. Menu name "Many copies", so
+    it is not confused with "Coverage & errors". Reads stages are now 4-6; OLC and later keep their numbers.
 
 ## Checks done
 
-- All 18 stages build with no console warnings or errors; no `{placeholder}` left unfilled.
+- All 17 stages build with no console warnings or errors; no `{placeholder}` left unfilled.
 - OLC puzzles 7-9 solve with the right success texts.
 - Build stage: 8 rebuilds, no fallback warning.
 

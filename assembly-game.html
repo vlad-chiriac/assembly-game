@@ -212,7 +212,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .tint-card.strand-slides:not(.read-slides) > .slide-figure { flex:0 1 auto; min-height:0; display:flex; flex-direction:column; }
 .tint-card.strand-slides:not(.read-slides) .slide-figure > * { flex:none; }
 .tint-card.strand-slides:not(.read-slides) .slide-figure > .slide-panel { flex:0 1 auto; min-height:9.5rem; }
-/* stage 3's slides hold only read records, so its panel has no fixed height (that is for stage 1's flow-cell
+/* stage 4's slides hold only read records, so its panel has no fixed height (that is for stage 1's flow-cell
    diagrams): it is as tall as the records, which start at the top, so the consensus row added below moves nothing */
 .read-slides .slide-panel { height:auto; justify-content:flex-start; }
 .strand-slides .slide-panel > .prep-scene { flex:1 1 0; min-height:0; }
@@ -331,7 +331,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 @media (prefers-reduced-motion: no-preference) {
 }
 .strand-bases small { display: block; font: 10px/1 system-ui; }
-/* rows of bases, one cell per base (stage 3.3's pair, the olc join checks): the unread middle as ?, and in the join
+/* rows of bases, one cell per base (stage 4.3's pair, the olc join checks): the unread middle as ?, and in the join
    checks each base under a read green where it agrees and red where it clashes */
 .letter-grid { display: grid; grid-template-columns: max-content repeat(var(--span), minmax(0, 1.6rem)); gap: 3px 1px;
   margin: 12px 0; font: bold 15px/1.7 "Courier New", monospace; text-align: center; }
@@ -347,7 +347,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .record-annotated > .label { grid-column: 1 / -1; }
 .record-annotated .strand-bases { grid-template-columns: repeat(var(--record-length), minmax(0, 1fr)); }
 .record-label { font: 600 var(--small)/1.3 system-ui, sans-serif; overflow-wrap: anywhere; }
-/* stage 3.1: each fastq line, its label on the right and its word in the slide text share a highlighter tint, in the
+/* stage 4.1: each fastq line, its label on the right and its word in the slide text share a highlighter tint, in the
    order the lines are revealed */
 .record-annotated, .slide-text { --fq-bases: var(--link-0); --fq-name: var(--link-1); --fq-quality: var(--link-2); --fq-plus: var(--link-3); }
 .record-label { justify-self: start; padding: 1px 8px; border-radius: 4px; color: inherit; }
@@ -365,7 +365,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 }
 /* fastq records: the header and + lines as text, the bases and qualities in the read-row grid */
 .fastq-record { margin-bottom: 14px; --fastq-text: clamp(12px,2.2vw,15px); }
-/* from stage 4.3 on, a button swaps a record's qualities between the characters and their Q scores; it sits just after
+/* from stage 5.3 on, a button swaps a record's qualities between the characters and their Q scores; it sits just after
    the quality row's last cell (--swap-at: where the read ends, as a share of the row; the reads there are shorter than
    the row) */
 .fastq-record.has-swap { position: relative; display: grid; grid-template-columns: minmax(0,1fr); }
@@ -582,6 +582,7 @@ footer li { margin-bottom: 4px; }
 .dbg-controls input[type=range] { width: 180px; vertical-align: middle; }
 .dbg-controls input[type=number] { width: 52px; font-size: 14px; padding: 2px 4px; }
 .dbg-reads .rcol { margin: 2px 6px 2px 0; }
+.plan { padding-left: 1.2em; } .plan li { margin-bottom: 8px; }
 .passage-text { font-weight: normal; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
 .passage-text mark { background: var(--accent); color: #fff; border-radius: 2px; }
 .km.faded { opacity: .3; }
@@ -826,20 +827,28 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="genome-name-default">phiX stretch</div>
 
   <!-- stage: genome -->
-  <div data-key="genome-short">Genome</div>
-  <div data-key="genome-title">A small viral genome</div>
+  <div data-key="genome-short">Overview</div>
+  <div data-key="genome-title">One genome, start to finish</div>
   <div data-key="genome">
-    <p><b>phiX174</b> is a virus that infects <i>E. coli</i>. Its genome is a loop just 5,386 bases long. Labs can add phiX to an Illumina run and compare the reads to its known sequence to check how the run went.</p>
-    <p>We’ll assemble the short stretch below. It’s written as a <b>FASTA</b> record, with a header starting with <code>&gt;</code> and the bases underneath.</p>
+    <p><b>phiX174</b> is a virus that infects <i>E. coli</i>. Its genome is a loop just 5,386 bases long. Labs add phiX to Illumina runs as a check, because its sequence is known.</p>
+    <p>Every stage here uses the short stretch of phiX below, so you can always compare what you build with the real sequence. It’s written as a <b>FASTA</b> record: a header line starting with <code>&gt;</code>, then the bases.</p>
   </div>
+  <div data-key="plan-heading"><h3>What’s ahead</h3></div>
+  <div data-key="plan-stages">Stages {from}–{to}</div>
+  <div data-key="plan-block-intro">How reads are made, this stretch of phiX, and why we read many copies of it.</div>
+  <div data-key="plan-block-reads">Follow one fragment into a pair of reads, read its FASTQ record and quality scores, and decide where to trim. These are the files and checks from the QC session.</div>
+  <div data-key="plan-block-olc">Put reads together by hand from their overlaps, then see what a gap, a lone read and a wrong base do to the result.</div>
+  <div data-key="plan-block-dbg">Cut reads into k-mers and join them into a graph. SPAdes, the assembler inside Unicycler, works this way. Change k and see whether a repeat splits the graph.</div>
+  <div data-key="plan-block-report">Read the number of contigs, the total length and N50, and compare two assemblies of the same reads, as you will with QUAST.</div>
+  <div data-key="plan-after">Short questions follow most stages. They’re there so you can check your own understanding, not to mark you.</div>
   <div data-key="genome-header">&gt;{phix_accession}:{genome_from}-{genome_to} Escherichia phage phiX174</div>
   <div data-key="genome-length">{genome_length} bases, out of the 5,386 in the whole genome.</div>
 
-  <!-- stage: depth (a short slideshow on coverage, using some of the sequencing slides: one line of text per slide) -->
-  <div data-key="depth-short">Coverage</div>
+  <!-- stage: depth (the introduction's last stage: a short slideshow on coverage, using some of the sequencing slides: one line of text per slide) -->
+  <div data-key="depth-short">Many copies</div>
   <div data-key="depth-title">Why we sequence many copies</div>
   <div data-key="depth">
-    <p>Imagine cutting one copy of a genome into pieces and reading each piece from end to end. Those reads share no bases across the cuts. Cut more copies in different places and some reads cross the cuts. The number of reads covering a base is its <b>coverage</b>, also called depth.</p>
+    <p>The Illumina slideshow followed one fragment. A sample holds many copies of the genome, and library preparation cuts each copy in different places. The slides show why we need them all. The number of reads covering a base is its <b>coverage</b>, also called depth.</p>
   </div>
   <div data-key="seq-slide-1">The <b>genome</b>: one long string of bases.</div>
   <div data-key="seq-slide-2">The sequencer breaks the genome into short pieces at random and reads each one. The resulting short sequences are called <b>reads</b>.</div>
@@ -1212,7 +1221,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>They came out of the sequencer one after the other. <i>Reads come out shuffled, so their order tells us nothing.</i></li>
     <li>They're the same length. <i>Reads from anywhere in the genome can be the same length.</i></li>
     </ul></div>
-  <div data-key="recall-olc-2"><p>True or false: in the coverage demo, cutting one copy gave us reads that overlap.</p>
+  <div data-key="recall-olc-2"><p>True or false: cutting a single copy of the genome gives reads that overlap.</p>
     <ul>
     <li>True <i>Check the cuts in the first copy. Each base ended up in exactly one read.</i></li>
     <li>✔ False <i>Reads crossed the cuts once we added copies cut in different places.</i></li>
@@ -1808,7 +1817,7 @@ const strand_k = 5;
 const fragment_at = 6;
 const fragment_length = 19;
 const read_length = 12;
-//stage 3.3: a longer insert from the same place, with this many bases between its two reads
+//stage 4.3: a longer insert from the same place, with this many bases between its two reads
 const pair_gap = 5;
 //olc join checks: the overlap a join needs (the olc stage tells students to look for 5 or more matching bases)
 const join_overlap = 5;
@@ -1892,7 +1901,7 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 // a "sequencing" stage can have slides (the keys of the slides to show, default all) and analogy (a text above them)
 // the depth, whole and de bruijn stages use the reads of the whole genome; the others use short stretches of it.
 // The order follows the practical (R1 and R2 files, FastQC, fastp, Unicycler, QUAST): reads and their quality first,
-// then assembly, then the report. The assembly block opens with depth (why we sequence many copies).
+// then assembly, then the report. The introduction ends with depth (why we sequence many copies).
 
 const stages = [
   {
@@ -1905,6 +1914,12 @@ const stages = [
     name: "genome",
     text: "genome",
     activity: "passage"
+  },
+  {
+    name: "depth",
+    text: "depth",
+    activity: "sequencing",
+    slides: ["seq-slide-1", "seq-slide-3", "seq-slide-5", "seq-slide-6", "seq-slide-7"]
   },
 
   {
@@ -1929,12 +1944,6 @@ const stages = [
 
   {
     block: "block-olc",
-    name: "depth",
-    text: "depth",
-    activity: "sequencing",
-    slides: ["seq-slide-1", "seq-slide-3", "seq-slide-5", "seq-slide-6", "seq-slide-7"]
-  },
-  {
     name: "olc",
     text: "olc",
     activity: "olc",
@@ -2494,8 +2503,20 @@ const sleep = ms => new Promise(r => setTimeout(r, fastforward ? 0 : ms));
 //passage: the genome as a fasta record (its header line in the same block as the bases), plus its length
 function show_passage(area) {
   area.innerHTML = `<div class="passage"><div class="fasta-line">${words("genome-header")}</div><div class="bases"></div></div>
-    <p class="small-note" style="margin:8px 0 0">${words("genome-length")}</p>`;
+    <p class="small-note" style="margin:8px 0 0">${words("genome-length")}</p>${plan_list()}`;
   area.querySelector(".passage .bases").textContent = genome;
+}
+
+//what's ahead: each block's name, its stage numbers and one line on what it does
+function plan_list() {
+  const starts = stages.map((s, n) => n).filter(n => n === 0 || stages[n].block);
+  const rows = starts.map((from, i) => {
+    const to = (starts[i + 1] ?? stages.length) - 1;
+    const block = stages[from].block || "block-intro";
+    return `<li><b>${words(block)}</b> <span class="small-note">${words("plan-stages", { from: from + 1, to: to + 1 })}</span><br>
+      ${words("plan-" + block)}</li>`;
+  });
+  return `${words("plan-heading")}<ul class="plan">${rows.join("")}</ul><p>${words("plan-after")}</p>`;
 }
 
 //The short stage checks and Active Recall use the same answers and feedback.
@@ -6976,7 +6997,7 @@ function oligo_group(bound_oligo, count) {
   };
 }
 
-//(stage 3) the first base of read 2 that was this letter before it was complemented
+//(stage 4) the first base of read 2 that was this letter before it was complemented
 function first_was(letter) {
   return host => seen_all(host, ".fastq-record:nth-of-type(2) .fastq-bases b").find(b => b.dataset.was === letter);
 }
@@ -8504,7 +8525,7 @@ function letter_grid(rows, colour) {
   return `<div class="letter-grid" style="--span:${n}">${cells.join("")}</div>`;
 }
 
-//stage 3.3: read 1 and read 2 (turned round) over their insert; the insert row shows ? where neither read reaches
+//stage 4.3: read 1 and read 2 (turned round) over their insert; the insert row shows ? where neither read reaches
 function pair_gap_picture(insert, first, second) {
   const n = insert.length;
   const rows = [{ label: "pair-gap-r1", seq: insert.slice(0, first), at: 0 },
