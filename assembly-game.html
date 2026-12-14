@@ -339,8 +339,17 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .fastq-record.record-annotated { display: grid; grid-template-columns: minmax(0, 1fr) minmax(3.3rem, 20%); align-items: center; gap: 0 6px; }
 .record-annotated > .label { grid-column: 1 / -1; }
 .record-annotated .strand-bases { grid-template-columns: repeat(var(--record-length), minmax(0, 1fr)); }
-.record-label { font: 600 var(--small)/1.3 system-ui, sans-serif; color: var(--accent); overflow-wrap: anywhere; }
-.fastq-guide-active { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.record-label { font: 600 var(--small)/1.3 system-ui, sans-serif; overflow-wrap: anywhere; }
+/* stage 3.1: each fastq line, its label on the right and its word in the slide text share a highlighter tint, in the
+   order the lines are revealed */
+.record-annotated, .slide-text { --fq-bases: var(--link-0); --fq-name: var(--link-1); --fq-quality: var(--link-2); --fq-plus: var(--link-3); }
+.record-label { justify-self: start; padding: 1px 8px; border-radius: 4px; color: inherit; }
+.record-label[data-fastq-line="bases"], .record-annotated > :has(+ [data-fastq-line="bases"]), [data-fq="bases"] { background: var(--fq-bases); }
+.record-label[data-fastq-line="name"], .record-annotated > :has(+ [data-fastq-line="name"]), [data-fq="name"] { background: var(--fq-name); }
+.record-label[data-fastq-line="quality"], .record-annotated > :has(+ [data-fastq-line="quality"]), [data-fq="quality"] { background: var(--fq-quality); }
+.record-label[data-fastq-line="plus"], .record-annotated > :has(+ [data-fastq-line="plus"]), [data-fq="plus"] { background: var(--fq-plus); }
+[data-fq] { padding: 0 3px; border-radius: 3px; }
+.fastq-hidden { visibility: hidden; }
 @media (max-width: 420px) {
   .fastq-record.record-annotated { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
   .record-annotated .record-label { margin-bottom: 4px; }
@@ -467,6 +476,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .keypoints h3 { font-size: var(--text); margin: 0 0 4px; color: var(--accent); }
 .keypoints ul { margin: 0; padding-left: 20px; }
 .nav { display: flex; justify-content: space-between; margin: 14px 0 24px; }
+.nav-top { margin: 0 0 12px; }
 .btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); background: var(--card); font-size: 14px; cursor: pointer; }
 .btn.fill { background: var(--accent); color: #fff; }
 /* repeats stage: the box for the student's own line */
@@ -798,6 +808,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="menu-close">Close the list of stages</div>
   <div data-key="nav-back">‹ Back</div>
   <div data-key="nav-next">Next ›</div>
+  <div data-key="stage-back">‹ Previous stage</div>
+  <div data-key="stage-next">Next stage ›</div>
   <div data-key="block-intro">Introduction</div>
   <div data-key="block-olc">OLC</div>
   <div data-key="block-dbg">De Bruijn graphs</div>
@@ -1406,15 +1418,11 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-slides-title">From two reads to one insert</div>
   <div data-key="pair-board-title">Place the last read</div>
   <div data-key="pair-board-open">Assemble the reads ▶</div>
-  <div data-key="pair-files">A <b>FASTQ</b> record has four lines. Step through these two records to see where the read name, bases and quality scores go.</div>
+  <div data-key="pair-files">Read 1 and Read 2 are each saved as a <b>FASTQ</b> record of four lines. Press Play to show one line at a time: the <b data-fq="bases">bases</b>, the read's <b data-fq="name">name</b> (the same for both mates, apart from the 1 or 2 after the space), one <b data-fq="quality">quality score</b> for each base, and the <b data-fq="plus">+</b> line that separates the bases from the scores.</div>
   <div data-key="pair-line-name">Name</div>
   <div data-key="pair-line-bases">Bases</div>
   <div data-key="pair-line-plus">Separator</div>
   <div data-key="pair-line-quality">Scores</div>
-  <div data-key="box-fastq-name">The two records share a name. Check the 1 or 2 after the space for the mate number.</div>
-  <div data-key="box-fastq-bases">The second line gives the bases in the order they were read.</div>
-  <div data-key="box-fastq-plus">The <b>+</b> separates the sequence from the quality line.</div>
-  <div data-key="box-fastq-quality">One score goes with each base. FASTQ stores the scores as characters. Here you can see their Q values.</div>
   <div data-key="pair-gap"><h3>When the reads don’t meet</h3><p>This insert is {length} bases long. Follow the arrows from its two ends. Neither read reaches the bases in the middle.</p></div>
   <div data-key="pair-file-r1">R1 file</div>
   <div data-key="pair-file-r2">R2 file</div>
@@ -1675,10 +1683,14 @@ body:not(.editing) .edit-only { display: none !important; }
   <div class="centre">
   <h1 id="page-title"></h1>
   <p class="sub" id="page-sub"></p>
+  <div class="nav nav-top">
+    <button class="btn stage-back"></button>
+    <button class="btn fill stage-next"></button>
+  </div>
   <div id="stages"></div>
   <div class="nav">
-    <button class="btn" id="back"></button>
-    <button class="btn fill" id="next"></button>
+    <button class="btn stage-back"></button>
+    <button class="btn fill stage-next"></button>
   </div>
   <footer id="footer"></footer>
   <div class="options">
@@ -6425,10 +6437,11 @@ stage_box.addEventListener("click", e => {
   if (chip && sec && !sec.querySelector(".overlay")) pick_kmer(sec, chip.dataset.km);
 });
 stage_box.addEventListener("kmer-pick", e => pick_kmer(e.target.closest("section"), e.detail));
-const back_button = document.getElementById("back");
-const next_button = document.getElementById("next");
-back_button.innerHTML = words("nav-back");
-next_button.innerHTML = words("nav-next");
+//the previous and next stage buttons, above and below the stage
+const back_buttons = document.querySelectorAll(".stage-back");
+const next_buttons = document.querySelectorAll(".stage-next");
+back_buttons.forEach(b => { b.innerHTML = words("stage-back"); });
+next_buttons.forEach(b => { b.innerHTML = words("stage-next"); });
 let current = 0;
 
 //one section per stage: its heading, text and activity are filled in when it is built
@@ -8465,33 +8478,25 @@ function pair_span(length, first, second) {
     <span class="r2-span" style="grid-row:3; grid-column:${length - second + 1} / -1">← R2</span></div>`;
 }
 
-//Walk through the same line in both FASTQ records before moving to the next line.
+//reveal the fastq lines one at a time, the same line in both records together: bases first, then the name, the
+//scores and the + line. The bases show from the start; each Play shows the next line (no boxes)
 function fastq_walkthrough() {
-  const lines = ["name", "bases", "plus", "quality"];
-  const selectors = lines.map(line => `[data-fastq-line="${line}"]`);
-  const targets = selectors.map(selector => host => {
-    const row = host.querySelector(selector)?.previousElementSibling;
-    if (!row) return null;
-    const cells = row.querySelector(".strand-bases");
-    if (cells) return cells.children[Math.floor(cells.childElementCount / 2)];
-    const range = document.createRange();
-    range.selectNodeContents(row);
-    return range;
-  });
-  const steps = lines.map((line, i) => {
-    const box = [targets[i], "box-fastq-" + line, "beside"];
-    return { look: [box], stop: (i + 1) / lines.length, explain: i === lines.length - 1 ? [box] : [] };
-  });
+  const lines = ["bases", "name", "quality", "plus"];
+  const n_steps = lines.length - 1;
+  const steps = lines.slice(1).map((line, i) => ({ look: [], stop: (i + 1) / n_steps, explain: [] }));
   const on_mount = (panel, motion) => {
     if (!motion) return;
-    const rows = selectors.map(selector => [...panel.querySelectorAll(selector)].map(el => el.previousElementSibling));
-    let current = -1;
+    //each line with its label beside it
+    const parts = lines.map(line => [...panel.querySelectorAll(`[data-fastq-line="${line}"]`)].flatMap(el => [el, el.previousElementSibling]));
+    parts.flat().forEach(el => el.classList.add("fastq-hidden"));
+    parts[0].forEach(el => el.classList.remove("fastq-hidden"));
+    let shown = 0;
     return animate_progress(3200, t => {
-      const next = Math.min(Math.floor(t * lines.length), lines.length - 1);
-      if (next !== current) {
-        rows[current]?.forEach(row => row.classList.remove("fastq-guide-active"));
-        rows[next].forEach(row => row.classList.add("fastq-guide-active"));
-        current = next;
+      //a frame can run a little past a step's stop, so the next line waits until its step is under way
+      const next = Math.max(0, Math.min(Math.floor(t * n_steps - 0.05) + 1, n_steps));
+      while (shown < next) {
+        shown++;
+        parts[shown].forEach(el => el.classList.remove("fastq-hidden"));
       }
       slide_steps?.stop(t);
     }, t => t);
@@ -9073,8 +9078,8 @@ function go(n) {
   });
   progress.querySelectorAll(".block").forEach(block => block.classList.toggle("current", block.contains(stage_buttons[n])));
   document.getElementById("menu-where").innerHTML = words("menu-where", { n: n + 1, total: stages.length });
-  back_button.disabled = n === 0;
-  next_button.disabled = n === stages.length - 1;
+  back_buttons.forEach(b => { b.disabled = n === 0; });
+  next_buttons.forEach(b => { b.disabled = n === stages.length - 1; });
   window.scrollTo(0, 0);
   //graphs on hidden stages stop moving; the shown stage's graphs start again
   sections.forEach((sec, i) => sec.querySelectorAll(".fg").forEach(el => {
@@ -9128,8 +9133,8 @@ restart_all.innerHTML = words("restart-all");
 restart_all.addEventListener("click", () => restart_tutorials([...stages.keys()].filter(n => stages[n].tutorial)));
 
 //back and next
-back_button.addEventListener("click", () => go(current - 1));
-next_button.addEventListener("click", () => go(current + 1));
+back_buttons.forEach(b => b.addEventListener("click", () => go(current - 1)));
+next_buttons.forEach(b => b.addEventListener("click", () => go(current + 1)));
 remake();
 </script>
 
