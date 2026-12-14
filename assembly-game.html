@@ -841,7 +841,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="genome-title">One genome, start to finish</div>
   <div data-key="genome">
     <p><b>phiX174</b> is a virus that infects <i>E. coli</i>. Its genome is a loop just 5,386 bases long. Labs add phiX to Illumina runs as a check, because its sequence is known.</p>
-    <p>Every stage here uses the short stretch of phiX below, so you can always compare what you build with the real sequence. It’s written as a <b>FASTA</b> record: a header line starting with <code>&gt;</code>, then the bases.</p>
+    <p>The assembly stages rebuild the short stretch of phiX below, so you can always compare what you build with the real sequence. The reads and k-mer stages use other short pieces of the same genome. It’s written as a <b>FASTA</b> record: a header line starting with <code>&gt;</code>, then the bases.</p>
   </div>
   <div data-key="plan-heading"><h3>What’s ahead</h3></div>
   <div data-key="plan-stages">Stages {from}–{to}</div>
@@ -895,6 +895,7 @@ body:not(.editing) .edit-only { display: none !important; }
   </div>
   <ul data-key="olc-hints">
     <li>Find a read whose start matches the end of the last one you placed.</li>
+    <li>A short read can sit entirely inside a longer one, because both copies start and end in the same places. Put it where all its bases agree.</li>
   </ul>
   <div data-key="olc-success">✔ The overlaps agree. Read down each column to see where the consensus bases came from.</div>
   <!-- the olc join checks: reads from the phix stretch, drawn base by base; {first}, {right}, {decoy}... are filled in -->
@@ -961,7 +962,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="whole-success">✔ The last three reads fit.</div>
   <div data-key="whole-points">
 <ul>
-<li>Sequencers give us short, overlapping reads</li><li>Assembly puts them back together.</li>
+<li>Sequencers give us short, overlapping reads, and assembly puts them back together.</li>
 <li>Overlaps let us reconstruct the original sequence, and coverage lets the majority outvote sequencing errors.</li>
 <li>Low coverage leaves gaps and lets errors through.</li>
 <li>OLC compares reads in pairs, which works but scales poorly.</li>
@@ -1247,7 +1248,7 @@ body:not(.editing) .edit-only { display: none !important; }
     </ul></div>
   <div data-key="recall-olc-5"><p>True or false: at 10× coverage, there can't be any gaps.</p>
     <ul>
-    <li>True</li>
+    <li>True <i>10× is an average, not a promise for every base.</i></li>
     <li>✔ False <i>10× is an average. Reads land at random, so some spots can still be missed.</i></li>
     </ul></div>
   <div data-key="recall-olc-6"><p>No read covers a stretch in the middle of the genome. What do we get?</p>
@@ -1277,11 +1278,11 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="recall-dbg-3"><p>True or false: a De Bruijn assembler doesn't need to compare reads in pairs.</p>
     <ul>
     <li>✔ True <i>It cuts the reads into k-mers and joins those, which is why it copes with so many reads.</i></li>
-    <li>False</li>
+    <li>False <i>Comparing reads in pairs is what OLC does. A De Bruijn assembler joins k-mers instead.</i></li>
     </ul></div>
   <div data-key="recall-dbg-4"><p>True or false: the first box drawn in the graph marks the start of the genome.</p>
     <ul>
-    <li>True</li>
+    <li>True <i>The first box is just where drawing begins; the graph has no start marked on it.</i></li>
     <li>✔ False <i>We started drawing in the middle, then added boxes in both directions.</i></li>
     </ul></div>
   <div data-key="recall-dbg-5"><p>What does a fork in the graph mean?</p>
@@ -1298,7 +1299,7 @@ body:not(.editing) .edit-only { display: none !important; }
     </ul></div>
   <div data-key="recall-dbg-7"><p>True or false: the longest possible k is always best.</p>
     <ul>
-    <li>True</li>
+    <li>True <i>Each read gives fewer long k-mers, and a k longer than the overlaps between reads breaks the graph.</i></li>
     <li>✔ False <i>Long k-mers separate repeats, but each read gives fewer of them, so the graph can break.</i></li>
     </ul></div>
   <div data-key="recall-dbg-8"><p>Coverage is high, but one k-mer was seen only once. What is it, most likely?</p>
@@ -1359,7 +1360,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-bend">The free adapter tip on the copy pairs with an oligo nearby. Both ends are now attached to the flowcell, so the strand forms an arch called a <b data-say="bridge">bridge</b>.</div>
   <div data-key="pair-step-copy">DNA polymerase extends the second oligo along the bridge. The new strand follows the usual pairing rules, A with T and C with G.</div>
   <div data-key="pair-step-split">The strands separate, leaving each attached at one end. Both can now form a new bridge. The labels F and R mark the two kinds of template used for Read 1 and Read 2.</div>
-  <div data-key="pair-step-cluster">Copying the strands over and over makes a <b data-say="cluster">cluster</b>. When the copies are read together, the camera gets a bright spot at that position. The copies shown here stand in for hundreds of strands.</div>
+  <div data-key="pair-step-cluster">Copying the strands over and over makes a <b data-say="cluster">cluster</b>. When the copies are read together, the camera gets a bright spot at that position. The copies shown here stand in for about a thousand strands.</div>
   <div data-key="pair-step-pick">The two kinds of strand are attached by different oligos. The reverse strands are cut away before Read 1, leaving one kind of template in the cluster.</div>
   <div data-key="pair-step-r1">A primer binds to each forward template. The sequencer adds one tagged base per cycle, photographs the cluster, then removes the tag so the next cycle can start. Some strands fall a cycle behind (<b data-say="phasing">phasing</b>) or get a cycle ahead (<b>pre-phasing</b>). Their colours can disagree. Each base call gets a <b data-say="quality">quality score</b> for how confident the sequencer was.</div>
   <div data-key="pair-step-turn">The sequencer also reads the indexes to tell the samples apart. After Read 1, the forward strands are copied again, then washed away. The reverse copies stay on the flowcell for Read 2.</div>
@@ -1454,7 +1455,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-gap-insert">What we know of the insert</div>
   <div data-key="pair-gap-q"><p>What does this pair tell you about the {pair_gap} bases in the middle?</p>
     <ul>
-    <li>✔ Not their letters, but roughly how many there are <i>The two reads came from one insert, and the sequencer's inserts are all about the same length. So an assembler still knows the reads sit about {pair_gap} bases apart, and can use them to put contigs in order with a gap between them.</i></li>
+    <li>✔ Not their letters, but roughly how many there are <i>The two reads came from one insert, and a library's inserts have a known typical length. So an assembler still knows roughly how far apart the reads sit, and can use them to put contigs in order with a gap between them.</i></li>
     <li>Their letters, from the overlap <i>No base is in both reads, so there is no overlap to read them from.</i></li>
     <li>Nothing: a pair that doesn't overlap is no use <i>The reads still came from one insert, so they say how far apart the two ends are.</i></li>
     </ul></div>
@@ -1645,7 +1646,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="note-board-single"></div>
   <div data-key="note-board-errors"></div>
   <div data-key="note-board-whole"></div>
-  <div data-key="assemble-whole">Assemble the whole {genome_name} from stage 2 using the reads.</div>
+  <div data-key="assemble-whole">Assemble the whole {genome_name} from Stage 2 using the reads.</div>
   <div data-key="hint-start">That's the start of the stretch. Now find a read whose start matches its end.</div>
   <div data-key="label-consensus">Consensus</div>
   <div data-key="label-depth">Coverage</div>
@@ -3009,7 +3010,8 @@ function make_board(area, puzzle) {
 
   //the read that starts the sentence; with no clean read at the start, the one that differs least from it
   function start_read() {
-    let start = reads.findIndex(r => sentence.startsWith(r));
+    //the longest read that starts the line (a shorter one can sit inside it, and nothing overlaps its end)
+    let start = reads.reduce((best, r, i) => sentence.startsWith(r) && (best < 0 || r.length > reads[best].length) ? i : best, -1);
     if (start < 0) start = reads.findIndex(r => sentence.startsWith(r.slice(0, 5)));
     if (start < 0) {
       const differ = r => [...r].filter((ch, k) => ch !== sentence[k]).length;
