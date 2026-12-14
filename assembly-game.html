@@ -331,11 +331,13 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 @media (prefers-reduced-motion: no-preference) {
 }
 .strand-bases small { display: block; font: 10px/1 system-ui; }
-.pair-span { display: grid; grid-template-columns: repeat(var(--span), minmax(0, 1fr)); gap: 2px 0;
-  width: min(100%, 33rem); margin: 8px auto; font-size: var(--small); text-align: center; }
-.pair-span > span { border-radius: 4px; background: var(--soft); }
-.pair-span .r1-span { background: var(--match-bg); color: var(--match-ink); }
-.pair-span .r2-span { background: var(--look-bg); color: var(--look-ink); }
+/* stage 3.3: the two reads over their insert, one cell per base, the unread middle as ? */
+.pair-gap { display: grid; grid-template-columns: max-content repeat(var(--span), minmax(0, 1.6rem)); gap: 3px 1px;
+  margin: 12px 0; font: bold 15px/1.7 "Courier New", monospace; text-align: center; }
+.pair-gap .gap-label { font: 600 var(--small)/1.7 system-ui, sans-serif; text-align: right; padding-right: 8px; }
+.pair-gap .r1-cell { background: var(--match-bg); color: var(--match-ink); }
+.pair-gap .r2-cell { background: var(--look-bg); color: var(--look-ink); }
+.pair-gap .gap-cell { outline: 1px dashed var(--edge); outline-offset: -1px; color: var(--muted); }
 .fastq-record.record-annotated { display: grid; grid-template-columns: minmax(0, 1fr) minmax(3.3rem, 20%); align-items: center; gap: 0 6px; }
 .record-annotated > .label { grid-column: 1 / -1; }
 .record-annotated .strand-bases { grid-template-columns: repeat(var(--record-length), minmax(0, 1fr)); }
@@ -1318,7 +1320,6 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-brief-cluster">The strand on the flowcell is copied in place. The copies stay near each other in a <b data-say="cluster">cluster</b>, so their combined signal is bright enough for the camera to see.</div>
   <div data-key="pair-brief-r1">Each flash gives us the next base of <b>Read 1</b>. A copy that falls <b data-say="out-of-phase">out of phase</b> can flash the colour for the previous base. Look at the <b data-say="quality">quality scores</b> under the letters.</div>
   <div data-key="pair-brief-r2">The instrument switches templates and reads from the other end. That gives <b>Read 2</b>. The next stage lines up the letters in the two reads.</div>
-  <div data-key="pair-span-label">A {length}-base insert, with {first} bases read from the left and {second} from the right.</div>
   <div data-key="pair-zoom">Zoom in</div>
   <div data-key="pair-step-whole">Pick an A on either strand and look across the ladder. You’ll find a T. C pairs with G in the same way. Each rung is a <b>base pair</b>, held together by hydrogen bonds.</div>
   <div data-key="pair-step-cut">Before sequencing, we break the DNA into <b>fragments</b>. The breaks fall in different places, so the pieces vary in length. Follow the dark fragment in the middle.</div>
@@ -1419,11 +1420,20 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-board-title">Place the last read</div>
   <div data-key="pair-board-open">Assemble the reads ▶</div>
   <div data-key="pair-files">Read 1 and Read 2 are each saved as a <b>FASTQ</b> record of four lines. Press Play to show one line at a time: the <b data-fq="bases">bases</b>, the read's <b data-fq="name">name</b> (the same for both mates, apart from the 1 or 2 after the space), one <b data-fq="quality">quality score</b> for each base, and the <b data-fq="plus">+</b> line that separates the bases from the scores.</div>
-  <div data-key="pair-line-name">Name</div>
+  <div data-key="pair-line-name">Sequence name</div>
   <div data-key="pair-line-bases">Bases</div>
   <div data-key="pair-line-plus">Separator</div>
   <div data-key="pair-line-quality">Scores</div>
-  <div data-key="pair-gap"><h3>When the reads don’t meet</h3><p>This insert is {length} bases long. Follow the arrows from its two ends. Neither read reaches the bases in the middle.</p></div>
+  <div data-key="pair-gap"><h3>When the reads don’t meet</h3><p>Many inserts are too long for their two reads to overlap. This one is {gap_insert} bases long, and each read covers {read_length} of them, one from each end. Read 2 is already turned round, as in 3.1, so both rows read the same way.</p></div>
+  <div data-key="pair-gap-r1">Read 1</div>
+  <div data-key="pair-gap-r2">Read 2, turned round</div>
+  <div data-key="pair-gap-insert">What we know of the insert</div>
+  <div data-key="pair-gap-q"><p>What does this pair tell you about the {pair_gap} bases in the middle?</p>
+    <ul>
+    <li>✔ Not their letters, but roughly how many there are <i>The two reads came from one insert, and the sequencer's inserts are all about the same length. So an assembler still knows the reads sit about {pair_gap} bases apart, and can use them to put contigs in order with a gap between them.</i></li>
+    <li>Their letters, from the overlap <i>No base is in both reads, so there is no overlap to read them from.</i></li>
+    <li>Nothing: a pair that doesn't overlap is no use <i>The reads still came from one insert, so they say how far apart the two ends are.</i></li>
+    </ul></div>
   <div data-key="pair-file-r1">R1 file</div>
   <div data-key="pair-file-r2">R2 file</div>
   <div data-key="pair-board-intro"><p>Three reads are in place. The last one, <b>B R1</b>, can extend the sequence at the right. Select it and use <b>↶</b> or <b>R</b> to compare its two orientations. Place it where the shared bases agree.</p></div>
@@ -1790,6 +1800,8 @@ const strand_k = 5;
 const fragment_at = 6;
 const fragment_length = 19;
 const read_length = 12;
+//stage 3.3: a longer insert from the same place, with this many bases between its two reads
+const pair_gap = 5;
 //How many of Read 1's final cycles show a strand falling behind the others.
 const illumina_detail = false;
 const phasing_cycles = 3;
@@ -2051,7 +2063,8 @@ const fill_values = {
   copies: copies, read_mean: Math.round((read_min + read_max) / 2),
   dbg_read_min: dbg_read_min, dbg_read_max: dbg_read_max, dbg_copies: dbg_copies,
   kmer_k: kmer_k, build_k: build_k, build_copies: build_copies, build_errors: build_errors,
-  galaxy_intro_url: galaxy_intro_url, galaxy_dbg_url: galaxy_dbg_url
+  galaxy_intro_url: galaxy_intro_url, galaxy_dbg_url: galaxy_dbg_url,
+  read_length: read_length, pair_gap: pair_gap, gap_insert: 2 * read_length + pair_gap
 };
 
 //fill the {placeholders} in a piece of text
@@ -8470,12 +8483,18 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
   return [...prep_slides, ...flow_deck];
 }
 
-//Show where each mate starts and how much of its insert it covers.
-function pair_span(length, first, second) {
-  return `<div class="pair-span" role="img" aria-label="${esc(words("pair-span-label", { length, first, second }))}" style="--span:${length}">
-    <span style="grid-column:1 / -1">${words("pair-insert")} · ${length} bp</span>
-    <span class="r1-span" style="grid-row:2; grid-column:1 / span ${first}">R1 →</span>
-    <span class="r2-span" style="grid-row:3; grid-column:${length - second + 1} / -1">← R2</span></div>`;
+//stage 3.3: read 1 and read 2 (turned round) over their insert, one cell per base; the insert row shows ? where
+//neither read reaches
+function pair_gap_picture(insert, first, second) {
+  const n = insert.length;
+  const cell = (ch, cls, row, col) => `<span class="${cls}" style="grid-row:${row};grid-column:${col + 2}">${ch}</span>`;
+  const label = (key, row) => `<span class="gap-label" style="grid-row:${row};grid-column:1">${words(key)}</span>`;
+  const cells = [...insert].map((ch, i) => {
+    const in_r1 = i < first, in_r2 = i >= n - second;
+    return (in_r1 ? cell(ch, "r1-cell", 1, i) : "") + (in_r2 ? cell(ch, "r2-cell", 2, i) : "")
+      + cell(in_r1 || in_r2 ? ch : "?", in_r1 ? "r1-cell" : in_r2 ? "r2-cell" : "gap-cell", 3, i);
+  }).join("");
+  return `<div class="pair-gap" style="--span:${n}">${label("pair-gap-r1", 1)}${label("pair-gap-r2", 2)}${label("pair-gap-insert", 3)}${cells}</div>`;
 }
 
 //reveal the fastq lines one at a time, the same line in both records together: bases first, then the name, the
@@ -8568,12 +8587,14 @@ function show_illumina(area) {
 function show_paired(area) {
   const pair = practice_pair();
   const { r1, r2, oriented, offset, fragment } = pair;
-  const longer_insert = r1.length + r2.length + 5;
+  //3.3's insert: the same start as fragment A, but long enough that its reads don't meet
+  const gap_insert = phix_bases.slice(fragment_at, fragment_at + r1.length + r2.length + pair_gap);
 
   area.innerHTML = `<div class="tint-card step-card paired-exercise"><h3 tabindex="-1">${words("pair-board-title")}</h3>
     ${words("pair-board-intro")}<div class="board-area"></div></div>
-    <div class="tint-card step-card">${words("pair-gap", { length: longer_insert })}
-      ${pair_span(longer_insert, r1.length, r2.length)}</div>`;
+    <div class="tint-card step-card gap-card">${words("pair-gap")}
+      ${pair_gap_picture(gap_insert, r1.length, r2.length)}<div class="gap-question"></div></div>`;
+  show_question(area.querySelector(".gap-question"), "pair-gap-q", ok => ok ? "recall-right" : "recall-wrong-again");
   const exercise = area.querySelector(".paired-exercise");
   // Same fragment A in the illumina slideshow and on the board. Fragment B was sequenced in the opposite orientation.
   //B starts 10 bases into A and runs 7 bases past its end
