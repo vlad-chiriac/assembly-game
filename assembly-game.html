@@ -331,13 +331,18 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 @media (prefers-reduced-motion: no-preference) {
 }
 .strand-bases small { display: block; font: 10px/1 system-ui; }
-/* stage 3.3: the two reads over their insert, one cell per base, the unread middle as ? */
-.pair-gap { display: grid; grid-template-columns: max-content repeat(var(--span), minmax(0, 1.6rem)); gap: 3px 1px;
+/* rows of bases, one cell per base (stage 3.3's pair, the olc join checks): the unread middle as ?, and in the join
+   checks each base under a read green where it agrees and red where it clashes */
+.letter-grid { display: grid; grid-template-columns: max-content repeat(var(--span), minmax(0, 1.6rem)); gap: 3px 1px;
   margin: 12px 0; font: bold 15px/1.7 "Courier New", monospace; text-align: center; }
-.pair-gap .gap-label { font: 600 var(--small)/1.7 system-ui, sans-serif; text-align: right; padding-right: 8px; }
-.pair-gap .r1-cell { background: var(--match-bg); color: var(--match-ink); }
-.pair-gap .r2-cell { background: var(--look-bg); color: var(--look-ink); }
-.pair-gap .gap-cell { outline: 1px dashed var(--edge); outline-offset: -1px; color: var(--muted); }
+.letter-grid .gap-label { font: 600 var(--small)/1.7 system-ui, sans-serif; text-align: right; padding-right: 8px; }
+.letter-grid .r1-cell { background: var(--match-bg); color: var(--match-ink); }
+.letter-grid .r2-cell { background: var(--look-bg); color: var(--look-ink); }
+.letter-grid .gap-cell { outline: 1px dashed var(--edge); outline-offset: -1px; color: var(--muted); }
+.letter-grid .read-cell { background: var(--soft); outline: 1px solid var(--line); outline-offset: -1px; }
+.letter-grid .agree-cell { background: var(--match-bg); color: var(--match-ink); }
+.letter-grid .clash-cell { background: var(--error-bg); color: var(--error-ink); }
+.join-check .answer code { font: bold 15px "Courier New", monospace; letter-spacing: .15em; }
 .fastq-record.record-annotated { display: grid; grid-template-columns: minmax(0, 1fr) minmax(3.3rem, 20%); align-items: center; gap: 0 6px; }
 .record-annotated > .label { grid-column: 1 / -1; }
 .record-annotated .strand-bases { grid-template-columns: repeat(var(--record-length), minmax(0, 1fr)); }
@@ -876,20 +881,23 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>Find a read whose start matches the end of the last one you placed.</li>
   </ul>
   <div data-key="olc-success">✔ The overlaps agree. Read down each column to see where the consensus bases came from.</div>
+  <!-- the olc join checks: reads from the phix stretch, drawn base by base; {first}, {right}, {decoy}... are filled in -->
   <div data-key="olc-defend-title">Which join can you defend?</div>
-  <div data-key="olc-defend"><p>One read ends in <code>GACATTGC</code>. Which start gives a five-base overlap, and which bases support it?</p>
-    <ul>
-    <li>✔ <code>ATTGCTAA</code>, because both reads share <code>ATTGC</code>. <i>Read the last five bases of the first read and the first five of the second.</i></li>
-    <li><code>TTGAATCC</code>, because both reads contain <code>TTG</code>. <i>The shared letters need to reach the end of the first read and the start of the second.</i></li>
-    <li>Both starts fit. <i>Try writing the first five bases of each start below <code>ATTGC</code>.</i></li>
-    </ul></div>
-  <div data-key="olc-tie-title">Two starts fit</div>
-  <div data-key="olc-tie"><p>This time the possible starts are <code>ATTGCTAA</code> and <code>ATTGCGGA</code>. From the overlaps alone, which comes after <code>GACATTGC</code>?</p>
-    <ul>
-    <li>✔ There is too little evidence to pick one. <i>Both share <code>ATTGC</code>. Look for a read that starts before the shared stretch and continues into one of the two ends.</i></li>
-    <li><code>ATTGCTAA</code>. <i>The two starts have exactly the same overlap with this read.</i></li>
-    <li><code>ATTGCGGA</code>. <i>The two starts have exactly the same overlap with this read.</i></li>
-    </ul></div>
+  <div data-key="olc-defend"><p>Here is one read. Which read comes next? Pick one to line it up under this read at its longest overlap.</p></div>
+  <div data-key="join-read">Read</div>
+  <div data-key="join-next">Next?</div>
+  <div data-key="join-longer">Longer read</div>
+  <div data-key="olc-defend-right">✔ The last {n} bases of the read, <code>{shared}</code>, are the first {n} of this one. A run that long rarely matches by chance, so the join is well supported.</div>
+  <div data-key="olc-defend-decoy">Only <code>{shared}</code> matches: {n} bases. With four letters, a 3-base match turns up by chance all the time. Look for a run of {need} or more.</div>
+  <div data-key="olc-defend-both">Only one of them shares {need} bases with the end of the read. Look at the green cells under each one.</div>
+  <div data-key="olc-defend-both-button">Both fit equally well</div>
+  <div data-key="olc-tie-title">Two reads fit</div>
+  <div data-key="olc-tie"><p>This read ends in the middle of the phiX stretch's repeat. Two reads start with its last {n} bases. Which one comes next?</p></div>
+  <div data-key="olc-tie-pick">Both share <code>{shared}</code> with the end of the read, so this join has no more support than the other. From these reads alone, you can't tell.</div>
+  <div data-key="olc-tie-right">✔ Both share <code>{shared}</code> with the end of the read. The overlaps give no reason to pick one, so an assembler stops here.</div>
+  <div data-key="olc-tie-neither-button">There is too little evidence to pick one</div>
+  <div data-key="olc-tie-longer-button">Show a longer read ▶</div>
+  <div data-key="olc-tie-longer-done">This longer read starts where our read starts and runs right through the {repeat_length}-base repeat. It agrees with the first read all the way, and clashes with the second just after the repeat ends. A read only {read_length} bases long can't do this, because it is barely longer than the repeat.</div>
 
   <!-- stage: coverage and errors, last puzzle -->
   <div data-key="errors">
@@ -1547,14 +1555,14 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="n50-in-line">✔ in the known stretch</div>
   <div data-key="n50-not-in-line">✘ not in the known stretch</div>
   <div data-key="n50-compare-title">Two reports from the same reads</div>
-  <div data-key="n50-compare"><p>These two assemblies used the same reads. The expected length is about 200 bp. What would you check before using assembly B?</p>
+  <div data-key="n50-compare"><p>These two assemblies of the whole {expected}-base phiX stretch used the same reads, at k = {k}. Neighbouring contigs share {k_minus_1} bases, so both totals run over {expected}. What would you check before using assembly B?</p>
     <table class="phred-table report"><thead><tr><th scope="col">Statistic</th><th scope="col">A</th><th scope="col">B</th></tr></thead>
-    <tbody><tr><th scope="row">Contigs</th><td>3</td><td>2</td></tr><tr><th scope="row">Total length</th><td>200 bp</td><td>205 bp</td></tr>
-    <tr><th scope="row">N50</th><td>70 bp</td><td>135 bp</td></tr></tbody></table>
+    <tbody><tr><th scope="row">Contigs</th><td>{a_contigs}</td><td>{b_contigs}</td></tr><tr><th scope="row">Largest contig (bp)</th><td>{a_largest}</td><td>{b_largest}</td></tr>
+    <tr><th scope="row">Total length (bp)</th><td>{a_total}</td><td>{b_total}</td></tr><tr><th scope="row">N50 (bp)</th><td>{a_n50}</td><td>{b_n50}</td></tr></tbody></table>
     <ul>
-    <li>✔ Check whether any reads support the join in B. <i>B has longer pieces, but these statistics cannot tell us whether the join is correct.</i></li>
-    <li>Use B straight away because the N50 is higher. <i>Joining the wrong pieces can also raise N50.</i></li>
-    <li>Use A straight away because its length is closer to 200 bp. <i>A similar total length tells you little about the order of the reads.</i></li>
+    <li>✔ Whether any reads support the joins that made B's longer contig <i>B has longer pieces, but these numbers can't say whether its joins are right. Here B was made by joining across the repeat without any read that spans it.</i></li>
+    <li>Nothing: use B, because its N50 is higher <i>Joining the wrong pieces also raises N50.</i></li>
+    <li>Nothing: use A, because it has more contigs <i>More contigs doesn't make an assembly right either; check the joins.</i></li>
     </ul></div>
   <div data-key="n50-check-done">The {joined_length}-bp contig puts two stretches together that aren’t neighbours in the known sequence. The wrong join raised N50.</div>
   <div data-key="recall-practice-1"><p>Why does a paired-end run give two FASTQ files, R1 and R2?</p>
@@ -1802,6 +1810,10 @@ const fragment_length = 19;
 const read_length = 12;
 //stage 3.3: a longer insert from the same place, with this many bases between its two reads
 const pair_gap = 5;
+//olc join checks: the overlap a join needs (the olc stage tells students to look for 5 or more matching bases)
+const join_overlap = 5;
+//assembly report check: the k used on the whole phix stretch (shorter than its 11-base repeat, so the graph forks)
+const compare_k = 8;
 //How many of Read 1's final cycles show a strand falling behind the others.
 const illumina_detail = false;
 const phasing_cycles = 3;
@@ -2487,9 +2499,9 @@ function show_passage(area) {
 }
 
 //The short stage checks and Active Recall use the same answers and feedback.
-function show_question(area, key, on_answer) {
+function show_question(area, key, on_answer, values) {
   const text = document.createElement("div");
-  text.innerHTML = words(key);
+  text.innerHTML = words(key, values);
   const answers = [...text.querySelectorAll("li")];
   if (answers.length > 2) shuffle(answers, make_rand_int(Math.random));
   area.innerHTML = `<p><b>${text.querySelector("p").innerHTML}</b></p>
@@ -8483,18 +8495,25 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
   return [...prep_slides, ...flow_deck];
 }
 
-//stage 3.3: read 1 and read 2 (turned round) over their insert, one cell per base; the insert row shows ? where
-//neither read reaches
+//rows of bases, one cell per base: each row has a label key, its bases and the column it starts at; colour(row, i)
+//gives each base its class
+function letter_grid(rows, colour) {
+  const n = Math.max(...rows.map(r => r.at + r.seq.length));
+  const cells = rows.map((r, row) => `<span class="gap-label" style="grid-row:${row + 1};grid-column:1">${words(r.label)}</span>`
+    + [...r.seq].map((ch, i) => `<span class="${colour(r, i)}" style="grid-row:${row + 1};grid-column:${r.at + i + 2}">${ch}</span>`).join(""));
+  return `<div class="letter-grid" style="--span:${n}">${cells.join("")}</div>`;
+}
+
+//stage 3.3: read 1 and read 2 (turned round) over their insert; the insert row shows ? where neither read reaches
 function pair_gap_picture(insert, first, second) {
   const n = insert.length;
-  const cell = (ch, cls, row, col) => `<span class="${cls}" style="grid-row:${row};grid-column:${col + 2}">${ch}</span>`;
-  const label = (key, row) => `<span class="gap-label" style="grid-row:${row};grid-column:1">${words(key)}</span>`;
-  const cells = [...insert].map((ch, i) => {
-    const in_r1 = i < first, in_r2 = i >= n - second;
-    return (in_r1 ? cell(ch, "r1-cell", 1, i) : "") + (in_r2 ? cell(ch, "r2-cell", 2, i) : "")
-      + cell(in_r1 || in_r2 ? ch : "?", in_r1 ? "r1-cell" : in_r2 ? "r2-cell" : "gap-cell", 3, i);
-  }).join("");
-  return `<div class="pair-gap" style="--span:${n}">${label("pair-gap-r1", 1)}${label("pair-gap-r2", 2)}${label("pair-gap-insert", 3)}${cells}</div>`;
+  const rows = [{ label: "pair-gap-r1", seq: insert.slice(0, first), at: 0 },
+                { label: "pair-gap-r2", seq: insert.slice(n - second), at: n - second },
+                { label: "pair-gap-insert", seq: insert.slice(0, first) + "?".repeat(n - first - second) + insert.slice(n - second), at: 0 }];
+  return letter_grid(rows, (r, i) => {
+    const col = r.at + i;
+    return col < first ? "r1-cell" : col >= n - second ? "r2-cell" : "gap-cell";
+  });
 }
 
 //reveal the fastq lines one at a time, the same line in both records together: bases first, then the name, the
@@ -8866,29 +8885,33 @@ function show_trim(area) {
 
 //the assembly report: the dna k-mer line assembled at a chosen k, as a quast-style table and the contigs as bars;
 //the learner finds the N50, then can force a join across the repeat and check it against the known stretch
+//the contigs a line gives at k
+const contigs_of = (line, k) => find_contigs([...new Set(kmers_of(line, k))], count_kmers([line], k + 1)).map(spell);
+
+//the forced join: from the contig before the repeat's first copy, across the repeat, into the contig after its last
+//copy (as an assembler that guessed would); null when nothing repeats
+function force_join(line, contigs, k) {
+  const repeat = contigs.find(c => find_all(line, c).length > 1);
+  if (!repeat) return null;
+  const along = contigs.flatMap(c => find_all(line, c).map(at => ({ c, at }))).sort((a, b) => a.at - b.at).map(o => o.c);
+  const first = along.indexOf(repeat), last = along.lastIndexOf(repeat);
+  if (first < 1 || last > along.length - 2) return null;
+  const parts = [along[first - 1], repeat, along[last + 1]];
+  return [parts[0] + parts.slice(1).map(c => c.slice(k - 1)).join(""), ...contigs.filter(c => !parts.includes(c))];
+}
+
+//contigs, longest first, and the numbers quast reports
+function report(contigs) {
+  const sorted = contigs.slice().sort((a, b) => b.length - a.length);
+  const total = sorted.reduce((sum, c) => sum + c.length, 0);
+  let sum = 0;
+  const n50 = sorted.find(c => (sum += c.length) >= total / 2).length;
+  return { sorted, total, n50, largest: sorted[0].length };
+}
+
 function show_n50(area) {
   const line = phix_kmer_line;
-  //the contigs of the line at k
-  const contigs_at = k => find_contigs([...new Set(kmers_of(line, k))], count_kmers([line], k + 1)).map(spell);
-  //the forced join: from the contig before the repeat's first copy, across the repeat, into the contig after its last
-  //copy (as an assembler that guessed would); null when nothing repeats
-  function force_join(contigs, k) {
-    const repeat = contigs.find(c => find_all(line, c).length > 1);
-    if (!repeat) return null;
-    const along = contigs.flatMap(c => find_all(line, c).map(at => ({ c, at }))).sort((a, b) => a.at - b.at).map(o => o.c);
-    const first = along.indexOf(repeat), last = along.lastIndexOf(repeat);
-    if (first < 1 || last > along.length - 2) return null;
-    const parts = [along[first - 1], repeat, along[last + 1]];
-    return [parts[0] + parts.slice(1).map(c => c.slice(k - 1)).join(""), ...contigs.filter(c => !parts.includes(c))];
-  }
-  //contigs, longest first, and the numbers quast reports
-  function report(contigs) {
-    const sorted = contigs.slice().sort((a, b) => b.length - a.length);
-    const total = sorted.reduce((sum, c) => sum + c.length, 0);
-    let sum = 0;
-    const n50 = sorted.find(c => (sum += c.length) >= total / 2).length;
-    return { sorted, total, n50, largest: sorted[0].length };
-  }
+  const contigs_at = k => contigs_of(line, k);
 
   area.innerHTML = `<div class="tint-card step-card">${words("n50-find-title")}
     ${words("n50-panels")}
@@ -8920,7 +8943,7 @@ function show_n50(area) {
 
   function draw() {
     const plain = contigs_at(k);
-    const contigs = joined ? force_join(plain, k) : plain;
+    const contigs = joined ? force_join(line, plain, k) : plain;
     const r = report(contigs);
     const values = { k, total: r.total, line_length: line.length, k_minus_1: k - 1, before: before_n50, after: r.n50 };
     const row = (key, value) => `<tr><td>${words(key)}<button type="button" class="term-help"
@@ -8947,7 +8970,7 @@ function show_n50(area) {
     k = new_k;
     joined = checked = false;
     area.querySelectorAll(".k-panel").forEach(p => p.setAttribute("aria-pressed", String(+p.dataset.k === k)));
-    join.disabled = !force_join(contigs_at(k), k);
+    join.disabled = !force_join(line, contigs_at(k), k);
     evidence.hidden = true;
     check_row.hidden = true;
     area.querySelectorAll(".join-part .msg").forEach(m => { m.innerHTML = ""; });
@@ -9009,7 +9032,7 @@ function show_n50(area) {
   area.querySelector(".check").addEventListener("click", () => {
     checked = true;
     const values = draw();
-    const wrong = report(force_join(contigs_at(k), k)).sorted.find(c => !line.includes(c));
+    const wrong = report(force_join(line, contigs_at(k), k)).sorted.find(c => !line.includes(c));
     area.querySelector(".check-msg").className = "msg check-msg bad";
     area.querySelector(".check-msg").innerHTML = words("n50-check-done", { ...values, joined_length: wrong.length });
     check_row.hidden = true;
@@ -9022,6 +9045,119 @@ function show_n50(area) {
 const builders = { passage: show_passage, kmers: show_kmers, build_graph: show_build,
                    repeats: show_repeats, debruijn: show_debruijn, recall: show_recall,
                    illumina: show_illumina, paired: show_paired, phred: show_phred, trim: show_trim, n50: show_n50 };
+//how many of b's first bases are a's last bases (the longest such run)
+function end_overlap(a, b) {
+  for (let n = Math.min(a.length, b.length) - 1; n > 0; n--) if (a.endsWith(b.slice(0, n))) return n;
+  return 0;
+}
+
+//the olc join checks' reads, from the genome: a read with one well-supported next read and a decoy that shares only
+//its last 3 bases; and a read that ends inside the genome's longest repeat, the two reads that could follow it, and
+//a longer read that runs through the repeat
+function join_reads() {
+  const g = genome, r = read_length, need = join_overlap;
+  const read_at = x => g.slice(x, x + r);
+  let defend = null;
+  for (let x = 0; x + 2 * r <= g.length && !defend; x++) {
+    const first = read_at(x);
+    if (find_all(g, first.slice(-need)).length > 1) continue;
+    //the decoy comes from elsewhere in the genome, so its 3 matching bases really are chance
+    const y = find_all(g, first.slice(-3)).find(at => Math.abs(at - x) >= 2 * r && at + r <= g.length
+                                                       && end_overlap(first, read_at(at)) === 3);
+    if (y !== undefined) defend = { first, right: read_at(x + r - need), decoy: read_at(y) };
+  }
+  let repeat = "";
+  for (let n = 2; n < g.length; n++) {
+    const seen = new Set();
+    const again = kmers_of(g, n).find(piece => seen.has(piece) || !seen.add(piece));
+    if (!again) break;
+    repeat = again;
+  }
+  const [p1, p2] = find_all(g, repeat);
+  const from = p1 + need + 1 - r;
+  const tie = { first: g.slice(from, p1 + need + 1), reads: [read_at(p1 + 1), read_at(p2 + 1)],
+                longer: g.slice(from, p1 + repeat.length + 2), repeat };
+  return { defend, tie };
+}
+
+//a join check: a read and the reads that might come next. Picking a read lines it up under the first at its
+//longest overlap, each base green where it agrees with the read above it and red where it clashes; the last answer
+//is a sentence and lines every read up. feedback(i) gives the words for answer i
+function join_check(area, intro, first, reads, last_key, right, feedback) {
+  const top = { label: "join-read", seq: first, at: 0 };
+  const placed = seq => ({ label: "join-next", seq, at: first.length - end_overlap(first, seq) });
+  //a base under one of the reference rows agrees or clashes with it; others are plain
+  const under = refs => (r, i) => {
+    const col = r.at + i;
+    const ref = refs.find(x => x !== r && col >= x.at && col < x.at + x.seq.length);
+    return !ref ? "read-cell" : ref.seq[col - ref.at] === r.seq[i] ? "agree-cell" : "clash-cell";
+  };
+  area.innerHTML = `${intro}<div class="join-rows"></div>
+    ${reads.map((seq, i) => `<button class="btn answer"><code>${seq}</code></button>`).join("")}
+    <button class="btn answer">${words(last_key)}</button><div class="msg" aria-live="polite"></div>`;
+  area.classList.add("join-check");
+  const grid = area.querySelector(".join-rows");
+  const buttons = [...area.querySelectorAll(".answer")];
+  const msg = area.querySelector(".msg");
+  const draw = (rows, refs = [top]) => { grid.innerHTML = letter_grid([top, ...rows], under(refs)); };
+  draw([]);
+  function answer(i) {
+    draw(i < reads.length ? [placed(reads[i])] : reads.map(placed));
+    if (i !== right) buttons[i].classList.add("wrong");
+    buttons[right].classList.add("right");
+    buttons.forEach(b => { b.disabled = true; });
+    msg.className = "msg " + (i === right ? "good" : "bad");
+    msg.innerHTML = feedback(i);
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => answer(i)));
+  return { answer: () => answer(right), draw, placed, top };
+}
+
+//olc check 1: one read is joined by a 5-base overlap, the other by a 3-base chance match
+function defend_check(area) {
+  const { first, right, decoy } = join_reads().defend;
+  const n = end_overlap(first, right);
+  const check = join_check(area, words("olc-defend"), first, [decoy, right], "olc-defend-both-button", 1, i =>
+    i === 1 ? words("olc-defend-right", { n, shared: first.slice(-n) })
+    : i === 0 ? words("olc-defend-decoy", { n: 3, shared: first.slice(-3), need: join_overlap })
+    : words("olc-defend-both", { need: join_overlap }));
+  return check.answer;
+}
+
+//olc check 2: two reads fit the read's end equally well (it ends inside the repeat); a longer read settles it
+function tie_check(area) {
+  const { first, reads, longer, repeat } = join_reads().tie;
+  const n = end_overlap(first, reads[0]);
+  const shared = first.slice(-n);
+  const check = join_check(area, words("olc-tie", { n }), first, reads, "olc-tie-neither-button", 2, i =>
+    words(i === 2 ? "olc-tie-right" : "olc-tie-pick", { shared }));
+  area.insertAdjacentHTML("beforeend", `<div class="buttons longer-row" hidden>${text_button("olc-tie-longer-button")}</div>
+    <p class="longer-msg" aria-live="polite"></p>`);
+  const longer_row = area.querySelector(".longer-row");
+  area.querySelectorAll(".answer").forEach(b => b.addEventListener("click", () => { longer_row.hidden = false; }));
+  //the longer read sits between the read and the two candidates, and they are coloured against it
+  function show_longer() {
+    const long_row = { label: "join-longer", seq: longer, at: 0 };
+    check.draw([long_row, ...reads.map(check.placed)], [long_row]);
+    longer_row.hidden = true;
+    area.querySelector(".longer-msg").innerHTML = words("olc-tie-longer-done", { repeat_length: repeat.length, read_length });
+  }
+  longer_row.querySelector("button").addEventListener("click", show_longer);
+  return () => { check.answer(); show_longer(); };
+}
+
+//report check: the whole stretch at compare_k, as the assembler gives it (A) and with a guessed join across the
+//repeat (B)
+function compare_check(area) {
+  const plain = contigs_of(genome, compare_k);
+  const a = report(plain), b = report(force_join(genome, plain, compare_k) || plain);
+  const values = { expected: genome.length, k: compare_k, k_minus_1: compare_k - 1,
+                   a_contigs: a.sorted.length, a_largest: a.largest, a_total: a.total, a_n50: a.n50,
+                   b_contigs: b.sorted.length, b_largest: b.largest, b_total: b.total, b_n50: b.n50 };
+  return show_question(area, "n50-compare", ok => ok ? "recall-right" : "recall-wrong-again", values);
+}
+const check_builders = { "olc-defend": defend_check, "olc-tie": tie_check, "n50-compare": compare_check };
+
 //the key points box at the end of a stage (the text holds just the list)
 const key_points = key => `<div class="tint-card keypoints"><h3>${words("label-points")}</h3><div>${words(key)}</div></div>`;
 function build_stage(n) {
@@ -9049,7 +9185,8 @@ function build_stage(n) {
   const solve_checks = (s.checks || []).map(key => {
     checks.insertAdjacentHTML("beforeend", `<div class="tint-card step-card"><h3>${words(key + "-title")}</h3>
       <div data-read-text></div></div>`);
-    return show_question(checks.lastElementChild.lastElementChild, key, ok => ok ? "recall-right" : "recall-wrong-again");
+    const box = checks.lastElementChild.lastElementChild;
+    return check_builders[key] ? check_builders[key](box) : show_question(box, key, ok => ok ? "recall-right" : "recall-wrong-again");
   });
   //each activity card's heading is numbered after the stage: 5.1, 5.2...
   sec.querySelectorAll(".activity .step-card, .stage-checks .step-card").forEach((card, i) => {
