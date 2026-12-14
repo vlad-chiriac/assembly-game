@@ -773,3 +773,16 @@ Active recall (`show_recall`):
 - `assembly-game.html` — all changes (this commit is WIP).
 - `HANDOFF.md` — this file.
 - Copy review, not tracked: `C:\Users\vlad\Documents\Default Project\assembly-game-copy-review.html` and `C:\Users\vlad\AppData\Local\Temp\opencode\assembly-copy-review.py`.
+
+### Slideshow review (2026-12-14)
+
+- Illumina slideshow: denaturation is its own slide on the short route; Read 1 explains the fluorescent dyes.
+- The slideshow now follows the trimming stage's short insert (`illumina_pair()`, 8 bases at phiX 40), so both reads
+  run 4 bases into the adapter. The read rows show no primer; the adapter bases are drawn apart and coloured (`through`
+  in `strand_row`), with a caption, text and a pointy box (`label-through`). The adapters' letters next to the insert
+  start AGATCGGAA, so the read-through is the trimming stage's adapter; `read_slide` warns if a row's letters differ
+  from the strand in the picture.
+- Short route: the bare minimum plus why it matters later (fragment length, adapter read-through, phasing and falling
+  quality, Read 2 lower quality). More detail adds tagmentation, i7/i5, P5/P7, the cut oligo, the blocking cap,
+  read length, substitution errors, 5′/3′.
+- 3.1 and the 3.2 board still use the 19-base practice fragment (`practice_pair()`).

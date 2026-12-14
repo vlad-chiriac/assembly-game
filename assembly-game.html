@@ -225,10 +225,11 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .strand-bases b { grid-row: 1; position: relative; text-align: center; padding: 5px 0; font: bold clamp(12px,2.5vw,18px)/1.3 monospace;
   background: var(--soft); border-block: 1px solid var(--edge); }
 .strand-bases .called { background: var(--accent); color: white; }
-/* a primer in front of a read, and the line under the row naming the primer and the insert */
-.strand-bases .primer { background: none; color: var(--prep-primer); border: 2px solid var(--prep-primer); }
+/* adapter at the end of a read (the read ran past a short insert), and the line under the row naming the insert and the adapter */
+.strand-bases .through { background: none; color: var(--through); border: 2px solid var(--through); }
+.strand-bases .through.cycle-base { background: var(--dye); color: white; }
 .strand-bases .part { grid-row: 2; text-align: center; font-size: .85em; color: var(--muted); border-top: 2px solid var(--edge); margin: 3px 2px 0; }
-.strand-bases .primer-part { color: var(--prep-primer); border-top-color: var(--prep-primer); }
+.strand-bases .through-part { color: var(--through); border-top-color: var(--through); }
 .strand-bases .shared { background: var(--match-bg); color: var(--match-ink); text-decoration: overline; }
 /* the base just read takes its dye's colour; the dark halo keeps the letter readable on light dyes too */
 .strand-bases .cycle-base { background: var(--dye); color: white; text-shadow: 0 0 2px #000, 0 0 2px #000; text-decoration: underline; }
@@ -862,7 +863,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="cover-1">Take one copy of a {cover_length}-base stretch of phiX. A sample holds many copies like this one.</div>
   <div data-key="cover-2">Library preparation breaks the copy at random, and the sequencer reads each piece. These short sequences are the <b>reads</b>. Each base ends up in exactly one read, which is <b>1× coverage</b>.</div>
   <div data-key="cover-3">The reads come off the sequencer shuffled, with nothing to say where each one came from. Can you tell which read follows which? No two reads share any bases, so there is nothing to go on. Without a reference genome to compare against (this is called <b>de novo assembly</b>), the reads are all we have.</div>
-  <div data-key="cover-4">So we sequence {cover_copies} copies. Each copy breaks in different places, so its reads start and end somewhere new. Every base is now in {cover_copies} reads, which is <b>{cover_copies}× coverage</b>. Real runs usually aim for 30× or more.</div>
+  <div data-key="cover-4">So we sequence {cover_copies} copies. Each copy breaks in different places, so its reads start and end somewhere new. Every base is now in {cover_copies} reads, which is <b>{cover_copies}× coverage</b>. Real runs usually aim for 30× or more, and because reads land at random, some bases get more reads than others.</div>
   <div data-key="cover-5">Look at the read from copy 2 that crosses a cut in copy 1. Its bases <b data-say="seq-overlap">overlap</b> the end of one read and the start of the next, so those two reads must sit side by side. Overlaps like this are the clues an assembler works from. In the next stage you’ll put all {n_cover} reads back together.</div>
   <div data-key="cover-copy">Copy {n}</div>
   <div data-key="cover-read">Read {n}</div>
@@ -1334,21 +1335,21 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="paired-title">Paired-end sequencing</div>
   <div data-key="paired"><p>With <b>paired-end sequencing</b>, each DNA fragment is read from both ends, so the two reads face opposite ways. How do we line them up to look for an overlap?</p></div>
   <div data-key="pair-step-overview">We start with one long molecule of DNA from the purified sample. At this scale it looks like a single line. Zoom in to see its two strands.</div>
-  <div data-key="pair-brief-cut">The two rows show one molecule of purified DNA. Library preparation starts here, with the DNA breaking into short <b>fragments</b>. We’ll follow the dark fragment in the middle.</div>
-  <div data-key="pair-brief-adapters">We add <b>adapters</b> to both ends of each fragment. They help the DNA attach to the flowcell and give the sequencing primer a place to bind. An <b>index</b> in an adapter identifies the sample. The prepared fragments make up the <b>sequencing library</b>.</div>
+  <div data-key="pair-brief-cut">The two rows show one molecule of purified DNA. Library preparation starts by breaking it into short <b>fragments</b>, usually a few hundred bases long. We’ll follow the dark fragment in the middle.</div>
+  <div data-key="pair-brief-adapters">We add <b>adapters</b> to both ends of each fragment. They help the DNA attach to the flowcell and give the sequencing primer a place to bind. An <b>index</b> in an adapter identifies the sample. The prepared fragments make up the <b>sequencing library</b>. If a fragment is shorter than the read, the sequencer reads on into the adapter, so we trim adapters later.</div>
   <div data-key="pair-brief-denature">Before the DNA can attach to the flowcell, its two strands have to come apart. This is called <b>denaturation</b>. Each strand keeps its adapters. We’ll follow the lower one.</div>
   <div data-key="pair-brief-attach">Short strands called <b data-say="oligos">oligos</b> line the <b>flowcell</b>. Watch the adapter tip of our strand pair with one of them.</div>
   <div data-key="pair-brief-cluster">The strand on the flowcell is copied in place. The copies stay near each other in a <b data-say="cluster">cluster</b>. One strand gives off too little light to see, but a whole cluster lighting up together makes a spot the camera can pick up.</div>
-  <div data-key="pair-brief-r1">How does the sequencer see which base was added? Each cycle, every strand in the cluster gains one base. Each kind of base carries its own <b>fluorescent dye</b>, so the cluster glows the colour of that base and a camera photographs it. The colours give us <b>Read 1</b>, one base at a time. A copy that falls <b data-say="out-of-phase">out of phase</b> glows the colour of the previous base. Look at the <b data-say="quality">quality scores</b> under the letters.</div>
-  <div data-key="pair-brief-r2">The instrument switches templates and reads from the other end. That gives <b>Read 2</b>. The next stage lines up the letters in the two reads.</div>
+  <div data-key="pair-brief-r1">How does the sequencer see which base was added? Each cycle, every strand in the cluster gains one base. Each kind of base carries its own <b>fluorescent dye</b>, so the cluster glows that base’s colour and a camera photographs it. That gives <b>Read 1</b>, one base per cycle. A copy that falls <b data-say="out-of-phase">out of phase</b> glows the colour of the previous base. More copies slip every cycle, so the <b data-say="quality">quality scores</b> fall towards the end of the read. This insert is shorter than the read, so the last bases are <b data-say="through">adapter</b>. We trim both later.</div>
+  <div data-key="pair-brief-r2">The sequencer switches templates and reads from the other end of the fragment. That gives <b>Read 2</b>. It comes from the other strand, so it runs the opposite way to Read 1, and it also ends in <b data-say="through">adapter</b>. After so many cycles its quality is usually a little lower. The next stage shows how to turn Read 2 round and line it up with Read 1.</div>
   <div data-key="pair-zoom">Zoom in</div>
   <div data-key="pair-step-whole">Pick an A on either strand and look straight across. Its partner is a T, and C pairs with G. So if we know one strand, we also know the other. Each rung is a <b>base pair</b>, held together by hydrogen bonds.</div>
-  <div data-key="pair-step-cut">Before sequencing, we break the DNA into <b>fragments</b>. The breaks fall in different places, so the pieces come out different lengths. Find the dark fragment in the middle.</div>
+  <div data-key="pair-step-cut">Before sequencing, we break the DNA into <b>fragments</b>, either with sound waves or with enzymes. The breaks fall in different places, so the pieces come out different lengths, typically a few hundred bases. Find the dark fragment in the middle.</div>
   <div data-key="pair-step-focus">We’ll follow this fragment through the sequencer. The sample DNA that ends up between the two adapters is called the <b data-say="insert">insert</b>. A real insert has far more bases than this.</div>
-  <div data-key="pair-step-index">Several samples can share one run. Each sample’s adapters carry their own short barcodes, called <b>indexes</b>. After the run, the software reads the indexes to sort the reads back into samples.</div>
-  <div data-key="pair-step-tip">The outer end of each adapter is its <b>adapter tip</b>. Its bases can pair with short DNA strands fixed to the flowcell, and that is what holds the insert in place.</div>
+  <div data-key="pair-step-index">Several samples can share one run. Each sample’s adapters carry their own short barcodes, called <b>indexes</b>. Most runs use two, one in each adapter (named i7 and i5). After the run, the software reads the indexes to sort the reads back into samples. That’s why you get a pair of FASTQ files for each sample.</div>
+  <div data-key="pair-step-tip">The outer end of each adapter is its <b>adapter tip</b>. The two tips have different sequences, called P5 and P7. Each pairs with its own kind of short DNA strand fixed to the flowcell, and that is what holds the insert in place.</div>
   <div data-key="pair-step-sites">A <b>sequencing primer</b> binds at the marked site beside the insert. DNA polymerase then adds bases to the primer’s end, starting with the first base of the insert.</div>
-  <div data-key="pair-step-library">How does the sequencer know where to start, when nobody knows the insert’s sequence yet? We give it a known sequence to start from. Short stretches of known DNA, called <b>adapters</b>, go on both ends. All the prepared fragments together make up the <b>library</b>.</div>
+  <div data-key="pair-step-library">How does the sequencer know where to start, when nobody knows the insert’s sequence yet? We give it a known sequence to start from. Short stretches of known DNA, called <b>adapters</b>, go on both ends. Many kits use an enzyme that cuts the DNA and adds adapter ends in one step (<b>tagmentation</b>), then PCR adds the rest. All the prepared fragments together make up the <b>library</b>.</div>
   <div data-key="pair-step-denature">Next, the two strands come apart. This is called <b>denaturation</b>, and it leaves each adapter tip free to pair with DNA on the flowcell. Each strand keeps its adapters. Follow the lower strand.</div>
   <div data-key="pair-surface">Flowcell surface</div>
   <div data-key="pair-step-attach">Inside the sequencer is the <b>flowcell</b>, a surface covered in short DNA strands called <b data-say="oligos">oligos</b>. <b data-say="attach">Our strand</b>’s adapter tip pairs with one of them, and that holds the strand in place.</div>
@@ -1357,10 +1358,10 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-copy">Now DNA polymerase extends the second oligo along the bridge. It adds the partner of each base it meets: T opposite A, G opposite C.</div>
   <div data-key="pair-step-split">The two strands separate, and each stays attached by one end, so both can form a new bridge. The labels F and R mark the two kinds of template used for Read 1 and Read 2. What happens to the number of copies each time this repeats?</div>
   <div data-key="pair-step-cluster">It doubles each round, so the copies pile up into a <b data-say="cluster">cluster</b> of strands from one fragment. When they are all read at once, their light adds up to a spot bright enough for the camera. The copies shown here stand in for about a thousand strands.</div>
-  <div data-key="pair-step-pick">The two kinds of strand are attached by different oligos. The reverse strands are cut away before Read 1, leaving one kind of template in the cluster.</div>
-  <div data-key="pair-step-r1">A primer binds to each forward template. Each cycle, DNA polymerase adds one base to every strand. That base carries a <b>fluorescent dye</b> whose colour says whether it is A, C, G or T, and a cap that stops the strand growing any further. A laser makes the dyes glow, and the camera photographs the cluster’s colour. Then the dye and the cap are cut off so the next cycle can start. Some strands fall a cycle behind (<b data-say="phasing">phasing</b>) or get a cycle ahead (<b>pre-phasing</b>), so their colours can disagree. Each base call gets a <b data-say="quality">quality score</b> for how confident the sequencer was.</div>
+  <div data-key="pair-step-pick">The two kinds of strand are attached by different oligos, and one kind of oligo can be cut. The reverse strands are cut away before Read 1, leaving one kind of template in the cluster. If both were left, the two strands would be read at once and their colours would clash.</div>
+  <div data-key="pair-step-r1">A primer binds to each forward template. Each cycle, DNA polymerase adds one base to every strand. That base carries a <b>fluorescent dye</b> whose colour says whether it is A, C, G or T, and a cap that stops the strand growing any further. A laser makes the dyes glow, and the camera photographs the cluster’s colour. Then the dye and the cap are cut off so the next cycle can start. Some strands fall a cycle behind (<b data-say="phasing">phasing</b>) or get a cycle ahead (<b>pre-phasing</b>), so their colours can disagree. Each base call gets a <b data-say="quality">quality score</b> for how clean its colour was. More strands slip every cycle, so quality usually falls towards the end of a read. The number of cycles sets the read length, often 150 or 250 bases. This insert is shorter than the read, so the read runs on into the <b data-say="through">adapter</b> at the far end. Most errors are a wrong base. Missing or extra bases are rare.</div>
   <div data-key="pair-step-turn">That’s one end of the insert. To read the other end, the forward strands are copied again, then washed away, leaving the reverse copies for Read 2. The sequencer also reads the indexes here, to tell the samples apart.</div>
-  <div data-key="pair-step-reads">The two rows are mates. They came from opposite ends of the same fragment. Read 1 goes into the R1 file and Read 2 goes into the R2 file. Their names let us match them up later.</div>
+  <div data-key="pair-step-reads">The two rows are mates. They came from opposite ends of the same fragment. Read 1 goes into the R1 file and Read 2 goes into the R2 file. Their names let us match them up later. Each read starts with the first base after the primer, so the primer’s own bases are not in the file. Both reads end in adapter, which we trim off in the Trimming stage. 5′ and 3′ name the two ends of a strand. DNA is always built from 5′ to 3′, so each read is written in the direction it was made.</div>
   <div data-key="box-copy-look">If the next letter on the bridge is A, which base will DNA polymerase add?</div>
   <div data-key="box-copy">T goes opposite A. C and G pair in the same way.</div>
   <div data-key="box-reverse-look">This is the first base of Read 2. Where will it end up once the read is reversed?</div>
@@ -1386,10 +1387,10 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="now-split">Each strand keeps the end attached to the flowcell.</div>
   <div data-key="now-cluster">One strand is copied over and over into a cluster.</div>
   <div data-key="now-pick">The reverse strands wash away before Read 1.</div>
-  <div data-key="now-r1">Each new base glows its dye’s colour, and the camera records it. Mixed colours make a call less certain.</div>
+  <div data-key="now-r1">Each new base glows its dye’s colour for the camera. Past the short insert, the read runs into the adapter.</div>
   <div data-key="now-turn">The forward strands are copied to make templates for Read 2.</div>
-  <div data-key="now-r2">The same colour reading starts again from the insert’s other end.</div>
-  <div data-key="now-reads">Read 1 and Read 2 come from opposite ends of the same fragment.</div>
+  <div data-key="now-r2">Read 2 starts from the insert’s other end, and it also runs into the adapter.</div>
+  <div data-key="now-reads">Both reads come from the same short fragment, and both end in adapter.</div>
   <div data-key="now-reverse">Read 2’s bases change order, and each quality score moves with its base.</div>
   <div data-key="now-complement">Each letter changes to its partner. Its quality score stays in the same column.</div>
   <div data-key="now-overlap-1">Read 2 slides along until its bases match Read 1.</div>
@@ -1404,14 +1405,15 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="label-bridge"><b>bridge</b>: the copy bent over to a second oligo</div>
   <div data-key="label-phasing"><b>phasing</b>: this strand is a base behind</div>
   <div data-key="label-out-of-phase"><b>out of phase</b>: this copy is a cycle behind</div>
+  <div data-key="label-through"><b>adapter</b>: the read ran past the end of the insert</div>
   <div data-key="label-quality"><b>quality score</b> for this base call</div>
   <div data-key="label-qrev"><b>quality score</b>: moves with its base</div>
   <div data-key="label-overlap"><b>overlap</b>: the same bases in both reads</div>
   <div data-key="label-seq-overlap"><b>overlap</b>: the same letters in two reads</div>
   <div data-key="slides-detail">More detail</div>
   <div data-key="slides-detail-on">Less detail</div>
-  <div data-key="pair-step-r2">A primer binds to the reverse template. Look at where <b>Read 2</b> starts: its first base is at the right of the diagram, and the read grows towards the left, along the partner strand. This sequence goes into the R2 file.</div>
-  <div data-key="pair-step-reverse">Reverse Read 2 so its last base comes first. Each <b data-say="qrev">quality score</b> moves with its base, so reverse the quality line too.</div>
+  <div data-key="pair-step-r2">A primer binds to the reverse template. Look at where <b>Read 2</b> starts: its first base is at the right of the diagram, and the read grows towards the left, along the partner strand. This sequence goes into the R2 file. Like Read 1, it runs past the short insert into the <b data-say="through">adapter</b>. Read 2 comes after many more cycles of chemistry, so its quality is usually a little lower than Read 1’s.</div>
+  <div data-key="pair-step-reverse">Reverse Read 2 so its last base comes first. Each <b data-say="qrev">quality score</b> moves with its base, so reverse the quality line too. The labels’ 5′ → 3′ gives the direction each read was built in, and Read 2 was built the opposite way to Read 1.</div>
   <div data-key="pair-step-complement">Read 2 also came from the partner strand. Replace each letter with its partner: A with T and C with G. Read 2’s <b>reverse complement</b> is now written in the same direction and on the same strand as Read 1. Its quality scores stay with their positions.</div>
   <div data-key="pair-step-overlap">Slide the two rows until their bases agree. Both rows now hold <code>{overlap}</code> in the same columns: the <b data-say="overlap">overlap</b>. Two {read_length}-base reads cover the {fragment_length}-base insert because those {overlap_length} shared bases count once.</div>
   <div data-key="pair-upper">Upper strand · 5′ → 3′</div>
@@ -1424,7 +1426,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-index">Index</div>
   <div data-key="pair-polymerase">DNA polymerase</div>
   <div data-key="pair-primer">Primer</div>
-  <div data-key="pair-part-primer">primer</div>
+  <div data-key="pair-part-adapter">adapter</div>
   <div data-key="pair-part-insert">insert</div>
   <div data-key="pair-tag-F">forward strand</div>
   <div data-key="pair-tag-R">reverse strand</div>
@@ -1504,7 +1506,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="trim-short">Trimming</div>
   <div data-key="trim-title">Trimming the reads</div>
   <div data-key="trim"><p>Before assembly, the reads are cleaned up. In the practical, <b>fastp</b> does this, and a second <b>FastQC</b> run checks the result. Two things get trimmed: adapter sequence that a read ran into, and low-quality bases at the end of a read.</p></div>
-  <div data-key="trim-adapter"><h3>Adapter trimming</h3><p>This fragment's insert was only {insert_length} bases long, but the sequencer still ran {read_length} cycles. After the insert, it carried on reading into the adapter, which starts <code>{adapter}</code>. Drag the scissors to where the adapter starts, then press <b>Trim</b>.</p></div>
+  <div data-key="trim-adapter"><h3>Adapter trimming</h3><p>This is Read 1 from the Illumina slideshow. Its insert was only {insert_length} bases long, but the sequencer still ran {read_length} cycles. After the insert, it carried on reading into the adapter, which starts <code>{adapter}</code>. Drag the scissors to where the adapter starts, then press <b>Trim</b>.</p></div>
   <div data-key="trim-adapter-right">✔ Right. From here on the read is adapter, not genome, so those {adapter_length} bases are trimmed even though the sequencer read them well.</div>
   <div data-key="trim-adapter-early">That cut would remove some of the insert too. Move the scissors along to the start of <code>{adapter}</code>.</div>
   <div data-key="trim-adapter-late">Some adapter is still in front of the scissors. Move them back to the adapter's first letters.</div>
@@ -7221,11 +7223,13 @@ function make_slides(area, slides, options = {}) {
 
 const PREP_STAGES = ["overview", "whole", "cut", "focus", "library", "sites", "index", "tip", "denature"];
 const PREP_STRAND_LIFT = 14;
+//the adapters' letters: read outward from the insert, each end starts AGATCGGAA (as truseq adapters do), so a read that
+//runs past a short insert reads the same adapter as the trimming stage
 const PREP_CONFIG = {
   pitch: 9, gap: 28, cols: 5, center_x: 172, center_y: 73, row_gap: 78,
   rail_top: 57, rail_bottom: 89, ends: [
-    { side:-1, capture:"ATGCAGGAT", index:"CTAGAC", site:"CGG" },
-    { side:1, capture:"TCGGCTAGT", index:"GACTGA", site:"AGA" }
+    { side:-1, capture:"ATGCAGGAT", index:"TTCCGA", site:"TCT" },
+    { side:1, capture:"TCGGCTAGT", index:"TCGGAA", site:"AGA" }
   ],
   //adapter: adapter 1 (the left end) and adapter 2 (the right end), and the surface strands each pairs with
   colours: { ink: "var(--ink)", muted: "var(--muted)", adapter: ["var(--prep-adapter)", "var(--prep-adapter-2)"],
@@ -7989,10 +7993,10 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
 
   //read 2's slide, with read 1 above it (the finale shows the same)
   //read 1's row, kept under the slides after it
-  //each read starts from a primer: its letters go in front of the read rows (the same on every strand of a kind)
-  const primer_of = (bases, xs, length) => { const p = read_on(geo, bases, xs[0], length); return p.bases.slice(0, p.primer).map(b => b.letter).join(""); };
-  const r1_primer = primer_of(geo.forward, forward_x, reads.r1.length);
-  const r1_row = strand_row("pair-r1", reads.r1, 0, { ...reads.row_opts, primer: r1_primer });
+  //the read rows hold only the read (not the primer); the insert is short, so each read ends in the adapter on the far
+  //side: read 1 in adapter 2, read 2 in adapter 1
+  const through_of = prefix => ({ through: reads.through, through_colour: prefix === "f" ? "var(--prep-adapter-2)" : "var(--prep-adapter)" });
+  const r1_row = strand_row("pair-r1", reads.r1, 0, { ...reads.row_opts, ...through_of("f") });
   const read_2 = ["r", geo.reverse, reverse_x, { name: "R2", seq: reads.r2 }, "pair-raw", r1_row];
   //with More detail, how long each cycle takes to cut the last base's dye off (ms)
   const cut_ms = 300;
@@ -8005,6 +8009,9 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
     const products = reads_at(xs, bases, read.seq.length + (more.phasing ? 1 : 0));
     const first_off = read.seq.length - (more.phasing || 0) + 1;
     const primer = products[0].primer;
+    //the read's letters are the ones the picture's strand gives
+    const drawn = products[0].bases.slice(primer, primer + read.seq.length).map(b => b.letter).join("");
+    if (drawn !== read.seq) console.warn("read " + read.name + " is " + read.seq + " but the strand gives " + drawn);
     //the first cycle where the strand a base behind glows a different colour from the others (the same base twice in a
     //row looks the same), where the slide's next step starts
     const out_of_step = Array.from({ length: read.seq.length }, (_, i) => i + 1).find(n => n >= first_off
@@ -8037,8 +8044,7 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
         labels: t < 1 ? [] : [{ ...products[0].pose(geo.middle_of(products[0].bases, 1)), dx: 0, dy: 1, key: "pair-primer" }]
       };
     }, null, {
-      below: () => above + strand_row(label, read.seq, 0, { ...reads.row_opts, called: true, unsure: more.phasing || 0, scores: more.scores,
-                                                            primer: primer_of(bases, xs, read.seq.length) }),
+      below: () => above + strand_row(label, read.seq, 0, { ...reads.row_opts, called: true, unsure: more.phasing || 0, scores: more.scores, ...through_of(prefix) }),
       mount: more.finale ? (panel, _, __, motion) => {
         const below = panel.closest(".tint-card").querySelector(".slide-below");
         const settle = () => {
@@ -8204,27 +8210,28 @@ function flow_slides(fragment, previous_matrix, reads, cfg = PREP_CONFIG) {
 }
 
 function strand_row(label, seq, start = 0, options = {}) {
-  //options.primer: the primer's letters, shown in front of the read and named apart from the insert under it
-  const primer = options.primer || "";
+  //options.through: how many of the read's last bases are adapter (in options.through_colour), named apart from the insert
+  const through = options.through || 0;
   const cells = [...seq].map((base, i) => {
     const shared = options.mark && start + i >= options.offset && start + i < options.r1_len;
-    const style = `grid-column:${1 + primer.length + start + i};--delay:${i * 95}ms;--travel:${(seq.length - 1 - 2 * i) * 100}%;--shift:${-(options.shift || 0) * 100}%`;
+    const style = `grid-column:${1 + start + i};--delay:${i * 95}ms;--travel:${(seq.length - 1 - 2 * i) * 100}%;--shift:${-(options.shift || 0) * 100}%`;
     const number = options.scores?.[i] ?? (options.ends && (i === 0 || i === seq.length - 1)
       ? (options.ends === "raw" ? i + 1 : seq.length - i) : "");
     const was = options.reversed ? options.reversed[i] || "" : "";
     const unsure = options.unsure && i >= seq.length - options.unsure ? " unsure" : "";
     const trimmed = options.trim_at != null && i >= options.trim_at ? " trimmed" : "";
+    const adapter = i >= seq.length - through ? " through" : "";
     const tag = options.buttons ? `button type="button" aria-pressed="false"` : "b";
-    return `<${tag} class="${shared ? "shared" : options.called ? "called" : ""}${unsure}${trimmed}" style="${style}" data-was="${was}">${base}${number ? `<small>${number}</small>` : ""}</${tag.split(" ")[0]}>`;
+    return `<${tag} class="${shared ? "shared" : options.called ? "called" : ""}${unsure}${trimmed}${adapter}" style="${style}" data-was="${was}">${base}${number ? `<small>${number}</small>` : ""}</${tag.split(" ")[0]}>`;
   }).join("");
   const label_part = label ? `<div class="label">${words(label)}</div>` : "";
-  if (!primer) return `<div class="strand-row ${options.motion || ""} ${options.kind || ""}">${label_part}<div class="strand-bases">${cells}</div></div>`;
-  //with a primer: its letters first, then a line under the row naming each part
-  const primer_cells = [...primer].map((base, i) => `<b class="primer${options.called ? " bound" : ""}" style="grid-column:${1 + i}">${base}</b>`).join("");
-  const parts = `<span class="part primer-part" style="grid-column:1 / span ${primer.length}">${words("pair-part-primer")}</span>`
-    + `<span class="part" style="grid-column:${1 + primer.length + start} / span ${seq.length}">${words("pair-part-insert")}</span>`;
-  return `<div class="strand-row ${options.motion || ""} ${options.kind || ""}">${label_part}
-    <div class="strand-bases" style="grid-template-columns:repeat(${primer.length + fragment_length},minmax(0,1fr))">${primer_cells}${cells}${parts}</div></div>`;
+  if (!through) return `<div class="strand-row ${options.motion || ""} ${options.kind || ""}">${label_part}<div class="strand-bases">${cells}</div></div>`;
+  //with adapter: a line under the row naming each part
+  const insert = seq.length - through;
+  const parts = `<span class="part" style="grid-column:${1 + start} / span ${insert}">${words("pair-part-insert")}</span>`
+    + `<span class="part through-part" style="grid-column:${1 + start + insert} / span ${through}">${words("pair-part-adapter")}</span>`;
+  return `<div class="strand-row ${options.motion || ""} ${options.kind || ""}" style="--through:${options.through_colour}">${label_part}
+    <div class="strand-bases">${cells}${parts}</div></div>`;
 }
 
 //a read as a fastq record in the read-row design: its name, its bases, the + line and a quality for each base. lines
@@ -8335,14 +8342,28 @@ function practice_pair() {
            row_opts: { reversed: [...r2].reverse().join(""), offset, r1_len: r1.length } };
 }
 
+//the fragment the illumina slideshow follows: the trimming stage's short insert, so both reads run past it into the
+//adapter (the same read the trimming stage cuts)
+function illumina_pair() {
+  const fragment = phix_bases.slice(short_insert_at, short_insert_at + short_insert_length);
+  const through = read_length - short_insert_length;
+  const adapter = adapter_seq.slice(0, through);
+  return { r1: fragment + adapter, r2: reverse_complement(fragment) + adapter, fragment, through, row_opts: {} };
+}
+
 //the illumina slideshow: the fragment is prepared, then copied and read on the flow cell, up to read 2
-function illumina_slides({ r1, r2, fragment, row_opts }) {
+function illumina_slides({ r1, r2, fragment, row_opts, through }) {
   const legend_site = new Set(["library", "sites", "index", "tip", "denature"]);
   const flow_steps = ["attach", "extend", "bend", "copy", "split", "cluster", "pick", "r1", "turn", "r2", "reads"];
+  //the "adapter" line under read 1 and under read 2 (read 2's row is the last under the picture). The line is there from
+  //the start, while the bases above it only appear cycle by cycle
+  const r1_through = first_of(".slide-below .through-part");
+  const r2_through = first_of(".slide-below .strand-row:last-of-type .through-part");
   //each slide's pointy boxes: [target, key of its words, side]
   const boxes = {
     focus: [[middle_of(".prep-piece:not(.prep-other)"), "label-insert"]],
-    bend: [[first_of('[data-key="reverse"]'), "label-bridge"]]
+    bend: [[first_of('[data-key="reverse"]'), "label-bridge"]],
+    r2: [[r2_through, "label-through", "right"]]
   };
   //slides played in steps: look boxes point at what is about to change, the motion runs, then explain boxes say what
   //happened. stop: how far through the motion (0 to 1) the step ends; r1's
@@ -8361,7 +8382,7 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
     copy: [{ look: [[either(first_of(".flow-enzymes ellipse"), first_of('[data-key="forward"]')), "box-copy-look"]],
              explain: [[middle_of('[data-key="forward"] text'), "box-copy"]] }],
     r1: [{ look: [], explain: [[first_of('.flow-light[data-lag="1"]'), "label-phasing"]] },
-         { look: [], explain: [[last_of(".slide-below .unsure"), "label-quality"]] }],
+         { look: [], explain: [[last_of(".slide-below .unsure"), "label-quality"], [r1_through, "label-through", "below"]] }],
     turn: [{ look: [], stop: .13, explain: [] },
            { look: [], explain: [] }]
   };
@@ -8408,7 +8429,7 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
     }
   }));
 
-  const on_flow_cell = flow_slides(fragment, () => last_strand_matrix, { r1, r2, row_opts });
+  const on_flow_cell = flow_slides(fragment, () => last_strand_matrix, { r1, r2, row_opts, through });
   const flow_deck = flow_steps.map(step => {
     const drawn = on_flow_cell.find(slide => slide.id === step);
     //the cut-away strands and the finale's rows only move into place: they play at once
@@ -8421,7 +8442,8 @@ function illumina_slides({ r1, r2, fragment, row_opts }) {
     } : step === "cluster" ? { ...drawn.short_cluster, text_key: "pair-brief-cluster" }
       : step === "r1" ? { text_key: "pair-brief-r1", steps: null, boxes: [
         [first_of('.flow-light[data-lag="1"]'), "label-out-of-phase"],
-        [last_of(".slide-below .unsure"), "label-quality"]
+        [last_of(".slide-below .unsure"), "label-quality"],
+        [r1_through, "label-through", "below"]
       ] }
       : step === "r2" ? { text_key: "pair-brief-r2" }
       : null;
@@ -8539,7 +8561,7 @@ function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts
 
 //the illumina slideshow stage
 function show_illumina(area) {
-  const deck = make_slides(area, illumina_slides(practice_pair()), { card_class: "strand-slides", scale_note: "*NOT TO SCALE",
+  const deck = make_slides(area, illumina_slides(illumina_pair()), { card_class: "strand-slides", scale_note: "*NOT TO SCALE",
                                                                   detail_key: "slides-detail", detail_on: illumina_detail, fit_current_text: true });
   return () => deck.finish();
 }
