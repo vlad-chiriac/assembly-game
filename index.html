@@ -1976,7 +1976,6 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   leave_reads - (optional) how many spaced reads are left for the learner on a pre-placed board
 //   preplace  - (optional) true starts the board with every read placed except those over the puzzle's focus columns
 //   demo      - (optional) true shows a pretend cursor placing two reads, whenever the board is untouched (texts "demo-1" to "demo-5"; with only two reads it stops one column short, "demo-your-turn")
-// an "olc" stage with one_at_a_time: true shows each puzzle once the one before it is solved
 // a "recall" stage asks every question in the TEXT section whose key starts with its `questions`, then shows its points
 // checks: question keys, each shown as a separate activity after the stage that teaches it
 // a "sequencing" stage shows copies of the first olc board's stretch cut into reads (the coverage slides)
@@ -2041,7 +2040,6 @@ const stages = [
     after: "coverage-pause",
     checks: ["warm-olc-3", "warm-olc-1"],
     checks_after_activity: true,
-    one_at_a_time: true,
     puzzles: [
       {
         content: "gap",
@@ -9267,7 +9265,6 @@ function build_stage(n) {
 function build_activity(s, area, set_checks_ready) {
   if (s.activity === "sequencing") return show_sequencing(area);
   if (s.activity === "olc") {
-    const boxes = [];
     const solvers = s.puzzles.map((layout, i) => {
       //the puzzle's content (reads, target...) and how it is shown (intro, hints...)
       const puzzle = Object.assign({}, puzzles[layout.content], layout);
@@ -9277,16 +9274,8 @@ function build_activity(s, area, set_checks_ready) {
       box.innerHTML = `${puzzle.intro ? words(puzzle.intro, puzzle.values) : ""}${puzzle.optional
         ? `<details><summary>${words(puzzle.optional)}</summary>${board_part}</details>` : board_part}`;
       area.appendChild(box);
-      boxes.push(box);
-      //one board at a time: each board appears once the one before it is solved
-      box.hidden = Boolean(s.one_at_a_time) && i > 0;
-      puzzle.on_solved = () => {
-        const next = boxes[i + 1];
-        if (i === s.puzzles.length - 1) set_checks_ready(true);
-        if (!next || !next.hidden) return;
-        next.hidden = false;
-        if (!fastforward) next.scrollIntoView({ block: "start", behavior: reduced_motion ? "auto" : "smooth" });
-      };
+      //the stage's checks are ready once its last board is solved
+      puzzle.on_solved = () => { if (i === s.puzzles.length - 1) set_checks_ready(true); };
       return make_board(box.querySelector(".board-area"), puzzle);
     });
     return () => solvers.forEach(solve => solve());
