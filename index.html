@@ -357,37 +357,15 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .letter-grid .r1-cell { background: var(--match-bg); color: var(--match-ink); }
 .letter-grid .r2-cell { background: var(--look-bg); color: var(--look-ink); }
 .letter-grid .gap-cell { outline: 1px dashed var(--edge); outline-offset: -1px; color: var(--muted); }
-.letter-grid .read-cell.consensus-cell { background: var(--card); }
 .letter-grid .read-cell { background: var(--blank); outline: 1px solid var(--tint-edge, var(--blank-edge)); outline-offset: -1px; }
 .letter-grid .agree-cell { background: var(--match-bg); color: var(--match-ink); }
 .letter-grid .clash-cell { background: var(--error-bg); color: var(--error-ink); }
-.letter-grid .cut-start { margin-left: 8px; position: relative; }
-/* the coverage slides: each read in one of the read colours (as on the olc boards), with rounded ends */
-.letter-grid .read-cell.c0 { background: var(--c0); } .letter-grid .read-cell.c1 { background: var(--c1); }
-.letter-grid .read-cell.c2 { background: var(--c2); } .letter-grid .read-cell.c3 { background: var(--c3); }
-.letter-grid .read-start { border-radius: 5px 0 0 5px; } .letter-grid .read-end { border-radius: 0 5px 5px 0; }
-.letter-grid .depth-cell { font-weight: normal; color: var(--muted); }
 @media all {
-  .strand-motion .letter-grid .moving.cut-start { animation: cut-open .6s ease-out calc(var(--after, 0s) + .5s) backwards; }
-  /* scissors drop through each cut before the pieces move apart */
-  .strand-motion .letter-grid .moving.cut-start::before { content: "✂"; position: absolute; left: -11px; top: -1.3em;
-    font: 17px/1 system-ui, sans-serif; color: var(--ink); transform: rotate(90deg); animation: snip .8s ease-in var(--after, 0s) both; }
-  .strand-motion .letter-grid .new-copy { animation: prep-fade-in .6s ease-out var(--after, 0s) backwards; }
   .strand-motion .letter-grid .agree-cell { animation: agree-in .6s ease-out .2s backwards; }
-  /* a copy being cut takes its read colours once the pieces have moved apart */
-  .strand-motion .letter-grid .moving.tint-in { animation: tint-in .5s ease-out calc(var(--after, 0s) + 1.1s) backwards; }
-  .strand-motion .letter-grid .moving.tint-in.cut-start { animation: cut-open .6s ease-out calc(var(--after, 0s) + .5s) backwards,
-    tint-in .5s ease-out calc(var(--after, 0s) + 1.1s) backwards; }
-  .strand-motion .letter-grid .new-copy.tint-in { animation: prep-fade-in .6s ease-out var(--after, 0s) backwards,
-    tint-in .5s ease-out calc(var(--after, 0s) + 1.1s) backwards; }
-  .strand-motion .letter-grid .new-copy.tint-in.cut-start { animation: prep-fade-in .6s ease-out var(--after, 0s) backwards,
-    cut-open .6s ease-out calc(var(--after, 0s) + .5s) backwards, tint-in .5s ease-out calc(var(--after, 0s) + 1.1s) backwards; }
 }
 @keyframes tint-in { from { background: var(--blank); outline-color: var(--blank-edge); border-radius: 0; } }
 /* stage 6: the genome as bars, one row per copy, each read a bar (cut: a small gap before it); the box marks the
    zoom, which shows every base and keeps its room while hidden */
-.letter-grid .empty-cell { visibility: hidden; }
-.letter-grid .faded-read { opacity: .35; }
 .read-bars { display: grid; grid-template-columns: max-content repeat(var(--span), minmax(0, 1fr)); row-gap: 6px;
   margin: 12px 0 18px; }
 .read-bars .gap-label { font: 600 var(--small)/18px system-ui, sans-serif; text-align: right; padding-right: 8px; }
@@ -399,9 +377,34 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .read-bars .ruler { font: var(--small)/1 system-ui, sans-serif; color: var(--muted); }
 .read-bars .zoom-box { position: relative; z-index: 1; border: 2px solid var(--accent); border-radius: 4px; margin: -4px -3px; pointer-events: none; }
 .zoom-hidden { visibility: hidden; }
+/* the zoom: read tiles as on the olc boards (cut to the window, so a cut end is square), the consensus and coverage
+   under them */
+.zoom-tiles { display: grid; grid-template-columns: max-content calc(var(--cols) * 17px); gap: 4px 0; align-items: center;
+  margin: 8px 0; overflow-x: auto; }
+.zoom-tiles .gap-label { font: 600 var(--small)/1 system-ui, sans-serif; text-align: right; padding-right: 8px; }
+.zoom-tiles .zoom-reads { position: relative; height: 30px; }
+.zoom-tiles .tile { position: absolute; top: 2px; cursor: default; touch-action: auto; }
+.zoom-tiles .tile.open-left { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.zoom-tiles .tile.open-right { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.zoom-tiles .faded-read { opacity: .35; }
+.zoom-tiles .consensus span.break { box-shadow: inset 3px 0 0 var(--error-line); }
+/* 6.2: the copies' names are switches; a switched-off copy is a dashed outline; the assembly's contigs are in the
+   match colour; coverage is a column per base; the box can be dragged */
+.explore-bars { position: relative; cursor: ew-resize; touch-action: none; padding: 4px 0; border-radius: 6px; }
+.explore-bars:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.explore-bars .copy-toggle { font: 600 var(--small)/18px system-ui, sans-serif; text-align: right; padding: 0 8px 0 0;
+  border: none; background: none; color: var(--ink); cursor: pointer; }
+.explore-bars .copy-toggle[aria-pressed="false"] { color: var(--muted); font-weight: normal; text-decoration: line-through; }
+.explore-bars .copy-toggle:hover, .explore-bars .copy-toggle:focus-visible { text-decoration: underline; }
+.explore-bars .bar.off { background: none; outline: 1px dashed var(--blank-edge); opacity: .5; }
+.explore-bars .bar.contig { background: var(--match-bg); outline-color: var(--match-ink); }
+.explore-bars .explore-track { pointer-events: none; }
+.explore-card .explore-count { margin: 0 6px; }
 @media all {
   .strand-motion .read-bars .new-copy { animation: prep-fade-in .6s ease-out var(--after, 0s) backwards; }
   .strand-motion .read-bars .moving { animation: tint-in .5s ease-out calc(var(--after, 0s) + 1.1s) backwards; }
+  .strand-motion .read-bars .new-copy.moving { animation: prep-fade-in .6s ease-out var(--after, 0s) backwards,
+    tint-in .5s ease-out calc(var(--after, 0s) + 1.1s) backwards; }
   .strand-motion .read-bars .moving.cut-start { animation: cut-open .6s ease-out calc(var(--after, 0s) + .5s) backwards,
     tint-in .5s ease-out calc(var(--after, 0s) + 1.1s) backwards; }
   .strand-motion .read-bars .new-copy.moving.cut-start { animation: prep-fade-in .6s ease-out var(--after, 0s) backwards,
@@ -409,11 +412,11 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
   .strand-motion .read-bars .moving.cut-start::before { content: "✂"; position: absolute; left: -9px; top: -1.1em;
     font: 15px/1 system-ui, sans-serif; color: var(--ink); transform: rotate(90deg); animation: snip .8s ease-in var(--after, 0s) both; }
   .strand-motion .read-bars .zoom-box { animation: prep-fade-in .5s ease-out backwards; }
-  .strand-motion .zoom-part .letter-grid span { animation: prep-fade-in .5s ease-out .3s backwards; }
-  /* the reads that cross the cut come in after the rest, then turn green */
-  .strand-motion .zoom-part .letter-grid .crossing { animation: prep-fade-in .5s ease-out 1.1s backwards, agree-in .6s ease-out 1.8s backwards; }
+  .strand-motion .zoom-tiles .fresh { animation: prep-fade-in .5s ease-out .3s backwards; }
+  /* the read that crosses the cut comes in after the rest, then its bases turn green */
+  .strand-motion .zoom-tiles .crossing { animation: prep-fade-in .5s ease-out 1.1s backwards; }
+  .strand-motion .zoom-tiles .crossing span { animation: agree-in .6s ease-out 1.8s backwards; }
 }
-.letter-grid .low-depth { color: var(--look-line); font-weight: bold; }
 @keyframes cut-open { from { margin-left: 0; } }
 @keyframes snip { 0% { opacity: 0; top: -1.6em; } 20% { opacity: 1; top: -1.3em; } 80% { opacity: 1; top: 1.5em; } 100% { opacity: 0; top: 1.8em; } }
 @keyframes agree-in { from { background: var(--soft); color: inherit; } }
@@ -908,6 +911,18 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="cover-4">Zoom in on one cut in copy 1 (the box). The two reads either side of it share no bases, but a read from another copy crosses the cut (in green). Its first bases match the end of one read and its last bases match the start of the next, so those two reads must sit side by side. These shared bases are the <b data-say="seq-overlap">overlaps</b>, and they’re how an assembler puts reads back in order.</div>
   <div data-key="cover-5">Do that at every cut and every read finds its place. Then read down each column to get the sequence back: the <b>consensus</b>. Here every base is in {copies} reads, so if one read had a wrong base, the others would outvote it (more on that in stage 8). That’s why real runs aim for 30× or more. Overlap, layout, consensus: that’s <b>OLC assembly</b>. Next you’ll do it yourself on a short stretch, and in stage 9 you’ll try the whole thing, with these {n_reads} reads.</div>
   <div data-key="depth-after"><p>Want to see this done for real? Jim Kent explains how he put together the pieces of the Human Genome Project: <a href="{kent_video_url}" target="_blank" rel="noopener"><i>Compiling the data from the Human Genome Project</i></a> (DNA Learning Center video).</p></div>
+  <div data-key="cover-slides-title">From one copy to many</div>
+  <div data-key="explore-title">Try it: how much coverage?</div>
+  <div data-key="explore-intro"><p>Here’s the same stretch again. Add or remove copies, or click a copy’s name to switch it off, and watch the assembly under them. Two reads only join if they share at least {min_gap} bases. Drag the box along the bars (or use the arrow keys) to see any part base by base. What’s the fewest copies that put the whole stretch back in one piece?</p></div>
+  <div data-key="explore-fewer">− Copy</div>
+  <div data-key="explore-more">+ Copy</div>
+  <div data-key="explore-count">{n}× coverage</div>
+  <div data-key="explore-assembly">Assembly</div>
+  <div data-key="explore-zoom">Zoomed in: bases {from} to {to}. A red line in the consensus is a break in the assembly.</div>
+  <div data-key="explore-box">Zoom box at bases {from} to {to}. Use the arrow keys to move it.</div>
+  <div data-key="explore-status">{contigs} contigs, {pct}% of the stretch read. Where no read crosses a cut by {min_gap} bases, the assembly breaks.</div>
+  <div data-key="explore-one">✔ One piece, covering the whole stretch, with {n} copies ({n}× coverage). Take a copy away and see where it breaks.</div>
+  <div data-key="explore-none">No copies, so no reads and nothing to assemble.</div>
   <div data-key="cover-copy">Copy {n}</div>
   <div data-key="cover-zoom">Zoomed in: bases {from} to {to}</div>
   <div data-key="cover-consensus">Consensus</div>
@@ -1832,6 +1847,11 @@ const copies = 4;      //coverage: how many copies of the genome are cut into re
 const read_min = 16;   //shortest read, in letters
 const read_max = 32;   //longest read, in letters
 const min_gap = 8;     //every cut is bridged by a read from another copy, reaching this far on both sides
+//coverage explorer (stage 6.2): up to this many copies, each cut at its own random points (the first four as on the
+//slides); two reads join only if they share at least min_gap bases
+const explore_max_copies = 10;
+const explore_seed_offset = 13;
+const explore_width = 30;   //bases shown in full under the box
 const n_errors = 3;    //how many reads get one wrong letter
 const whole_timer = 90;   //seconds on the whole-passage board before the "how many comparisons" note (at least 1 per read)
 
@@ -2159,7 +2179,7 @@ const stages = [
 
 //values that can appear in {curly brackets} anywhere in the text (make_game fills in the rest)
 const fill_values = {
-  copies: copies, read_mean: Math.round((read_min + read_max) / 2),
+  copies: copies, min_gap: min_gap, read_mean: Math.round((read_min + read_max) / 2),
   dbg_read_min: dbg_read_min, dbg_read_max: dbg_read_max, dbg_copies: dbg_copies,
   kmer_k: kmer_k, build_k: build_k, build_copies: build_copies, build_errors: build_errors,
   galaxy_intro_url: galaxy_intro_url, galaxy_dbg_url: galaxy_dbg_url, kent_video_url: kent_video_url,
@@ -2675,6 +2695,29 @@ function show_recall(area, stage) {
   return finish;
 }
 
+//the reads that reach into the window from..to, cut to it (a cut end is square)
+function in_window(reads, from, to) {
+  return reads.filter(r => r.start < to && r.start + r.text.length > from).map(r => {
+    const start = Math.max(r.start, from), end = Math.min(r.start + r.text.length, to);
+    return { ...r, text: r.text.slice(start - r.start, end - r.start), at: start - from,
+      cls: (start > r.start ? " open-left" : "") + (end < r.start + r.text.length ? " open-right" : "") };
+  });
+}
+
+//the zoom under the stage 6 bars, drawn like the olc board: a row of read tiles per copy, then the consensus and
+//coverage lines. lines: [{ label, tiles: [{ text, at, cls, letters }] }], letters(i) gives a letter's class;
+//under: { consensus: [{ ch, cls }], depth (or null), cls } for the lines under the reads
+function zoom_tiles(width, lines, under) {
+  const row = (label, cls, html) => `<span class="gap-label">${label}</span><div class="${cls}">${html}</div>`;
+  const tile = t => `<span class="tile ${t.cls}" style="left:${t.at * 17}px">`
+    + [...t.text].map((ch, i) => `<span class="${t.letters ? t.letters(i) : ""}">${ch}</span>`).join("") + "</span>";
+  return `<div class="zoom-tiles" style="--cols:${width}">`
+    + lines.map(line => row(line.label, "zoom-reads " + (line.cls || ""), line.tiles.map(tile).join(""))).join("")
+    + row(words("cover-consensus"), "consensus " + under.cls, under.consensus.map(c => `<span class="${c.cls}">${c.ch}</span>`).join(""))
+    + (under.depth ? row(words("cover-depth"), "depth " + under.cls, under.depth.map(d => `<span class="d${Math.min(d, 2)}">${d}</span>`).join("")) : "")
+    + "</div>";
+}
+
 //sequencing, as a short slideshow on one frame: the whole genome as bars, one per copy (too long to show every
 //base), and under them a zoom on one cut with every base shown. One copy breaks at random points; more copies break
 //at their own; reads from other copies cross a cut in copy 1, and their overlaps put the reads back in order
@@ -2713,30 +2756,17 @@ function show_sequencing(area) {
     const box = zoom ? `<span class="zoom-box" style="grid-row:1 / span ${copies};grid-column:${from + 2} / span ${to - from}"></span>` : "";
     const ruler = `<span class="ruler" style="grid-row:${copies + 1};grid-column:2">1</span>
       <span class="ruler" style="grid-row:${copies + 1};grid-column:${n + 1};justify-self:end">${n}</span>`;
-    //the zoom: each copy's reads clipped to the window; copy 1's two reads keep their colours, the reads that cross
-    //the cut turn green, and the rest fade
-    const rows = [];
-    for (let c = 0; c < copies; c++) copy_reads[c].filter(r => r.start < to && end_of(r) > from).forEach((r, i) => {
-      const at = Math.max(r.start, from);
-      rows.push({ ...r, seq: genome.slice(at, Math.min(end_of(r), to)), at: at - from, row: c,
-        label: i === 0 ? "cover-copy" : null, values: { n: c + 1 } });
-    });
-    rows.push(consensus ? { seq: genome.slice(from, to), at: 0, row: copies, label: "cover-consensus", consensus: true }
-                        : { seq: "\u00a0".repeat(to - from), at: 0, row: copies, empty: true });
-    rows.push(consensus ? { seq: String(copies).repeat(to - from), at: 0, row: copies + 1, label: "cover-depth", depth: true }
-                        : { seq: "\u00a0".repeat(to - from), at: 0, row: copies + 1, empty: true });
-    const grid = letter_grid(rows, (r, i) => {
-      if (r.empty) return "empty-cell";
-      if (r.depth) return "depth-cell";
-      if (r.consensus) return "read-cell consensus-cell new-copy";
-      const col = r.at + from + i;
-      const ends = (col === r.start ? "read-start " : "") + (col === end_of(r) - 1 ? "read-end" : "");
-      const kind = r.copy === 0 ? "c" + r.tint + (col === cut && i === 0 ? " cut-start" : "")
-        : crosses(r) ? "agree-cell crossing" : "c" + r.tint + " faded-read";
-      return `read-cell ${kind} ${ends}`;
-    });
+    //the zoom: each copy's reads cut to the window; copy 1's two reads keep their colours, the read that crosses
+    //the cut has its bases in green (they match copy 1's), and the rest fade
+    const lines = [...Array(copies).keys()].map(c => ({ label: words("cover-copy", { n: c + 1 }), cls: consensus ? "" : "fresh",
+      tiles: in_window(copy_reads[c], from, to).map(t => ({ ...t,
+        cls: t.cls + " c" + t.tint + (c === 0 ? "" : crosses(t) ? (consensus ? "" : " crossing") : " faded-read"),
+        letters: () => c > 0 && crosses(t) ? "match" : "" })) }));
+    const under = { consensus: [...genome.slice(from, to)].map(ch => ({ ch, cls: "done" })),
+      depth: Array(to - from).fill(copies), cls: consensus ? "fresh" : "zoom-hidden" };
     return `<div class="read-bars" style="--span:${n}">${bars.join("")}${box}${ruler}</div>
-      <div class="zoom-part${zoom ? "" : " zoom-hidden"}"><div class="label">${words("cover-zoom", { from: from + 1, to })}</div>${grid}</div>`;
+      <div class="zoom-part${zoom ? "" : " zoom-hidden"}"><div class="label">${words("cover-zoom", { from: from + 1, to })}</div>
+      ${zoom_tiles(to - from, lines, under)}</div>`;
   }
 
   const slides = [
@@ -2744,11 +2774,147 @@ function show_sequencing(area) {
     { key: "cover-2", render: () => frame({ cutting: [0] }), now: "now-cover-cut" },
     { key: "cover-3", render: () => frame({ shown: copies, cutting: [...Array(copies).keys()].slice(1) }), now: "now-cover-copies" },
     { key: "cover-4", render: () => frame({ shown: copies, zoom: true }), now: "now-cover-zoom",
-      boxes: [[last_of(".letter-grid .crossing"), "label-seq-overlap", "below"]] },
+      boxes: [[last_of(".zoom-tiles .crossing"), "label-seq-overlap", "below"]] },
     { key: "cover-5", render: () => frame({ shown: copies, zoom: true, consensus: true }), now: "now-cover-consensus" }
   ];
-  const deck = make_slides(area, slides.map(slide => ({ ...slide, id: slide.key, text_key: slide.key })));
+  const deck = make_slides(area, slides.map(slide => ({ ...slide, id: slide.key, text_key: slide.key })),
+                           { title: words("cover-slides-title") });
+  show_coverage_explorer(area);
   return () => deck.finish();
+}
+
+//6.2: the stretch with as many copies as the student picks; each copy keeps its own random cuts, so adding one
+//never moves the others. The assembly joins reads that share at least min_gap bases, so low coverage leaves it in
+//pieces. A box on the bars picks the bases shown in full underneath
+function show_coverage_explorer(area) {
+  const n = genome.length;
+  const width = Math.min(explore_width, n);
+  const end_of = r => r.start + r.text.length;
+  const rand_int = make_rand_int(make_random(seed + explore_seed_offset));
+  const copy_reads = [...Array(explore_max_copies).keys()].map(c => {
+    const pieces = c < copies ? passage_reads.filter(r => r.copy === c).map(r => ({ start: r.start, end: end_of(r) }))
+      : cut_copy(genome, () => rand_int(read_min, read_max), read_min, read_max);
+    return pieces.sort((a, b) => a.start - b.start)
+      .map((p, i) => ({ copy: c, start: p.start, text: genome.slice(p.start, p.end), tint: (i + c) % 4 }));
+  });
+  let on = new Set([0]);
+  let at = Math.round((n - width) / 2);
+
+  area.insertAdjacentHTML("beforeend", `<div class="tint-card step-card explore-card"><h3>${words("explore-title")}</h3>
+    ${words("explore-intro")}
+    <div class="buttons">${text_button("explore-fewer", "explore-fewer")}<b class="explore-count"></b>${text_button("explore-more", "explore-more")}</div>
+    <div class="read-bars explore-bars" tabindex="0" role="slider" style="--span:${n}"></div>
+    <p class="msg explore-msg" aria-live="polite"></p>
+    <div class="label explore-zoom-label"></div><div class="explore-zoom"></div></div>`);
+  const card = area.querySelector(".explore-card");
+  const bars = card.querySelector(".explore-bars");
+  const msg = card.querySelector(".explore-msg");
+
+  //join reads into contigs: a read joins the contig before it if they share at least min_gap bases; a read that
+  //falls inside a contig adds nothing. Each contig is drawn from where the one before it ends
+  function assemble(reads) {
+    const contigs = [];
+    for (const r of reads.slice().sort((a, b) => a.start - b.start)) {
+      const last = contigs.at(-1);
+      if (last && end_of(r) <= last.end) continue;
+      if (last && r.start <= last.end - min_gap) last.end = end_of(r);
+      else contigs.push({ start: last ? Math.max(r.start, last.end) : r.start, end: end_of(r) });
+    }
+    return contigs;
+  }
+
+  function draw() {
+    const reads = [...on].flatMap(c => copy_reads[c]);
+    const contigs = assemble(reads);
+    const depth = [...genome].map((_, col) => reads.filter(r => col >= r.start && col < end_of(r)).length);
+    const rows = [];
+    //one row per copy: its name switches it on or off
+    for (let c = 0; c < explore_max_copies; c++) {
+      const row = c + 1;
+      rows.push(`<button type="button" class="copy-toggle" data-copy="${c}" aria-pressed="${on.has(c)}"
+        style="grid-row:${row};grid-column:1">${words("cover-copy", { n: c + 1 })}</button>`);
+      rows.push(on.has(c) ? copy_reads[c].map(r => `<span class="bar c${r.tint}${r.start > 0 ? " cut-start" : ""}"
+          style="grid-row:${row};grid-column:${r.start + 2} / span ${r.text.length}"></span>`).join("")
+        : `<span class="bar off" style="grid-row:${row};grid-column:2 / span ${n}"></span>`);
+    }
+    //the assembly: each contig a bar, with a gap where it breaks
+    const a_row = explore_max_copies + 1;
+    rows.push(`<span class="gap-label" style="grid-row:${a_row};grid-column:1">${words("explore-assembly")}</span>`);
+    rows.push(contigs.map((g, i) => `<span class="bar contig${i ? " cut-start" : ""}"
+      style="grid-row:${a_row};grid-column:${g.start + 2} / span ${g.end - g.start}"></span>`).join(""));
+    rows.push(`<span class="zoom-box" style="grid-row:1 / span ${a_row};grid-column:${at + 2} / span ${width}"></span>`);
+    rows.push(`<span class="explore-track" style="grid-row:1 / span ${a_row};grid-column:2 / span ${n}"></span>`);
+    bars.innerHTML = rows.join("");
+    bars.setAttribute("aria-label", words("explore-box", { from: at + 1, to: at + width }));
+    bars.setAttribute("aria-valuenow", at + 1);
+
+    //the zoom: every read in the box, base by base, then the consensus (? where no read reaches, a red line where
+    //the assembly breaks)
+    const from = at, to = at + width;
+    const breaks = new Set(contigs.slice(1).map(g => g.start));
+    const lines = [...on].sort((a, b) => a - b).map(c => ({ label: words("cover-copy", { n: c + 1 }),
+      tiles: in_window(copy_reads[c], from, to).map(t => ({ ...t, cls: t.cls + " c" + t.tint })) }));
+    const under = { consensus: [...genome.slice(from, to)].map((ch, i) => depth[from + i]
+      ? { ch, cls: "done" + (breaks.has(from + i) ? " break" : "") } : { ch: "?", cls: "q" }), depth: null, cls: "" };
+    card.querySelector(".explore-zoom-label").innerHTML = words("explore-zoom", { from: from + 1, to });
+    card.querySelector(".explore-zoom").innerHTML = zoom_tiles(width, lines, under);
+
+    //the count and the summary under the bars
+    card.querySelector(".explore-count").innerHTML = words("explore-count", { n: on.size });
+    card.querySelector(".explore-fewer").disabled = on.size === 0;
+    card.querySelector(".explore-more").disabled = on.size === explore_max_copies;
+    const covered = depth.filter(d => d > 0).length;
+    const values = { contigs: contigs.length, pct: Math.round(100 * covered / n), n: on.size };
+    const whole = contigs.length === 1 && covered === n;
+    msg.className = "msg explore-msg " + (whole ? "good" : "ask");
+    msg.innerHTML = words(!on.size ? "explore-none" : whole ? "explore-one" : "explore-status", values);
+  }
+
+  //the buttons add the lowest copy that's off, or take away the highest that's on; a copy's name switches it
+  card.querySelector(".explore-more").addEventListener("click", () => {
+    on.add([...Array(explore_max_copies).keys()].find(c => !on.has(c)));
+    draw();
+  });
+  card.querySelector(".explore-fewer").addEventListener("click", () => {
+    on.delete(Math.max(...on));
+    draw();
+  });
+  bars.addEventListener("click", e => {
+    const toggle = e.target.closest(".copy-toggle");
+    if (!toggle) return;
+    const c = +toggle.dataset.copy;
+    if (on.has(c)) on.delete(c); else on.add(c);
+    draw();
+    bars.querySelector(`[data-copy="${c}"]`).focus({ preventScroll: true });
+  });
+
+  //the box: drag it along the bars (it centres on the pointer), or move it with the arrow keys (shift: 5 at a time)
+  const move_to = col => {
+    const next = Math.max(0, Math.min(n - width, col));
+    if (next !== at) { at = next; draw(); }
+  };
+  const col_at = x => {
+    const track = bars.querySelector(".explore-track").getBoundingClientRect();
+    return Math.floor((x - track.left) / track.width * n) - Math.floor(width / 2);
+  };
+  let dragging = false;
+  bars.addEventListener("pointerdown", e => {
+    if (e.target.closest(".copy-toggle") || e.button !== 0) return;
+    dragging = true;
+    bars.setPointerCapture(e.pointerId);
+    move_to(col_at(e.clientX));
+  });
+  bars.addEventListener("pointermove", e => { if (dragging) move_to(col_at(e.clientX)); });
+  bars.addEventListener("lostpointercapture", () => { dragging = false; });
+  bars.addEventListener("keydown", e => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!step || e.target.closest(".copy-toggle")) return;
+    e.preventDefault();
+    move_to(at + step * (e.shiftKey ? 5 : 1));
+  });
+  bars.setAttribute("aria-valuemin", 1);
+  bars.setAttribute("aria-valuemax", n - width + 1);
+  draw();
 }
 
 //majority letter in a column: null for a tie, "" for an empty column
@@ -8384,15 +8550,12 @@ function illumina_slides({ r1, r2, fragment, row_opts, through }) {
 //gives each base its class
 function letter_grid(rows, colour) {
   const n = Math.max(...rows.map(r => r.at + r.seq.length));
-  //row: the grid row (default, one row each); label: the text before it (none for a second read on a row);
-  //colour gives a cell's classes, or [classes, style] when one cell needs its own style
+  //row: the grid row (default, one row each); label: the text before it (none for a second read on a row)
   const cells = rows.map((r, i) => {
     const row = (r.row ?? i) + 1;
     const label = r.label ? `<span class="gap-label" style="grid-row:${row};grid-column:1">${words(r.label, r.values)}</span>` : "";
-    return label + [...r.seq].map((ch, j) => {
-      const [cls, style] = [colour(r, j)].flat();
-      return `<span class="${cls}" style="grid-row:${row};grid-column:${r.at + j + 2};${r.style || ""};${style || ""}">${ch}</span>`;
-    }).join("");
+    return label + [...r.seq].map((ch, j) =>
+      `<span class="${colour(r, j)}" style="grid-row:${row};grid-column:${r.at + j + 2};${r.style || ""}">${ch}</span>`).join("");
   });
   return `<div class="letter-grid" style="--span:${n}">${cells.join("")}</div>`;
 }
