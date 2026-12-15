@@ -379,7 +379,8 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .zoom-hidden { visibility: hidden; }
 /* the zoom: read tiles as on the olc boards (cut to the window, so a cut end is square), the consensus and coverage
    under them */
-.zoom-tiles { display: grid; grid-template-columns: max-content calc(var(--cols) * 17px); gap: 4px 0; align-items: center;
+.zoom-tiles { --cell: 22px; --break-gap: 18px; display: grid; gap: 4px 0; align-items: center;
+  grid-template-columns: max-content calc(var(--cols) * var(--cell) + var(--breaks) * var(--break-gap));
   margin: 8px 0; overflow-x: auto; }
 .zoom-tiles .gap-label { font: 600 var(--small)/1 system-ui, sans-serif; text-align: right; padding-right: 8px; }
 .zoom-tiles .zoom-reads { position: relative; height: 30px; }
@@ -387,7 +388,8 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .zoom-tiles .tile.open-left { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .zoom-tiles .tile.open-right { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .zoom-tiles .faded-read { opacity: .35; }
-.zoom-tiles .consensus span.break { box-shadow: inset 3px 0 0 var(--error-line); }
+.zoom-tiles .tile span, .zoom-tiles .consensus span, .zoom-tiles .depth span { width: var(--cell); }
+.zoom-tiles .after-break { margin-left: var(--break-gap); }
 /* 6.2: the copies' names are switches; a switched-off copy is a dashed outline; the assembly's contigs are in the
    match colour; coverage is a column per base; the box can be dragged */
 .explore-bars { position: relative; cursor: ew-resize; touch-action: none; padding: 4px 0; border-radius: 6px; }
@@ -918,7 +920,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="explore-more">+ Copy</div>
   <div data-key="explore-count">{n}× coverage</div>
   <div data-key="explore-assembly">Assembly</div>
-  <div data-key="explore-zoom">Zoomed in: bases {from} to {to}. A red line in the consensus is a break in the assembly.</div>
+  <div data-key="explore-zoom">Zoomed in: bases {from} to {to}. A gap is a break in the assembly: the reads either side share fewer than {min_gap} bases.</div>
   <div data-key="explore-box">Zoom box at bases {from} to {to}. Use the arrow keys to move it.</div>
   <div data-key="explore-status">{contigs} contigs, {pct}% of the stretch read. Where no read crosses a cut by {min_gap} bases, the assembly breaks.</div>
   <div data-key="explore-one">✔ One piece, covering the whole stretch, with {n} copies ({n}× coverage). Take a copy away and see where it breaks.</div>
@@ -2706,15 +2708,19 @@ function in_window(reads, from, to) {
 
 //the zoom under the stage 6 bars, drawn like the olc board: a row of read tiles per copy, then the consensus and
 //coverage lines. lines: [{ label, tiles: [{ text, at, cls, letters }] }], letters(i) gives a letter's class;
-//under: { consensus: [{ ch, cls }], depth (or null), cls } for the lines under the reads
+//under: { consensus: [{ ch, cls }], depth (or null), breaks: [columns], cls } for the lines under the reads.
+//The letters are spaced out, and every line opens a wider gap before each break, so the contigs stand apart
 function zoom_tiles(width, lines, under) {
+  const breaks = under.breaks || [];
+  const gap = col => breaks.includes(col) ? " after-break" : "";
   const row = (label, cls, html) => `<span class="gap-label">${label}</span><div class="${cls}">${html}</div>`;
-  const tile = t => `<span class="tile ${t.cls}" style="left:${t.at * 17}px">`
-    + [...t.text].map((ch, i) => `<span class="${t.letters ? t.letters(i) : ""}">${ch}</span>`).join("") + "</span>";
-  return `<div class="zoom-tiles" style="--cols:${width}">`
+  //a tile sits at its column, pushed right by one gap for each break before it
+  const tile = t => `<span class="tile ${t.cls}" style="left:calc(${t.at} * var(--cell) + ${breaks.filter(b => b <= t.at).length} * var(--break-gap))">`
+    + [...t.text].map((ch, i) => `<span class="${t.letters ? t.letters(i) : ""}${i ? gap(t.at + i) : ""}">${ch}</span>`).join("") + "</span>";
+  return `<div class="zoom-tiles" style="--cols:${width};--breaks:${breaks.length}">`
     + lines.map(line => row(line.label, "zoom-reads " + (line.cls || ""), line.tiles.map(tile).join(""))).join("")
-    + row(words("cover-consensus"), "consensus " + under.cls, under.consensus.map(c => `<span class="${c.cls}">${c.ch}</span>`).join(""))
-    + (under.depth ? row(words("cover-depth"), "depth " + under.cls, under.depth.map(d => `<span class="d${Math.min(d, 2)}">${d}</span>`).join("")) : "")
+    + row(words("cover-consensus"), "consensus " + under.cls, under.consensus.map((c, i) => `<span class="${c.cls}${gap(i)}">${c.ch}</span>`).join(""))
+    + (under.depth ? row(words("cover-depth"), "depth " + under.cls, under.depth.map((d, i) => `<span class="d${Math.min(d, 2)}${gap(i)}">${d}</span>`).join("")) : "")
     + "</div>";
 }
 
@@ -2848,14 +2854,13 @@ function show_coverage_explorer(area) {
     bars.setAttribute("aria-label", words("explore-box", { from: at + 1, to: at + width }));
     bars.setAttribute("aria-valuenow", at + 1);
 
-    //the zoom: every read in the box, base by base, then the consensus (? where no read reaches, a red line where
-    //the assembly breaks)
+    //the zoom: every read in the box, base by base, then the consensus (? where no read reaches, a gap where the
+    //assembly breaks)
     const from = at, to = at + width;
-    const breaks = new Set(contigs.slice(1).map(g => g.start));
     const lines = [...on].sort((a, b) => a - b).map(c => ({ label: words("cover-copy", { n: c + 1 }),
       tiles: in_window(copy_reads[c], from, to).map(t => ({ ...t, cls: t.cls + " c" + t.tint })) }));
-    const under = { consensus: [...genome.slice(from, to)].map((ch, i) => depth[from + i]
-      ? { ch, cls: "done" + (breaks.has(from + i) ? " break" : "") } : { ch: "?", cls: "q" }), depth: null, cls: "" };
+    const under = { consensus: [...genome.slice(from, to)].map((ch, i) => depth[from + i] ? { ch, cls: "done" } : { ch: "?", cls: "q" }),
+      breaks: contigs.slice(1).map(g => g.start - from).filter(col => col > 0 && col < width), depth: null, cls: "" };
     card.querySelector(".explore-zoom-label").innerHTML = words("explore-zoom", { from: from + 1, to });
     card.querySelector(".explore-zoom").innerHTML = zoom_tiles(width, lines, under);
 
