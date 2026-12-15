@@ -17,11 +17,17 @@
 :root {
   /* page: background, cards, coloured boxes, text, quiet text, lines; edge: outlines of reads and k-mers; arrow: graph arrows.
      the page is a slightly darker shade of the cards (of whichever background is picked), so the cards sit in front of it */
-  --bg: color-mix(in srgb, var(--card) 93%, #000); --card: #fffaf0; --soft: #faf3e2; --ink: #222; --muted: #5c5c5c; --line: #d8d6cf; --edge: #999; --arrow: #85827a;
+  --bg: color-mix(in srgb, var(--card) 93%, #000); --card: #fffaf0; --soft: #faf3e2; --ink: #222; --muted: #5c5c5c; --line: #d8d6cf; --edge: #7d7d7d; --arrow: #85827a;
   /* buttons, outlines and tutorial arrows (the toggle at the top of the page can make them purple) */
   --accent: #3a3f4b;
-  /* the reads of each copy (never the match colour, or a read on its own would look like it agrees) */
-  --c0: #cfe4f8; --c1: #fde6cd; --c2: #dcd5f3; --c3: #f6cfdf;
+  /* the reads of each copy (never the match colour, or a read on its own would look like it agrees). Each stands clear
+     of every card and box colour (colour difference of 12 or more), of the colours that carry meaning (15 or more) and
+     of each other, with dark letters easy to read on it (7:1 or more). Its edge is the same colour, darker, at 3:1 or
+     more against any background; an uncut read or copy is a grey taken from the card colour */
+  --c0: #aee2fe; --c1: #ffd3a3; --c2: #dfd6f5; --c3: #fbd0df;
+  --c0-edge: color-mix(in srgb, var(--c0) 45%, #000); --c1-edge: color-mix(in srgb, var(--c1) 45%, #000);
+  --c2-edge: color-mix(in srgb, var(--c2) 45%, #000); --c3-edge: color-mix(in srgb, var(--c3) 45%, #000);
+  --blank: color-mix(in srgb, var(--card) 80%, var(--ink)); --blank-edge: color-mix(in srgb, var(--card) 40%, var(--ink));
   /* colours that carry meaning (bg: behind letters, ink: letters on that bg, line: letters and lines on white):
      match: letters that agree, the assembled path; look: the letters or k-mer to look at now;
      repeat: seen more than once, or only some reads agree; error: letters that disagree, sequencing errors */
@@ -40,7 +46,7 @@
 /* colour-blind palettes, chosen with the buttons at the top of the page. Colours that meet also differ in how light they
    are, so they can be told apart when their hues can't */
 html[data-palette="rg"] {
-  --c0: #fff6c9; --c1: #d6c382; --c2: #f3dfd6; --c3: #b5c0aa;
+  --c0: #d6d1a4; --c1: #dbc380; --c2: #e8c8c4; --c3: #a9c99c;
   --match-bg: #c4ddf6; --match-ink: #0b549c;
   --look-bg: #ffcb2e; --look-line: #946200;
   --repeat-bg: #b9bcc0; --repeat-ink: #222;
@@ -48,7 +54,7 @@ html[data-palette="rg"] {
   --dye-A: #56b4e9; --dye-C: #0b3d91; --dye-G: #f0e442; --dye-T: #cc79a7;
 }
 html[data-palette="by"] {
-  --c0: #ffd3fa; --c1: #f3ee6e; --c2: #dcebae; --c3: #c3c0f7;
+  --c0: #fed2f9; --c1: #f2ed6e; --c2: #d6edb1; --c3: #c3c0f6;
   --match-bg: #b4e6dc; --match-ink: #00574c;
   --look-bg: #f797b4; --look-line: #bf3a72;
   --repeat-bg: #c4bdbd; --repeat-ink: #222;
@@ -351,7 +357,8 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .letter-grid .r1-cell { background: var(--match-bg); color: var(--match-ink); }
 .letter-grid .r2-cell { background: var(--look-bg); color: var(--look-ink); }
 .letter-grid .gap-cell { outline: 1px dashed var(--edge); outline-offset: -1px; color: var(--muted); }
-.letter-grid .read-cell { background: var(--soft); outline: 1px solid var(--line); outline-offset: -1px; }
+.letter-grid .read-cell.consensus-cell { background: var(--card); }
+.letter-grid .read-cell { background: var(--blank); outline: 1px solid var(--tint-edge, var(--blank-edge)); outline-offset: -1px; }
 .letter-grid .agree-cell { background: var(--match-bg); color: var(--match-ink); }
 .letter-grid .clash-cell { background: var(--error-bg); color: var(--error-ink); }
 .letter-grid .cut-start { margin-left: 8px; position: relative; }
@@ -376,7 +383,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
   .strand-motion .letter-grid .new-copy.tint-in.cut-start { animation: prep-fade-in .6s ease-out var(--after, 0s) backwards,
     cut-open .6s ease-out calc(var(--after, 0s) + .5s) backwards, tint-in .5s ease-out calc(var(--after, 0s) + 1.1s) backwards; }
 }
-@keyframes tint-in { from { background: var(--soft); border-radius: 0; } }
+@keyframes tint-in { from { background: var(--blank); outline-color: var(--blank-edge); border-radius: 0; } }
 /* stage 6: the genome as bars, one row per copy, each read a bar (cut: a small gap before it); the box marks the
    zoom, which shows every base and keeps its room while hidden */
 .letter-grid .empty-cell { visibility: hidden; }
@@ -384,7 +391,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .read-bars { display: grid; grid-template-columns: max-content repeat(var(--span), minmax(0, 1fr)); row-gap: 6px;
   margin: 12px 0 18px; }
 .read-bars .gap-label { font: 600 var(--small)/18px system-ui, sans-serif; text-align: right; padding-right: 8px; }
-.read-bars .bar { position: relative; height: 18px; border-radius: 4px; background: var(--soft); outline: 1px solid var(--line);
+.read-bars .bar { position: relative; height: 18px; border-radius: 4px; background: var(--blank); outline: 1px solid var(--tint-edge, var(--blank-edge));
   outline-offset: -1px; }
 .read-bars .bar.c0 { background: var(--c0); } .read-bars .bar.c1 { background: var(--c1); }
 .read-bars .bar.c2 { background: var(--c2); } .read-bars .bar.c3 { background: var(--c3); }
@@ -615,12 +622,13 @@ footer li { margin-bottom: 4px; }
   background-size: 100% 36px, 100% 72px; }
 .sticky { position: sticky; left: 0; }
 .tile { display: inline-flex; font-family: "Courier New", monospace; font-size: 15px; font-weight: bold; border-radius: 5px;
-  outline: 1px solid var(--edge); cursor: grab; user-select: none; touch-action: none; background: var(--card); }
+  outline: 1px solid var(--tint-edge, var(--edge)); cursor: grab; user-select: none; touch-action: none; background: var(--card); }
 .tile span { display: inline-block; width: 17px; height: 26px; line-height: 26px; text-align: center; }
 .tile:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
 .tile.dragging, .tile.lifted { cursor: grabbing; box-shadow: 0 4px 12px rgba(0,0,0,.3); z-index: 10; }
 .tile.lifted { outline: 2px solid var(--accent); }
-.c0 { background: var(--c0); } .c1 { background: var(--c1); } .c2 { background: var(--c2); } .c3 { background: var(--c3); }
+.c0 { background: var(--c0); --tint-edge: var(--c0-edge); } .c1 { background: var(--c1); --tint-edge: var(--c1-edge); }
+.c2 { background: var(--c2); --tint-edge: var(--c2-edge); } .c3 { background: var(--c3); --tint-edge: var(--c3-edge); }
 .tile span.match { background: var(--match-bg); color: var(--match-ink); }
 .tile span.partial { background: var(--repeat-bg); color: var(--repeat-ink); }
 .tile span.clash { background: var(--error-bg); color: var(--error-ink); }
