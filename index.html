@@ -921,11 +921,11 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="explore-more">+ Copy</div>
   <div data-key="explore-count">{n}× coverage</div>
   <div data-key="explore-assembly">Assembly</div>
-  <div data-key="explore-zoom">Zoomed in: bases {from} to {to}. A gap is a break in the assembly: the reads either side share fewer than {min_gap} bases.</div>
-  <div data-key="explore-box">Zoom box at bases {from} to {to}. Use the arrow keys to move it.</div>
-  <div data-key="explore-status">{contigs} contigs, {pct}% of the stretch read. Where no read crosses a cut by {min_gap} bases, the assembly breaks.</div>
-  <div data-key="explore-one">✔ One piece, covering the whole stretch, with {n} copies ({n}× coverage). Take a copy away and see where it breaks.</div>
-  <div data-key="explore-none">No copies, so no reads and nothing to assemble.</div>
+  <div data-key="explore-zoom">Zoomed in: bases {from} to {to}. The gaps show where the assembly breaks, because the reads on either side don’t share at least {min_gap} bases.</div>
+  <div data-key="explore-box">The zoom box covers bases {from} to {to}. Use the arrow keys to move it.</div>
+  <div data-key="explore-status">The assembly is in {contigs} separate pieces (contigs), with {pct}% of the stretch read. Wherever no read overlaps a cut by at least {min_gap} bases, the assembly breaks.</div>
+  <div data-key="explore-one">✔ The whole stretch is back in one piece, with {n} copies ({n}× coverage). Try taking a copy away and see where it breaks.</div>
+  <div data-key="explore-none">With no copies, there are no reads and nothing to assemble.</div>
   <div data-key="cover-copy">Copy {n}</div>
   <div data-key="cover-zoom">Zoomed in: bases {from} to {to}</div>
   <div data-key="cover-consensus">Consensus</div>
