@@ -749,11 +749,10 @@ footer li { margin-bottom: 4px; }
 .fg svg.dimmed .node.hot, .fg svg.dimmed .link.hot { opacity: 1; }
 .fg .node.hot rect { stroke: var(--accent); stroke-width: 2.5; }
 .kpile .km { cursor: pointer; }
-/* 11.2: the last box placed, in the pool and on the graph, filled with the accent colour */
-.chain-picks .chain-tail { background: var(--accent); color: #fff; outline: none; margin-right: 6px; }
+/* 11.1: the last box placed, in the pool and on the graph, filled with the accent colour */
+.chain-picks .chain-tail { background: var(--card); outline: 3px solid var(--accent); font-weight: bold; margin-right: 6px; }
 .chain-picks .chain-label { font-size: var(--small); color: var(--muted); align-self: center; }
-.fg .node.tail rect { fill: var(--accent); stroke: var(--accent); }
-.fg .node.tail text { fill: #fff; }
+.fg .node.tail rect { stroke: var(--accent); stroke-width: 3; }
 .ov-legend { font-size: var(--small); color: var(--muted); margin: 6px 0; }
 /* stage 10's build: chips already on the graph fade; a new seed's chip flashes once */
 .kpile .placed { opacity: .35; }
@@ -819,6 +818,8 @@ body.editing #te-pencil { right: 446px; }
 /* editor-only controls (solve, +90 s, the fastforward tick), shown while the editor is open */
 body:not(.editing) .edit-only { display: none !important; }
 #te h3 { margin: 0 0 8px; font-size: 16px; }
+/* a second part inside one step card (11.1's joining part) */
+.step-card .part-head { margin: 22px 0 6px; padding-top: 14px; border-top: 1px solid var(--edge); font-size: 1em; }
 #te h4 { margin: 18px 0 4px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 #te .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 #te .btn { font-size: 12px; padding: 4px 9px; }
@@ -1037,16 +1038,15 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- stage: k-mers -->
   <div data-key="kmers-short">K-mers</div>
   <div data-key="kmers-title">K-mers</div>
-  <div data-key="kmers"><p>A <b>k-mer</b> is a piece of sequence <b>k</b> bases long. The <b>k</b> gives the length, and <b>mer</b> just means “part”. Start with a window four bases wide. Chop the bases under the window, move it one place, and chop again. How many bases do the two pieces share?</p> <p>Comparing every read with every other read gets slow. De Bruijn assemblers cut the reads into k-mers instead, and look for overlaps between those. First you’ll chop one read into k-mers (11.1), then join those same k-mers back up into a graph (11.2), before we use k-mers from many reads.</p></div>
-  <div data-key="kmers-one"><h3>Chop a read into k-mers</h3></div>
+  <div data-key="kmers"><p>A <b>k-mer</b> is a piece of sequence <b>k</b> bases long. The <b>k</b> gives the length, and <b>mer</b> just means “part”. Start with a window four bases wide. Chop the bases under the window, move it one place, and chop again. How many bases do the two pieces share?</p> <p>Comparing every read with every other read gets slow. De Bruijn assemblers cut the reads into k-mers instead, and look for overlaps between those. In 11.1 you’ll chop one read into k-mers, then join those same k-mers back up into a graph, before we use k-mers from many reads.</p></div>
+  <div data-key="kmers-one"><h3>Chop a read into k-mers, then join them back up</h3></div>
   <div data-key="kmer-window-cut">Chop the read ▶</div>
   <div data-key="kmer-window-start">Press <b>Chop the read</b> and watch the window slide along it, one base at a time.</div>
-  <div data-key="chain-wait">Chop every window in 11.1 first. Your k-mers will show up here to be joined.</div>
-  <div data-key="chain-last">Last box placed:</div>
+  <div data-key="chain-last">Last k-mer placed:</div>
   <div data-key="chain-next">Pick the next one:</div>
-  <div data-key="ov-legend"><b>Coloured lines:</b> point at a box or tile to see its overlaps. A <span class="ov-b">green line above</span> marks the letters it shares with the k-mer before it, and an <span class="ov-a">orange line below</span> marks the letters it shares with the k-mer after it.</div>
-  <div data-key="kmer-join-start">The first box is <code>{kmer}</code>. Which remaining k-mer can follow it?</div>
-  <div data-key="kmer-join-right">The two boxes share <code>{shared}</code>, so the arrow adds <code>{base}</code> to the sequence. What can follow <code>{kmer}</code>?</div>
+  <div data-key="ov-legend"><b>Coloured lines:</b> hover over a k-mer to see how it overlaps with its neighbours. A <span class="ov-b">green line above</span> shows the bases it shares with the k-mer before it, and an <span class="ov-a">orange line below</span> shows the bases it shares with the k-mer after it.</div>
+  <div data-key="kmer-join-start">The first k-mer is <code>{kmer}</code>. Which of the remaining k-mers can follow it?</div>
+  <div data-key="kmer-join-right">The two k-mers share <code>{shared}</code>, so the arrow adds <code>{base}</code> to the sequence. What can follow <code>{kmer}</code>?</div>
   <div data-key="kmers-one-done">✔ A read of {length} bases gives {n} {kmer_k}-mers.</div>
   <div data-key="button-chop">Chop ▶</div>
   <div data-key="kmers-walk-wrong"><b>{b}</b> starts with "<b>{start}</b>", but <b>{a}</b> ends with
@@ -1068,7 +1068,7 @@ body:not(.editing) .edit-only { display: none !important; }
 
   <!-- stage: graphs -->
 
-  <div data-key="graphs-chain"><h3>From k-mers to a graph</h3><p>Now let’s join the k-mers you just chopped in 11.1 back together. Each k-mer gets a box. We’re still joining by overlaps, only now between k-mers rather than whole reads. Pick the tile whose first <code>k − 1</code> bases match the end of the last box. Its final base extends the sequence.</p></div>
+  <div data-key="graphs-chain"><h4 class="part-head">From k-mers to a graph</h4><p>Now let’s join the k-mers you just chopped back together. We’re still joining by overlaps, only now between k-mers rather than whole reads. Pick the k-mer whose first <code>k − 1</code> bases match the end of the last one placed. Its final base extends the sequence.</p></div>
 
   <!-- stage: build a graph -->
   <div data-key="build-short">Build a graph</div>
@@ -1889,7 +1889,7 @@ const build_read_max = 12;  //longest read, in bases
 
 //stretches of the genome used by the k-mer stages: two reads to chop, and a line with no repeated 5-mer but a few
 //repeated 4-mers, so the graph forks (build-a-graph stage)
-const default_kmer_reads = ["GATTGCAC", "TACTGACA"];
+const default_kmer_reads = [phix_genome.slice(41, 55), "TACTGACA"]; //11.1: 14 bases, no 4-mer twice
 const default_build_line = phix_genome.slice(60, 105);
 //repeats stage: a made-up line shaped like "to be or not to be, that is the question": it starts with GATC and has
 //it again later, and no other 4-mer repeats (no 5-mer at all). At k = 4 the graph is one loop and one straight
@@ -4558,17 +4558,18 @@ function show_kmers(area, stage, set_checks_ready) {
     ${seq_part()}
     <div class="buttons"><span class="k-pick"></span>
       ${text_button("kmer-window-cut", "fill chop")}${solve_button()}</div>
-    ${pool_part("label-pool-plain")}<div class="msg chop-msg" aria-live="polite"></div></div>
-    <div class="tint-card step-card chain-card">${words("graphs-chain")}
+    ${pool_part("label-pool-plain")}<div class="msg chop-msg" aria-live="polite"></div>
+    <div class="chain-part" hidden>${words("graphs-chain")}
+      <div class="fg chain"></div>${spelled_part()}
       <div class="kpile chain-picks"></div><div class="msg chain-msg" aria-live="polite"></div>
-      <p class="ov-legend">${words("ov-legend")}</p>
-      <div class="fg chain"></div>${spelled_part()}</div>`;
+      <p class="ov-legend">${words("ov-legend")}</p></div></div>`;
   let letters = area.querySelector(".letters");
   const pile = area.querySelector(".kpile");
   const chop_button = area.querySelector(".chop");
   const message = area.querySelector(".chop-msg");
-  const chain_card = area.querySelector(".chain-card");
-  const chain_heading = chain_card.querySelector("h3");
+  //the joining part of the card, shown once the read is chopped
+  const chain_part = area.querySelector(".chain-part");
+  const chain_heading = chain_part.querySelector("h4");
   chain_heading.tabIndex = -1;
   const graph = area.querySelector(".chain");
   const picks = area.querySelector(".chain-picks");
@@ -4591,7 +4592,8 @@ function show_kmers(area, stage, set_checks_ready) {
     fg = null;
     picks.replaceChildren();
     picks.hidden = true;
-    feedback.innerHTML = words("chain-wait");
+    chain_part.hidden = true;
+    feedback.innerHTML = "";
     set_checks_ready(false);
     pile.innerHTML = "";
     windows = kmers_of(reads[picked], k);
@@ -4635,6 +4637,7 @@ function show_kmers(area, stage, set_checks_ready) {
   }
 
   function start_chain() {
+    chain_part.hidden = false;
     fg = make_force_graph(graph, graph_height);
     fg.hover_overlaps = true;
     fg.hover_unplaced = true;
