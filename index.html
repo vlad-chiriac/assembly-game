@@ -310,7 +310,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .prep-legend .tag-key::before { content: none; }
 .tag-key b { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; margin-right: .35em; border-radius: 50%;
   border: 1.5px solid var(--ink); font-size: .85em; vertical-align: middle; }
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   .strand-motion .prep-focus .prep-other { animation: prep-fade-out .55s ease-out both; }
   .strand-motion .prep-cut .prep-piece { animation: prep-cut 1.6s ease-in-out both; }
   .strand-motion .prep-tag { animation: prep-dock .85s ease-in-out both; }
@@ -331,7 +331,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 @keyframes prep-dock { from { transform:translateX(var(--approach)); opacity:0; } }
 @keyframes prep-lift { from { transform:translateY(0); } }
 @keyframes prep-unpair { from { opacity:1; } }
-@media (prefers-reduced-motion: no-preference) {
+@media all {
 }
 .strand-bases small { display: block; font: 10px/1 system-ui; }
 /* rows of bases, one cell per base (stage 3.3's pair, the olc join checks): the unread middle as ?, and in the join
@@ -347,7 +347,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .letter-grid .clash-cell { background: var(--error-bg); color: var(--error-ink); }
 .letter-grid .cut-start { margin-left: 8px; }
 .letter-grid .depth-cell { font-weight: normal; color: var(--muted); }
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   .strand-motion .letter-grid .moving.cut-start { animation: cut-open .6s ease-out .2s backwards; }
   .strand-motion .letter-grid .new-copy { animation: prep-fade-in .6s ease-out backwards; }
   .strand-motion .letter-grid .agree-cell { animation: agree-in .6s ease-out .2s backwards; }
@@ -433,7 +433,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 /* the consensus row under the reads, as on the overlap boards */
 .strand-row.consensus-row b { background: var(--match-bg); color: var(--match-ink); border-top: none; border-bottom: 2px solid var(--line); }
 
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   .strand-motion .reverse b { animation: reverse-base 1s ease-in-out backwards; }
   .strand-motion .flip b { animation: reverse-base 1s ease-in-out backwards; }
   .strand-motion .flip b::before { content: attr(data-was); position: absolute; inset: 0; padding-top: 5px;
@@ -776,7 +776,6 @@ body:not(.editing) .edit-only { display: none !important; }
 .te-legend a { cursor: pointer; text-decoration: underline; }
 .te-hover { outline: 2px dashed var(--accent) !important; cursor: crosshair !important; }
 
-@media (prefers-reduced-motion: reduce) { .piece { transition: none; } }
 </style>
 </head>
 <body>
@@ -2470,7 +2469,8 @@ function make_game() {
 
 //true while the "fastforward" toggle is on: animations and notes are skipped
 let fastforward = false;
-const reduced_motion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+//animations play even where the device asks for reduced motion (lab pcs often have it on)
+const reduced_motion = false;
 
 //pieces tumble from where they were (first: each piece's box before it moved) to where they are now, each starting a
 //little later than the last at random (only for show, so not the seeded random numbers)
