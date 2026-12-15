@@ -59,6 +59,15 @@ html[data-accent="purple"] { --accent: #6b3591; }
 html[data-accent="purple"][data-palette="rg"] { --accent: #5a1f4a; }
 /* easier reading: larger text, with more space between letters, words and lines */
 html[data-reading="easier"] { --text: 18px; --small: 15px; }
+/* easier reading can also give the page and the cards one background: cream or a soft tint instead of white (the
+   British Dyslexia Association style guide; warm tints such as peach and yellow helped most in Rello and Bigham 2017).
+   Boxes inside a card stay a little darker so they still stand out */
+html[data-reading="easier"][data-bg="cream"] { --bg: #fbf3e0; --card: #fbf3e0; --soft: #f2e6c9; }
+html[data-reading="easier"][data-bg="peach"] { --bg: #f9e3cf; --card: #f9e3cf; --soft: #f0d2b6; }
+html[data-reading="easier"][data-bg="yellow"] { --bg: #fbf6c8; --card: #fbf6c8; --soft: #f0e8a8; }
+html[data-reading="easier"][data-bg="blue"] { --bg: #e0ebf5; --card: #e0ebf5; --soft: #cbdcec; }
+/* the background buttons only show with easier reading */
+html:not([data-reading="easier"]) #bg { display: none; }
 html[data-reading="easier"] :is(.stage p, .stage li, .glossary-definition, .answer, .card, .msg, .graph-msg, .tip) { letter-spacing: .12em; word-spacing: .16em; line-height: 1.8; }
 /* code: monospace on grey (plain text with easier reading) */
 code { font: inherit; white-space: nowrap; }
@@ -800,6 +809,12 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="reading-label">Text:</div>
   <div data-key="reading-standard">Standard</div>
   <div data-key="reading-easier">Easier reading</div>
+  <div data-key="bg-label">Background:</div>
+  <div data-key="bg-standard">Standard</div>
+  <div data-key="bg-cream">Cream</div>
+  <div data-key="bg-peach">Peach</div>
+  <div data-key="bg-yellow">Yellow</div>
+  <div data-key="bg-blue">Blue</div>
   <div data-key="read-aloud">Read aloud</div>
   <div data-key="accent-label">Buttons:</div>
   <div data-key="accent-charcoal">Charcoal</div>
@@ -1493,7 +1508,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="trim-chart-x">Position in read (base)</div>
   <div data-key="trim-chart-label">Mean quality score at each position along the reads</div>
   <div data-key="trim-chart-point">Position {position}: mean Q{mean} from {n} reads</div>
-  <div data-key="trim-all-button">Trim all the reads ✂</div>
+  <div data-key="trim-all-button">Trim</div>
   <div data-key="trim-chart-done"><p>The crossed-out scores no longer count. Hover over a dot near the end in each chart: after trimming, fewer reads reach that far, but the ones that do have a higher average.</p><p>You should see the same change between your two FastQC reports.</p></div>
   <div data-key="phred-table-score">Score</div>
   <div data-key="phred-scale-chance">Chance the base is wrong</div>
@@ -1667,6 +1682,14 @@ body:not(.editing) .edit-only { display: none !important; }
         <span id="reading-label"></span>
         <button data-reading="standard"></button>
         <button data-reading="easier"></button>
+      </div>
+      <div class="palette" role="group" id="bg">
+        <span id="bg-label"></span>
+        <button data-bg="standard"></button>
+        <button data-bg="cream"></button>
+        <button data-bg="peach"></button>
+        <button data-bg="yellow"></button>
+        <button data-bg="blue"></button>
       </div>
       <div class="palette" role="group" id="accent">
         <span id="accent-label"></span>
@@ -6218,6 +6241,7 @@ function make_toggle(name) {
   set(buttons.some(b => b.dataset[name] === saved) ? saved : buttons[0].dataset[name]);
 }
 make_toggle("reading");
+make_toggle("bg");
 make_toggle("accent");
 make_toggle("palette");
 
