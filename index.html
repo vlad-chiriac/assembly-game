@@ -397,7 +397,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .read-bars .bar.c2 { background: var(--c2); } .read-bars .bar.c3 { background: var(--c3); }
 .read-bars .cut-start { margin-left: 3px; }
 .read-bars .ruler { font: var(--small)/1 system-ui, sans-serif; color: var(--muted); }
-.read-bars .zoom-box { border: 2px solid var(--accent); border-radius: 4px; margin: -4px -3px; pointer-events: none; }
+.read-bars .zoom-box { position: relative; z-index: 1; border: 2px solid var(--accent); border-radius: 4px; margin: -4px -3px; pointer-events: none; }
 .zoom-hidden { visibility: hidden; }
 @media all {
   .strand-motion .read-bars .new-copy { animation: prep-fade-in .6s ease-out var(--after, 0s) backwards; }
