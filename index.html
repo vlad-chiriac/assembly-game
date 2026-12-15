@@ -16,7 +16,7 @@
 <style>
 :root {
   /* page: background, cards, coloured boxes, text, quiet text, lines; edge: outlines of reads and k-mers; arrow: graph arrows */
-  --bg: #f3ead6; --card: #fffaf0; --soft: #faf3e2; --ink: #222; --muted: #5c5c5c; --line: #d8d6cf; --edge: #999; --arrow: #85827a;
+  --bg: #fff; --card: #fffaf0; --soft: #faf3e2; --ink: #222; --muted: #5c5c5c; --line: #d8d6cf; --edge: #999; --arrow: #85827a;
   /* buttons, outlines and tutorial arrows (the toggle at the top of the page can make them purple) */
   --accent: #3a3f4b;
   /* the reads of each copy (never the match colour, or a read on its own would look like it agrees) */
@@ -59,15 +59,13 @@ html[data-accent="purple"] { --accent: #6b3591; }
 html[data-accent="purple"][data-palette="rg"] { --accent: #5a1f4a; }
 /* easier reading: larger text, with more space between letters, words and lines */
 html[data-reading="easier"] { --text: 18px; --small: 15px; }
-/* easier reading can also give the page and the cards one background: cream or a soft tint instead of white (the
-   British Dyslexia Association style guide; warm tints such as peach and yellow helped most in Rello and Bigham 2017).
-   Boxes inside a card stay a little darker so they still stand out */
-html[data-reading="easier"][data-bg="cream"] { --bg: #fbf3e0; --card: #fbf3e0; --soft: #f2e6c9; }
-html[data-reading="easier"][data-bg="peach"] { --bg: #f9e3cf; --card: #f9e3cf; --soft: #f0d2b6; }
-html[data-reading="easier"][data-bg="yellow"] { --bg: #fbf6c8; --card: #fbf6c8; --soft: #f0e8a8; }
-html[data-reading="easier"][data-bg="blue"] { --bg: #e0ebf5; --card: #e0ebf5; --soft: #cbdcec; }
-/* the background buttons only show with easier reading */
-html:not([data-reading="easier"]) #bg { display: none; }
+/* the background buttons tint the stage cards (the page around them stays white): cream or a soft tint helps some
+   readers (the British Dyslexia Association style guide; warm tints such as peach and yellow helped most in Rello and
+   Bigham 2017). Boxes inside a card stay a little darker so they still stand out */
+html[data-bg="cream"] { --card: #fbf3e0; --soft: #f2e6c9; }
+html[data-bg="peach"] { --card: #f9e3cf; --soft: #f0d2b6; }
+html[data-bg="yellow"] { --card: #fbf6c8; --soft: #f0e8a8; }
+html[data-bg="blue"] { --card: #e0ebf5; --soft: #cbdcec; }
 html[data-reading="easier"] :is(.stage p, .stage li, .glossary-definition, .answer, .card, .msg, .graph-msg, .tip) { letter-spacing: .12em; word-spacing: .16em; line-height: 1.8; }
 /* code: monospace on grey (plain text with easier reading) */
 code { font: inherit; white-space: nowrap; }
@@ -354,14 +352,22 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .letter-grid .read-cell { background: var(--soft); outline: 1px solid var(--line); outline-offset: -1px; }
 .letter-grid .agree-cell { background: var(--match-bg); color: var(--match-ink); }
 .letter-grid .clash-cell { background: var(--error-bg); color: var(--error-ink); }
-.letter-grid .cut-start { margin-left: 8px; }
+.letter-grid .cut-start { margin-left: 8px; position: relative; }
+/* the coverage slides: each read in one of the read colours (as on the olc boards), with rounded ends */
+.letter-grid .read-cell.c0 { background: var(--c0); } .letter-grid .read-cell.c1 { background: var(--c1); }
+.letter-grid .read-cell.c2 { background: var(--c2); } .letter-grid .read-cell.c3 { background: var(--c3); }
+.letter-grid .read-start { border-radius: 5px 0 0 5px; } .letter-grid .read-end { border-radius: 0 5px 5px 0; }
 .letter-grid .depth-cell { font-weight: normal; color: var(--muted); }
 @media all {
-  .strand-motion .letter-grid .moving.cut-start { animation: cut-open .6s ease-out .2s backwards; }
+  .strand-motion .letter-grid .moving.cut-start { animation: cut-open .6s ease-out .5s backwards; }
+  /* scissors drop through each cut before the pieces move apart */
+  .strand-motion .letter-grid .moving.cut-start::before { content: "✂"; position: absolute; left: -11px; top: -1.3em;
+    font: 17px/1 system-ui, sans-serif; color: var(--ink); transform: rotate(90deg); animation: snip .8s ease-in both; }
   .strand-motion .letter-grid .new-copy { animation: prep-fade-in .6s ease-out backwards; }
   .strand-motion .letter-grid .agree-cell { animation: agree-in .6s ease-out .2s backwards; }
 }
 @keyframes cut-open { from { margin-left: 0; } }
+@keyframes snip { 0% { opacity: 0; top: -1.6em; } 20% { opacity: 1; top: -1.3em; } 80% { opacity: 1; top: 1.5em; } 100% { opacity: 0; top: 1.8em; } }
 @keyframes agree-in { from { background: var(--soft); color: inherit; } }
 .join-check .answer code { font: bold 15px "Courier New", monospace; letter-spacing: .15em; }
 /* stage 3.1: the records are laid out as on the next slides; each line has a tinted label just past the read's end
@@ -1896,7 +1902,7 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   hide_sentence - (optional) true shows the sentence as question marks until the board is solved
 //   leave_reads - (optional) how many spaced reads are left for the learner on a pre-placed board
 //   preplace  - (optional) true starts the board with every read placed except those over the puzzle's focus columns
-//   demo      - (optional) true shows, once, a pretend cursor placing two reads (texts "demo-1" to "demo-5")
+//   demo      - (optional) true shows a pretend cursor placing two reads, whenever the board is untouched (texts "demo-1" to "demo-5")
 // an "olc" stage with one_at_a_time: true shows each puzzle once the one before it is solved
 // a "recall" stage asks every question in the TEXT section whose key starts with its `questions`, then shows its points
 // checks: question keys, each shown as a separate activity after the stage that teaches it
@@ -1951,7 +1957,7 @@ const stages = [
     puzzles: [
       { content: "shakespeare", intro: "olc-shakespeare", assemble: "olc-shakespeare-start", place_first: true,
         hints: "olc-shakespeare-hints", success: "olc-shakespeare-done" },
-      { content: "olc", intro: "olc-dna-board", place_first: true, hints: "olc-hints", success: "olc-success" }
+      { content: "olc", intro: "olc-dna-board", demo: true, hints: "olc-hints", success: "olc-success" }
     ]
   },
   {
@@ -2609,6 +2615,9 @@ function show_sequencing(area) {
   const cross = copy_reads(1).find(r => r.start < cut && end_of(r) > cut);
   const shared = r => cross && r.copy === 0 && (r.start === cut || end_of(r) === cut);
 
+  //rounded ends on the first and last base of a read
+  const read_ends = (r, i) => (i === 0 ? "read-start " : "") + (i === r.seq.length - 1 ? "read-end" : "");
+
   //the copies as rows of the letter grid (cut: gaps at the cuts), a coverage row under them, and the class of
   //each base: read-cell, with cut-start at each cut and agree-cell where the crossing read overlaps (overlap)
   function copies_grid(n, { cut_copies = 0, overlap = false, depth = true } = {}) {
@@ -2616,7 +2625,7 @@ function show_sequencing(area) {
     for (let c = 0; c < n; c++) {
       const reads = c < cut_copies ? copy_reads(c) : [{ copy: c, start: 0, text: line }];
       reads.forEach((r, i) => rows.push({ ...r, seq: r.text, at: r.start, row: c, label: i === 0 ? "cover-copy" : null,
-                                          values: { n: c + 1 } }));
+                                          values: { n: c + 1 }, tint: i % 4 }));
     }
     //every copy covers each base once, so each base is in n reads
     if (depth) rows.push({ seq: String(n).repeat(line.length), at: 0, row: n, label: "cover-depth", depth: true });
@@ -2627,13 +2636,14 @@ function show_sequencing(area) {
       //the last copy is the one that moves on this slide (cut, and faded in when it is not the first)
       const moving = r.copy === n - 1 && !overlap;
       return ["read-cell", i === 0 && r.at > 0 ? "cut-start" : "", moving ? "moving" : "", moving && n > 1 ? "new-copy" : "",
-              marked ? "agree-cell" : ""].join(" ");
+              marked ? "agree-cell" : "c" + r.tint, read_ends(r, i)].join(" ");
     });
   }
-  //the reads of copy 1 on their own rows, shuffled, each starting at the left
+  //the reads of copy 1 on their own rows, shuffled, each starting at the left (each keeps its colour)
   function shuffled_grid() {
-    const reads = shuffle(copy_reads(0).slice(), make_rand_int(make_random(seed + cover_seed_offset)));
-    return letter_grid(reads.map((r, i) => ({ seq: r.text, at: 0, label: "cover-read", values: { n: i + 1 } })), () => "read-cell");
+    const reads = shuffle(copy_reads(0).map((r, i) => ({ ...r, tint: i % 4 })), make_rand_int(make_random(seed + cover_seed_offset)));
+    return letter_grid(reads.map((r, i) => ({ seq: r.text, at: 0, label: "cover-read", values: { n: i + 1 }, tint: r.tint })),
+                       (r, i) => "read-cell c" + r.tint + " " + read_ends(r, i));
   }
 
   const slides = [
@@ -3154,12 +3164,12 @@ function make_board(area, puzzle) {
     cursor.remove();
     demo_on = false;
   }
-  //the demo starts once the board is on screen (fastforward skips it)
+  //the demo starts once the board is on screen, every time the board is still untouched (fastforward skips it)
   if (puzzle.demo) {
     const watcher = new IntersectionObserver(entries => {
       if (!entries[0].isIntersecting) return;
       watcher.disconnect();
-      if (!fastforward && !placed.some(p => p) && first_time("olc-demo")) run_demo();
+      if (!fastforward && !placed.some(p => p)) run_demo();
     }, { threshold: 0.9 });
     watcher.observe(scroll);
   }
