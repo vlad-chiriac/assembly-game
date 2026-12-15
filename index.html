@@ -239,6 +239,7 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
   color: var(--ink); cursor: pointer; }
 .pair-place .strand-bases > .move-read.move-right { transform: translate(0, -50%); margin-left: 6px; }
 .pair-place .strand-bases > .move-read:hover { background: var(--look-bg); }
+.pair-place .moving-row .label .place-flip { margin-left: 8px; padding: 2px 10px; font-size: var(--small); }
 .pair-place:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
 /* the base just read takes its dye's colour; the dark halo keeps the letter readable on light dyes too */
 .strand-bases .cycle-base { background: var(--dye); color: white; text-shadow: 0 0 2px #000, 0 0 2px #000; text-decoration: underline; }
@@ -653,26 +654,6 @@ footer li { margin-bottom: 4px; }
 .letters { display: inline-flex; font-family: "Courier New", monospace; font-weight: bold; font-size: 16px; }
 .letters span { display: inline-block; width: 17px; text-align: center; border: 1px solid var(--line); margin-right: -1px; background: var(--card); }
 .letters span.win { background: var(--look-bg); }
-.manual-window-track {
-  --cell: clamp(12px, calc(100cqw / var(--n)), 24px);
-  position: relative; width: max-content; margin-top: 1.45rem;
-}
-.sentence.grid .manual-window-track .letters { display: grid; grid-template-columns: repeat(var(--n), var(--cell)); }
-.sentence.grid .manual-window-track .letters span { box-sizing: border-box; width: auto; margin: 0; }
-.kmer-frame {
-  position: absolute; inset: 0 auto 0 0; box-sizing: border-box; padding: 0;
-  width: calc(var(--k) * var(--cell)); transform: translateX(calc(var(--offset) * var(--cell)));
-  border: 2px solid var(--look-line); border-radius: 4px; background: transparent;
-  cursor: grab; touch-action: none; user-select: none;
-}
-.kmer-frame:active { cursor: grabbing; }
-.kmer-frame span {
-  position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap;
-  padding: 1px 6px; border-radius: 4px 4px 0 0; background: var(--look-bg); color: var(--ink);
-  font: bold var(--small)/1.3 system-ui;
-}
-.manual-window-spawn { position: relative; height: 27px; }
-.manual-window-spawn .km { position: absolute; top: 3px; margin: 0; pointer-events: none; }
 .letters span.sh { background: var(--look-bg); }
 .chop-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; margin: 6px 0; }
 /* k-mers are written in normal weight, so the letters picked out when hovering or clicking can turn bold */
@@ -1008,13 +989,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="kmers-title">K-mers</div>
   <div data-key="kmers"><p>A <b>k-mer</b> is a piece of sequence <b>k</b> bases long. The <b>k</b> gives the length, and <b>mer</b> just means “part”. Start with a window four bases wide. Chop the bases under the window, move it one place, and chop again. How many bases do the two pieces share?</p> <p>Comparing every read with every other read gets slow. De Bruijn assemblers cut the reads into k-mers instead, and look for overlaps between those. First you’ll chop one read into k-mers (11.1), then join those same k-mers back up into a graph (11.2), before we use k-mers from many reads.</p></div>
   <div data-key="kmers-one"><h3>Chop a read into k-mers</h3></div>
-  <div data-key="kmer-window-left">← Move left</div>
-  <div data-key="kmer-window-right">Move right →</div>
-  <div data-key="kmer-window-cut">Chop this window</div>
-  <div data-key="kmer-window-tab">{k}-mer</div>
-  <div data-key="kmer-window-position">{k}-mer window at base {position}. Drag it or use the arrow keys.</div>
-  <div data-key="kmer-window-start">Drag the window, then press <b>Chop this window</b>.</div>
-  <div data-key="kmer-window-next"><code>{kmer}</code> is in the pool. Move to a position you haven’t cut yet.</div>
+  <div data-key="kmer-window-cut">Chop the read ▶</div>
+  <div data-key="kmer-window-start">Press <b>Chop the read</b> and watch the window slide along it, one base at a time.</div>
   <div data-key="chain-wait">Chop every window in 11.1 first. Your k-mers will show up here to be joined.</div>
   <div data-key="chain-last">Last box placed:</div>
   <div data-key="chain-next">Pick the next one:</div>
@@ -4340,29 +4316,20 @@ function comparison_graph(box, height, counts, lanes, layout_seed) {
 }
 
 
-// Move a real window along the read. Cut each new position once, then reuse the cuts to build the chain.
+// Chop a read: the window sweeps along by itself, as in the later stages, then the cuts build the chain.
 function show_kmers(area, stage, set_checks_ready) {
   const reads = kmer_reads;
   area.innerHTML = `<div class="tint-card step-card">${words("kmers-one")}
-    ${seq_part("grid", `<div class="manual-window-track">
-      <div class="letters seq"></div><button type="button" class="kmer-frame"><span aria-hidden="true"></span></button>
-    </div><div class="manual-window-spawn" aria-hidden="true"></div>`)}
+    ${seq_part()}
     <div class="buttons"><span class="k-pick"></span>
-      ${text_button("kmer-window-left", "window-left")}
-      ${text_button("kmer-window-right", "window-right")}
       ${text_button("kmer-window-cut", "fill chop")}${solve_button()}</div>
     ${pool_part("label-pool-plain")}<div class="msg chop-msg" aria-live="polite"></div></div>
     <div class="tint-card step-card chain-card">${words("graphs-chain")}
       <div class="kpile chain-picks"></div><div class="msg chain-msg" aria-live="polite"></div>
       <p class="ov-legend">${words("ov-legend")}</p>
       <div class="fg chain"></div>${spelled_part()}</div>`;
-  const letters = area.querySelector(".letters");
-  const track = area.querySelector(".manual-window-track");
-  const frame = area.querySelector(".kmer-frame");
-  const spawn = area.querySelector(".manual-window-spawn");
+  let letters = area.querySelector(".letters");
   const pile = area.querySelector(".kpile");
-  const left = area.querySelector(".window-left");
-  const right = area.querySelector(".window-right");
   const chop_button = area.querySelector(".chop");
   const message = area.querySelector(".chop-msg");
   const chain_card = area.querySelector(".chain-card");
@@ -4374,23 +4341,15 @@ function show_kmers(area, stage, set_checks_ready) {
   const spelled = area.querySelector(".spelled");
   //one read (the second is only used by later stages)
   const picked = 0;
-  let k = kmer_k, at, windows, cut, move_window, fg, path;
-  let drag = null;
-
-  function update_window() {
-    move_window(at, k);
-    track.style.setProperty("--offset", at);
-    frame.setAttribute("aria-label", words("kmer-window-position", { k, position: at + 1 }));
-    left.disabled = at === 0;
-    right.disabled = at === windows.length - 1;
-    chop_button.disabled = cut.has(at);
-  }
+  let k = kmer_k, windows, fg, path;
 
   function reset() {
     let_go(area);
-    if (drag && frame.hasPointerCapture(drag.id)) frame.releasePointerCapture(drag.id);
-    drag = null;
-    spawn.replaceChildren();
+    //a fresh row of letters, so a chop still running on the old one stops
+    const fresh = letters.cloneNode(false);
+    letters.replaceWith(fresh);
+    letters = fresh;
+    make_letters(letters, reads[picked]);
     graph.sim?.stop();
     graph.resizer?.disconnect();
     graph.innerHTML = "";
@@ -4400,15 +4359,9 @@ function show_kmers(area, stage, set_checks_ready) {
     feedback.innerHTML = words("chain-wait");
     set_checks_ready(false);
     pile.innerHTML = "";
-    at = 0;
     windows = kmers_of(reads[picked], k);
-    cut = new Set();
-    move_window = make_letters(letters, reads[picked]);
-    track.style.setProperty("--n", reads[picked].length);
-    track.style.setProperty("--k", k);
-    frame.firstElementChild.textContent = words("kmer-window-tab", { k });
+    chop_button.disabled = false;
     message.innerHTML = words("kmer-window-start");
-    update_window();
   }
 
   function add_node(kmer) {
@@ -4475,83 +4428,25 @@ function show_kmers(area, stage, set_checks_ready) {
     (picks.querySelector("button") || chain_heading).focus({ preventScroll:true });
   });
 
-  async function send_to_pool(kmer) {
-    const chip = add_to_pile(pile, kmer);
-    if (fastforward || reduced_motion) return;
-    const origin = document.createElement("span");
-    origin.className = "km";
-    origin.innerHTML = chip_letters(kmer);
-    const left = frame.getBoundingClientRect().left - spawn.getBoundingClientRect().left;
-    origin.style.left = left + "px";
-    spawn.appendChild(origin);
-    if (chip.count === 1) chip.style.visibility = "hidden";
-    await origin.animate([{ transform: "translateY(-10px)", opacity: 0 }, { transform: "none", opacity: 1 }],
-      { duration: 180, easing: "ease-out" }).finished;
-    if (!origin.isConnected || !chip.isConnected) return;
-    const flight = fly(origin, chip);
-    origin.style.visibility = "hidden";
-    await flight;
-    chip.style.visibility = "";
-    origin.remove();
+  //the window slides along the read by itself and each k-mer drops into the pool
+  async function chop_read() {
+    chop_button.disabled = true;
+    const box = letters;
+    await chop(box, reads[picked], k, km => add_to_pile(pile, km, false), at => faster(300, at));
+    //k was changed meanwhile: that run is over
+    if (!box.isConnected) return;
+    message.innerHTML = words("kmers-one-done", { length:reads[picked].length, n:windows.length, kmer_k:k });
+    start_chain();
+    picks.querySelector("button")?.focus({ preventScroll:true });
   }
 
-  function cut_window() {
-    if (cut.has(at)) return;
-    cut.add(at);
-    send_to_pool(windows[at]);
-    if (cut.size === windows.length) {
-      message.innerHTML = words("kmers-one-done", { length:reads[picked].length, n:cut.size, kmer_k:k });
-      start_chain();
-    } else {
-      message.innerHTML = words("kmer-window-next", { kmer:esc(windows[at]) });
-    }
-    update_window();
-    if (cut.size < windows.length) (right.disabled ? left : right).focus({ preventScroll:true });
-    else picks.querySelector("button")?.focus({ preventScroll:true });
-  }
-  function shift_window(by) {
-    at = Math.max(0, Math.min(windows.length - 1, at + by));
-    update_window();
-    if (!chop_button.disabled) chop_button.focus({ preventScroll:true });
-  }
-
-  frame.addEventListener("pointerdown", event => {
-    if (!event.isPrimary || event.button !== 0) return;
-    const pitch = letters.getBoundingClientRect().width / reads[picked].length;
-    if (!pitch) return;
-    drag = { id: event.pointerId, x: event.clientX, start: at, pitch };
-    frame.setPointerCapture(event.pointerId);
-  });
-  frame.addEventListener("pointermove", event => {
-    if (event.pointerId !== drag?.id) return;
-    const offset = Math.max(0, Math.min(windows.length - 1,
-      drag.start + (event.clientX - drag.x) / drag.pitch));
-    at = Math.round(offset);
-    update_window();
-    track.style.setProperty("--offset", offset);
-  });
-  frame.addEventListener("lostpointercapture", () => {
-    drag = null;
-    update_window();
-  });
-  frame.addEventListener("keydown", event => {
-    if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
-    event.preventDefault();
-    at = Math.max(0, Math.min(windows.length - 1, at + (event.key === "ArrowRight" ? 1 : -1)));
-    update_window();
-  });
-
-  left.addEventListener("click", () => shift_window(-1));
-  right.addEventListener("click", () => shift_window(1));
-  chop_button.addEventListener("click", cut_window);
+  chop_button.addEventListener("click", chop_read);
   k_buttons(area.querySelector(".k-pick"), kmer_ks, k, value => { k = value; reset(); });
   function solve() {
     reset();
     windows.forEach(kmer => add_to_pile(pile, kmer));
-    cut = new Set(windows.keys());
-    at = windows.length - 1;
-    update_window();
-    message.innerHTML = words("kmers-one-done", { length:reads[picked].length, n:cut.size, kmer_k:k });
+    chop_button.disabled = true;
+    message.innerHTML = words("kmers-one-done", { length:reads[picked].length, n:windows.length, kmer_k:k });
     start_chain();
     windows.slice(1).forEach(add_node);
     feedback.innerHTML = words("kmers-walk-done");
@@ -8606,7 +8501,7 @@ function show_paired(area) {
 
   area.innerHTML = `<div class="tint-card step-card paired-exercise"><h3 tabindex="-1">${words("pair-board-title")}</h3>
     ${words("pair-board-intro")}
-    <div class="buttons">${text_button("pair-place-flip", "place-flip")}<span class="small-note">${words("pair-place-keys")}</span></div>
+    <p class="small-note">${words("pair-place-keys")}</p>
     <p class="msg ask pair-place-msg" aria-live="polite"></p>
     <div class="pair-place" tabindex="0" aria-label="${esc(words("pair-place-b-r2"))}"></div></div>
     <div class="tint-card step-card gap-card">${words("pair-gap")}
@@ -8643,6 +8538,9 @@ function show_paired(area) {
     let clashes = 0;
     //a small move button either side of the read, gone at the ends of the board
     const bases = place.querySelector(".moving-row .strand-bases");
+    //the reverse-complement button sits on B R2's own label line, just above the read
+    place.querySelector(".moving-row .label").insertAdjacentHTML("beforeend",
+      ` ${text_button("pair-place-flip", "fill place-flip")}`);
     if (at > 0) bases.insertAdjacentHTML("beforeend", `<button type="button" class="move-read move-left" tabindex="-1"
       style="left:${at / target.length * 100}%">${words("pair-place-left")}</button>`);
     if (at < b_end) bases.insertAdjacentHTML("beforeend", `<button type="button" class="move-read move-right" tabindex="-1"
@@ -8691,7 +8589,13 @@ function show_paired(area) {
     e.preventDefault();
     slide_to(at + step);
   });
-  exercise.querySelector(".place-flip").addEventListener("click", () => { turned = !turned; draw(); });
+  //the button is drawn again with the row, so clicks are caught on the board
+  place.addEventListener("click", e => {
+    if (!e.target.closest(".place-flip")) return;
+    turned = !turned;
+    draw();
+    place.querySelector(".place-flip").focus({ preventScroll: true });
+  });
   draw();
   const solve = () => { turned = true; at = b_end; draw(); };
 
