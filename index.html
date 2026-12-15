@@ -648,8 +648,9 @@ footer li { margin-bottom: 4px; }
 /* a slideshow's buttons sit between its text and its picture */
 .slide-text + .buttons { margin-bottom: 12px; }
 .small-note { font-size: var(--small); color: var(--muted); margin-left: 6px; }
-.timer { font: bold 14px "Courier New", monospace; margin-left: 6px; }
-.compare-answer { margin: 8px 0; }
+/* stage 9's pop-up: over the top of the board, so nothing moves when it appears */
+.board-wrap .compare-answer { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 20;
+  width: min(560px, 92%); margin: 0; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
 
 /* de bruijn graph */
 .dbg-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 12px 0 8px; font-size: 14px; }
@@ -681,7 +682,6 @@ footer li { margin-bottom: 4px; }
 .dbg-contigs span.on { background: var(--accent); color: #fff; outline-color: var(--accent); }
 
 .consensus span.err { background: var(--error-bg); color: var(--error-ink); }
-.timer { font-family: "Courier New", monospace; font-weight: bold; }
 .timed-out .tray, .timed-out .scroll { opacity: .3; pointer-events: none; }
 
 /* k-mer stages */
@@ -700,8 +700,8 @@ footer li { margin-bottom: 4px; }
 .msg + .board-wrap { margin-top: 8px; }
 /* the OLC demo's notes float over the bottom of the board, above the consensus, so the top rows stay in view */
 .board-wrap { position: relative; }
-/* the tie note: a pointy box in the page's flow, just under the consensus, its point on the first ? */
-.board-wrap .tie-note { position: relative; z-index: auto; display: block; margin-top: 12px; max-width: 420px; box-shadow: none; }
+/* the tie note: a pointy box over the board, just under the consensus, its point on the first ? */
+.board-wrap .tie-note { max-width: 420px; }
 .board-wrap .tie-note[hidden] { display: none; }
 /* room between the coverage numbers and the scrollbar under them */
 .board-wrap .scroll { padding-bottom: 14px; }
@@ -1279,6 +1279,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>G <i>No, only one read says G, and two say A.</i></li>
     <li>A question mark <i>No, a ? is for a tie, and two against one isn’t a tie.</i></li>
     </ul></div>
+  <div data-key="warm-olc-2-title">How many comparisons?</div>
   <div data-key="warm-olc-2"><p>You double the number of reads. Roughly how many more pairs of reads does OLC have to compare?</p>
     <ul>
     <li>✔ About four times as many <i>Yes. Every read gets compared with every other read, so double the reads gives about four times the pairs.</i></li>
@@ -1309,11 +1310,11 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="recall-wrong">You’ll see this question again at the end.</div>
   <div data-key="recall-wrong-again">Check the explanation under the correct answer.</div>
   <div data-key="recall-done">✔ Questions finished.</div>
-  <div data-key="recall-olc-1"><p>How do we know two reads go next to each other?</p>
+  <div data-key="recall-olc-1"><p>How can we tell that two reads belong next to each other in the genome?</p>
     <ul>
-    <li>✔ The end of one matches the start of the other <i>Yes, that’s an overlap.</i></li>
-    <li>They came off the sequencer one after the other <i>No, the reads come out in any order, so that tells us nothing.</i></li>
-    <li>They’re the same length <i>No, reads from anywhere in the genome can be the same length.</i></li>
+    <li>✔ The end of one read matches the start of the other <i>Yes, that shared sequence is an overlap, and overlaps are the clues that let us put the reads back in order.</i></li>
+    <li>They came off the sequencer one after the other <i>No, the sequencer reads millions of fragments at the same time, so the order they come out in tells us nothing about where they sit in the genome.</i></li>
+    <li>They’re the same length <i>No, reads from anywhere in the genome can be the same length, so length tells us nothing about where they belong.</i></li>
     </ul></div>
   <div data-key="recall-olc-2"><p>True or false: if you cut up just one copy of the genome, the reads overlap.</p>
     <ul>
@@ -1700,8 +1701,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="button-give-up">Solve it for me</div>
   <div data-key="button-keep-going">Keep going</div>
   <div data-key="compare-answer">
-    <p>To find the overlaps, OLC compares every read with every other read. For these {n} reads, that’s already <b>{pairs} pairs</b> to check.</p>
-    <p>A human genome at 30× coverage with 150-base reads is about 600 million reads. That’s roughly <b>180,000,000,000,000,000 pairs</b>, and even at a billion checks a second it would take nearly <b>6 years</b>. So OLC doesn’t scale once there’s lots of data, and assemblers for short reads have moved on to a different way of doing it, using <b>k-mers</b>. That’s what’s next.</p>
+    <p>In a simple OLC approach, every read has to be compared with many other reads to find overlaps. For these {n} reads, that’s already <b>{pairs} possible pairs</b>.</p>
+    <p>A human genome sequenced to 30× coverage with 150-base reads produces roughly 600 million reads: about <b>180,000,000,000,000,000 possible pairs</b>. Even checking a billion pairs every second, that would still take around <b>6 years</b>. Real OLC assemblers use clever shortcuts, but the number of comparisons still grows rapidly as datasets get larger. OLC works, but doesn’t scale great, so most short-read assemblers use <b>k-mers</b> instead. That’s what’s coming up next.</p>
   </div>
 
   <!-- board labels and messages (all puzzles) -->
@@ -1999,8 +2000,8 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   hide_sentence - (optional) true shows the sentence as question marks until the board is solved
 //   leave_reads - (optional) how many spaced reads are left for the learner on a pre-placed board
 //   preplace  - (optional) true starts the board with every read placed except those over the puzzle's focus columns
-//   timer     - (optional) seconds on the board before it greys out and the "OLC doesn't scale" pop-up appears, with
-//               the question timer_check in it
+//   timer     - (optional) seconds on the board, counted once the student has moved a read onto it, before it greys
+//               out and the "OLC doesn't scale" pop-up appears over it
 //   demo      - (optional) true shows a pretend cursor placing two reads, whenever the board is untouched (texts "demo-1" to "demo-5"; with only two reads it stops one column short, "demo-your-turn")
 // a "recall" stage asks every question in the TEXT section whose key starts with its `questions`, then shows its points
 // checks: question keys, each shown as a separate activity after the stage that teaches it
@@ -2101,11 +2102,12 @@ const stages = [
     name: "whole",
     text: "whole",
     activity: "olc",
+    checks: ["warm-olc-2"],
+    checks_after_activity: true,
     puzzles: [{
       content: "whole",
       place_first: true,
       timer: 20,
-      timer_check: "warm-olc-2",
       assemble: "assemble-whole",
       hints: "whole-hints",
       success: "whole-success"
@@ -2952,6 +2954,7 @@ function make_board(area, puzzle) {
   const margin = puzzle.target.join(" ").length;
   const ncol = margin + margin + margin;
   const cell = 17;
+  let student_moved = false; //set once the student drops a read on the board (starts the timer)
   const tie_note_point = 24; //how far along the tie note its point sits (px)
   const rowh = 36;
   //the sentence students are told to build (the true one, without the puzzle's errors or gaps)
@@ -2976,16 +2979,26 @@ function make_board(area, puzzle) {
       <div class="board"></div>
       <div class="label sticky">${words("label-consensus")}</div>
       <div class="consensus"></div>
-      <div class="pointy-box below tie-note" hidden>${words("tie-note")}</div>
       <div class="label sticky depth-label" hidden>${words("label-depth")} <span class="key">${words("label-depth-note")}</span></div>
       <div class="depth" hidden></div>
-    </div></div>
+    </div><div class="pointy-box below tie-note" hidden>${words("tie-note")}</div></div>
     ${note_part("note-board-" + puzzle.content)}`;
   const tray = area.querySelector(".tray");
   const board = area.querySelector(".board");
   const scroll = area.querySelector(".scroll");
+  scroll.addEventListener("scroll", place_tie_note);
   const consensus = area.querySelector(".consensus");
   const tie_note = area.querySelector(".tie-note");
+  //the tie note sits over whatever is under the consensus, its point on the first ? (it follows the board's scroll)
+  function place_tie_note() {
+    const q = consensus.querySelector(".q");
+    if (tie_note.hidden || !q) return;
+    const w = tie_note.parentElement.getBoundingClientRect(), r = q.getBoundingClientRect();
+    const left = Math.max(0, r.left + r.width / 2 - w.left - tie_note_point);
+    tie_note.style.left = left + "px";
+    tie_note.style.top = r.bottom - w.top + 12 + "px";
+    tie_note.style.setProperty("--ax", r.left + r.width / 2 - w.left - left + "px");
+  }
   const depth = area.querySelector(".depth");
   const feedback = area.querySelector(".msg");
   //what the message line says when there is nothing else to say
@@ -3093,6 +3106,7 @@ function make_board(area, puzzle) {
       const col = Math.min(ncol - reads[i].length, Math.max(0, Math.round((e.clientX - drag.dx - b.left) / cell)));
       //a drop onto another read snaps back to where it came from
       placed[i] = collides(i, row, col) ? drag.prev : { row: row, col: col };
+      if (e.isTrusted) student_moved = true;
     } else {
       placed[i] = null;
     }
@@ -3111,6 +3125,7 @@ function make_board(area, puzzle) {
       if (lifted && lifted.i === i) {
         if (collides(i, p.row, p.col)) { say(words("msg-taken")); return; }
         lifted = null;
+        student_moved = true;
       } else if (!lifted) {
         lifted = { i: i, prev: p ? { row: p.row, col: p.col } : null };
         //a read picked up from the tray starts in the first free row at the left of the visible board
@@ -3199,11 +3214,10 @@ function make_board(area, puzzle) {
     got_pieces.sort();
     const want_pieces = puzzle.target.slice().sort();
     const same = got_pieces.length === want_pieces.length && got_pieces.every((g, k) => g === want_pieces[k]);
-    //a tie: the note under the consensus points at the first ?
+    //a tie: the note over the board, just under the consensus, points at the first ?
     const tie = shown.indexOf(null);
     tie_note.hidden = tie < 0;
-    tie_note.style.setProperty("--ax", tie_note_point + "px");
-    if (tie >= 0) tie_note.style.marginLeft = Math.max(0, (first + tie) * cell + cell / 2 - tie_note_point) + "px";
+    place_tie_note();
     if (tie >= 0) say(words("msg-tie"), "bad");
     else if (same) {
       say(words(puzzle.success, puzzle.values), "good");
@@ -3273,44 +3287,39 @@ function make_board(area, puzzle) {
     say("");
   });
 
-  //optional: a timer that runs while a read is on the board and the board is on screen (not while the page or stage
-  //is hidden or scrolled away);
-  //when it runs out the board greys out and the "OLC doesn't scale" pop-up appears, with a question and a give-up button
+  //optional: a hidden timer that runs once the student has moved a read onto the board, while the board is on screen
+  //(not while the page or stage is hidden or scrolled away);
+  //when it runs out the board greys out and the "OLC doesn't scale" pop-up appears over it, with a give-up button
   if (puzzle.timer) {
     const n = reads.length;
-    //the clock sits with the controls, the note card under the message line
-    area.querySelector(".small-note").insertAdjacentHTML("beforebegin", `
-      <span class="timer">0:00</span><button class="btn edit-only plus-90">+90 s</button>`);
-    feedback.insertAdjacentHTML("afterend", `
+    //no clock on show (the editor's +90 s button sits with the controls); the pop-up is drawn over the board
+    area.querySelector(".small-note").insertAdjacentHTML("beforebegin", `<button class="btn edit-only plus-90">+90 s</button>`);
+    area.querySelector(".board-wrap").insertAdjacentHTML("beforeend", `
       <div class="card compare-answer" hidden>
         <h3 style="margin-top:0">${words("compare-question")}</h3>
         ${words("compare-answer", { n: n, pairs: (n * (n - 1) / 2).toLocaleString() })}
-        <div class="compare-check"></div>
         <div class="buttons">
           ${text_button("button-give-up", "fill give-up")}
           ${text_button("button-keep-going", "keep-going")}
         </div>
       </div>`);
-    const clock = area.querySelector(".timer");
     const note = area.querySelector(".compare-answer");
     let on_screen = false;
     new IntersectionObserver(entries => { on_screen = entries[0].isIntersecting; }, { threshold: 0.3 }).observe(scroll);
-    if (puzzle.timer_check) show_question(note.querySelector(".compare-check"), puzzle.timer_check, ok => ok ? "recall-right" : "recall-wrong-again");
     let seconds = 0;
     //the clock moves on by some seconds; the note appears when it reaches the limit
     function tick(by) {
       const before = seconds;
       seconds += by;
-      clock.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
       if (before < puzzle.timer && seconds >= puzzle.timer) {
         note.hidden = false;
         area.classList.add("timed-out");
-        if (!fastforward) note.scrollIntoView({ block: "start", behavior: reduced_motion ? "auto" : "smooth" });
+        if (!fastforward) note.scrollIntoView({ block: "center", behavior: reduced_motion ? "auto" : "smooth" });
       }
     }
     const timer = setInterval(() => {
       if (solved || !area.isConnected) { clearInterval(timer); return; }
-      if (!placed.some(p => p) || document.hidden || area.offsetParent === null || !on_screen) return;
+      if (!student_moved || document.hidden || area.offsetParent === null || !on_screen) return;
       tick(1);
     }, 1000);
     //text editor open: jump the clock on
