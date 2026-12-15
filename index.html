@@ -231,6 +231,8 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .strand-bases .part { grid-row: 2; text-align: center; font-size: .85em; color: var(--muted); border-top: 2px solid var(--edge); margin: 3px 2px 0; }
 .strand-bases .through-part { color: var(--through); border-top-color: var(--through); }
 .strand-bases .shared { background: var(--match-bg); color: var(--match-ink); text-decoration: overline; }
+.strand-bases .clash { background: var(--error-bg); color: var(--error-ink); }
+.pair-place .strand-bases { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
 /* the base just read takes its dye's colour; the dark halo keeps the letter readable on light dyes too */
 .strand-bases .cycle-base { background: var(--dye); color: white; text-shadow: 0 0 2px #000, 0 0 2px #000; text-decoration: underline; }
 /* a note under the read rows, in the same style as the slide text */
@@ -427,23 +429,10 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .scissor-line { position: absolute; top: 28px; bottom: 14px; border-left: 2px dashed var(--accent); transform: translateX(-1px);
   pointer-events: none; z-index: 2; }
 .strand-bases .adapter-base { color: var(--prep-adapter); }
-.fasta-line, .board-fastq pre { font: clamp(12px,2.2vw,15px)/1.6 monospace; color: var(--muted); margin: 0 0 4px; }
-.board-fastq pre { color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.fasta-line { font: clamp(12px,2.2vw,15px)/1.6 monospace; color: var(--muted); margin: 0 0 4px; }
 /* the consensus row under the reads, as on the overlap boards */
 .strand-row.consensus-row b { background: var(--match-bg); color: var(--match-ink); border-top: none; border-bottom: 2px solid var(--line); }
 
-.strand-board .tray { padding-bottom: 22px; row-gap: 22px; }
-.tile[data-read]::after { content: attr(data-read); position: absolute; top: 100%; left: 0;
-  font: bold 12px/16px system-ui; color: var(--ink); white-space: nowrap; pointer-events: none; }
-.strand-board .tray .tile { position: relative; }
-.tile.strand-selected { outline: 2px solid var(--accent); }
-/* the turn button sits just right of the selected read, drawn above any read next to it */
-.tile .flip-icon { position: absolute; left: calc(100% + 3px); top: 50%; transform: translateY(-50%); width: 24px;
-  height: 24px; padding: 0; z-index: 20; border: 1px solid var(--accent); border-radius: 50%; background: var(--card);
-  color: var(--ink); font: bold 14px/1 system-ui; cursor: pointer; }
-.tile .flip-icon:hover { background: var(--accent); color: var(--card); }
-.tile.dragging .flip-icon { display: none; }
-.strand-controls select { font: inherit; color: var(--ink); background: var(--card); }
 @media (prefers-reduced-motion: no-preference) {
   .strand-motion .reverse b { animation: reverse-base 1s ease-in-out backwards; }
   .strand-motion .flip b { animation: reverse-base 1s ease-in-out backwards; }
@@ -993,7 +982,6 @@ body:not(.editing) .edit-only { display: none !important; }
        shown) until you write in them -->
   <div data-key="label-points">Key points</div>
   <div data-key="label-sequence">Sequence</div>
-  <div data-key="board-fastq">Show these reads as FASTQ</div>
   <div data-key="label-pool">k-mer pool (×n = seen n times)</div>
   <div data-key="label-pool-plain">k-mer pool</div>
   <div data-key="label-spelled">Assembled contig:</div>
@@ -1150,7 +1138,6 @@ body:not(.editing) .edit-only { display: none !important; }
     <p>Try these from memory. Check the explanation after each answer.</p>
   </div>
   <!-- short checks at the end of the stage that teaches the idea -->
-  <div data-key="warm-reads-1-title">Match the mates</div>
   <div data-key="warm-reads-2-title">Decode a quality score</div>
   <div data-key="warm-reads-3-title">Where would you cut?</div>
   <div data-key="warm-olc-1-title">Read the consensus</div>
@@ -1159,23 +1146,17 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="warm-dbg-1-title">Find the overlap</div>
   <div data-key="warm-dbg-2-title">Count the windows</div>
   <div data-key="warm-dbg-3-title">What would you do at the fork?</div>
-  <div data-key="warm-reads-1"><p>In the R1 and R2 files, two reads have the same name except for 1 or 2 after the space. What does that tell you?</p>
-    <ul>
-    <li>✔ They are mates: the two ends of one fragment. <i>They come from the same cluster, so they share a name. Only the mate number differs.</i></li>
-    <li>One is a copy of the other. <i>They are read from opposite ends of the fragment, so their bases differ.</i></li>
-    <li>They came from two different samples. <i>Samples are told apart by their indexes, not by the mate number.</i></li>
-    </ul></div>
   <div data-key="warm-reads-2"><p>A base's quality character is <code>5</code>, which has ASCII code 53. What is its Q score?</p>
     <ul>
     <li>✔ Q20 <i>53 − 33 = 20.</i></li>
     <li>Q53 <i>That’s the ASCII code. Take away 33 first.</i></li>
     <li>Q5 <i>The character isn't the score: look up its code and take away 33.</i></li>
     </ul></div>
-  <div data-key="warm-reads-3"><p>Use the game’s trimming rule: cut bases from the end while their score is below Q20. The last four scores are 32, 12, 25 and 8. How many bases come off?</p>
+  <div data-key="warm-reads-3"><p>Let’s use the same trimming rule as before: cut bases off the end of the read while their score is below Q20. If the last four scores are 32, 12, 25 and 8, how many bases come off?</p>
     <ul>
-    <li>✔ One <i>The 8 goes. The 25 before it is good enough, so trimming stops there.</i></li>
-    <li>Three <i>Trimming stops at the first base of Q20 or above, so the 12 behind the 25 stays.</i></li>
-    <li>None <i>The last base is Q8, below the cut-off.</i></li>
+    <li>✔ One <i>The 8 goes, but the 25 before it is good enough, so trimming stops there.</i></li>
+    <li>Three <i>Trimming stops at the first base of Q20 or above, meaning the 12 behind the 25 stays.</i></li>
+    <li>None <i>The last base is Q8, which is below the cut-off, so at least that one has to go.</i></li>
     </ul></div>
   <div data-key="warm-olc-1"><p>Three reads cover one column of the board: two say A and one says G. What goes in the consensus?</p>
     <ul>
@@ -1335,13 +1316,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="paired-title">Paired-end sequencing</div>
   <div data-key="paired"><p>With <b>paired-end sequencing</b>, each DNA fragment is read from both ends, so the two reads face opposite ways. How do we line them up to look for an overlap?</p></div>
   <div data-key="pair-step-overview">We start with one long molecule of DNA from the purified sample. At this scale it looks like a single line. Zoom in to see its two strands.</div>
-  <div data-key="pair-brief-cut">The two rows show one molecule of purified DNA. Library preparation starts by breaking it into short <b>fragments</b>, usually a few hundred bases long. We’ll follow the dark fragment in the middle.</div>
-  <div data-key="pair-brief-adapters">We add <b>adapters</b> to both ends of each fragment. They help the DNA attach to the flowcell and give the sequencing primer a place to bind. An <b>index</b> in an adapter identifies the sample. The prepared fragments make up the <b>sequencing library</b>. If a fragment is shorter than the read, the sequencer reads on into the adapter, so we trim adapters later.</div>
+  <div data-key="pair-brief-cut">Below is shown one molecule of purified DNA. Library preparation starts by breaking it into short <b>fragments</b>, usually a few hundred bases long. We’ll follow the dark fragment in the middle.</div>
+  <div data-key="pair-brief-adapters">We add <b>adapters</b> to both ends of each fragment. The DNA fragment from here on is called an <b>insert</b>, because it’s inserted between our adapters. These adapters help the DNA attach to the flowcell and give the sequencing primer a place to bind. An <b>index</b> is a unique sequence in an adapter that helps us identify the sample. The prepared fragments make up the <b>sequencing library</b>. If a fragment is shorter than the read length, the sequencer reads on into the adapter, so we trim adapters later.</div>
   <div data-key="pair-brief-denature">Before the DNA can attach to the flowcell, its two strands have to come apart. This is called <b>denaturation</b>. Each strand keeps its adapters. We’ll follow the lower one.</div>
   <div data-key="pair-brief-attach">Short strands called <b data-say="oligos">oligos</b> line the <b>flowcell</b>. Watch the adapter tip of our strand pair with one of them.</div>
-  <div data-key="pair-brief-cluster">The strand on the flowcell is copied in place. The copies stay near each other in a <b data-say="cluster">cluster</b>. One strand gives off too little light to see, but a whole cluster lighting up together makes a spot the camera can pick up. Copying makes both strands of the fragment: <b>F</b> (forward) copies give Read 1, and <b>R</b> (reverse) copies give Read 2.</div>
-  <div data-key="pair-brief-r1">The R copies are cut away first, so only the F copies are read. How does the sequencer see which base was added? A primer binds beside the insert, and each cycle every strand gains one base. Each kind of base carries its own <b>fluorescent dye</b>, so the cluster glows that base’s colour and a camera photographs it. That gives <b>Read 1</b>, one base per cycle. A copy that falls <b data-say="out-of-phase">out of phase</b> glows the colour of the previous base. More copies slip every cycle, so the <b data-say="quality">quality scores</b> fall towards the end of the read. This insert is shorter than the read, so the last bases are <b data-say="through">adapter</b>. We trim both later.</div>
-  <div data-key="pair-brief-r2">The sequencer swaps the F copies for R copies and reads from the other end of the fragment. That gives <b>Read 2</b>. It comes from the other strand, so it runs the opposite way to Read 1, and it also ends in <b data-say="through">adapter</b>. After so many cycles its quality is usually a little lower. The next stage shows how to turn Read 2 round and line it up with Read 1.</div>
+  <div data-key="pair-brief-cluster">The strand on the flowcell is copied such that the copies stay close together in a <b>cluster</b>. During sequencing, each base added to the DNA strand as it gets read carries a fluorescent dye called a <b>fluorophore</b>, with a different colour for each base. The glow from one strand is too faint to see, but a whole cluster adding the same base at the same time makes a spot bright enough for a camera to pick up. Copying creates both strands of the fragment: <b>F</b> (forward) copies give Read 1, and <b>R</b> (reverse) copies give Read 2.</div>
+  <div data-key="pair-brief-r1">Before reading begins, the R copies are cut away, meaning only the F copies are left to be read. A primer binds next to the insert, and in each cycle the polymerase adds one dyed base to every strand in the cluster. The camera takes a picture of the cluster’s colour, the dye is removed, and the next cycle begins. Repeating this base by base gives us <b>Read 1</b>.<br><br>The copies don’t always stay in step, though. Some miss a base or jump ahead, falling <b data-say="out-of-phase">out of phase</b>, so they glow the wrong colour and blur the spot. More copies slip with every cycle, which is why the <b data-say="quality">quality scores</b> drop towards the end of the read. Our insert is also shorter than the read, so the last few bases are <b data-say="through">adapter</b>. We’ll trim both of these off later.</div>
+  <div data-key="pair-brief-r2">The sequencer swaps the F copies for R copies and reads from the other end of the fragment. That gives <b>Read 2</b>. It comes from the other strand, so it runs the opposite way to Read 1, and it also ends in <b data-say="through">adapter</b>. After so many cycles its quality is usually a little lower as the sequencing reagents get used up. The next stage shows how to turn Read 2 round and line it up with Read 1.</div>
   <div data-key="pair-zoom">Zoom in</div>
   <div data-key="pair-step-whole">Pick an A on either strand and look straight across. Its partner is a T, and C pairs with G. So if we know one strand, we also know the other. Each rung is a <b>base pair</b>, held together by hydrogen bonds.</div>
   <div data-key="pair-step-cut">Before sequencing, we break the DNA into <b>fragments</b>, either with sound waves or with enzymes. The breaks fall in different places, so the pieces come out different lengths, typically a few hundred bases. Find the dark fragment in the middle.</div>
@@ -1364,10 +1345,6 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-step-reads">The two rows are mates. They came from opposite ends of the same fragment. Read 1 goes into the R1 file and Read 2 goes into the R2 file. Their names let us match them up later. Each read starts with the first base after the primer, so the primer’s own bases are not in the file. Both reads end in adapter, which we trim off in the Trimming stage. 5′ and 3′ name the two ends of a strand. DNA is always built from 5′ to 3′, so each read is written in the direction it was made.</div>
   <div data-key="box-copy-look">If the next letter on the bridge is A, which base will DNA polymerase add?</div>
   <div data-key="box-copy">T goes opposite A. C and G pair in the same way.</div>
-  <div data-key="box-reverse-look">This is the first base of Read 2. Where will it end up once the read is reversed?</div>
-  <div data-key="box-reverse">At the end. Reversing changes only the order of the bases, not the bases themselves.</div>
-  <div data-key="box-complement-look">This base is an A. What will it become once Read 2 is complemented?</div>
-  <div data-key="box-complement">T. Each base is swapped for its partner, and the quality scores don't change.</div>
   <div data-key="pair-cluster-name">Cluster</div>
   <!-- Illumina captions, followed by the paired-read animation captions -->
   <div data-key="now-overview">We start with DNA that has been extracted and purified.</div>
@@ -1407,15 +1384,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="label-out-of-phase"><b>out of phase</b>: this copy is a cycle behind</div>
   <div data-key="label-through"><b>adapter</b>: the read ran past the end of the insert</div>
   <div data-key="label-quality"><b>quality score</b> for this base call</div>
-  <div data-key="label-qrev"><b>quality score</b>: moves with its base</div>
-  <div data-key="label-overlap"><b>overlap</b>: the same bases in both reads</div>
   <div data-key="label-seq-overlap"><b>overlap</b>: the same letters in two reads</div>
   <div data-key="slides-detail">More detail</div>
   <div data-key="slides-detail-on">Less detail</div>
   <div data-key="pair-step-r2">A primer binds to the reverse template. Look at where <b>Read 2</b> starts: its first base is at the right of the diagram, and the read grows towards the left, along the partner strand. This sequence goes into the R2 file. Like Read 1, it runs past the short insert into the <b data-say="through">adapter</b>. Read 2 comes after many more cycles of chemistry, so its quality is usually a little lower than Read 1’s.</div>
-  <div data-key="pair-step-reverse">Reverse Read 2 so its last base comes first. Each <b data-say="qrev">quality score</b> moves with its base, so reverse the quality line too. The labels’ 5′ → 3′ gives the direction each read was built in, and Read 2 was built the opposite way to Read 1.</div>
+  <div data-key="pair-step-reverse">Read 2 was read from the other strand, so compared with Read 1 it runs backwards and its bases are complementary. Reverse Read 2’s direction. The labels’ 5′ → 3′ gives the direction each read was sequenced in; Read 2 was sequenced the opposite way to Read 1.</div>
   <div data-key="pair-step-complement">Read 2 also came from the partner strand. Replace each letter with its partner: A with T and C with G. Read 2’s <b>reverse complement</b> is now written in the same direction and on the same strand as Read 1. Its quality scores stay with their positions. You won’t do this by hand: assemblers and trimming tools turn Read 2 round themselves.</div>
-  <div data-key="pair-step-overlap">Slide the two rows until their bases agree. Both rows now hold <code>{overlap}</code> in the same columns: the <b data-say="overlap">overlap</b>. Two {read_length}-base reads cover the {fragment_length}-base insert because those {overlap_length} shared bases count once. fastp can merge overlapping pairs like this into one longer read.</div>
+  <div data-key="pair-step-overlap">Watch the two rows slide until their bases agree. Both rows now hold <code>{overlap}</code> in the same columns: the <b>overlap</b>. Programs like fastp can merge overlapping pairs like this into one longer read.</div>
   <div data-key="pair-upper">Upper strand · 5′ → 3′</div>
   <div data-key="pair-lower">Lower strand · 3′ → 5′</div>
   <div data-key="pair-cluster">Copies of one strand on the flowcell</div>
@@ -1441,33 +1416,36 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-slides-title">From two reads to one insert</div>
   <div data-key="pair-board-title">Place the last read</div>
   <div data-key="pair-board-open">Assemble the reads ▶</div>
-  <div data-key="pair-files">Read 1 and Read 2 are each saved as a <b>FASTQ</b> record of four lines. Press Play to show one line at a time: the <b data-fq="bases">bases</b>, the read's <b data-fq="name">name</b>, one <b data-fq="quality">quality score</b> for each base (shown here as numbers; the file stores each as a character, as the Phred stage explains), and the <b data-fq="plus">+</b> line that separates the bases from the scores. The name says where the cluster sat: the instrument, run, flowcell, lane and tile, then its x and y position. After the space come the mate number (1 or 2, the only part that differs between mates), N for a read that passed the quality filter, a control number, and the sample number.</div>
+  <div data-key="pair-files">Read 1 and Read 2 are each saved as a <b>FASTQ</b> record of four lines. Press Play to have the FASTQ format explained line by line: the <b data-fq="bases">DNA bases</b>, the read’s <b data-fq="name">header or name</b>, the <b data-fq="quality">quality score</b> for each base (shown here as numbers), and the <b data-fq="plus">+</b> line that just separates the bases from the scores. The header acts as a unique name for that particular sequence, and contains some extra information that might be useful: the sequencer used, the run, the flowcell, lane and tile, then the read’s coordinates on the flowcell. After the space comes the mate number (1 or 2, meaning forward or reverse).</div>
   <div data-key="pair-line-name">Sequence name</div>
   <div data-key="pair-line-bases">Bases</div>
   <div data-key="pair-line-plus">Separator</div>
   <div data-key="pair-line-quality">Quality score</div>
-  <div data-key="pair-gap"><h3>When the reads don’t meet</h3><p>Many inserts are too long for their two reads to overlap. This one is {gap_insert} bases long, and each read covers {read_length} of them, one from each end. Read 2 is already turned round, as in 3.1, so both rows read the same way.</p></div>
+  <div data-key="pair-gap"><h3>When the reads don’t meet</h3><p>Quite often, the insert is too long for its two reads to overlap. This one is {gap_insert} bases long, but each read only covers {read_length} of them, one from each end. We’ve already turned Read 2 round (like in 3.1), so both rows read the same way.</p></div>
   <div data-key="pair-gap-r1">Read 1</div>
   <div data-key="pair-gap-r2">Read 2, turned round</div>
   <div data-key="pair-gap-insert">What we know of the insert</div>
-  <div data-key="pair-gap-q"><p>What does this pair tell you about the {pair_gap} bases in the middle?</p>
+  <div data-key="pair-gap-q"><p>So what can this pair tell us about the {pair_gap} bases in the middle?</p>
     <ul>
-    <li>✔ Not their letters, but roughly how many there are <i>The two reads came from one insert, and a library's inserts have a known typical length. So an assembler still knows roughly how far apart the reads sit, and can use them to put contigs in order with a gap between them.</i></li>
-    <li>Their letters, from the overlap <i>No base is in both reads, so there is no overlap to read them from.</i></li>
-    <li>Nothing: a pair that doesn't overlap is no use <i>The reads still came from one insert, so they say how far apart the two ends are.</i></li>
+    <li>✔ Not their letters, but roughly how many there are <i>Both reads came from the same insert, and the inserts in a library are all around the same length. This means an assembler still knows roughly how far apart the two reads sit, and can use that to put contigs in the right order, with a gap between them.</i></li>
+    <li>Their letters, from the overlap <i>No base is in both reads, so there’s no overlap to read them from.</i></li>
+    <li>Nothing: a pair that doesn’t overlap is no use <i>The reads still came from one insert, so they tell us how far apart its two ends are.</i></li>
     </ul></div>
   <div data-key="pair-file-r1">R1 file</div>
   <div data-key="pair-file-r2">R2 file</div>
-  <div data-key="pair-board-intro"><p>Three reads are in place. The last one, <b>B R1</b>, can extend the sequence at the right. Select it and use <b>↶</b> or <b>R</b> to compare its two orientations. Place it where the shared bases agree.</p></div>
-  <div data-key="pair-board-start">Which orientation lets B R1 overlap the reads already on the board?</div>
-  <div data-key="pair-board-read">Read to turn</div>
-  <div data-key="pair-board-flip">Reverse-complement read</div>
-  <div data-key="pair-board-rc">reverse complement</div>
-  <div data-key="pair-board-as-read">as sequenced</div>
+  <div data-key="pair-board-intro"><p>Here’s a second pair of reads, B, from an insert that overlaps ours. Three of the reads are already lined up like in 3.1. The last one, <b>B R1</b>, can extend the sequence to the right. Use the buttons to slide it along, and turn it round if you need to, until every base it shares with the reads above agrees.</p></div>
+  <div data-key="pair-board-start">Which way round does B R1 need to be to overlap the reads above?</div>
+  <div data-key="pair-place-clash">{n} of B R1’s bases disagree with the reads above. Try sliding it along, or turning it round.</div>
+  <div data-key="pair-place-left">◀ Slide left</div>
+  <div data-key="pair-place-right">Slide right ▶</div>
+  <div data-key="pair-place-flip">Reverse-complement ↶</div>
+  <div data-key="pair-place-a-r1">A R1 as recorded · 5′ → 3′</div>
+  <div data-key="pair-place-a-r2">Reverse complement of A R2 · 5′ → 3′</div>
+  <div data-key="pair-place-b-r2">B R2 as recorded · 5′ → 3′</div>
+  <div data-key="pair-place-b-r1">B R1 as recorded · 5′ → 3′</div>
+  <div data-key="pair-place-b-r1-rc">Reverse complement of B R1 · 5′ → 3′</div>
+  <div data-key="pair-place-consensus">Consensus</div>
   <div data-key="pair-board-success">✔ The reverse complement of B R1 overlaps B R2 and extends the consensus at the right.</div>
-  <div data-key="pair-board-wrong">Check both the offset and the strand. Every letter in a shared column should agree.</div>
-  <ul data-key="pair-board-hints"><li>Compare the start of B R1 with the end of B R2.</li><li>Reverse-complement B R1, then match its first bases to the end of B R2.</li></ul>
-  <div data-key="note-board-paired"></div>
 
   <!-- stage: dna k-mers (the repeats activity on a stretch of phix174) -->
   <div data-key="dna-kmers-short">DNA k-mers</div>
@@ -1505,12 +1483,12 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="phred-decide-wrong">Base {position} is Q{score}, about a {chance}% chance of a wrong call. Look for a lower Q score.</div>
   <div data-key="trim-short">Trimming</div>
   <div data-key="trim-title">Trimming the reads</div>
-  <div data-key="trim"><p>Before assembly, the reads are cleaned up. In the practical, <b>fastp</b> does this, and a second <b>FastQC</b> run checks the result. Two things get trimmed: adapter sequence that a read ran into, and low-quality bases at the end of a read.</p></div>
-  <div data-key="trim-adapter"><h3>Adapter trimming</h3><p>This is Read 1 from the Illumina slideshow. Its insert was only {insert_length} bases long, but the sequencer still ran {read_length} cycles. After the insert, it carried on reading into the adapter, which starts <code>{adapter}</code>. Drag the scissors to where the adapter starts, then press <b>Trim</b>.</p></div>
+  <div data-key="trim"><p>Before we can assemble anything, the reads need cleaning up. In the practical, <b>fastp</b> does this for us, and a second <b>FastQC</b> run checks that it worked. There are two things to trim off: adapter sequence that a read ran into, and low-quality bases at the end of a read.</p></div>
+  <div data-key="trim-adapter"><h3>Adapter trimming</h3><p>Here’s Read 1 from the Illumina slideshow again. Its insert was only {insert_length} bases long, but the sequencer still ran all {read_length} cycles, meaning it carried on reading past the insert and into the adapter (which starts <code>{adapter}</code>). Those bases aren’t from our genome, so they have to go. Drag the scissors to where the adapter starts, then press <b>Trim</b>.</p></div>
   <div data-key="trim-adapter-right">✔ Right. From here on the read is adapter, not genome, so those {adapter_length} bases are trimmed even though the sequencer read them well.</div>
   <div data-key="trim-adapter-early">That cut would remove some of the insert too. Move the scissors along to the start of <code>{adapter}</code>.</div>
   <div data-key="trim-adapter-late">Some adapter is still in front of the scissors. Move them back to the adapter's first letters.</div>
-  <div data-key="trim-quality"><h3>Low-quality ends</h3><p>Here’s Read 2 again. In this example, we cut from the end until we reach a base with Q{trim_q} or higher. Put the scissors where that leaves the read and press <b>Trim</b>.</p><p>In the practical we used fastp’s <code>--cut_right</code>. It checks an average across a moving window before deciding where to cut.</p></div>
+  <div data-key="trim-quality"><h3>Low-quality ends</h3><p>Here’s Read 2 again. Remember that quality drops towards the end of a read, so the last few bases are the least trustworthy. In this example, we cut from the end until we reach a base with Q{trim_q} or higher. Put the scissors there and press <b>Trim</b>.</p><p>In the practical, fastp’s <code>--cut_right</code> does something a bit smarter: rather than looking at one base at a time, it averages the scores across a small moving window before deciding where to cut.</p></div>
   <div data-key="trim-button">Trim ✂</div>
   <div data-key="trim-scissors">Scissors: where to cut the read</div>
   <div data-key="trim-scissors-at">{n} bases cut off</div>
@@ -1519,14 +1497,14 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="trim-q-done">✔ The last {n_cut} bases were below Q{trim_q}. The low score farther in stays, because trimming stops at the first base from the end that meets the cutoff.</div>
   <div data-key="trim-chart-title">The whole run</div>
   <div data-key="trim-chart-read">Read {n}</div>
-  <div data-key="trim-chart"><p>The dots show the mean quality score at each base position across all {n_qc_reads} simulated reads, including the examples above. Look at how the mean drops towards the end.</p><p>Trim each read from the end until it reaches a base with a score of Q{trim_q} or higher. Which part of the graph do you expect to change most?</p></div>
+  <div data-key="trim-chart"><p>Each dot is the average quality score at that position, across all {n_qc_reads} simulated reads (including the two above). Notice how the average drops towards the end of the reads.</p><p>Now we trim every read from the end until it reaches a base of Q{trim_q} or higher. Which part of the graph do you think will change the most?</p></div>
   <div data-key="trim-chart-before">Before trimming</div>
   <div data-key="trim-chart-after-title">After trimming</div>
   <div data-key="trim-chart-x">Position in read (base)</div>
   <div data-key="trim-chart-label">Mean quality score at each position along the reads</div>
   <div data-key="trim-chart-point">Position {position}: mean Q{mean} from {n} reads</div>
   <div data-key="trim-all-button">Trim all the reads ✂</div>
-  <div data-key="trim-chart-done"><p>The crossed-out scores no longer count. Hover over a dot near the end in each chart. Fewer reads reach that position after trimming, and the mean is higher.</p><p>Look for the same change in your two FastQC reports.</p></div>
+  <div data-key="trim-chart-done"><p>The crossed-out scores no longer count. Hover over a dot near the end in each chart: after trimming, fewer reads reach that far, but the ones that do have a higher average.</p><p>You should see the same change between your two FastQC reports.</p></div>
   <div data-key="phred-table-score">Score</div>
   <div data-key="phred-scale-chance">Chance the base is wrong</div>
   <div data-key="phred-score">A score of <code>{quality}</code> is <b>Q{score}</b>, because the ASCII code of <code>{quality}</code> is {code}, and {code} − 33 = {score}.</div>
@@ -1931,8 +1909,7 @@ const stages = [
     block: "block-reads",
     name: "paired",
     text: "paired",
-    activity: "paired",
-    checks: ["warm-reads-1"]
+    activity: "paired"
   },
   {
     name: "phred",
@@ -2684,13 +2661,12 @@ function vote(column) {
 //puzzle.target is a list of the pieces the reads should assemble into (more than one if there is a gap)
 function make_board(area, puzzle) {
   const reads = puzzle.reads.slice();
-  const strand_names = puzzle.strand_names;
   const nrow = puzzle.rows;
   //spare columns on each side, as many as the pieces take, so a wrong first read still leaves room before it
   const margin = puzzle.target.join(" ").length;
   const ncol = margin + margin + margin;
   const cell = 17;
-  const rowh = strand_names ? 50 : 36;
+  const rowh = 36;
   //the sentence students are told to build (the true one, without the puzzle's errors or gaps)
   const sentence = puzzle.sentence || puzzle.target.join(" ");
 
@@ -2705,11 +2681,8 @@ function make_board(area, puzzle) {
       <span class="small-note">${words("keyboard-help")}</span>
     </div>
     ${sequence}
-    ${strand_names ? `<div class="buttons strand-controls"><label>${words("pair-board-read")} <select></select></label>
-      ${text_button("pair-board-flip", "flip-read")}</div>` : ""}
     <div class="label">${words("label-reads")}</div>
     <div class="tray"></div>
-    ${puzzle.fastq ? `<details class="board-fastq"><summary>${words("board-fastq")}</summary><pre>${esc(puzzle.fastq)}</pre></details>` : ""}
     <div class="msg ask" aria-live="polite"></div>
     <div class="board-wrap"><div class="scroll">
       <div class="board"></div>
@@ -2750,11 +2723,6 @@ function make_board(area, puzzle) {
   let ever_solved = false;
   let drag = null;     //mouse and touch: the read being dragged
   let demo_on = false; //true while the demo's pretend cursor drives the board (real pointer and keys are ignored)
-  const selector = area.querySelector(".strand-controls select");
-  if (selector) {
-    area.classList.add("strand-board");
-    strand_names.forEach((name, i) => selector.add(new Option(name, String(i))));
-  }
 
   const say = (html, kind) => { feedback.innerHTML = html || start_text; feedback.className = "msg " + (kind || "ask"); };
 
@@ -2768,48 +2736,11 @@ function make_board(area, puzzle) {
     //wrong letters, found from where the read belongs, get the wavy underline and a tooltip
     const col = puzzle.solution ? puzzle.solution[i].col : best_fit(r, sentence);
     t.innerHTML = [...r].map(ch => `<span>${esc(show(ch))}</span>`).join("");
-    if (!strand_names) mark_errors([...t.querySelectorAll("span")], r, sentence.slice(col));
-    if (selector) t.addEventListener("focus", () => select_read(i));
+    mark_errors([...t.querySelectorAll("span")], r, sentence.slice(col));
     t.addEventListener("pointerdown", e => start_drag(e, i));
     t.addEventListener("keydown", e => key_move(e, i));
     return t;
   });
-
-  //the selected read carries the turn button
-  const flip_icon = document.createElement("button");
-  flip_icon.type = "button";
-  flip_icon.className = "flip-icon";
-  flip_icon.tabIndex = -1;
-  flip_icon.textContent = "↶";
-  flip_icon.title = flip_icon.ariaLabel = words("pair-board-flip");
-  flip_icon.addEventListener("pointerdown", e => e.stopPropagation());
-  flip_icon.addEventListener("click", () => { if (!demo_on) turn_read(selector.selectedIndex); });
-  function select_read(i) {
-    selector.selectedIndex = i;
-    tiles.forEach((tile, j) => tile.classList.toggle("strand-selected", j === i));
-    tiles[i].appendChild(flip_icon);
-  }
-  function set_orientation(i, sequence) {
-    reads[i] = sequence;
-    const turned = sequence !== puzzle.reads[i];
-    const label = strand_names[i] + " · " + words(turned ? "pair-board-rc" : "pair-board-as-read");
-    tiles[i].dataset.read = strand_names[i] + (turned ? " ↶" : "");
-    tiles[i].setAttribute("aria-label", label + " " + sequence);
-    selector.options[i].textContent = label;
-    tiles[i].querySelectorAll("span").forEach((base, j) => { base.textContent = sequence[j]; });
-  }
-  function turn_read(i) {
-    if (drag) return;
-    select_read(i);
-    set_orientation(i, reverse_complement(reads[i]));
-    render();
-  }
-  if (selector) {
-    reads.forEach((seq, i) => set_orientation(i, seq));
-    select_read(0);
-    selector.addEventListener("change", () => select_read(selector.selectedIndex));
-    area.querySelector(".flip-read").addEventListener("click", () => turn_read(selector.selectedIndex));
-  }
 
   //true if read i at (row, col) would overlap another read in that row
   function collides(i, row, col) {
@@ -2827,7 +2758,6 @@ function make_board(area, puzzle) {
   function start_drag(e, i) {
     //one drag at a time (a second finger is ignored)
     if (drag || (demo_on && e.isTrusted)) return;
-    if (selector) select_read(i);
     put_back();
     const t = tiles[i];
     const box = t.getBoundingClientRect();
@@ -2883,11 +2813,6 @@ function make_board(area, puzzle) {
   //keyboard: enter picks up and drops, arrows move, escape cancels, delete sends back to the tray
   function key_move(e, i) {
     if (demo_on) return;
-    if (selector && e.key.toLowerCase() === "r" && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      e.preventDefault();
-      turn_read(i);
-      return;
-    }
     const p = placed[i];
     const moves = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] };
     if (e.key === "Enter" || e.key === " ") {
@@ -2981,13 +2906,7 @@ function make_board(area, puzzle) {
     });
     got_pieces.sort();
     const want_pieces = puzzle.target.slice().sort();
-    let same = got_pieces.length === want_pieces.length && got_pieces.every((g, k) => g === want_pieces[k]);
-    if (strand_names) {
-      const contig = shown.join("");
-      const right_strand = contig === sentence || contig === reverse_complement(sentence);
-      same = right_strand && shown.length === sentence.length &&
-        reads.every((read, i) => contig.startsWith(read, placed[i].col - first));
-    }
+    const same = got_pieces.length === want_pieces.length && got_pieces.every((g, k) => g === want_pieces[k]);
     if (shown.includes(null)) say(words("msg-tie"), "bad");
     else if (same) {
       say(words(puzzle.success, puzzle.values), "good");
@@ -3033,7 +2952,6 @@ function make_board(area, puzzle) {
 
   //place the read that starts the sentence, the way round it was read
   function place_start() {
-    if (selector) set_orientation(0, puzzle.reads[0]);
     const start = start_read();
     //line it up with reads already on the board, if any of them sit in a known place
     let offset = null;
@@ -3052,10 +2970,6 @@ function make_board(area, puzzle) {
   //text editor open: solve the board at once
   area.querySelector(".solve").addEventListener("click", () => solve());
   area.querySelector(".reset").addEventListener("click", () => {
-    if (selector) {
-      puzzle.reads.forEach((seq, i) => set_orientation(i, seq));
-      select_read(0);
-    }
     start_layout();
     lifted = null;
     render();
@@ -3115,18 +3029,10 @@ function make_board(area, puzzle) {
     placed[i] = { row: row, col: col };
   }
 
-  function place_oriented_read(i) {
-    if (selector) {
-      const { col } = puzzle.solution[i];
-      set_orientation(i, sentence.slice(col, col + reads[i].length));
-    }
-    put_in_place(i);
-  }
-
   //solve: every read in its place
   function solve() {
     placed = reads.map(() => null);
-    reads.forEach((_, i) => place_oriented_read(i));
+    reads.forEach((_, i) => put_in_place(i));
     lifted = null;
     render();
   }
@@ -3148,10 +3054,6 @@ function make_board(area, puzzle) {
       reads.forEach((_, i) => { if (!held_back.has(i)) put_in_place(i); });
     }
     if (puzzle.place_first) place_start();
-    if (puzzle.preplaced_reads) {
-      puzzle.preplaced_reads.forEach(place_oriented_read);
-      select_read(placed.findIndex(place => !place));
-    }
     //the hint's first step (placing the start read) is skipped once that read is on the board
     nhint = placed[start_read()] ? 1 : 0;
   }
@@ -6932,11 +6834,6 @@ function oligo_group(bound_oligo, count) {
   };
 }
 
-//(stage 3) the first base of read 2 that was this letter before it was complemented
-function first_was(letter) {
-  return host => seen_all(host, ".fastq-record:nth-of-type(2) .fastq-bases b").find(b => b.dataset.was === letter);
-}
-
 // Reusable slideshow controller for .tint-card slide decks.
 function make_slides(area, slides, options = {}) {
   const card_cls = options.card_class ? ` ${options.card_class}` : "";
@@ -8279,8 +8176,6 @@ document.addEventListener("click", event => {
   });
   swap.textContent = words(numbers ? "quality-to-chars" : "quality-to-numbers");
 });
-//reads as the text of a fastq file: four lines per read
-const fastq_text = records => records.map(r => `${r.header}\n${r.seq}\n+\n${r.quality}`).join("\n");
 
 // adds a read's bases one cycle at a time, once: the row's .called cells show them, left to right, as the sequencer
 // records them (the newest filled with its dye), and on_cycle(n) redraws the picture; pause: { at, ms, show } waits ms
@@ -8480,11 +8375,10 @@ function pair_gap_picture(insert, first, second) {
 }
 
 //reveal the fastq lines one at a time, the same line in both records together: bases first, then the name, the
-//scores and the + line. The bases show from the start; each Play shows the next line (no boxes)
+//scores and the + line. The bases show from the start; one Play shows the other lines one after another
 function fastq_walkthrough() {
   const lines = ["bases", "name", "quality", "plus"];
   const n_steps = lines.length - 1;
-  const steps = lines.slice(1).map((line, i) => ({ look: [], stop: (i + 1) / n_steps, explain: [] }));
   const on_mount = (panel, motion) => {
     if (!motion) return;
     //each line with its label beside it
@@ -8492,17 +8386,16 @@ function fastq_walkthrough() {
     parts.flat().forEach(el => el.classList.add("fastq-hidden"));
     parts[0].forEach(el => el.classList.remove("fastq-hidden"));
     let shown = 0;
-    return animate_progress(3200, t => {
-      //a frame can run a little past a step's stop, so the next line waits until its step is under way
-      const next = Math.max(0, Math.min(Math.floor(t * n_steps - 0.05) + 1, n_steps));
+    //a line every second, the first straight away
+    return animate_progress(n_steps * 1000, t => {
+      const next = Math.min(Math.floor(t * n_steps) + 1, n_steps);
       while (shown < next) {
         shown++;
         parts[shown].forEach(el => el.classList.remove("fastq-hidden"));
       }
-      slide_steps?.stop(t);
     }, t => t);
   };
-  return { steps, on_mount };
+  return { on_mount };
 }
 
 //read 2 is turned round to match read 1, and the two overlap into the fragment
@@ -8510,9 +8403,6 @@ function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts
   //the reads' qualities, shown as Q scores until the phred stage shows the characters; read 2's reversed with its bases
   const r2_reversed = [...r2_quality].reverse().join("");
   const header_1 = fastq_header(1, 1), header_2 = fastq_header(1, 2);
-  //the boxes point at read 2's bases and qualities
-  const r2_bases = ".fastq-record:nth-of-type(2) .fastq-bases b";
-  const r2_qualities = ".fastq-record:nth-of-type(2) .fastq-quality b";
   return [
     {
       id: "pair-files",
@@ -8525,8 +8415,7 @@ function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts
       //step 1: Read 2's bases change order (each slides to its mirror place), and its qualities with them
       id: "compare-reverse",
       text_key: "pair-step-reverse",
-      steps: [{ look: [[last_of(r2_bases), "box-reverse-look"]],
-                explain: [[last_of(r2_bases), "box-reverse"], [last_of(r2_qualities), "label-qrev"]], now: "now-reverse" }],
+      now: "now-reverse",
       render: () => fastq_record(header_1, r1, r1_quality, { numbers: true, label: "pair-r1", bases: row_opts })
         + fastq_record(header_2, reversed, r2_reversed, { numbers: true, label: "pair-reversed", motion: "reverse",
                                                               bases: { ...row_opts, called: true } })
@@ -8535,8 +8424,7 @@ function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts
       //step 2: each base of the reversed read becomes its partner; the qualities stay
       id: "compare-complement",
       text_key: "pair-step-complement",
-      steps: [{ look: [[first_was("A"), "box-complement-look"]], explain: [[first_was("A"), "box-complement"]],
-                now: "now-complement" }],
+      now: "now-complement",
       render: () => fastq_record(header_1, r1, r1_quality, { numbers: true, label: "pair-r1", bases: row_opts })
         + fastq_record(header_2, oriented, r2_reversed, { numbers: true, label: "pair-aligned",
                                                               bases: { ...row_opts, reversed, motion: "complement", called: true } })
@@ -8546,8 +8434,7 @@ function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts
       //overlap boards
       id: "compare-assembled",
       text_key: "pair-step-overlap",
-      steps: [{ look: [], stop_ms: 1600, explain: [[last_of(".fastq-record:nth-of-type(2) .shared"), "label-overlap"]],
-                now: "now-overlap-1" },
+      steps: [{ look: [], stop_ms: 1600, explain: [], now: "now-overlap-1" },
               { look: [], explain: [], now: "now-overlap-2" }],
       next_key: "pair-board-open",
       render: () => fastq_record(header_1, r1, r1_quality, { numbers: true, label: "pair-r1", bases: { ...row_opts, mark: true } })
@@ -8573,26 +8460,62 @@ function show_paired(area) {
   const gap_insert = phix_bases.slice(fragment_at, fragment_at + r1.length + r2.length + pair_gap);
 
   area.innerHTML = `<div class="tint-card step-card paired-exercise"><h3 tabindex="-1">${words("pair-board-title")}</h3>
-    ${words("pair-board-intro")}<div class="board-area"></div></div>
+    ${words("pair-board-intro")}
+    <div class="buttons">${text_button("pair-place-left", "place-left")}${text_button("pair-place-right", "place-right")}
+      ${text_button("pair-place-flip", "place-flip")}</div>
+    <p class="msg ask pair-place-msg" aria-live="polite"></p>
+    <div class="pair-place"></div></div>
     <div class="tint-card step-card gap-card">${words("pair-gap")}
       ${pair_gap_picture(gap_insert, r1.length, r2.length)}<div class="gap-question"></div></div>`;
   show_question(area.querySelector(".gap-question"), "pair-gap-q", ok => ok ? "recall-right" : "recall-wrong-again");
   const exercise = area.querySelector(".paired-exercise");
-  // Same fragment A in the illumina slideshow and on the board. Fragment B was sequenced in the opposite orientation.
-  //B starts 10 bases into A and runs 7 bases past its end
+
+  //3.2: a second pair, B, from an insert that overlaps A's. Three reads sit where they belong, laid out as on 3.1's
+  //last slide; B R1 is slid along and turned round with the buttons until its bases agree with them.
+  //B starts 10 bases into A and runs 7 bases past its end, and was sequenced the opposite way round
   const target = phix_bases.slice(fragment_at, fragment_at + fragment_length + 7);
   const b_at = 10, b_end = target.length - read_length;
-  const puzzle_reads = [r1, reverse_complement(target.slice(b_end)), r2, target.slice(b_at, b_at + read_length)];
-  const puzzle = {
-    content: "paired", rows: 4, target: [target], assemble: "pair-board-start", preplaced_reads: [0, 2, 3],
-    reads: puzzle_reads,
-    strand_names: ["A R1", "B R1", "A R2", "B R2"],
-    fastq: fastq_text([[1, 1, 0, r1_quality], [2, 1, 1, sim_quality(read_length)], [1, 2, 2, r2_quality], [2, 2, 3, sim_quality(read_length)]]
-      .map(([cluster, mate, i, quality]) => ({ header: fastq_header(cluster, mate), seq: puzzle_reads[i], quality }))),
-    solution: [0, b_end, offset, b_at].map((col, row) => ({ col, row })),
-    hints: "pair-board-hints", success: "pair-board-success", wrong: "pair-board-wrong"
-  };
-  const solve = make_board(exercise.querySelector(".board-area"), puzzle);
+  const b_r1 = reverse_complement(target.slice(b_end));
+  const fixed_rows = [["pair-place-a-r1", r1, 0], ["pair-place-a-r2", oriented, offset],
+                      ["pair-place-b-r2", target.slice(b_at, b_at + read_length), b_at]];
+  //what the three reads in place say at each column ("" where none reaches)
+  const known = [...target].map((_, col) => {
+    const row = fixed_rows.find(([, seq, at]) => col >= at && col < at + seq.length);
+    return row ? row[1][col - row[2]] : "";
+  });
+  const place = exercise.querySelector(".pair-place");
+  const msg = exercise.querySelector(".pair-place-msg");
+  const left = exercise.querySelector(".place-left");
+  const right = exercise.querySelector(".place-right");
+  place.style.setProperty("--cols", target.length);
+  let turned = false, at = 0;
+  function draw() {
+    const seq = turned ? reverse_complement(b_r1) : b_r1;
+    const solved = turned && at === b_end;
+    //the consensus is ? where no read in place reaches, until B R1 fills it in
+    const consensus = [...target].map((base, col) => known[col] || (solved ? base : "?")).join("");
+    place.innerHTML = fixed_rows.map(([label, row_seq, start]) => strand_row(label, row_seq, start)).join("")
+      + strand_row(turned ? "pair-place-b-r1-rc" : "pair-place-b-r1", seq, at, { kind: "moving-row" })
+      + strand_row("pair-place-consensus", consensus, 0, { kind: "consensus-row" });
+    //each of B R1's bases against the reads in place: green where they agree, red where they don't
+    let clashes = 0;
+    place.querySelectorAll(".moving-row b").forEach((cell, i) => {
+      const there = known[at + i];
+      if (!there) return;
+      cell.classList.add(there === seq[i] ? "shared" : "clash");
+      if (there !== seq[i]) clashes++;
+    });
+    msg.className = "msg pair-place-msg " + (solved ? "good" : clashes ? "bad" : "ask");
+    msg.innerHTML = words(solved ? "pair-board-success" : clashes ? "pair-place-clash" : "pair-board-start", { n: clashes });
+    left.disabled = at === 0;
+    right.disabled = at === b_end;
+  }
+  left.addEventListener("click", () => { at -= 1; draw(); });
+  right.addEventListener("click", () => { at += 1; draw(); });
+  exercise.querySelector(".place-flip").addEventListener("click", () => { turned = !turned; draw(); });
+  draw();
+  const solve = () => { turned = true; at = b_end; draw(); };
+
   const deck = make_slides(area, compare_slides(pair), {
     card_class: "strand-slides read-slides",
     title: words("pair-slides-title"),
