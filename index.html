@@ -366,8 +366,6 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
   .strand-motion .letter-grid .moving.cut-start::before { content: "✂"; position: absolute; left: -11px; top: -1.3em;
     font: 17px/1 system-ui, sans-serif; color: var(--ink); transform: rotate(90deg); animation: snip .8s ease-in var(--after, 0s) both; }
   .strand-motion .letter-grid .new-copy { animation: prep-fade-in .6s ease-out var(--after, 0s) backwards; }
-  /* stage 6: a copy's reads drop into the pile one after another */
-  .strand-motion .read-pile .chip-in { animation: prep-fade-in .5s ease-out var(--after, 0s) backwards; }
   .strand-motion .letter-grid .agree-cell { animation: agree-in .6s ease-out .2s backwards; }
   /* a copy being cut takes its read colours once the pieces have moved apart */
   .strand-motion .letter-grid .moving.tint-in { animation: tint-in .5s ease-out calc(var(--after, 0s) + 1.1s) backwards; }
@@ -379,37 +377,36 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
     cut-open .6s ease-out calc(var(--after, 0s) + .5s) backwards, tint-in .5s ease-out calc(var(--after, 0s) + 1.1s) backwards; }
 }
 @keyframes tint-in { from { background: var(--soft); border-radius: 0; } }
-/* stage 6's frame: rows not used yet keep their room; coverage under 2 in the warning colour; the sequencer's pile */
+/* stage 6: the genome as bars, one row per copy, each read a bar (cut: a small gap before it); the box marks the
+   zoom, which shows every base and keeps its room while hidden */
 .letter-grid .empty-cell { visibility: hidden; }
 .letter-grid .faded-read { opacity: .35; }
-.letter-grid .leave { visibility: hidden; }
-.read-chip.used { opacity: .3; }
-.pile-empty { visibility: hidden; }
-.letter-grid .read-cell.overlap-hold { background: var(--match-bg); color: var(--match-ink); }
-.read-chip.pick { outline: 2px solid var(--accent); }
+.read-bars { display: grid; grid-template-columns: max-content repeat(var(--span), minmax(0, 1fr)); row-gap: 6px;
+  margin: 12px 0 18px; }
+.read-bars .gap-label { font: 600 var(--small)/18px system-ui, sans-serif; text-align: right; padding-right: 8px; }
+.read-bars .bar { position: relative; height: 18px; border-radius: 4px; background: var(--soft); outline: 1px solid var(--line);
+  outline-offset: -1px; }
+.read-bars .bar.c0 { background: var(--c0); } .read-bars .bar.c1 { background: var(--c1); }
+.read-bars .bar.c2 { background: var(--c2); } .read-bars .bar.c3 { background: var(--c3); }
+.read-bars .cut-start { margin-left: 3px; }
+.read-bars .ruler { font: var(--small)/1 system-ui, sans-serif; color: var(--muted); }
+.read-bars .zoom-box { border: 2px solid var(--accent); border-radius: 4px; margin: -4px -3px; pointer-events: none; }
+.zoom-hidden { visibility: hidden; }
 @media all {
-  /* the reads of a copy drop down into the pile, then (when rebuilt) come back up one at a time */
-  .strand-motion .letter-grid .leave { visibility: visible; animation: drop-out .7s ease-in var(--after, 0s) forwards; }
-  .strand-motion .letter-grid .land { animation: rise-in .6s ease-out var(--after, 0s) backwards; }
-  .strand-motion .letter-grid .land.overlap-flash { animation: rise-in .6s ease-out var(--after, 0s) backwards,
-    overlap-flash 1.3s ease-in-out calc(var(--lit, 0s) + .5s) both; }
-  .strand-motion .letter-grid .overlap-hold { animation: overlap-lit .5s ease-out calc(var(--lit, 0s) + .5s) backwards; }
-  .strand-motion .letter-grid .land.overlap-hold { animation: rise-in .6s ease-out var(--after, 0s) backwards,
-    overlap-lit .5s ease-out calc(var(--lit, 0s) + .5s) backwards; }
-  .strand-motion .read-pile .used { animation: chip-use .4s ease-out var(--after, 0s) backwards; }
+  .strand-motion .read-bars .new-copy { animation: prep-fade-in .6s ease-out var(--after, 0s) backwards; }
+  .strand-motion .read-bars .moving { animation: tint-in .5s ease-out calc(var(--after, 0s) + 1.1s) backwards; }
+  .strand-motion .read-bars .moving.cut-start { animation: cut-open .6s ease-out calc(var(--after, 0s) + .5s) backwards,
+    tint-in .5s ease-out calc(var(--after, 0s) + 1.1s) backwards; }
+  .strand-motion .read-bars .new-copy.moving.cut-start { animation: prep-fade-in .6s ease-out var(--after, 0s) backwards,
+    cut-open .6s ease-out calc(var(--after, 0s) + .5s) backwards, tint-in .5s ease-out calc(var(--after, 0s) + 1.1s) backwards; }
+  .strand-motion .read-bars .moving.cut-start::before { content: "✂"; position: absolute; left: -9px; top: -1.1em;
+    font: 15px/1 system-ui, sans-serif; color: var(--ink); transform: rotate(90deg); animation: snip .8s ease-in var(--after, 0s) both; }
+  .strand-motion .read-bars .zoom-box { animation: prep-fade-in .5s ease-out backwards; }
+  .strand-motion .zoom-part .letter-grid span { animation: prep-fade-in .5s ease-out .3s backwards; }
+  /* the reads that cross the cut come in after the rest, then turn green */
+  .strand-motion .zoom-part .letter-grid .crossing { animation: prep-fade-in .5s ease-out 1.1s backwards, agree-in .6s ease-out 1.8s backwards; }
 }
-@keyframes drop-out { to { transform: translateY(110px); opacity: 0; } }
-@keyframes rise-in { from { transform: translateY(110px); opacity: 0; } }
-@keyframes overlap-flash { 0%, 100% { background: var(--tint); color: var(--ink); }
-  20%, 75% { background: var(--match-bg); color: var(--match-ink); } }
-@keyframes overlap-lit { from { background: var(--tint); color: var(--ink); } }
-@keyframes chip-use { from { opacity: 1; } }
 .letter-grid .low-depth { color: var(--look-line); font-weight: bold; }
-.read-pile { display: flex; flex-wrap: wrap; gap: 6px; min-height: 34px; padding: 6px; border: 1px dashed var(--edge);
-  border-radius: 8px; background: color-mix(in srgb, var(--card) 90%, var(--ink)); box-shadow: inset 0 2px 5px rgba(0,0,0,.12); }
-.read-chip.not-yet { visibility: hidden; }
-.read-chip { font: bold 14px/1.6 "Courier New", monospace; letter-spacing: .12em; padding: 0 6px; border-radius: 5px;
-  outline: 1px solid var(--edge); }
 @keyframes cut-open { from { margin-left: 0; } }
 @keyframes snip { 0% { opacity: 0; top: -1.6em; } 20% { opacity: 1; top: -1.3em; } 80% { opacity: 1; top: 1.5em; } 100% { opacity: 0; top: 1.8em; } }
 @keyframes agree-in { from { background: var(--soft); color: inherit; } }
@@ -896,28 +893,20 @@ body:not(.editing) .edit-only { display: none !important; }
        stretch cut into reads; the next stage's board uses the same reads) -->
   <div data-key="depth-short">Coverage</div>
   <div data-key="depth-title">Coverage</div>
-  <div data-key="depth"><p>Why does a sequencing run read every part of the genome many times over? These slides follow one short stretch of phiX through sequencing to find out. The number of reads that cover a base is called its <b>coverage</b>, or depth.</p></div>
-  <div data-key="cover-1">Here’s one copy of a {cover_length}-base stretch of phiX. A real sample holds many copies like this one, but let’s follow just one through sequencing first.</div>
-  <div data-key="cover-2">Library preparation breaks the copy at random, and the sequencer reads each piece. These pieces are the <b>reads</b>. Every base is in exactly one read, so the coverage row says 1 all the way along. That’s <b>1× coverage</b>. (Real reads are all the same length, often 150 bases. Here they vary so the pieces fit the copy.)</div>
-  <div data-key="cover-3">The sequencer doesn’t keep the reads in order, though. They come out mixed up, like the pile at the bottom, and nothing in a read says where it came from. Without a reference genome to compare against (this is called <b>de novo assembly</b>), this pile is all we have.</div>
-  <div data-key="cover-4">So which read comes first? There’s no way to tell. No two reads share any bases, so nothing links one read to the next. With only one copy (1× coverage), the reads can’t be put back together.</div>
-  <div data-key="cover-5">So we sequence more than one copy. Copy 2 breaks in different places, so its reads start and end somewhere new (copy 1 is faded, just to compare). Every base is now in {cover_copies} reads, which is <b>{cover_copies}× coverage</b>.</div>
-  <div data-key="cover-6">Copy 2’s reads go into the same pile. Now there are {n_cover} reads, all mixed up, and we still don’t know where any of them came from.</div>
-  <div data-key="cover-join">Here’s how. Take two neighbouring reads from copy 1, with the cut between them. One read from copy 2 crosses that cut: its first bases match the end of one read, and its last bases match the start of the other. So those two reads must sit side by side, joined by the copy 2 read.</div>
-  <div data-key="now-cover-join-cut">A read from copy 2 crosses the cut.</div>
-  <div data-key="cover-7">That works for every cut, because each read from copy 2 crosses a cut in copy 1. Lining all {n_cover} reads up by those shared bases, the <b data-say="seq-overlap">overlaps</b>, puts every read back in its place, one after another, without knowing where any of them came from.</div>
-  <div data-key="cover-8">Now read down each column to get the sequence back. This is the <b>consensus</b>, and it matches the copy we started with. The coverage row shows every base is in {cover_copies} reads, so every cut in one copy is crossed by a read from the other. That’s why runs read each base many times (real runs aim for 30× or more): more coverage, more overlaps to go on. Overlap, layout, consensus: that’s <b>OLC assembly</b>, and in the next stage you’ll do it yourself with these {n_cover} reads.</div>
+  <div data-key="depth"><p>Why does a sequencing run read every part of the genome many times over? These slides follow our stretch of phiX through sequencing to find out. The number of reads that cover a base is called its <b>coverage</b>, or depth.</p></div>
+  <div data-key="cover-1">Here’s the whole {genome_length}-base stretch of phiX we’re working with, drawn as a bar (it’s too long to show every base). A sample holds many copies of it.</div>
+  <div data-key="cover-2">Library preparation breaks a copy at random points, and the sequencer reads each piece. These pieces are the <b>reads</b>. Every base is in exactly one read, which is <b>1× coverage</b>. But the reads come out in any order, and no two of them share any bases, so nothing says which read comes after which. Without a reference genome to compare against (this is called <b>de novo assembly</b>), the reads are all we have. (Real reads are all the same length, often 150 bases. Here they vary so the pieces fit the copy.)</div>
+  <div data-key="cover-3">So we sequence lots of copies. Each one breaks at its own random points, so its reads start and end somewhere new. With {copies} copies, every base is in {copies} reads, which is <b>{copies}× coverage</b>. (Here every base gets exactly {copies} to keep things simple. In a real run the reads land at random, so some bases get more and some fewer.)</div>
+  <div data-key="cover-4">Zoom in on one cut in copy 1 (the box). The two reads either side of it share no bases, but a read from another copy crosses the cut (in green). Its first bases match the end of one read and its last bases match the start of the next, so those two reads must sit side by side. These shared bases are the <b data-say="seq-overlap">overlaps</b>, and they’re how an assembler puts reads back in order.</div>
+  <div data-key="cover-5">Do that at every cut and every read finds its place. Then read down each column to get the sequence back: the <b>consensus</b>. Here every base is in {copies} reads, so if one read had a wrong base, the others would outvote it (more on that in stage 8). That’s why real runs aim for 30× or more. Overlap, layout, consensus: that’s <b>OLC assembly</b>. Next you’ll do it yourself on a short stretch, and in stage 9 you’ll try the whole thing, with these {n_reads} reads.</div>
+  <div data-key="depth-after"><p>Want to see this done for real? Jim Kent explains how he put together the pieces of the Human Genome Project: <a href="{kent_video_url}" target="_blank" rel="noopener"><i>Compiling the data from the Human Genome Project</i></a> (DNA Learning Center video).</p></div>
   <div data-key="cover-copy">Copy {n}</div>
-  <div data-key="cover-reads">Reads</div>
+  <div data-key="cover-zoom">Zoomed in: bases {from} to {to}</div>
   <div data-key="cover-consensus">Consensus</div>
-  <div data-key="cover-pile">What the sequencer gives us</div>
   <div data-key="cover-depth">Coverage</div>
-  <div data-key="now-cover-cut">The copy breaks into reads.</div>
-  <div data-key="now-cover-shuffle">The reads drop into a pile, in any order.</div>
-  <div data-key="now-cover-stuck">Nothing links one read to the next.</div>
-  <div data-key="now-cover-copy">A second copy breaks in different places.</div>
-  <div data-key="now-cover-join">Its reads join the pile.</div>
-  <div data-key="now-cover-overlap">Reads that share bases line up, one by one.</div>
+  <div data-key="now-cover-cut">The copy breaks at random points.</div>
+  <div data-key="now-cover-copies">More copies break in different places.</div>
+  <div data-key="now-cover-zoom">A read from another copy crosses the cut.</div>
   <div data-key="now-cover-consensus">Reading down each column gives the sequence back.</div>
   <div data-key="seq-continue">Continue ▶</div>
   <div data-key="seq-again">Start again</div>
@@ -936,7 +925,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <p>Try a join with a line of English, then use the same board to put DNA reads together.</p>
   </div>
   <div data-key="olc-dna-board"><h3>Assemble the DNA reads</h3>
-<p>These are the {n_cover} reads from the two copies in the Coverage stage, shuffled. Move them so matching bases share a column.</p>
+<p>These are {n_cover} reads from two copies of a {cover_length}-base stretch near the start of our phiX, shuffled. Move them so matching bases share a column.</p>
 <p><b>Overlap</b>: find reads that share matching sequence.<br><b>Layout</b>: arrange overlapping reads into their correct positions.<br><b>Consensus</b>: read down each column to reconstruct the original sequence.</p>
 <p>DNA has only four letters, so one or two matching bases turn up by chance all the time. Look for a run of five or more matching bases.</p>
   </div>
@@ -998,7 +987,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- stage: whole passage -->
   <div data-key="whole-short">Whole stretch</div>
   <div data-key="whole-title">The whole stretch</div>
-  <div data-key="whole"><p>Here’s the whole {genome_name} from Stage 2, as {whole_n_reads} reads. The first one is on the board for you. Have a go at putting the rest together, the same way as in stages 7 and 8.</p></div>
+  <div data-key="whole"><p>Here’s the whole {genome_name} from stages 2 and 6, as the same {whole_n_reads} reads. The first one is on the board for you. Have a go at putting the rest together, the same way as in stages 7 and 8.</p></div>
   <ul data-key="whole-hints">
     <li>Find a read whose start matches the end of one you've placed.</li>
 <li>The finished assembly should have roughly {copies}× coverage throughout.</li>
@@ -1940,8 +1929,9 @@ const puzzle_lines = {
 };
 
 
-//links used in the text (as {galaxy_intro_url} and {galaxy_dbg_url})
+//links used in the text (as {galaxy_intro_url}, {galaxy_dbg_url} and {kent_video_url})
 const galaxy_intro_url = "https://training.galaxyproject.org/training-material/topics/assembly/tutorials/general-introduction/tutorial.html";
+const kent_video_url = "https://dnalc.cshl.edu/view/15305-Compiling-the-data-from-the-Human-Genome-Project-Jim-Kent.html";
 const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/topics/assembly/tutorials/debruijn-graph-assembly/tutorial.html";
 
 
@@ -2019,7 +2009,8 @@ const stages = [
   {
     name: "depth",
     text: "depth",
-    activity: "sequencing"
+    activity: "sequencing",
+    after: "depth-after"
   },
 
   {
@@ -2163,7 +2154,7 @@ const fill_values = {
   copies: copies, read_mean: Math.round((read_min + read_max) / 2),
   dbg_read_min: dbg_read_min, dbg_read_max: dbg_read_max, dbg_copies: dbg_copies,
   kmer_k: kmer_k, build_k: build_k, build_copies: build_copies, build_errors: build_errors,
-  galaxy_intro_url: galaxy_intro_url, galaxy_dbg_url: galaxy_dbg_url,
+  galaxy_intro_url: galaxy_intro_url, galaxy_dbg_url: galaxy_dbg_url, kent_video_url: kent_video_url,
   read_length: read_length, pair_gap: pair_gap, gap_insert: 2 * read_length + pair_gap
 };
 
@@ -2676,106 +2667,78 @@ function show_recall(area, stage) {
   return finish;
 }
 
-//sequencing, as a short slideshow on one frame: two copy rows, a consensus row, a coverage row, and the sequencer's
-//output (a pile of reads in no order) under them. One copy is cut into reads that drop into the pile and can't be put
-//back in order; a second copy is cut in other places, and with both in the pile the overlaps rebuild the stretch
+//sequencing, as a short slideshow on one frame: the whole genome as bars, one per copy (too long to show every
+//base), and under them a zoom on one cut with every base shown. One copy breaks at random points; more copies break
+//at their own; reads from other copies cross a cut in copy 1, and their overlaps put the reads back in order
 function show_sequencing(area) {
-  const line = puzzle_lines.olc;
+  const n = genome.length;
   const end_of = r => r.start + r.text.length;
-  const copy_reads = c => cover_reads.filter(r => r.copy === c).sort((a, b) => a.start - b.start);
-  //every read gets the next read colour, across both copies
-  const all_reads = [0, 1].flatMap(copy_reads).map((r, i) => ({ ...r, tint: i % 4 }));
-  //the pile: each copy's reads shuffled, added after the reads already there, so nothing in it moves
-  const rand_int = make_rand_int(make_random(seed + cover_seed_offset));
-  const pile = [0, 1].flatMap(c => shuffle(all_reads.filter(r => r.copy === c), rand_int));
-  //the rebuild puts the reads back in the order they start, one every 1.5 seconds
-  const landing = all_reads.slice().sort((a, b) => a.start - b.start || a.copy - b.copy);
-  const land_at = r => landing.indexOf(r) * 1.5;
-  //rounded ends on the first and last base of a read
-  const read_ends = (r, i) => (i === 0 ? "read-start " : "") + (i === r.seq.length - 1 ? "read-end" : "");
+  //the reads of each copy in genome order, each in the next read colour (the bases as in the genome: the few
+  //sequencing errors come later, in stage 8)
+  const copy_reads = [...Array(copies).keys()].map(c => passage_reads.filter(r => r.copy === c)
+    .sort((a, b) => a.start - b.start).map((r, i) => ({ ...r, text: genome.slice(r.start, end_of(r)), tint: (i + c) % 4 })));
+  //the zoom: the cut in copy 1 nearest the middle, and the read from another copy that crosses it most evenly
+  //(short enough to show whole), with a base either side of it
+  const cut = copy_reads[0].slice(1).map(r => r.start).sort((a, b) => Math.abs(a - n / 2) - Math.abs(b - n / 2))[0];
+  const evenness = r => Math.min(cut - r.start, end_of(r) - cut);
+  const bridge = copy_reads.slice(1).flat().filter(r => r.start < cut && end_of(r) > cut && r.text.length <= 30)
+    .sort((a, b) => evenness(b) - evenness(a))[0];
+  const from = bridge ? Math.max(0, bridge.start - 1) : Math.max(0, cut - 12);
+  const to = bridge ? Math.min(n, end_of(bridge) + 1) : Math.min(n, cut + 12);
+  const crosses = r => bridge && r.copy === bridge.copy && r.start === bridge.start;
 
-  //the frame: two copy rows (the same rows hold the rebuilt reads), a consensus row, a coverage row and the pile.
-  //copies: what each copy row shows ("whole", "cutting", "cut", "faded" or "leaving": its reads drop into the pile);
-  //piled: how many copies' reads are in the pile; pile_in: seconds before the newest copy's reads arrive there;
-  //stuck: two reads in the pile with a ? between them; rebuilt: the reads are back in place (land: they arrive now);
-  //consensus: the consensus and coverage of the rebuilt reads
-  //join: only the two copy 1 reads either side of a cut, and the copy 2 read that crosses it rising into place
-  function frame({ copies = [], piled = 0, pile_in = null, stuck = false, rebuilt = false, land = false, consensus = false, join = false }) {
-    const rows = [];
-    if (join) [cross.left, cross.right, cross.answer].forEach(r => rows.push({ ...r, read: r, seq: r.text, at: r.start,
-      row: r.copy, label: r === cross.left || r === cross.answer ? "cover-copy" : null, values: { n: r.copy + 1 } }));
-    else for (let c = 0; c < 2; c++) {
-      const mode = copies[c];
-      if (rebuilt) all_reads.filter(r => r.copy === c).forEach((r, i) => rows.push({ ...r, read: r, seq: r.text, at: r.start, row: c,
-        label: c === 0 && i === 0 ? "cover-reads" : null, style: land ? `--after:${land_at(r)}s` : "" }));
-      else if (!mode) rows.push({ seq: "\u00a0".repeat(line.length), at: 0, row: c, empty: true });
-      else if (mode === "whole") rows.push({ copy: c, seq: line, at: 0, row: c, label: "cover-copy", values: { n: c + 1 }, whole: true, mode });
-      else all_reads.filter(r => r.copy === c).forEach((r, i) => rows.push({ ...r, seq: r.text, at: r.start, row: c, mode,
-        label: i === 0 && mode !== "leaving" ? "cover-copy" : null, values: { n: c + 1 },
-        style: mode === "leaving" ? `--after:${pile.indexOf(r) % 3 * .25}s` : "" }));
+  //shown: how many copies are drawn (whole: copy 1 not cut yet); cutting: the copies breaking on this slide;
+  //zoom: the box and the zoomed bases; consensus: the consensus and coverage rows under the zoom
+  function frame({ shown = 1, whole = false, cutting = [], zoom = false, consensus = false }) {
+    const bars = [];
+    for (let c = 0; c < copies; c++) {
+      const row = c + 1;
+      const label = `<span class="gap-label" style="grid-row:${row};grid-column:1">${c < shown ? words("cover-copy", { n: c + 1 }) : "\u00a0"}</span>`;
+      if (c >= shown) { bars.push(label); continue; }
+      if (whole) { bars.push(label + `<span class="bar" style="grid-row:${row};grid-column:2 / span ${n}"></span>`); continue; }
+      const moving = cutting.includes(c);
+      //copies that arrive on this slide fade in one after another, then break
+      const after = moving && c > 0 ? (c - 1) * .8 : 0;
+      bars.push(label + copy_reads[c].map(r => `<span class="bar c${r.tint}${r.start > 0 ? " cut-start" : ""}${moving ? " moving" : ""}${moving && c > 0 ? " new-copy" : ""}"
+        style="grid-row:${row};grid-column:${r.start + 2} / span ${r.text.length};--after:${after}s"></span>`).join(""));
     }
-    const reads = rows.filter(r => !r.empty && !r.whole && r.mode !== "leaving");
-    //coverage: how many reads cover each base, while a copy is cut or the reads are rebuilt
-    const depth = [...line].map((_, col) => reads.filter(r => col >= r.at && col < r.at + r.seq.length).length);
-    const show_depth = rebuilt ? consensus : !join && reads.length > 0;
-    rows.push(consensus ? { seq: line, at: 0, row: 2, label: "cover-consensus", consensus: true }
-                        : { seq: "\u00a0".repeat(line.length), at: 0, row: 2, empty: true });
-    rows.push({ seq: depth.map(d => show_depth ? d : "\u00a0").join(""), at: 0, row: 3, label: show_depth ? "cover-depth" : null, depth: true });
-    //the bases a read shares with one placed before it (lit as the later read lands)
-    const overlap_after = (r, col) => {
-      const earlier = landing.slice(0, landing.indexOf(r) + 1).filter(o => o !== r && col >= o.start && col < end_of(o));
-      const later = landing.slice(landing.indexOf(r) + 1).filter(o => col >= o.start && col < end_of(o));
-      return earlier.length ? land_at(r) : later.length ? land_at(later[0]) : null;
-    };
+    const box = zoom ? `<span class="zoom-box" style="grid-row:1 / span ${copies};grid-column:${from + 2} / span ${to - from}"></span>` : "";
+    const ruler = `<span class="ruler" style="grid-row:${copies + 1};grid-column:2">1</span>
+      <span class="ruler" style="grid-row:${copies + 1};grid-column:${n + 1};justify-self:end">${n}</span>`;
+    //the zoom: each copy's reads clipped to the window; copy 1's two reads keep their colours, the reads that cross
+    //the cut turn green, and the rest fade
+    const rows = [];
+    for (let c = 0; c < copies; c++) copy_reads[c].filter(r => r.start < to && end_of(r) > from).forEach((r, i) => {
+      const at = Math.max(r.start, from);
+      rows.push({ ...r, seq: genome.slice(at, Math.min(end_of(r), to)), at: at - from, row: c,
+        label: i === 0 ? "cover-copy" : null, values: { n: c + 1 } });
+    });
+    rows.push(consensus ? { seq: genome.slice(from, to), at: 0, row: copies, label: "cover-consensus", consensus: true }
+                        : { seq: "\u00a0".repeat(to - from), at: 0, row: copies, empty: true });
+    rows.push(consensus ? { seq: String(copies).repeat(to - from), at: 0, row: copies + 1, label: "cover-depth", depth: true }
+                        : { seq: "\u00a0".repeat(to - from), at: 0, row: copies + 1, empty: true });
     const grid = letter_grid(rows, (r, i) => {
       if (r.empty) return "empty-cell";
-      if (r.depth) return "depth-cell" + (show_depth && depth[i] < 2 ? " low-depth" : "");
-      if (r.consensus) return "read-cell consensus-cell" + (land ? "" : " new-copy");
-      if (r.whole) return "read-cell" + (r.copy > 0 ? " new-copy" : "");
-      const mode = r.mode;
-      //as each read lands, the bases it shares with the reads already placed flash green; the last join stays lit
-      const col = r.at + i;
-      const crossing = (o, col) => o !== r.read && o.copy !== r.copy && col >= o.start && col < end_of(o);
-      const lit = join ? ([cross.left, cross.right, cross.answer].some(o => crossing(o, col)) ? .6 : null)
-        : rebuilt && land ? overlap_after(r.read, col) : null;
-      const flash = lit === null ? "" : join || lit === land_at(landing.at(-1)) ? "overlap-hold" : "overlap-flash";
-      const cls = ["read-cell", "c" + r.tint, flash, read_ends(r, i),
-                   i === 0 && r.at > 0 ? "cut-start" : "",
-                   mode === "cutting" ? "moving tint-in" + (r.copy > 0 ? " new-copy" : "") : "",
-                   mode === "faded" ? "faded-read" : "", mode === "leaving" ? "leave" : "",
-                   land || (join && r.read === cross.answer) ? "land" : ""].join(" ");
-      return lit === null ? cls : [cls, `--tint:var(--c${r.tint});--lit:${lit}s`];
+      if (r.depth) return "depth-cell";
+      if (r.consensus) return "read-cell consensus-cell new-copy";
+      const col = r.at + from + i;
+      const ends = (col === r.start ? "read-start " : "") + (col === end_of(r) - 1 ? "read-end" : "");
+      const kind = r.copy === 0 ? "c" + r.tint + (col === cut && i === 0 ? " cut-start" : "")
+        : crosses(r) ? "agree-cell crossing" : "c" + r.tint + " faded-read";
+      return `read-cell ${kind} ${ends}`;
     });
-    //every read has its place in the pile from the start (hidden until it arrives), so the pile never changes size
-    const chips = pile.map((r, k) => {
-      const kind = r.copy >= piled ? " not-yet" : pile_in !== null && r.copy === piled - 1 ? " chip-in" : "";
-      const used = rebuilt ? " used" : "";
-      const after = rebuilt && land ? land_at(r) : (pile_in || 0) + k % 3 * .25 + .3;
-      const chip = `<span class="read-chip c${r.tint}${kind}${used}${stuck && k < 2 ? " pick" : ""}" style="--after:${after}s">${r.text}</span>`;
-      return stuck && k === 0 ? chip + `<span class="ask-mark">?</span>` : chip;
-    }).join("");
-    return `${grid}<div class="${piled ? "" : "pile-empty"}"><div class="label">${words("cover-pile")}</div><div class="read-pile">${chips}</div></div>`;
+    return `<div class="read-bars" style="--span:${n}">${bars.join("")}${box}${ruler}</div>
+      <div class="zoom-part${zoom ? "" : " zoom-hidden"}"><div class="label">${words("cover-zoom", { from: from + 1, to })}</div>${grid}</div>`;
   }
 
-  //two neighbouring reads of copy 1 and the read of copy 2 that crosses the cut between them (the cut nearest the
-  //middle that one crosses)
-  const copy_1 = all_reads.filter(r => r.copy === 0), copy_2 = all_reads.filter(r => r.copy === 1);
-  const cross = copy_1.slice(1).map((right, i) => ({ left: copy_1[i], right,
-    answer: copy_2.find(r => r.start > copy_1[i].start && r.start < right.start && end_of(r) > right.start && end_of(r) < end_of(right)) }))
-    .filter(c => c.answer).sort((a, b) => Math.abs(a.right.start - line.length / 2) - Math.abs(b.right.start - line.length / 2))[0];
-
   const slides = [
-    { key: "cover-1", render: () => frame({ copies: ["whole"] }) },
-    { key: "cover-2", render: () => frame({ copies: ["cutting"] }), now: "now-cover-cut" },
-    { key: "cover-3", render: () => frame({ copies: ["leaving"], piled: 1, pile_in: 0 }), now: "now-cover-shuffle" },
-    { key: "cover-4", render: () => frame({ piled: 1, stuck: true }), now: "now-cover-stuck" },
-    { key: "cover-5", render: () => frame({ copies: ["faded", "cutting"], piled: 1 }), now: "now-cover-copy" },
-    { key: "cover-6", render: () => frame({ copies: [null, "leaving"], piled: 2, pile_in: 0 }), now: "now-cover-join" },
-    cross && { key: "cover-join", render: () => frame({ piled: 2, join: true }), now: "now-cover-join-cut" },
-    { key: "cover-7", render: () => frame({ piled: 2, rebuilt: true, land: true }), now: "now-cover-overlap",
-      boxes: [[last_of(".letter-grid .overlap-hold"), "label-seq-overlap", "below"]] },
-    { key: "cover-8", render: () => frame({ piled: 2, rebuilt: true, consensus: true }), now: "now-cover-consensus" }
-  ].filter(slide => slide);
+    { key: "cover-1", render: () => frame({ whole: true }) },
+    { key: "cover-2", render: () => frame({ cutting: [0] }), now: "now-cover-cut" },
+    { key: "cover-3", render: () => frame({ shown: copies, cutting: [...Array(copies).keys()].slice(1) }), now: "now-cover-copies" },
+    { key: "cover-4", render: () => frame({ shown: copies, zoom: true }), now: "now-cover-zoom",
+      boxes: [[last_of(".letter-grid .crossing"), "label-seq-overlap", "below"]] },
+    { key: "cover-5", render: () => frame({ shown: copies, zoom: true, consensus: true }), now: "now-cover-consensus" }
+  ];
   const deck = make_slides(area, slides.map(slide => ({ ...slide, id: slide.key, text_key: slide.key })));
   return () => deck.finish();
 }
