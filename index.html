@@ -700,6 +700,9 @@ footer li { margin-bottom: 4px; }
 .msg + .board-wrap { margin-top: 8px; }
 /* the OLC demo's notes float over the bottom of the board, above the consensus, so the top rows stay in view */
 .board-wrap { position: relative; }
+/* the tie note: a pointy box in the page's flow, just under the consensus, its point on the first ? */
+.board-wrap .tie-note { position: relative; z-index: auto; display: block; margin-top: 12px; max-width: 420px; box-shadow: none; }
+.board-wrap .tie-note[hidden] { display: none; }
 /* room between the coverage numbers and the scrollbar under them */
 .board-wrap .scroll { padding-bottom: 14px; }
 .board-wrap .overlay { align-items: flex-end; padding: 0 0 70px; }
@@ -1728,7 +1731,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="button-reset">Reset</div>
   <div data-key="button-solve">Solve</div>
   <div data-key="keyboard-help">Keyboard: Tab to a read, Enter to pick up, arrows to move, Enter to drop, Esc to cancel, Delete to remove.</div>
-  <div data-key="msg-tie">A <code>?</code> marks a tied vote. Check which reads you lined up in that column.</div>
+  <div data-key="msg-tie">There’s a tie in the consensus: see the <code>?</code> under the board.</div>
+  <div data-key="tie-note">There’s a tie in the consensus, marked with a <code>?</code>. The reads in that column are split evenly between two letters, so there’s no majority to go with. Check that the reads above it are lined up properly.</div>
   <div data-key="msg-gap">There's a gap: no read covers part of the line.</div>
   <div data-key="msg-wrong">The result differs from the target. Check the joins for short matches that might occur by chance.</div>
   <div data-key="msg-taken">That spot is taken by another read.</div>
@@ -2942,6 +2946,7 @@ function make_board(area, puzzle) {
   const margin = puzzle.target.join(" ").length;
   const ncol = margin + margin + margin;
   const cell = 17;
+  const tie_note_point = 24; //how far along the tie note its point sits (px)
   const rowh = 36;
   //the sentence students are told to build (the true one, without the puzzle's errors or gaps)
   const sentence = puzzle.sentence || puzzle.target.join(" ");
@@ -2965,6 +2970,7 @@ function make_board(area, puzzle) {
       <div class="board"></div>
       <div class="label sticky">${words("label-consensus")}</div>
       <div class="consensus"></div>
+      <div class="pointy-box below tie-note" hidden>${words("tie-note")}</div>
       <div class="label sticky depth-label" hidden>${words("label-depth")} <span class="key">${words("label-depth-note")}</span></div>
       <div class="depth" hidden></div>
     </div></div>
@@ -2973,6 +2979,7 @@ function make_board(area, puzzle) {
   const board = area.querySelector(".board");
   const scroll = area.querySelector(".scroll");
   const consensus = area.querySelector(".consensus");
+  const tie_note = area.querySelector(".tie-note");
   const depth = area.querySelector(".depth");
   const feedback = area.querySelector(".msg");
   //what the message line says when there is nothing else to say
@@ -3173,6 +3180,7 @@ function make_board(area, puzzle) {
   function check(first, last) {
     solved = false;
     if (placed.some(p => !p)) {
+      tie_note.hidden = true;
       if (/good|bad/.test(feedback.className)) say("");
       return;
     }
@@ -3185,7 +3193,12 @@ function make_board(area, puzzle) {
     got_pieces.sort();
     const want_pieces = puzzle.target.slice().sort();
     const same = got_pieces.length === want_pieces.length && got_pieces.every((g, k) => g === want_pieces[k]);
-    if (shown.includes(null)) say(words("msg-tie"), "bad");
+    //a tie: the note under the consensus points at the first ?
+    const tie = shown.indexOf(null);
+    tie_note.hidden = tie < 0;
+    tie_note.style.setProperty("--ax", tie_note_point + "px");
+    if (tie >= 0) tie_note.style.marginLeft = Math.max(0, (first + tie) * cell + cell / 2 - tie_note_point) + "px";
+    if (tie >= 0) say(words("msg-tie"), "bad");
     else if (same) {
       say(words(puzzle.success, puzzle.values), "good");
       solved = true;
