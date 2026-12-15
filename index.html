@@ -15,8 +15,9 @@
 -->
 <style>
 :root {
-  /* page: background, cards, coloured boxes, text, quiet text, lines; edge: outlines of reads and k-mers; arrow: graph arrows */
-  --bg: #f8f7f4; --card: #fffaf0; --soft: #faf3e2; --ink: #222; --muted: #5c5c5c; --line: #d8d6cf; --edge: #999; --arrow: #85827a;
+  /* page: background, cards, coloured boxes, text, quiet text, lines; edge: outlines of reads and k-mers; arrow: graph arrows.
+     the page is a slightly darker shade of the cards (of whichever background is picked), so the cards sit in front of it */
+  --bg: color-mix(in srgb, var(--card) 93%, #000); --card: #fffaf0; --soft: #faf3e2; --ink: #222; --muted: #5c5c5c; --line: #d8d6cf; --edge: #999; --arrow: #85827a;
   /* buttons, outlines and tutorial arrows (the toggle at the top of the page can make them purple) */
   --accent: #3a3f4b;
   /* the reads of each copy (never the match colour, or a read on its own would look like it agrees) */
@@ -59,7 +60,7 @@ html[data-accent="purple"] { --accent: #6b3591; }
 html[data-accent="purple"][data-palette="rg"] { --accent: #5a1f4a; }
 /* easier reading: larger text, with more space between letters, words and lines */
 html[data-reading="easier"] { --text: 18px; --small: 15px; }
-/* the background buttons tint the stage cards (the page around them stays white): cream or a soft tint helps some
+/* the background buttons tint the stage cards (the page around them follows, a shade darker): cream or a soft tint helps some
    readers (the British Dyslexia Association style guide; warm tints such as peach and yellow helped most in Rello and
    Bigham 2017). Boxes inside a card stay a little darker so they still stand out */
 html[data-bg="cream"] { --card: #fbf3e0; --soft: #f2e6c9; }
