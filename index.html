@@ -985,13 +985,12 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- stage: whole passage -->
   <div data-key="whole-short">Whole stretch</div>
   <div data-key="whole-title">The whole stretch</div>
-  <div data-key="whole"><p>Here is the whole {genome_name} from Stage 2, as {whole_n_reads} reads. Most are already on the board. Place the last three, and think about how long the whole board would have taken by hand.</p></div>
-  <div data-key="whole-board">Place the last three reads (optional)</div>
+  <div data-key="whole"><p>Here’s the whole {genome_name} from Stage 2, as {whole_n_reads} reads. The first one is on the board for you. Have a go at putting the rest together, the same way as in stages 7 and 8.</p></div>
   <ul data-key="whole-hints">
     <li>Find a read whose start matches the end of one you've placed.</li>
 <li>The finished assembly should have roughly {copies}× coverage throughout.</li>
   </ul>
-  <div data-key="whole-success">✔ The last three reads fit. A human genome would need about 600 million of them.</div>
+  <div data-key="whole-success">✔ That’s the whole thing back together. A human genome would need about 600 million reads.</div>
   <div data-key="whole-points">
 <ul>
 <li>Sequencers give us short, overlapping reads, and assembly puts them back together.</li>
@@ -1233,7 +1232,6 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="warm-reads-2-title">Decode a quality score</div>
   <div data-key="warm-reads-3-title">Where would you cut?</div>
   <div data-key="warm-olc-1-title">Two against one</div>
-  <div data-key="warm-olc-2-title">How many comparisons?</div>
   <div data-key="warm-dbg-1-title">Find the overlap</div>
   <div data-key="warm-dbg-2-title">Count the windows</div>
   <div data-key="warm-dbg-3-title">What would you do at the fork?</div>
@@ -1672,12 +1670,12 @@ body:not(.editing) .edit-only { display: none !important; }
   </ul></div>
 
   <!-- the comparisons line (whole passage) -->
-  <div data-key="compare-question">How many comparisons would a computer make?</div>
-  <div data-key="button-give-up">Give up: solve it for me</div>
+  <div data-key="compare-question">This is taking a while, isn’t it?</div>
+  <div data-key="button-give-up">Solve it for me</div>
   <div data-key="button-keep-going">Keep going</div>
   <div data-key="compare-answer">
-    <p>In a simple OLC approach, every read has to be compared with many other reads to find overlaps. For these {n} reads, that's <b>{pairs} possible pairs</b>.</p>
-<p>At 30× coverage with 150-base reads, a human genome takes roughly 600 million reads. That’s about <b>180,000,000,000,000,000 possible pairs</b>. At a billion checks a second, checking every pair would take nearly <b>6 years</b>.</p>
+    <p>To find the overlaps, OLC compares every read with every other read. For these {n} reads, that’s already <b>{pairs} pairs</b> to check.</p>
+    <p>A human genome at 30× coverage with 150-base reads is about 600 million reads. That’s roughly <b>180,000,000,000,000,000 pairs</b>, and even at a billion checks a second it would take nearly <b>6 years</b>. So OLC doesn’t scale once there’s lots of data, and assemblers for short reads have moved on to a different way of doing it, using <b>k-mers</b>. That’s what’s next.</p>
   </div>
 
   <!-- board labels and messages (all puzzles) -->
@@ -1968,6 +1966,8 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   hide_sentence - (optional) true shows the sentence as question marks until the board is solved
 //   leave_reads - (optional) how many spaced reads are left for the learner on a pre-placed board
 //   preplace  - (optional) true starts the board with every read placed except those over the puzzle's focus columns
+//   timer     - (optional) seconds on the board before it greys out and the "OLC doesn't scale" pop-up appears, with
+//               the question timer_check in it
 //   demo      - (optional) true shows a pretend cursor placing two reads, whenever the board is untouched (texts "demo-1" to "demo-5"; with only two reads it stops one column short, "demo-your-turn")
 // a "recall" stage asks every question in the TEXT section whose key starts with its `questions`, then shows its points
 // checks: question keys, each shown as a separate activity after the stage that teaches it
@@ -2067,11 +2067,11 @@ const stages = [
     name: "whole",
     text: "whole",
     activity: "olc",
-    checks: ["warm-olc-2"],
     puzzles: [{
       content: "whole",
-      optional: "whole-board",
-      leave_reads: 3,
+      place_first: true,
+      timer: 20,
+      timer_check: "warm-olc-2",
       assemble: "assemble-whole",
       hints: "whole-hints",
       success: "whole-success"
@@ -2801,10 +2801,11 @@ function make_board(area, puzzle) {
   board.style.backgroundSize = `100% ${rowh}px, 100% ${2 * rowh}px`;
   depth.hidden = !puzzle.show_depth;
   area.querySelector(".depth-label").hidden = !puzzle.show_depth;
-  //open scrolled halfway, the first time the board is on screen (it has no width while its stage is hidden)
+  //open scrolled halfway (or, with a read placed for them, to that read), the first time the board is on screen (it
+  //has no width while its stage is hidden)
   const opener = new ResizeObserver(() => {
     if (!scroll.clientWidth) return;
-    scroll.scrollLeft = (scroll.scrollWidth - scroll.clientWidth) / 2;
+    scroll.scrollLeft = puzzle.place_first ? margin * cell - 40 : (scroll.scrollWidth - scroll.clientWidth) / 2;
     opener.disconnect();
   });
   opener.observe(scroll);
@@ -3070,8 +3071,9 @@ function make_board(area, puzzle) {
     say("");
   });
 
-  //optional: a timer that starts with the first read placed and pauses while the page or stage is hidden;
-  //when it runs out the board greys out and the "how many comparisons" note appears, with a give-up button
+  //optional: a timer that runs while a read is on the board and the board is on screen (not while the page or stage
+  //is hidden or scrolled away);
+  //when it runs out the board greys out and the "OLC doesn't scale" pop-up appears, with a question and a give-up button
   if (puzzle.timer) {
     const n = reads.length;
     //the clock sits with the controls, the note card under the message line
@@ -3081,6 +3083,7 @@ function make_board(area, puzzle) {
       <div class="card compare-answer" hidden>
         <h3 style="margin-top:0">${words("compare-question")}</h3>
         ${words("compare-answer", { n: n, pairs: (n * (n - 1) / 2).toLocaleString() })}
+        <div class="compare-check"></div>
         <div class="buttons">
           ${text_button("button-give-up", "fill give-up")}
           ${text_button("button-keep-going", "keep-going")}
@@ -3088,6 +3091,9 @@ function make_board(area, puzzle) {
       </div>`);
     const clock = area.querySelector(".timer");
     const note = area.querySelector(".compare-answer");
+    let on_screen = false;
+    new IntersectionObserver(entries => { on_screen = entries[0].isIntersecting; }, { threshold: 0.3 }).observe(scroll);
+    if (puzzle.timer_check) show_question(note.querySelector(".compare-check"), puzzle.timer_check, ok => ok ? "recall-right" : "recall-wrong-again");
     let seconds = 0;
     //the clock moves on by some seconds; the note appears when it reaches the limit
     function tick(by) {
@@ -3097,11 +3103,12 @@ function make_board(area, puzzle) {
       if (before < puzzle.timer && seconds >= puzzle.timer) {
         note.hidden = false;
         area.classList.add("timed-out");
+        if (!fastforward) note.scrollIntoView({ block: "start", behavior: reduced_motion ? "auto" : "smooth" });
       }
     }
     const timer = setInterval(() => {
       if (solved || !area.isConnected) { clearInterval(timer); return; }
-      if (!placed.some(p => p) || document.hidden || area.offsetParent === null) return;
+      if (!placed.some(p => p) || document.hidden || area.offsetParent === null || !on_screen) return;
       tick(1);
     }, 1000);
     //text editor open: jump the clock on
