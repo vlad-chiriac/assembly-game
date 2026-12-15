@@ -582,7 +582,6 @@ footer li { margin-bottom: 4px; }
 .dbg-controls input[type=range] { width: 180px; vertical-align: middle; }
 .dbg-controls input[type=number] { width: 52px; font-size: 14px; padding: 2px 4px; }
 .dbg-reads .rcol { margin: 2px 6px 2px 0; }
-.plan { padding-left: 1.2em; } .plan li { margin-bottom: 8px; }
 .passage-text { font-weight: normal; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
 .passage-text mark { background: var(--accent); color: #fff; border-radius: 2px; }
 .km.faded { opacity: .3; }
@@ -830,17 +829,9 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="genome-short">Overview</div>
   <div data-key="genome-title">One genome, start to finish</div>
   <div data-key="genome">
-    <p><b>phiX174</b> is a virus that infects <i>E. coli</i>. Its genome is a loop just 5,386 bases long. Labs add phiX to Illumina runs as a check, because its sequence is known.</p>
-    <p>The assembly stages rebuild the short stretch of phiX below, so you can always compare what you build with the real sequence. The reads and k-mer stages use other short pieces of the same genome. The stretch is written as a <b>FASTA</b> record. The first line is a header that starts with <code>&gt;</code>, and the bases go underneath.</p>
+    <p>The genome we’ll be working with is <b>phiX174</b>, a virus that infects <i>E. coli</i>. It’s tiny for a genome, only 5,386 bases long and joined up in a loop. Labs actually add phiX into their Illumina runs on purpose, since its sequence is already known and so it can be used to check the run worked properly.</p>
+    <p>Below is the short stretch of phiX we’ll be rebuilding in the assembly stages. It’s written as a <b>FASTA</b> record, which is just a header line starting with <code>&gt;</code> and then the bases underneath.</p>
   </div>
-  <div data-key="plan-heading"><h3>What’s ahead</h3></div>
-  <div data-key="plan-stages">Stages {from}–{to}</div>
-  <div data-key="plan-block-intro">How reads are made, and the stretch of phiX we’ll use.</div>
-  <div data-key="plan-block-reads">Follow one fragment into a pair of reads, read its FASTQ record and quality scores, decide where to trim, and see why each base needs many reads. These are the files and checks from the QC session.</div>
-  <div data-key="plan-block-olc">Put reads together by hand from their overlaps, then see what a gap, a lone read and a wrong base do to the result.</div>
-  <div data-key="plan-block-dbg">Cut reads into k-mers and join them into a graph. SPAdes, the assembler inside Unicycler, works this way. Change k and see whether a repeat splits the graph.</div>
-  <div data-key="plan-block-report">Read the number of contigs, the total length and N50, and compare two assemblies of the same reads, as you will with QUAST.</div>
-  <div data-key="plan-after">Short questions follow most stages, so you can check your understanding as you go. Nothing is marked.</div>
   <div data-key="genome-header">&gt;{phix_accession}:{genome_from}-{genome_to} Escherichia phage phiX174</div>
   <div data-key="genome-length">{genome_length} bases, out of the 5,386 in the whole genome.</div>
 
@@ -2510,20 +2501,8 @@ const sleep = ms => new Promise(r => setTimeout(r, fastforward ? 0 : ms));
 //passage: the genome as a fasta record (its header line in the same block as the bases), plus its length
 function show_passage(area) {
   area.innerHTML = `<div class="passage"><div class="fasta-line">${words("genome-header")}</div><div class="bases"></div></div>
-    <p class="small-note" style="margin:8px 0 0">${words("genome-length")}</p>${plan_list()}`;
+    <p class="small-note" style="margin:8px 0 0">${words("genome-length")}</p>`;
   area.querySelector(".passage .bases").textContent = genome;
-}
-
-//what's ahead: each block's name, its stage numbers and one line on what it does
-function plan_list() {
-  const starts = stages.map((s, n) => n).filter(n => n === 0 || stages[n].block);
-  const rows = starts.map((from, i) => {
-    const to = (starts[i + 1] ?? stages.length) - 1;
-    const block = stages[from].block || "block-intro";
-    return `<li><b>${words(block)}</b> <span class="small-note">${words("plan-stages", { from: from + 1, to: to + 1 })}</span><br>
-      ${words("plan-" + block)}</li>`;
-  });
-  return `${words("plan-heading")}<ul class="plan">${rows.join("")}</ul><p>${words("plan-after")}</p>`;
 }
 
 //The short stage checks and Active Recall use the same answers and feedback.
