@@ -183,6 +183,13 @@ input { accent-color: var(--accent); }
 /* stage 3's why-two-reads figure: one small diagram per insert length, its caption above it */
 .two-reads-row { margin-top: 10px; }
 .two-reads-row svg { display: block; width: 100%; max-width: 560px; height: auto; }
+/* stage 11's k − 1 overlap figure: the same rows, with bases as letters */
+.kmer-overlap svg { display: block; width: 100%; height: auto; margin-top: 6px; font: bold 14px "Courier New", monospace; }
+.kmer-overlap svg .row-label, .kmer-overlap svg .row-note { font: 12px system-ui, sans-serif; fill: var(--ink); }
+.kmer-index { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 8px; font-size: var(--small); }
+.kmer-index .index-ask { font-weight: 600; }
+.kmer-index .index-entry { padding: 2px 6px; border-radius: 4px; }
+.kmer-index .index-entry.index-hit { background: var(--match-bg); color: var(--match-ink); outline: 2px solid var(--match-ink); }
 .slide-below:empty { display: none; }
 .strand-slides {
   container-type:inline-size;
@@ -1039,6 +1046,19 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="kmers-short">K-mers</div>
   <div data-key="kmers-title">K-mers</div>
   <div data-key="kmers"><p>A <b>k-mer</b> is a piece of sequence <b>k</b> bases long. The <b>k</b> gives the length, and <b>mer</b> just means “part”. Start with a window four bases wide. Chop the bases under the window, move it one place, and chop again. How many bases do the two pieces share?</p> <p>Comparing every read with every other read gets slow. De Bruijn assemblers cut the reads into k-mers instead, and look for overlaps between those. In 11.1 you’ll chop one read into k-mers, then join those same k-mers back up into a graph, before we use k-mers from many reads.</p></div>
+  <div data-key="kmer-overlap"><h3>What a k − 1 overlap looks like</h3><p>When the window moves along by one base, the new k-mer drops the first base and picks up a new one at the end. Everything in between stays the same, so two k-mers next to each other always share k − 1 bases. This fixed overlap is what De Bruijn graphs are built on, and it’s a big part of why they’re so much faster than OLC:</p></div>
+  <div data-key="kmer-overlap-a"><b>A.</b> With k = 4, <code>{a}</code> and <code>{b}</code> share <code>{shared}</code>: k − 1 = 3 bases.</div>
+  <div data-key="kmer-overlap-b"><b>B.</b> The same works for any k. With k = 5, <code>{a}</code> and <code>{b}</code> share k − 1 = 4 bases.</div>
+  <div data-key="kmer-overlap-c"><b>C.</b> To check whether one k-mer can follow another, there’s only one place to look: the last k − 1 bases of the first against the first k − 1 bases of the second. <code>{right}</code> fits after <code>{tail}</code>, but <code>{wrong}</code> doesn’t.</div>
+  <div data-key="kmer-overlap-d"><b>D.</b> OLC doesn’t have that luxury. Two reads can overlap by any amount, starting anywhere, so OLC has to slide one read along the other and check every position. Then it has to do the same for every other pair of reads.</div>
+  <div data-key="kmer-overlap-e"><b>E.</b> Because a k-mer overlap is always the same size and in the same place, an assembler can file every k-mer under its first k − 1 bases, a bit like words in a dictionary. Finding what comes after <code>{tail}</code> is then a single look-up under <code>{key}</code>, rather than a search through everything.</div>
+  <div data-key="kmer-overlap-shared">shared: k − 1 = {n}</div>
+  <div data-key="kmer-overlap-fits">fits</div>
+  <div data-key="kmer-overlap-clash">doesn’t fit</div>
+  <div data-key="kmer-overlap-try">try the next position…</div>
+  <div data-key="kmer-overlap-found">{n} bases shared</div>
+  <div data-key="kmer-overlap-read">read</div>
+  <div data-key="kmer-overlap-look">look up {key}</div>
   <div data-key="kmers-one"><h3>Chop a read into k-mers, then join them back up</h3></div>
   <div data-key="kmer-window-cut">Chop the read ▶</div>
   <div data-key="kmer-window-start">Press <b>Chop the read</b> and watch the window slide along it, one base at a time.</div>
@@ -4551,6 +4571,64 @@ function comparison_graph(box, height, counts, lanes, layout_seed) {
 }
 
 
+//what a k − 1 overlap looks like, as stage 3's why-two-reads figure: one small diagram per example, its caption
+//above it, all from 11.1's read. Bases are coloured as on the olc boards: green where a row agrees with the row it
+//is checked against, red where it clashes
+function kmer_overlap_figure() {
+  const read = kmer_reads[0];
+  const cell = 20, h = 24, gap = 8, left = 64, notes_width = 190;
+  const k4 = kmers_of(read, 4), k5 = kmers_of(read, 5);
+  //rows: { label, text, at (column), tint, ref (the row it is checked against), note }; a mark before a note
+  const yes = note => "✓ " + note, no = note => "✗ " + note;
+  function diagram(rows) {
+    const width = left + Math.max(...rows.map(r => r.at + r.text.length)) * cell + notes_width;
+    const height = rows.length * (h + gap) + 4;
+    const drawn = rows.map((r, row) => {
+      const y = 2 + row * (h + gap), ref = rows[r.ref];
+      const x0 = left + r.at * cell;
+      const cells = [...r.text].map((ch, i) => {
+        const col = r.at + i, theirs = ref ? ref.text[col - ref.at] : undefined;
+        const [fill, ink] = theirs === undefined ? ["none", "var(--ink)"]
+          : theirs === ch ? ["var(--match-bg)", "var(--match-ink)"] : ["var(--error-bg)", "var(--error-ink)"];
+        return `<rect x="${x0 + i * cell}" y="${y}" width="${cell}" height="${h}" fill="${fill}"/>
+          <text x="${x0 + i * cell + cell / 2}" y="${y + 17}" text-anchor="middle" fill="${ink}">${ch}</text>`;
+      }).join("");
+      return `<text x="${left - 8}" y="${y + 16}" text-anchor="end" class="row-label">${r.label || ""}</text>
+        <rect x="${x0}" y="${y}" width="${r.text.length * cell}" height="${h}" rx="5" fill="var(--${r.tint || "blank"})"
+          stroke="var(--${r.tint ? r.tint + "-edge" : "blank-edge"})" opacity="${r.faded ? .45 : 1}"/>
+        <g opacity="${r.faded ? .45 : 1}">${cells}</g>
+        ${r.note ? `<text x="${x0 + r.text.length * cell + 10}" y="${y + 16}" class="row-note">${r.note}</text>` : ""}`;
+    }).join("");
+    return `<svg viewBox="0 0 ${width} ${height}" style="max-width:${width}px">${drawn}</svg>`;
+  }
+  //A and B: the read, then two neighbouring k-mers, the second checked against the first
+  const neighbours = (kms, k) => diagram([
+    { label: words("kmer-overlap-read"), text: read.slice(0, k + 3), at: 0 },
+    { label: "k = " + k, text: kms[0], at: 0, tint: "c0" },
+    { text: kms[1], at: 1, tint: "c1", ref: 1, note: words("kmer-overlap-shared", { n: k - 1 }) }]);
+  //C: the k-mer that follows, and one that doesn't, each in the one place a follower can go
+  const tail = k4[1], right = k4[2], wrong = k4.find(km => km !== tail && !follows(tail, km) && !follows(km, tail));
+  const check = diagram([
+    { text: tail, at: 0, tint: "c0" },
+    { text: right, at: 1, tint: "c1", ref: 0, note: yes(words("kmer-overlap-fits")) },
+    { text: wrong, at: 1, tint: "c2", ref: 0, note: no(words("kmer-overlap-clash")) }]);
+  //D: two reads from 11.1's read; the second is tried at one position after another until it fits
+  const read_1 = read.slice(0, 10), shift = 5, read_2 = read.slice(shift);
+  const olc = diagram([
+    { label: "Read 1", text: read_1, at: 0, tint: "c0" },
+    ...[1, 2, 3].map(at => ({ label: "Read 2", text: read_2, at, tint: "c1", ref: 0, faded: true, note: no(words("kmer-overlap-try")) })),
+    { label: "Read 2", text: read_2, at: shift, tint: "c1", ref: 0, note: yes(words("kmer-overlap-found", { n: read_1.length - shift })) }]);
+  //E: every k-mer filed under its first k − 1 bases; the one after the tail is found under the tail's last k − 1
+  const key = tail.slice(1);
+  const index = [...new Set(k4)].sort().map(km => `<span class="index-entry${km.startsWith(key) ? " index-hit" : ""}">
+    <code>${km.slice(0, -1)}</code> → <code>${km}</code></span>`).join("");
+  const values = { a: k4[0], b: k4[1], shared: k4[0].slice(1), tail, right, wrong, key };
+  const row = (letter, picture) => `<div class="two-reads-row">${words("kmer-overlap-" + letter, letter === "b" ? { a: k5[0], b: k5[1] } : values)}${picture}</div>`;
+  return `<div class="tint-card two-reads kmer-overlap">${words("kmer-overlap")}
+    ${row("a", neighbours(k4, 4))}${row("b", neighbours(k5, 5))}${row("c", check)}${row("d", olc)}
+    ${row("e", `<div class="kmer-index"><span class="index-ask">${words("kmer-overlap-look", { key })}</span>${index}</div>`)}</div>`;
+}
+
 // Chop a read: the window sweeps along by itself, as in the later stages, then the cuts build the chain.
 function show_kmers(area, stage, set_checks_ready) {
   const reads = kmer_reads;
@@ -4563,6 +4641,8 @@ function show_kmers(area, stage, set_checks_ready) {
       <div class="fg chain"></div>${spelled_part()}
       <div class="kpile chain-picks"></div><div class="msg chain-msg" aria-live="polite"></div>
       <p class="ov-legend">${words("ov-legend")}</p></div></div>`;
+  //the k − 1 overlap figure goes first (not numbered: it isn't a step)
+  area.insertAdjacentHTML("afterbegin", kmer_overlap_figure());
   let letters = area.querySelector(".letters");
   const pile = area.querySelector(".kpile");
   const chop_button = area.querySelector(".chop");
