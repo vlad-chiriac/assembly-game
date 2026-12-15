@@ -960,7 +960,7 @@ body:not(.editing) .edit-only { display: none !important; }
   </div>
   <ul data-key="olc-hints">
     <li>Find a read whose start matches the end of the last one you placed.</li>
-    <li>A short read can sit entirely inside a longer one, because both copies start and end in the same places. Put it where all its bases agree.</li>
+    <li>Each read overlaps the next one by at least five bases.</li>
   </ul>
   <div data-key="olc-success">✔ Well done, you’ve just done what an OLC assembler does: found the overlaps, laid the reads out and read off the consensus. Read down a column to see where each consensus base came from.</div>
   <!-- the olc join checks: reads from the phix stretch, drawn base by base; {first}, {right}, {decoy}... are filled in -->
@@ -1917,11 +1917,11 @@ const fragment_length = 19;
 const read_length = 12;
 //stage 3.3: a longer insert from the same place, with this many bases between its two reads
 const pair_gap = 5;
-//coverage slides and the first olc board: copies of the olc stretch, each cut into reads of these lengths; every cut
-//is crossed by a read from another copy reaching join_overlap bases past it on both sides
+//the dna olc board (7.2): copies of the olc stretch, each cut into reads of these lengths; every cut is crossed by a
+//read from another copy reaching join_overlap bases past it on both sides
 const cover_copies = 2;
-const cover_read_min = 7;    //with 30 bases, 2 copies and join_overlap 5, reads of 7 to 14 leave room for staggered cuts
-const cover_read_max = 14;
+const cover_read_min = 10;   //at least 2 × join_overlap, so a read can cross a cut by join_overlap on both sides
+const cover_read_max = 12;
 const cover_seed_offset = 11;
 //olc join checks: the overlap a join needs (the olc stage tells students to look for 5 or more matching bases)
 const join_overlap = 5;
@@ -2452,25 +2452,31 @@ function tile(text, len, lo, hi, rand_int) {
 //the bases around position pos of a line (three each side), to name a wrong base in the text
 const bases_around = (text, pos) => text.slice(Math.max(0, pos - 3), pos + 4);
 
-//the coverage slides' reads: cover_copies copies of the olc stretch, each cut into reads, every cut crossed
+//the dna olc board's reads: cover_copies copies of the olc stretch, each cut into reads of about the same length.
+//Copy 1 runs end to end; the others start part-way in and lose the short pieces at their ends (as short fragments
+//are lost in a real run), so no read sits inside another; every cut is crossed
 function make_cover_reads(rand_int) {
   const line = puzzle_lines.olc;
+  const read_len = () => rand_int(cover_read_min, cover_read_max);
+  const ok = pieces => cuts_bridged(pieces, line.length, join_overlap)
+    && !pieces.some(p => pieces.some(q => q !== p && q.start <= p.start && q.end >= p.end));
   let pieces = [];
   for (let attempt = 0; attempt < 5000; attempt++) {
-    pieces = [];
-    for (let copy = 0; copy < cover_copies; copy++) {
-      cut_copy(line, () => rand_int(cover_read_min, cover_read_max), cover_read_min, cover_read_max).forEach(p => {
-        p.copy = copy;
-        pieces.push(p);
-      });
+    pieces = cut_copy(line, read_len, cover_read_min, cover_read_max).map(p => ({ ...p, copy: 0 }));
+    for (let copy = 1; copy < cover_copies; copy++) {
+      let start = rand_int(join_overlap, cover_read_min - join_overlap);
+      for (let end = start + read_len(); end <= line.length; end = start + read_len()) {
+        pieces.push({ start: start, end: end, copy: copy });
+        start = end;
+      }
     }
-    if (cuts_bridged(pieces, line.length, join_overlap)) break;
+    if (ok(pieces)) break;
   }
-  if (!cuts_bridged(pieces, line.length, join_overlap)) console.warn("coverage slides: a cut is not crossed, try another seed");
+  if (!ok(pieces)) console.warn("dna olc board: a cut is not crossed or a read sits inside another, try another seed");
   return pieces.map(p => ({ copy: p.copy, start: p.start, text: line.slice(p.start, p.end) }));
 }
 
-//olc: the coverage slides' reads of the 30-base stretch, shuffled
+//olc: the dna board's reads of the 30-base stretch, shuffled
 function olc_puzzle(cover, rand_int) {
   const reads = shuffle(cover.map(r => r.text), rand_int);
   return { target: [puzzle_lines.olc], reads: reads, rows: reads.length };
