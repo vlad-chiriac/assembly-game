@@ -381,6 +381,29 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 @keyframes tint-in { from { background: var(--soft); border-radius: 0; } }
 /* stage 6's frame: rows not used yet keep their room; coverage under 2 in the warning colour; the sequencer's pile */
 .letter-grid .empty-cell { visibility: hidden; }
+.letter-grid .faded-read { opacity: .35; }
+.letter-grid .leave { visibility: hidden; }
+.read-chip.used { opacity: .3; }
+.pile-empty { visibility: hidden; }
+.letter-grid .read-cell.overlap-hold { background: var(--match-bg); color: var(--match-ink); }
+.read-chip.pick { outline: 2px solid var(--accent); }
+@media all {
+  /* the reads of a copy drop down into the pile, then (when rebuilt) come back up one at a time */
+  .strand-motion .letter-grid .leave { visibility: visible; animation: drop-out .7s ease-in var(--after, 0s) forwards; }
+  .strand-motion .letter-grid .land { animation: rise-in .6s ease-out var(--after, 0s) backwards; }
+  .strand-motion .letter-grid .land.overlap-flash { animation: rise-in .6s ease-out var(--after, 0s) backwards,
+    overlap-flash 1.3s ease-in-out calc(var(--lit, 0s) + .5s) both; }
+  .strand-motion .letter-grid .overlap-hold { animation: overlap-lit .5s ease-out calc(var(--lit, 0s) + .5s) backwards; }
+  .strand-motion .letter-grid .land.overlap-hold { animation: rise-in .6s ease-out var(--after, 0s) backwards,
+    overlap-lit .5s ease-out calc(var(--lit, 0s) + .5s) backwards; }
+  .strand-motion .read-pile .used { animation: chip-use .4s ease-out var(--after, 0s) backwards; }
+}
+@keyframes drop-out { to { transform: translateY(110px); opacity: 0; } }
+@keyframes rise-in { from { transform: translateY(110px); opacity: 0; } }
+@keyframes overlap-flash { 0%, 100% { background: var(--tint); color: var(--ink); }
+  20%, 75% { background: var(--match-bg); color: var(--match-ink); } }
+@keyframes overlap-lit { from { background: var(--tint); color: var(--ink); } }
+@keyframes chip-use { from { opacity: 1; } }
 .letter-grid .low-depth { color: var(--look-line); font-weight: bold; }
 .read-pile { display: flex; flex-wrap: wrap; gap: 6px; min-height: 34px; padding: 6px; border: 1px dashed var(--edge);
   border-radius: 8px; background: color-mix(in srgb, var(--card) 90%, var(--ink)); box-shadow: inset 0 2px 5px rgba(0,0,0,.12); }
@@ -874,20 +897,28 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="depth-short">Coverage</div>
   <div data-key="depth-title">Coverage</div>
   <div data-key="depth"><p>Why does a sequencing run read every part of the genome many times over? These slides follow one short stretch of phiX through sequencing to find out. The number of reads that cover a base is called its <b>coverage</b>, or depth.</p></div>
-  <div data-key="cover-1">Take one copy of a {cover_length}-base stretch of phiX. A sample holds many copies like this one.</div>
+  <div data-key="cover-1">Here’s one copy of a {cover_length}-base stretch of phiX. A real sample holds many copies like this one, but let’s follow just one through sequencing first.</div>
   <div data-key="cover-2">Library preparation breaks the copy at random, and the sequencer reads each piece. These pieces are the <b>reads</b>. Every base is in exactly one read, so the coverage row says 1 all the way along. That’s <b>1× coverage</b>. (Real reads are all the same length, often 150 bases. Here they vary so the pieces fit the copy.)</div>
-  <div data-key="cover-3">But the sequencer doesn’t keep the reads in order. All we get is the pile at the bottom, with nothing to say where each read came from. Can you tell which read follows which? No two reads share any bases, so there’s nothing to go on. Without a reference genome to compare against (this is called <b>de novo assembly</b>), the reads are all we have.</div>
-  <div data-key="cover-4">So we sequence more than one copy. Copy 2 breaks in different places, so its reads start and end somewhere new, and they go into the same pile. Every base is now in {cover_copies} reads, which is <b>{cover_copies}× coverage</b>.</div>
-  <div data-key="cover-5">This is why coverage is useful. Look at the read from copy 2 that crosses a cut in copy 1. Its bases <b data-say="seq-overlap">overlap</b> the end of one read and the start of the next, so those two reads must sit side by side. The pile doesn’t say where any read came from, but shared bases like these do. They’re the clues an assembler works from.</div>
-  <div data-key="cover-6">In a real run, reads land at random, so coverage isn’t the same all the way along. Here only part of copy 3 got read, so some bases are in 3 reads and others in 2. Where coverage drops to 1 there’s no overlap to go on, and where it drops to 0 there’s nothing at all, which is why real runs aim for 30× or more. In the next stage you’ll put the {n_cover} reads from copies 1 and 2 back together.</div>
+  <div data-key="cover-3">The sequencer doesn’t keep the reads in order, though. They come out mixed up, like the pile at the bottom, and nothing in a read says where it came from. Without a reference genome to compare against (this is called <b>de novo assembly</b>), this pile is all we have.</div>
+  <div data-key="cover-4">So which read comes first? There’s no way to tell. No two reads share any bases, so nothing links one read to the next. With only one copy (1× coverage), the reads can’t be put back together.</div>
+  <div data-key="cover-5">So we sequence more than one copy. Copy 2 breaks in different places, so its reads start and end somewhere new (copy 1 is faded, just to compare). Every base is now in {cover_copies} reads, which is <b>{cover_copies}× coverage</b>.</div>
+  <div data-key="cover-6">Copy 2’s reads go into the same pile. Now there are {n_cover} reads, all mixed up, and we still don’t know where any of them came from.</div>
+  <div data-key="cover-join">Here’s how. Take two neighbouring reads from copy 1, with the cut between them. One read from copy 2 crosses that cut: its first bases match the end of one read, and its last bases match the start of the other. So those two reads must sit side by side, joined by the copy 2 read.</div>
+  <div data-key="now-cover-join-cut">A read from copy 2 crosses the cut.</div>
+  <div data-key="cover-7">That works for every cut, because each read from copy 2 crosses a cut in copy 1. Lining all {n_cover} reads up by those shared bases, the <b data-say="seq-overlap">overlaps</b>, puts every read back in its place, one after another, without knowing where any of them came from.</div>
+  <div data-key="cover-8">Now read down each column to get the sequence back. This is the <b>consensus</b>, and it matches the copy we started with. The coverage row shows every base is in {cover_copies} reads, so every cut in one copy is crossed by a read from the other. That’s why runs read each base many times (real runs aim for 30× or more): more coverage, more overlaps to go on. Overlap, layout, consensus: that’s <b>OLC assembly</b>, and in the next stage you’ll do it yourself with these {n_cover} reads.</div>
   <div data-key="cover-copy">Copy {n}</div>
+  <div data-key="cover-reads">Reads</div>
+  <div data-key="cover-consensus">Consensus</div>
   <div data-key="cover-pile">What the sequencer gives us</div>
   <div data-key="cover-depth">Coverage</div>
   <div data-key="now-cover-cut">The copy breaks into reads.</div>
-  <div data-key="now-cover-shuffle">The reads come out in any order.</div>
+  <div data-key="now-cover-shuffle">The reads drop into a pile, in any order.</div>
+  <div data-key="now-cover-stuck">Nothing links one read to the next.</div>
   <div data-key="now-cover-copy">A second copy breaks in different places.</div>
-  <div data-key="now-cover-uneven">Only part of a third copy gets read.</div>
-  <div data-key="now-cover-overlap">The matching bases light up.</div>
+  <div data-key="now-cover-join">Its reads join the pile.</div>
+  <div data-key="now-cover-overlap">Reads that share bases line up, one by one.</div>
+  <div data-key="now-cover-consensus">Reading down each column gives the sequence back.</div>
   <div data-key="seq-continue">Continue ▶</div>
   <div data-key="seq-again">Start again</div>
   <div data-key="slide-play">Play animation ▶</div>
@@ -2645,74 +2676,106 @@ function show_recall(area, stage) {
   return finish;
 }
 
-//sequencing, as a short slideshow on one frame that only ever gains things: three copy rows, a coverage row, and the
-//sequencer's output (a pile of reads in no order) under them. One copy is cut into reads that can't be put back in
-//order, a second copy's reads overlap its cuts, and a third, only partly read, makes the coverage uneven
+//sequencing, as a short slideshow on one frame: two copy rows, a consensus row, a coverage row, and the sequencer's
+//output (a pile of reads in no order) under them. One copy is cut into reads that drop into the pile and can't be put
+//back in order; a second copy is cut in other places, and with both in the pile the overlaps rebuild the stretch
 function show_sequencing(area) {
   const line = puzzle_lines.olc;
   const end_of = r => r.start + r.text.length;
-  //copy 3: cut the same way, but the read in the middle is lost, so only part of the copy gets read
-  const third_rand = make_rand_int(make_random(seed + cover_seed_offset + 1));
-  const third = cut_copy(line, () => third_rand(cover_read_min, cover_read_max), cover_read_min, cover_read_max)
-    .map(p => ({ copy: 2, start: p.start, text: line.slice(p.start, p.end) }))
-    .filter((r, i, all) => i !== Math.floor(all.length / 2));
-  const copy_reads = c => [...cover_reads, ...third].filter(r => r.copy === c).sort((a, b) => a.start - b.start);
-  //every read gets the next read colour, across all three copies
-  const all_reads = [0, 1, 2].flatMap(copy_reads).map((r, i) => ({ ...r, tint: i % 4 }));
+  const copy_reads = c => cover_reads.filter(r => r.copy === c).sort((a, b) => a.start - b.start);
+  //every read gets the next read colour, across both copies
+  const all_reads = [0, 1].flatMap(copy_reads).map((r, i) => ({ ...r, tint: i % 4 }));
   //the pile: each copy's reads shuffled, added after the reads already there, so nothing in it moves
   const rand_int = make_rand_int(make_random(seed + cover_seed_offset));
-  const pile = [0, 1, 2].flatMap(c => shuffle(all_reads.filter(r => r.copy === c), rand_int));
-  //the read of copy 2 that crosses the cut nearest the middle of copy 1, and the two copy 1 reads either side
-  const cuts = copy_reads(0).slice(1).map(r => r.start);
-  const cut = cuts.sort((a, b) => Math.abs(a - line.length / 2) - Math.abs(b - line.length / 2))[0];
-  const cross = copy_reads(1).find(r => r.start < cut && end_of(r) > cut);
-  const shared = r => r.copy === 0 && (r.start === cut || end_of(r) === cut);
+  const pile = [0, 1].flatMap(c => shuffle(all_reads.filter(r => r.copy === c), rand_int));
+  //the rebuild puts the reads back in the order they start, one every 1.5 seconds
+  const landing = all_reads.slice().sort((a, b) => a.start - b.start || a.copy - b.copy);
+  const land_at = r => landing.indexOf(r) * 1.5;
   //rounded ends on the first and last base of a read
   const read_ends = (r, i) => (i === 0 ? "read-start " : "") + (i === r.seq.length - 1 ? "read-end" : "");
 
-  //the frame. shown: how many copies are on it; cut: how many of those are cut into reads; piled: how many copies'
-  //reads are in the pile; moving: the copy that arrives or is cut on this slide; pile_in: seconds before the newest
-  //copy's reads fade into the pile (none: they are already there); overlap: light up the crossing read and its bases
-  function frame({ shown = 1, cut = 0, piled = 0, moving = -1, pile_in = null, overlap = false }) {
+  //the frame: two copy rows (the same rows hold the rebuilt reads), a consensus row, a coverage row and the pile.
+  //copies: what each copy row shows ("whole", "cutting", "cut", "faded" or "leaving": its reads drop into the pile);
+  //piled: how many copies' reads are in the pile; pile_in: seconds before the newest copy's reads arrive there;
+  //stuck: two reads in the pile with a ? between them; rebuilt: the reads are back in place (land: they arrive now);
+  //consensus: the consensus and coverage of the rebuilt reads
+  //join: only the two copy 1 reads either side of a cut, and the copy 2 read that crosses it rising into place
+  function frame({ copies = [], piled = 0, pile_in = null, stuck = false, rebuilt = false, land = false, consensus = false, join = false }) {
     const rows = [];
-    for (let c = 0; c < 3; c++) {
-      if (c >= shown) rows.push({ seq: " ".repeat(line.length), at: 0, row: c, empty: true });
-      else if (c >= cut) rows.push({ copy: c, seq: line, at: 0, row: c, label: "cover-copy", values: { n: c + 1 }, whole: true });
-      else copy_reads(c).forEach((r, i) => rows.push({ ...all_reads.find(a => a.copy === c && a.start === r.start),
-        seq: r.text, at: r.start, row: c, label: i === 0 ? "cover-copy" : null, values: { n: c + 1 } }));
+    if (join) [cross.left, cross.right, cross.answer].forEach(r => rows.push({ ...r, read: r, seq: r.text, at: r.start,
+      row: r.copy, label: r === cross.left || r === cross.answer ? "cover-copy" : null, values: { n: r.copy + 1 } }));
+    else for (let c = 0; c < 2; c++) {
+      const mode = copies[c];
+      if (rebuilt) all_reads.filter(r => r.copy === c).forEach((r, i) => rows.push({ ...r, read: r, seq: r.text, at: r.start, row: c,
+        label: c === 0 && i === 0 ? "cover-reads" : null, style: land ? `--after:${land_at(r)}s` : "" }));
+      else if (!mode) rows.push({ seq: "\u00a0".repeat(line.length), at: 0, row: c, empty: true });
+      else if (mode === "whole") rows.push({ copy: c, seq: line, at: 0, row: c, label: "cover-copy", values: { n: c + 1 }, whole: true, mode });
+      else all_reads.filter(r => r.copy === c).forEach((r, i) => rows.push({ ...r, seq: r.text, at: r.start, row: c, mode,
+        label: i === 0 && mode !== "leaving" ? "cover-copy" : null, values: { n: c + 1 },
+        style: mode === "leaving" ? `--after:${pile.indexOf(r) % 3 * .25}s` : "" }));
     }
-    //coverage: how many reads cover each base, blank until a copy is cut
-    const depth = [...line].map((_, col) => rows.filter(r => !r.empty && !r.whole && col >= r.at && col < r.at + r.seq.length).length);
-    rows.push({ seq: depth.map(d => cut ? d : " ").join(""), at: 0, row: 3, label: "cover-depth", depth: true });
-    //a copy that arrives fades in; once cut, its colours come in after the pieces move apart
+    const reads = rows.filter(r => !r.empty && !r.whole && r.mode !== "leaving");
+    //coverage: how many reads cover each base, while a copy is cut or the reads are rebuilt
+    const depth = [...line].map((_, col) => reads.filter(r => col >= r.at && col < r.at + r.seq.length).length);
+    const show_depth = rebuilt ? consensus : !join && reads.length > 0;
+    rows.push(consensus ? { seq: line, at: 0, row: 2, label: "cover-consensus", consensus: true }
+                        : { seq: "\u00a0".repeat(line.length), at: 0, row: 2, empty: true });
+    rows.push({ seq: depth.map(d => show_depth ? d : "\u00a0").join(""), at: 0, row: 3, label: show_depth ? "cover-depth" : null, depth: true });
+    //the bases a read shares with one placed before it (lit as the later read lands)
+    const overlap_after = (r, col) => {
+      const earlier = landing.slice(0, landing.indexOf(r) + 1).filter(o => o !== r && col >= o.start && col < end_of(o));
+      const later = landing.slice(landing.indexOf(r) + 1).filter(o => col >= o.start && col < end_of(o));
+      return earlier.length ? land_at(r) : later.length ? land_at(later[0]) : null;
+    };
     const grid = letter_grid(rows, (r, i) => {
       if (r.empty) return "empty-cell";
-      if (r.depth) return "depth-cell" + (cut && depth[i] < 2 ? " low-depth" : "");
+      if (r.depth) return "depth-cell" + (show_depth && depth[i] < 2 ? " low-depth" : "");
+      if (r.consensus) return "read-cell consensus-cell" + (land ? "" : " new-copy");
+      if (r.whole) return "read-cell" + (r.copy > 0 ? " new-copy" : "");
+      const mode = r.mode;
+      //as each read lands, the bases it shares with the reads already placed flash green; the last join stays lit
       const col = r.at + i;
-      const marked = overlap && ((r.copy === 1 && r.start === cross.start) || (shared(r) && col >= cross.start && col < end_of(cross)));
-      const here = r.copy === moving;
-      return ["read-cell", here ? "moving" : "", here && moving > 0 ? "new-copy" : "",
-              !r.whole && i === 0 && r.at > 0 ? "cut-start" : "",
-              marked ? "agree-cell" : r.whole ? "" : "c" + r.tint + (here ? " tint-in" : ""),
-              r.whole ? "" : read_ends(r, i)].join(" ");
+      const crossing = (o, col) => o !== r.read && o.copy !== r.copy && col >= o.start && col < end_of(o);
+      const lit = join ? ([cross.left, cross.right, cross.answer].some(o => crossing(o, col)) ? .6 : null)
+        : rebuilt && land ? overlap_after(r.read, col) : null;
+      const flash = lit === null ? "" : join || lit === land_at(landing.at(-1)) ? "overlap-hold" : "overlap-flash";
+      const cls = ["read-cell", "c" + r.tint, flash, read_ends(r, i),
+                   i === 0 && r.at > 0 ? "cut-start" : "",
+                   mode === "cutting" ? "moving tint-in" + (r.copy > 0 ? " new-copy" : "") : "",
+                   mode === "faded" ? "faded-read" : "", mode === "leaving" ? "leave" : "",
+                   land || (join && r.read === cross.answer) ? "land" : ""].join(" ");
+      return lit === null ? cls : [cls, `--tint:var(--c${r.tint});--lit:${lit}s`];
     });
     //every read has its place in the pile from the start (hidden until it arrives), so the pile never changes size
     const chips = pile.map((r, k) => {
       const kind = r.copy >= piled ? " not-yet" : pile_in !== null && r.copy === piled - 1 ? " chip-in" : "";
-      return `<span class="read-chip c${r.tint}${kind}" style="--after:${(pile_in || 0) + k % 4 * .2}s">${r.text}</span>`;
+      const used = rebuilt ? " used" : "";
+      const after = rebuilt && land ? land_at(r) : (pile_in || 0) + k % 3 * .25 + .3;
+      const chip = `<span class="read-chip c${r.tint}${kind}${used}${stuck && k < 2 ? " pick" : ""}" style="--after:${after}s">${r.text}</span>`;
+      return stuck && k === 0 ? chip + `<span class="ask-mark">?</span>` : chip;
     }).join("");
-    return `${grid}<div class="label">${words("cover-pile")}</div><div class="read-pile">${chips}</div>`;
+    return `${grid}<div class="${piled ? "" : "pile-empty"}"><div class="label">${words("cover-pile")}</div><div class="read-pile">${chips}</div></div>`;
   }
 
+  //two neighbouring reads of copy 1 and the read of copy 2 that crosses the cut between them (the cut nearest the
+  //middle that one crosses)
+  const copy_1 = all_reads.filter(r => r.copy === 0), copy_2 = all_reads.filter(r => r.copy === 1);
+  const cross = copy_1.slice(1).map((right, i) => ({ left: copy_1[i], right,
+    answer: copy_2.find(r => r.start > copy_1[i].start && r.start < right.start && end_of(r) > right.start && end_of(r) < end_of(right)) }))
+    .filter(c => c.answer).sort((a, b) => Math.abs(a.right.start - line.length / 2) - Math.abs(b.right.start - line.length / 2))[0];
+
   const slides = [
-    { key: "cover-1", render: () => frame({}) },
-    { key: "cover-2", render: () => frame({ cut: 1, moving: 0 }), now: "now-cover-cut" },
-    { key: "cover-3", render: () => frame({ cut: 1, piled: 1, pile_in: 0 }), now: "now-cover-shuffle" },
-    { key: "cover-4", render: () => frame({ shown: 2, cut: 2, piled: 2, moving: 1, pile_in: 1.7 }), now: "now-cover-copy" },
-    { key: "cover-5", render: () => frame({ shown: 2, cut: 2, piled: 2, overlap: true }),
-      now: "now-cover-overlap", boxes: [[last_of(".letter-grid .agree-cell"), "label-seq-overlap", "below"]] },
-    { key: "cover-6", render: () => frame({ shown: 3, cut: 3, piled: 3, moving: 2, pile_in: 1.7 }), now: "now-cover-uneven" }
-  ];
+    { key: "cover-1", render: () => frame({ copies: ["whole"] }) },
+    { key: "cover-2", render: () => frame({ copies: ["cutting"] }), now: "now-cover-cut" },
+    { key: "cover-3", render: () => frame({ copies: ["leaving"], piled: 1, pile_in: 0 }), now: "now-cover-shuffle" },
+    { key: "cover-4", render: () => frame({ piled: 1, stuck: true }), now: "now-cover-stuck" },
+    { key: "cover-5", render: () => frame({ copies: ["faded", "cutting"], piled: 1 }), now: "now-cover-copy" },
+    { key: "cover-6", render: () => frame({ copies: [null, "leaving"], piled: 2, pile_in: 0 }), now: "now-cover-join" },
+    cross && { key: "cover-join", render: () => frame({ piled: 2, join: true }), now: "now-cover-join-cut" },
+    { key: "cover-7", render: () => frame({ piled: 2, rebuilt: true, land: true }), now: "now-cover-overlap",
+      boxes: [[last_of(".letter-grid .overlap-hold"), "label-seq-overlap", "below"]] },
+    { key: "cover-8", render: () => frame({ piled: 2, rebuilt: true, consensus: true }), now: "now-cover-consensus" }
+  ].filter(slide => slide);
   const deck = make_slides(area, slides.map(slide => ({ ...slide, id: slide.key, text_key: slide.key })));
   return () => deck.finish();
 }
@@ -8350,12 +8413,15 @@ function illumina_slides({ r1, r2, fragment, row_opts, through }) {
 //gives each base its class
 function letter_grid(rows, colour) {
   const n = Math.max(...rows.map(r => r.at + r.seq.length));
-  //row: the grid row (default, one row each); label: the text before it (none for a second read on a row)
+  //row: the grid row (default, one row each); label: the text before it (none for a second read on a row);
+  //colour gives a cell's classes, or [classes, style] when one cell needs its own style
   const cells = rows.map((r, i) => {
     const row = (r.row ?? i) + 1;
     const label = r.label ? `<span class="gap-label" style="grid-row:${row};grid-column:1">${words(r.label, r.values)}</span>` : "";
-    return label + [...r.seq].map((ch, j) =>
-      `<span class="${colour(r, j)}" style="grid-row:${row};grid-column:${r.at + j + 2};${r.style || ""}">${ch}</span>`).join("");
+    return label + [...r.seq].map((ch, j) => {
+      const [cls, style] = [colour(r, j)].flat();
+      return `<span class="${cls}" style="grid-row:${row};grid-column:${r.at + j + 2};${r.style || ""};${style || ""}">${ch}</span>`;
+    }).join("");
   });
   return `<div class="letter-grid" style="--span:${n}">${cells.join("")}</div>`;
 }
