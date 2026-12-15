@@ -557,7 +557,9 @@ footer li { margin-bottom: 4px; }
 .key { font-weight: normal; margin-left: 8px; }
 .key b { padding: 0 4px; border-radius: 3px; font-weight: normal; }
 /* one pool box for every pile of pieces: OLC reads, k-mer pools, stage 2's pile, stage 10's reads */
-.tray, .kpile, .pile, .dbg-reads { border: 1px dashed var(--line); border-radius: 8px; padding: 6px; min-height: 36px;
+/* pools are sunk into the card, a shade darker, so they don't look like somewhere to build */
+.tray, .kpile, .pile, .dbg-reads { border: 1px dashed var(--edge); border-radius: 8px; padding: 6px; min-height: 36px;
+  background: color-mix(in srgb, var(--card) 90%, var(--ink)); box-shadow: inset 0 2px 5px rgba(0,0,0,.12);
   display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; }
 .tray, .kpile, .dbg-reads { max-height: 200px; overflow-y: auto; }
 /* a k-mer pool shows 4.5 rows of chips (border, padding, then rows of a 26px chip and a 6px gap), so the half row */
@@ -565,8 +567,11 @@ footer li { margin-bottom: 4px; }
 .kpile { box-sizing: border-box; max-height: calc(1px + 6px + 4 * 32px + 13px);
   scrollbar-width: auto; scrollbar-color: var(--accent) var(--line); }
 .scroll { overflow-x: auto; padding-bottom: 4px; }
-.board { position: relative; border: 1px solid var(--line); border-radius: 6px;
-  background-image: linear-gradient(to bottom, var(--line) 1px, transparent 1px); background-size: 100% 36px; }
+/* the board: a solid edge, and every other row shaded with a line between rows, so each row reads as one lane */
+.board { position: relative; border: 2px solid var(--edge); border-radius: 6px; background-color: var(--card);
+  background-image: linear-gradient(to bottom, var(--edge) 1px, transparent 1px),
+    linear-gradient(to bottom, transparent 50%, color-mix(in srgb, var(--card) 94%, var(--ink)) 50%);
+  background-size: 100% 36px, 100% 72px; }
 .sticky { position: sticky; left: 0; }
 .tile { display: inline-flex; font-family: "Courier New", monospace; font-size: 15px; font-weight: bold; border-radius: 5px;
   outline: 1px solid var(--edge); cursor: grab; user-select: none; touch-action: none; background: var(--card); }
@@ -664,6 +669,9 @@ footer li { margin-bottom: 4px; }
 /* room between the coverage numbers and the scrollbar under them */
 .board-wrap .scroll { padding-bottom: 14px; }
 .board-wrap .overlay { align-items: flex-end; padding: 0 0 70px; }
+/* during the demo there's room under the consensus for its notes, so they don't hide the reads being explained */
+.board-wrap.demo-room { padding-bottom: 150px; }
+.board-wrap.demo-room .overlay { padding: 0; }
 /*stage 7's k-mers grow from the top-left corner, so its notes sit at the bottom*/
 .fg.chain .overlay { align-items: flex-end; padding: 0 0 12px; }
 /*stage 8's graph is a ring, so its cards go in the empty middle*/
@@ -1660,11 +1668,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <!-- board labels and messages (all puzzles) -->
   <div data-key="assemble-this">Assemble this stretch using the reads.</div>
   <div data-key="assemble-hidden">Use the reads to work out the sequence.</div>
-  <div data-key="label-reads">Reads</div>
-  <div data-key="demo-1">Watch first. Drag a read from the Reads box onto the board. Start with the read that begins
-    the stretch.</div>
-  <div data-key="demo-2">Now a read that overlaps it: its first bases should sit under the last bases of the
-    first read.</div>
+  <div data-key="label-reads">Reads: drag each one down onto the board</div>
+  <div data-key="label-board">Board: one read per row, with matching letters in the same column</div>
+  <div data-key="demo-1">Watch first. Drag a read from the Reads box down onto the board. Start with the read that
+    comes first.</div>
+  <div data-key="demo-2">Now a read that overlaps it. It goes in the next row down, with its first letters under the last
+    letters of the first read.</div>
+  <div data-key="demo-your-turn">Your turn: drag this read along until every letter in the overlap agrees.</div>
   <div data-key="demo-3">Completely mismatched letters are <b style="background:var(--error-bg);color:var(--error-ink);padding:0 4px">this colour</b>. Partial agreements are <b style="background:var(--repeat-bg);color:var(--repeat-ink);padding:0 4px">this colour</b>.</div>
   <div data-key="demo-4">One column over, every base in the overlap <b style="background:var(--match-bg);color:var(--match-ink);padding:0 4px">agrees</b>.</div>
   <div data-key="demo-5">The consensus reads down each column of the board and keeps the base most reads agree on, so it spells the sequence as far as the reads reach.<br><br>Your turn: place the remaining reads.</div>
@@ -1943,7 +1953,7 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   hide_sentence - (optional) true shows the sentence as question marks until the board is solved
 //   leave_reads - (optional) how many spaced reads are left for the learner on a pre-placed board
 //   preplace  - (optional) true starts the board with every read placed except those over the puzzle's focus columns
-//   demo      - (optional) true shows a pretend cursor placing two reads, whenever the board is untouched (texts "demo-1" to "demo-5")
+//   demo      - (optional) true shows a pretend cursor placing two reads, whenever the board is untouched (texts "demo-1" to "demo-5"; with only two reads it stops one column short, "demo-your-turn")
 // an "olc" stage with one_at_a_time: true shows each puzzle once the one before it is solved
 // a "recall" stage asks every question in the TEXT section whose key starts with its `questions`, then shows its points
 // checks: question keys, each shown as a separate activity after the stage that teaches it
@@ -1997,9 +2007,9 @@ const stages = [
     activity: "olc",
     checks: ["olc-defend", "olc-tie"],
     puzzles: [
-      { content: "shakespeare", intro: "olc-shakespeare", assemble: "olc-shakespeare-start", place_first: true,
+      { content: "shakespeare", intro: "olc-shakespeare", assemble: "olc-shakespeare-start", demo: true,
         hints: "olc-shakespeare-hints", success: "olc-shakespeare-done" },
-      { content: "olc", intro: "olc-dna-board", demo: true, hints: "olc-hints", success: "olc-success" }
+      { content: "olc", intro: "olc-dna-board", place_first: true, hints: "olc-hints", success: "olc-success" }
     ]
   },
   {
@@ -2739,6 +2749,7 @@ function make_board(area, puzzle) {
     <div class="tray"></div>
     <div class="msg ask" aria-live="polite"></div>
     <div class="board-wrap"><div class="scroll">
+      <div class="label sticky">${words("label-board")}</div>
       <div class="board"></div>
       <div class="label sticky">${words("label-consensus")}</div>
       <div class="consensus"></div>
@@ -2758,7 +2769,7 @@ function make_board(area, puzzle) {
   const sentence_box = puzzle.assemble ? null : area.querySelector(".sentence");
   board.style.width = ncol * cell + "px";
   board.style.height = nrow * rowh + "px";
-  board.style.backgroundSize = "100% " + rowh + "px";
+  board.style.backgroundSize = `100% ${rowh}px, 100% ${2 * rowh}px`;
   depth.hidden = !puzzle.show_depth;
   area.querySelector(".depth-label").hidden = !puzzle.show_depth;
   //open scrolled halfway, the first time the board is on screen (it has no width while its stage is hidden)
@@ -3131,6 +3142,7 @@ function make_board(area, puzzle) {
     const pos = { x: 0, y: 0 };
     //a note card floating over the board, as in the graph stages, with an arrow to what it is about
     const wrap = area.querySelector(".board-wrap");
+    wrap.classList.add("demo-room");
     const card = (key, target) => explain(wrap, words(key), target);
     //leaving the stage stops the demo
     const stop_if_gone = () => { if (area.offsetParent === null) throw new Error("demo left"); };
@@ -3193,6 +3205,8 @@ function make_board(area, puzzle) {
         await card("demo-2", () => tiles[second]);
         await carry(second, 1, margin + at(second) - at(first) + 1);
         await card("demo-3", () => tiles[second]);
+        //with only two reads the last move is left to the student
+        if (reads.length === 2) throw new Error("your turn");
         await carry(second, 1, margin + at(second) - at(first));
         await card("demo-4", () => tiles[second]);
       }
@@ -3202,8 +3216,10 @@ function make_board(area, puzzle) {
     } catch (e) {
       //left the stage mid-move: the held read goes back
       if (drag) document.dispatchEvent(new PointerEvent("pointercancel"));
+      if (e.message === "your turn") { cursor.remove(); demo_on = false; await card("demo-your-turn", () => tiles[second]); }
     }
     cursor.remove();
+    wrap.classList.remove("demo-room");
     demo_on = false;
   }
   //the demo starts once the board is on screen, every time the board is still untouched (fastforward skips it)
