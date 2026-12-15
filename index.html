@@ -239,7 +239,8 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
   color: var(--ink); cursor: pointer; }
 .pair-place .strand-bases > .move-read.move-right { transform: translate(0, -50%); margin-left: 6px; }
 .pair-place .strand-bases > .move-read:hover { background: var(--look-bg); }
-.pair-place .moving-row .label .place-flip { margin-left: 8px; padding: 2px 10px; font-size: var(--small); }
+.pair-place .moving-row .strand-bases { margin-top: 30px; }
+.pair-place .strand-bases > .move-read.place-flip { top: auto; bottom: 100%; transform: translate(-50%, -5px); margin-left: 0; }
 .pair-place:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
 /* the base just read takes its dye's colour; the dark halo keeps the letter readable on light dyes too */
 .strand-bases .cycle-base { background: var(--dye); color: white; text-shadow: 0 0 2px #000, 0 0 2px #000; text-decoration: underline; }
@@ -8538,9 +8539,9 @@ function show_paired(area) {
     let clashes = 0;
     //a small move button either side of the read, gone at the ends of the board
     const bases = place.querySelector(".moving-row .strand-bases");
-    //the reverse-complement button sits on B R2's own label line, just above the read
-    place.querySelector(".moving-row .label").insertAdjacentHTML("beforeend",
-      ` ${text_button("pair-place-flip", "fill place-flip")}`);
+    //the reverse-complement button rides just above the middle of the read, like the move buttons beside it
+    bases.insertAdjacentHTML("beforeend", `<button type="button" class="move-read place-flip"
+      style="left:${(at + seq.length / 2) / target.length * 100}%">${words("pair-place-flip")}</button>`);
     if (at > 0) bases.insertAdjacentHTML("beforeend", `<button type="button" class="move-read move-left" tabindex="-1"
       style="left:${at / target.length * 100}%">${words("pair-place-left")}</button>`);
     if (at < b_end) bases.insertAdjacentHTML("beforeend", `<button type="button" class="move-read move-right" tabindex="-1"
@@ -8579,7 +8580,7 @@ function show_paired(area) {
     place.classList.remove("dragging");
   };
   place.addEventListener("click", e => {
-    const button = e.target.closest(".move-read");
+    const button = e.target.closest(".move-left, .move-right");
     if (button) slide_to(at + (button.classList.contains("move-left") ? -1 : 1));
   });
   //keyboard: the arrow keys slide it one base at a time
