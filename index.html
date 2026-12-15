@@ -231,6 +231,14 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 /* 3.2: B R2 is dragged along like a read on the overlap boards */
 .pair-place .moving-row .strand-bases b { cursor: grab; touch-action: none; user-select: none; outline: 1px solid var(--edge); }
 .pair-place.dragging .moving-row .strand-bases b { cursor: grabbing; box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+/* the move buttons sit just outside the read's ends, so the board keeps room for them either side */
+.pair-place { padding-inline: 72px; }
+.pair-place .moving-row .strand-bases { position: relative; }
+.pair-place .strand-bases > .move-read { position: absolute; top: 50%; transform: translate(-100%, -50%); margin-left: -6px; white-space: nowrap;
+  font: var(--small)/1.3 system-ui, sans-serif; padding: 2px 6px; border: 1px solid var(--edge); border-radius: 5px; background: var(--card);
+  color: var(--ink); cursor: pointer; }
+.pair-place .strand-bases > .move-read.move-right { transform: translate(0, -50%); margin-left: 6px; }
+.pair-place .strand-bases > .move-read:hover { background: var(--look-bg); }
 .pair-place:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
 /* the base just read takes its dye's colour; the dark halo keeps the letter readable on light dyes too */
 .strand-bases .cycle-base { background: var(--dye); color: white; text-shadow: 0 0 2px #000, 0 0 2px #000; text-decoration: underline; }
@@ -1470,15 +1478,17 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-gap-insert">What we know of the insert</div>
   <div data-key="pair-gap-q"><p>So what can this pair tell us about the {pair_gap} bases in the middle?</p>
     <ul>
-    <li>✔ Not their letters, but roughly how many there are <i>Both reads came from the same insert, and the inserts in a library are all around the same length. This means an assembler still knows roughly how far apart the two reads sit, and can use that to put contigs in the right order, with a gap between them.</i></li>
-    <li>Their letters, from the overlap <i>No base is in both reads, so there’s no overlap to read them from.</i></li>
-    <li>Nothing: a pair that doesn’t overlap is no use <i>The reads still came from one insert, so they tell us how far apart its two ends are.</i></li>
+    <li>✔ Roughly how many bases there are, but not what they are <i>Both reads came from the same insert, and the inserts in a library are all around the same length. This means an assembler still knows roughly how far apart the two reads sit, and can use that to put contigs in the right order, with a gap between them.</i></li>
+    <li>What the bases are, from where the reads overlap <i>No base is in both reads, so there’s no overlap to read them from.</i></li>
+    <li>Nothing, because the reads don’t overlap <i>The reads still came from one insert, so they tell us how far apart its two ends are.</i></li>
     </ul></div>
   <div data-key="pair-file-r1">R1 file</div>
   <div data-key="pair-file-r2">R2 file</div>
   <div data-key="pair-board-intro"><p>Now you have a go. Here’s a second pair of reads, <b>B</b>, from another fragment that overlaps ours (fragments come from all over the genome, so plenty of them overlap). The top three rows are already lined up for you: A’s two reads from 3.1, and B’s Read 1. The bottom row is <b>B R2</b>, just as it is in the R2 file. Like A R2 in 3.1, it was read from the other strand, so it won’t match until it’s turned round. Drag it along, and press Reverse-complement to turn it round, until none of its bases are red.</p></div>
   <div data-key="pair-board-start">B R2 doesn’t sit under any other read yet. Drag it along, and turn it round if you need to.</div>
   <div data-key="pair-place-clash">{n} of B R2’s bases don’t match the reads above it (in red). Try dragging it along, or turning it round.</div>
+  <div data-key="pair-place-left">◀ move</div>
+  <div data-key="pair-place-right">move ▶</div>
   <div data-key="pair-place-keys">Keyboard: Tab to the reads, then use the ← → arrow keys.</div>
   <div data-key="pair-place-flip">Reverse-complement ↶</div>
   <div data-key="pair-place-a-r1">A R1 as recorded · 5′ → 3′</div>
@@ -8578,6 +8588,12 @@ function show_paired(area) {
       + strand_row("pair-place-consensus", consensus, 0, { kind: "consensus-row" });
     //each of B R2's bases against the reads in place: green where they agree, red where they don't
     let clashes = 0;
+    //a small move button either side of the read, gone at the ends of the board
+    const bases = place.querySelector(".moving-row .strand-bases");
+    if (at > 0) bases.insertAdjacentHTML("beforeend", `<button type="button" class="move-read move-left" tabindex="-1"
+      style="left:${at / target.length * 100}%">${words("pair-place-left")}</button>`);
+    if (at < b_end) bases.insertAdjacentHTML("beforeend", `<button type="button" class="move-read move-right" tabindex="-1"
+      style="left:${(at + seq.length) / target.length * 100}%">${words("pair-place-right")}</button>`);
     place.querySelectorAll(".moving-row b").forEach((cell, i) => {
       const there = known[at + i];
       if (!there) return;
@@ -8594,7 +8610,7 @@ function show_paired(area) {
     if (to !== at) { at = to; draw(); }
   };
   place.addEventListener("pointerdown", e => {
-    if (!e.target.closest(".moving-row .strand-bases")) return;
+    if (!e.target.closest(".moving-row .strand-bases") || e.target.closest(".move-read")) return;
     const width = place.querySelector(".strand-bases").getBoundingClientRect().width;
     drag = { x: e.clientX, from: at, cell: width / target.length };
     place.classList.add("dragging");
@@ -8611,6 +8627,10 @@ function show_paired(area) {
     drag = null;
     place.classList.remove("dragging");
   };
+  place.addEventListener("click", e => {
+    const button = e.target.closest(".move-read");
+    if (button) slide_to(at + (button.classList.contains("move-left") ? -1 : 1));
+  });
   //keyboard: the arrow keys slide it one base at a time
   place.addEventListener("keydown", e => {
     const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
