@@ -1286,13 +1286,6 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>G <i>No, only one read says G, and two say A.</i></li>
     <li>A question mark <i>No, a ? is for a tie, and two against one isn’t a tie.</i></li>
     </ul></div>
-  <div data-key="warm-olc-2-title">How many comparisons?</div>
-  <div data-key="warm-olc-2"><p>You double the number of reads. If you check every pair for an overlap, roughly how many pairs do you have now?</p>
-    <ul>
-    <li>✔ About four times as many <i>Yes. Every read gets compared with every other read, so double the reads gives about four times the pairs.</i></li>
-    <li>About twice as many <i>No, each new read also has to be compared with all the old ones, so it grows faster than that.</i></li>
-    <li>About the same <i>No, more reads always means more pairs to compare.</i></li>
-    </ul></div>
   <div data-key="warm-dbg-1"><p>With k = 4, which k-mer can come after <code>GATT</code>?</p>
     <ul>
     <li>✔ <code>ATTC</code> <i>Yes, it starts with ATT, which is the last 3 bases of GATT.</i></li>
@@ -1698,7 +1691,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="button-give-up">Solve it for me</div>
   <div data-key="button-keep-going">Keep going</div>
   <div data-key="compare-answer">
-    <p>If you checked every pair for an overlap, these {n} reads would give you <b>{pairs} possible pairs</b>.</p>
+    <p>If we check every pair of reads for an overlap, <i>n</i> reads give us <b><i>n</i>(<i>n</i> − 1)/2 pairs</b>, so these {n} reads would give us <b>{pairs} possible pairs</b>. And it gets worse quickly: every read has to be compared with every other read, so if we double the number of reads, we get about <b>four times</b> as many pairs.</p>
     <p>A human genome sequenced to 30× coverage with 150-base reads produces roughly 600 million reads: about <b>180,000,000,000,000,000 possible pairs</b>. Even checking a billion pairs every second, that would still take around <b>6 years</b>. Real assemblers can skip many of those comparisons. Most short-read assemblers get around the problem by breaking reads into <b>k-mers</b>, which you’ll try next.</p>
   </div>
 
@@ -2099,8 +2092,6 @@ const stages = [
     name: "whole",
     text: "whole",
     activity: "olc",
-    checks: ["warm-olc-2"],
-    checks_after_activity: true,
     puzzles: [{
       content: "whole",
       place_first: true,
