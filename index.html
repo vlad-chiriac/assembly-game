@@ -715,9 +715,10 @@ footer li { margin-bottom: 4px; }
 /* room between the coverage numbers and the scrollbar under them */
 .board-wrap .scroll { padding-bottom: 14px; }
 .board-wrap .overlay { align-items: flex-end; padding: 0 0 70px; }
-/* during the demo there's room under the consensus for its notes, so they don't hide the reads being explained */
-.board-wrap.demo-room { padding-bottom: 150px; }
-.board-wrap.demo-room .overlay { padding: 0; }
+/* the demo's notes are drawn over the page just under the board (and under the tie note, when there is one), so they
+   hide neither the reads being explained nor the ?, and nothing on the page moves to make room for them */
+.demo-notes { position: absolute; left: 0; right: 0; height: 0; z-index: 7; }
+.board-wrap .demo-notes .overlay { inset: 0 0 auto 0; overflow: visible; padding: 0; align-items: flex-start; }
 /*stage 7's k-mers grow from the top-left corner, so its notes sit at the bottom*/
 .fg.chain .overlay { align-items: flex-end; padding: 0 0 12px; }
 /*stage 8's graph is a ring, so its cards go in the empty middle*/
@@ -3383,10 +3384,17 @@ function make_board(area, puzzle) {
     cursor.innerHTML = `<svg width="20" height="24"><path d="M2 2 L2 20 L7 15 L11 23 L14 21.5 L10 14 L17 14 Z"
       fill="#fff" stroke="#222" stroke-width="1.5"/></svg>`;
     const pos = { x: 0, y: 0 };
-    //a note card floating over the board, as in the graph stages, with an arrow to what it is about
+    //a note card drawn over the page under the board (below the tie note, if it is showing), with an arrow to what it
+    //is about
     const wrap = area.querySelector(".board-wrap");
-    wrap.classList.add("demo-room");
-    const card = (key, target) => explain(wrap, words(key), target);
+    const notes = document.createElement("div");
+    notes.className = "demo-notes";
+    wrap.appendChild(notes);
+    const card = (key, target) => {
+      const under = tie_note.hidden ? 0 : tie_note.offsetTop + tie_note.offsetHeight;
+      notes.style.top = Math.max(wrap.clientHeight, under) + 10 + "px";
+      return explain(notes, words(key), target);
+    };
     //leaving the stage stops the demo
     const stop_if_gone = () => { if (area.offsetParent === null) throw new Error("demo left"); };
     //move the cursor (and the read it holds) to where(), easing in and out; where() is asked every frame, as the
@@ -3462,7 +3470,7 @@ function make_board(area, puzzle) {
       if (e.message === "your turn") { cursor.remove(); demo_on = false; await card("demo-your-turn", () => tiles[second]); }
     }
     cursor.remove();
-    wrap.classList.remove("demo-room");
+    notes.remove();
     demo_on = false;
   }
   //the demo starts once the board is on screen, every time the board is still untouched (fastforward skips it)
