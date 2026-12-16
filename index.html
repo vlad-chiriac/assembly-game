@@ -681,6 +681,8 @@ footer li { margin-bottom: 4px; }
 .graph-msg:empty { display: none; }
 .graph-msg.good { border-color: var(--match-ink); background: var(--match-bg); } .graph-msg.bad { border-color: var(--error-line); }
 .graph-msg .tick { display: block; color: var(--match-ink); font: bold 36px/1 system-ui, sans-serif; margin-bottom: 2px; }
+/* jargon with a hover note: a dotted underline */
+.term { text-decoration: underline dotted 1.5px var(--muted); text-underline-offset: 3px; cursor: help; }
 .tip { position: fixed; z-index: 60; max-width: 300px; background: var(--ink); color: #fff; font-size: var(--small); line-height: 1.4;
   padding: 6px 10px; border-radius: 6px; box-shadow: 0 3px 10px rgba(0,0,0,.25); pointer-events: none; }
 .dbg-sticky { position: sticky; top: 0; z-index: 5; background: var(--card); padding: 6px 0; }
@@ -933,7 +935,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="cover-slides-title">From one copy to many</div>
   <div data-key="explore-title">Try it: how much coverage?</div>
   <div data-key="explore-intro"><p>Here’s the same stretch of phiX again. Try adding or removing copies, or click a copy’s name to switch it off, and watch how the assembly underneath changes. Drag the box along the bars (or use the arrow keys) to look at any part of the sequence base by base.</p>
-    <p>To keep things simple, two reads here only join if they share at least {min_gap} bases. Real assemblers are a lot more complicated: they look at how long and how exact each overlap is, handle sequencing errors and repeats, and many of them use k-mers instead (more on those later).</p></div>
+    <p>To keep things simple, two reads here only join if they share at least <b>{min_gap} bases</b>. Real assemblers are a lot more complicated: they look at how long and how exact each overlap is, handle sequencing errors and repeats, and many of them use k-mers instead (more on those later).</p></div>
   <div data-key="explore-fewer">− Copy</div>
   <div data-key="explore-more">+ Copy</div>
   <div data-key="explore-count">{n}× coverage</div>
@@ -1122,12 +1124,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="build-fork-reads-note">The count on an arrow tells you how many reads contain that pair of k-mers side by side.</div>
   <div data-key="build-error-note">Only one read contains <code>{wrong}</code>. Check the marked base against the reads that support the other arrow.</div>
   <div data-key="build-real-note">The coloured path shows your route. If the reads leave two routes open at a fork, the walk can end there, giving separate contigs.</div>
-  <div data-key="build-legend-label">Arrows:</div>
-  <div data-key="build-legend-n">seen {n}×</div>
-  <div data-key="build-legend-0">never seen</div>
+  <div data-key="build-legend-label">Reads with both k-mers:</div>
+  <div data-key="build-legend-n">{n} reads</div>
+  <div data-key="build-legend-1">1 read</div>
+  <div data-key="build-legend-0">no reads</div>
   <div data-key="build-multi-note">"<b>{b}</b>" follows "<b>{a}</b>" in <b>{w}</b> reads (highlighted in the pool and in the
     reads above), so its arrow is thicker. When several reads agree, the connection is unlikely to be a sequencing error.</div>
-  <div data-key="build-never-note"><code>{b}</code> overlaps <code>{a}</code>, so this diagram draws an arrow between them. Its label says <b>never seen</b> because no read contains them side by side. The walk only uses arrows with read evidence.</div>
+  <div data-key="build-never-note"><code>{b}</code> overlaps <code>{a}</code>, so this diagram draws an arrow between them. Its label says <b>no reads</b> because no read contains them side by side. The walk only uses arrows with read evidence.</div>
   <div data-key="build-find">✔ The graph spells the whole line. Click a k-mer in the pool, or drag across part of the
     line, to find it in the graph and the reads.</div>
   <div data-key="build-pick"><b>{n} k-mers start with "{shared}".</b> Click the one to follow.</div>
@@ -1356,7 +1359,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <ul>
     <li>✔ When the last k − 1 bases of one are the first k − 1 bases of the other <i>Yes, that’s their overlap.</i></li>
     <li>When they share any base at all <i>No, they have to share k − 1 bases, at the end of one and the start of the other.</i></li>
-    <li>Only when a read has them right next to each other <i>No, the graph can draw a “never seen” arrow too. The walk just skips it.</i></li>
+    <li>Only when a read has them right next to each other <i>No, the graph can draw an arrow with no reads too. The walk just skips it.</i></li>
     </ul></div>
   <div data-key="recall-dbg-3"><p>True or false: we can build the k-mer graph without comparing every pair of reads.</p>
     <ul>
@@ -1724,6 +1727,31 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="msg-wrong">The result differs from the target. Check the joins for short matches that might occur by chance.</div>
   <div data-key="msg-taken">That spot is taken by another read.</div>
 
+  <!-- hover notes for jargon in the main text (the patterns that find each term are in the script: glossary) -->
+  <div data-key="term-olc">Overlap–layout–consensus: find the overlaps between reads, lay the reads out in order, then read the consensus down each column.</div>
+  <div data-key="term-read">A piece of DNA sequence that the sequencer read from one fragment. Each one is only a tiny part of the genome.</div>
+  <div data-key="term-contig">A stretch of sequence the assembler could join up without a break. An assembly is usually several contigs with gaps between them.</div>
+  <div data-key="term-kmer">A short piece of sequence exactly k bases long. Sliding a window of k bases along a read, one base at a time, gives all its k-mers.</div>
+  <div data-key="term-coverage">How many reads cover a base. At 30× coverage, each base is in about 30 reads.</div>
+  <div data-key="term-consensus">The sequence we get by lining up the reads and reading down each column, taking the base most reads agree on.</div>
+  <div data-key="term-overlap">Where the end of one read matches the start of another. Overlaps are how reads get put back in order.</div>
+  <div data-key="term-denovo">Putting a genome together from the reads alone, without a reference genome to compare against.</div>
+  <div data-key="term-reference">A genome someone has already assembled, from the same or a related species, that reads can be lined up against.</div>
+  <div data-key="term-n50">Sort the contigs from longest to shortest and add up their lengths. N50 is the length of the contig where the total passes half the assembly.</div>
+  <div data-key="term-dbg">A graph with one box per k-mer and an arrow to each k-mer that overlaps it by k − 1 bases. Walking along the arrows spells out the sequence.</div>
+  <div data-key="term-adapter">A short, known piece of DNA added to both ends of each fragment so the sequencer can hold and read it. It isn’t from the genome, so it gets trimmed off.</div>
+  <div data-key="term-insert">The piece of sample DNA between the two adapters: the part of a fragment we actually want to read.</div>
+  <div data-key="term-quality">A number for how sure the sequencer is about a base call (a Phred score). Q20 means a 1 in 100 chance the base is wrong, and Q30 a 1 in 1,000 chance.</div>
+  <div data-key="term-paired">Two reads from the same fragment, one from each end (Read 1 and Read 2). We know roughly how far apart they sit.</div>
+  <div data-key="term-cluster">A small patch on the flowcell with about a thousand copies of one fragment. They’re read together so their light is bright enough to see.</div>
+  <div data-key="term-flowcell">The glass slide inside an Illumina sequencer. It’s coated in short DNA strands (oligos) that the fragments stick to.</div>
+  <div data-key="term-phasing">When some copies in a cluster fall a cycle behind the rest, so their colours blur together. It gets worse with every cycle.</div>
+  <div data-key="term-trim">Cutting adapter and low-quality bases off the ends of reads before assembly.</div>
+  <div data-key="term-repeat">A stretch of sequence that turns up more than once in the genome. A read or k-mer shorter than the repeat can’t tell which copy it came from.</div>
+  <div data-key="term-fork">A place in the graph where a k-mer has more than one arrow going on, so there’s more than one way to continue.</div>
+  <div data-key="term-revcomp">The other strand of the DNA, written the usual way round: reverse the sequence and swap A with T and C with G.</div>
+  <div data-key="term-libprep">Getting DNA ready to sequence: breaking it into fragments and adding adapters to their ends.</div>
+  <div data-key="term-primer">A short piece of DNA that pairs with a strand, so DNA polymerase has somewhere to start copying.</div>
   <!-- credits, at the bottom of the page -->
   <div data-key="footer">
     <p><b>Credits.</b> Content adapted from the Galaxy Training Network, licensed
@@ -2633,7 +2661,7 @@ function show_question(area, key, on_answer, values) {
   text.innerHTML = words(key, values);
   const answers = [...text.querySelectorAll("li")];
   if (answers.length > 2) shuffle(answers, make_rand_int(Math.random));
-  area.innerHTML = `<p><b>${text.querySelector("p").innerHTML}</b></p>
+  area.innerHTML = `<p class="question"><b>${text.querySelector("p").innerHTML}</b></p>
     ${text.querySelector("table")?.outerHTML || ""}
     ${answers.map(li => `<button class="btn answer">${li.innerHTML.replace("✔", "")}</button>`).join("")}
     <div class="msg" aria-live="polite"></div>`;
@@ -3668,12 +3696,14 @@ const spelled_part = (key = "label-spelled") => `<div class="label">${words(key)
 async function contig_note(graph, box) {
   if (first_time("contig")) await explain(graph, words("contig-note"), () => box.children[Math.floor(box.children.length / 2)] || box);
 }
-//what the arrows' thickness means (dashed: never seen)
+//what the arrows' thickness means (dashed: in no read)
 const legend_line = (w, dashed) => `<svg width="34" height="14"><line x1="2" y1="7" x2="32" y2="7" style="stroke: var(--arrow)"
   stroke-width="${w}"${dashed ? ' stroke-dasharray="5 4"' : ""}/></svg>`;
+//an arrow's label: how many reads contain both its k-mers
+const reads_label = w => words(w === 0 ? "build-legend-0" : w === 1 ? "build-legend-1" : "build-legend-n", { n: w });
 const legend_part = (hidden = "") => `<div class="arrow-legend" ${hidden}>${words("build-legend-label")}
-  ${[1, 2, 3].map(w => `<span>${legend_line(arrow_width(w))}${words("build-legend-n", { n: w })}</span>`).join("")}
-  <span>${legend_line(1, true)}${words("build-legend-0")}</span></div>`;
+  ${[1, 2, 3].map(w => `<span>${legend_line(arrow_width(w))}${reads_label(w)}</span>`).join("")}
+  <span>${legend_line(1, true)}${reads_label(0)}</span></div>`;
 const note_part = key => `<p class="graph-note" data-note="${key}">${words(key)}</p>`;
 
 //what a graph spells, one cell per letter: the first `sure` letters in the path colour, the rest (guessed at forks,
@@ -4272,7 +4302,7 @@ function make_force_graph(el, height, still) {
       g.set_width(l, arrow_width(l.weight));
       //count labels on top: always on candidates, otherwise on joins seen more than once
       if (l.cls === "ghost") l.label = label_layer.append("text").attr("class", "wlabel big")
-        .text(l.weight ? words("build-legend-n", { n: l.weight }) : words("build-legend-0"));
+        .text(reads_label(l.weight));
       const candidate = l.back ? l.source : l.target;
       if (l.cls === "ghost") candidate.lw = Math.max(candidate.lw, l.label.node().getComputedTextLength() / label_at);
       else l.label = l.weight > 1 ? label_layer.append("text").attr("class", "wlabel" + (l.cls.includes("unseen") ? " unseen" : ""))
@@ -6459,6 +6489,8 @@ const stage_box = document.getElementById("stages");
 //its text moved to data-tip the first time the pointer reaches it, and shown in a small dark box by the pointer
 const tip_box = document.createElement("div");
 tip_box.className = "tip";
+tip_box.id = "tip";
+tip_box.setAttribute("role", "tooltip");
 tip_box.hidden = true;
 document.body.appendChild(tip_box);
 document.addEventListener("mouseover", e => {
@@ -6478,6 +6510,92 @@ document.addEventListener("mousemove", e => {
   tip_box.style.top = (e.clientY + 18 + tip_box.offsetHeight > window.innerHeight ? e.clientY - tip_box.offsetHeight - 10 : e.clientY + 18) + "px";
 });
 document.addEventListener("mouseleave", () => { tip_box.hidden = true; });
+
+//jargon in the main text: the first time a term turns up in each paragraph (or card) it gets a dotted underline and a
+//hover note from its "term-" text. The pattern order matters where two start at the same place (olc before overlap)
+const glossary = [
+  ["olc", /overlap[–-]layout[–-]consensus|\bOLC\b/],
+  ["denovo", /\bde novo( assembly)?/i],
+  ["reference", /\breference genomes?\b/i],
+  ["dbg", /\bde Bruijn graphs?\b/i],
+  ["revcomp", /\breverse complements?\b/i],
+  ["paired", /\bpaired[- ]end( reads?)?|\bread pairs?\b/i],
+  ["libprep", /\blibrary prep(aration)?\b/i],
+  ["quality", /\bquality scores?\b|\bPhred\b/i],
+  ["contig", /\bcontigs?\b/i],
+  ["kmer", /\b(k|\d+)-mers?\b/i],
+  ["coverage", /\bcoverage\b/i],
+  ["consensus", /\bconsensus\b/i],
+  ["overlap", /\boverlaps?\b/i],
+  ["n50", /\bN50\b/],
+  ["adapter", /\badapters?\b/i],
+  ["insert", /\binserts?\b/i],
+  ["cluster", /\bclusters?\b/i],
+  ["flowcell", /\bflowcells?\b/i],
+  ["phasing", /\bphasing\b/i],
+  ["trim", /\btrim(ming|med)?\b/i],
+  ["repeat", /\brepeats?\b/i],
+  ["fork", /\bforks?\b/i],
+  ["primer", /\bprimers?\b/i],
+  //"reads" as a noun only (not "the sequencer reads...")
+  ["read", /(?<!(sequencer|it|then|camera|and) )\breads\b/i]
+];
+//places that get no notes: graphs, letters, code, buttons, links, headings, quiz questions, terms already linked to a label
+const no_terms = "svg, code, pre, button, a, input, textarea, select, h1, h2, h3, .term, [data-say], .letters, .kpile, " +
+  ".sentence, .question, .km, .arrow-legend, .label, .tip";
+const term_block = "p, li, td, .msg, .graph-msg, .graph-note, .overlay, .slide-text, .intro, .after";
+function mark_terms(root) {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: n =>
+    n.nodeType === 1 ? (n.matches(no_terms) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP)
+      : n.nodeValue.trim().length > 2 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP });
+  if (root.nodeType === 1 && root.closest(no_terms)) return;
+  const nodes = [];
+  for (let t = walk.nextNode(); t; t = walk.nextNode()) nodes.push(t);
+  nodes.forEach(t => {
+    const block = t.parentElement.closest(term_block) || t.parentElement;
+    for (;;) {
+      //the earliest term in what is left of this text that its paragraph doesn't have yet
+      let best = null;
+      glossary.forEach(([key, re]) => {
+        if (block.querySelector(`.term[data-term="${key}"]`)) return;
+        const m = re.exec(t.nodeValue);
+        if (m && (!best || m.index < best.m.index)) best = { key, m };
+      });
+      if (!best) break;
+      const found = t.splitText(best.m.index);
+      t = found.splitText(best.m[0].length);
+      const span = document.createElement("span");
+      span.className = "term";
+      span.dataset.term = best.key;
+      span.dataset.tip = as_plain(words("term-" + best.key));
+      span.tabIndex = 0;
+      found.replaceWith(span);
+      span.appendChild(found);
+    }
+  });
+}
+//mark new text as it appears in the stages (once per frame)
+const terms_due = new Set();
+new MutationObserver(records => {
+  if (!terms_due.size) requestAnimationFrame(() => {
+    terms_due.forEach(el => { if (el.isConnected) mark_terms(el); });
+    terms_due.clear();
+  });
+  records.forEach(r => terms_due.add(r.target.nodeType === 1 ? r.target : r.target.parentElement));
+}).observe(stage_box, { childList: true, subtree: true, characterData: true });
+//a term's note also shows from the keyboard (or a tap), under the term; Escape hides it
+stage_box.addEventListener("focusin", e => {
+  const term = e.target.closest(".term");
+  if (!term) return;
+  tip_box.textContent = term.dataset.tip;
+  tip_box.hidden = false;
+  term.setAttribute("aria-describedby", "tip");
+  const at = term.getBoundingClientRect();
+  tip_box.style.left = Math.max(8, Math.min(at.left, window.innerWidth - tip_box.offsetWidth - 8)) + "px";
+  tip_box.style.top = (at.bottom + 8 + tip_box.offsetHeight > window.innerHeight ? at.top - tip_box.offsetHeight - 8 : at.bottom + 8) + "px";
+});
+stage_box.addEventListener("focusout", e => { if (e.target.closest(".term")) tip_box.hidden = true; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") tip_box.hidden = true; });
 //k-mer chips and graph boxes in every stage: hover shows overlaps, click lights the k-mer up (see pick_kmer)
 //hovering a chip lights up the same k-mer's box in the stage's graphs, and hovering a box lights up its chips
 const graphs_of = sec => [...sec.querySelectorAll(".fg")].filter(el => el.graph).map(el => el.graph);
