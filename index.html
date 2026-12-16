@@ -1160,14 +1160,6 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="repeats-own-whole">At k = {k}, you got one contig. Try repeating a stretch of {k} bases or more.</div>
 
   <!-- stage: de bruijn graph, whole genome -->
-  <div data-key="fork-evidence"><h3>Which way does the read go?</h3><p>In this example, k = {k}. Both arrows share the right bases. Look at the reads below. Do they support only one way on from <code>{seed}</code>?</p></div>
-  <div data-key="fork-evidence-neither">Neither has support</div>
-  <div data-key="fork-evidence-both">Both are supported</div>
-  <div data-key="fork-evidence-count"><code>{from} → {to}</code> appears side by side in {n} of the reads.</div>
-  <div data-key="fork-evidence-stop">Both arrows have reads behind them. To know which way the genome goes, we’d need a read that runs through the whole fork, so the assembler leaves it open.</div>
-  <div data-key="fork-evidence-right">Only the arrow from <code>{seed}</code> to <code>{next}</code> has a read spanning the join.</div>
-  <div data-key="fork-evidence-next">Try another set of reads</div>
-  <div data-key="fork-evidence-try">Look for both k-mers side by side in a single read. Overlapping bases on their own don’t prove the join.</div>
   <div data-key="dbg-short">Assemble phiX</div>
   <div data-key="dbg-title">Assemble the phiX stretch</div>
   <div data-key="dbg"><p>Now the whole {genome_name}, done the way a real assembler does it: sequence it, count the k-mers, then build the graph and walk it. Press the numbered buttons in order.</p><p>Your goal is one contig that spells the whole stretch. Change k and the coverage and assemble again. Too small a k and repeats tangle the graph; too large a k, or too little coverage, and the reads stop joining up.</p></div>
@@ -4742,42 +4734,6 @@ function show_kmers(area, stage, set_checks_ready) {
   return solve;
 }
 
-// One candidate overlap can lack read support. In the next case, both joins are observed.
-function show_fork_evidence(card) {
-  const seed = "CAG";
-  const cases = [["CAGT", "AGGA"], ["CAGT", "AGGA", "CAGG"]];
-  function draw(index) {
-    const reads = cases[index];
-    const k = seed.length;
-    const candidates = find_arrows([...count_kmers(reads, k).keys()], count_kmers(reads, k + 1)).outs.get(seed);
-    const supported = candidates.filter(arrow => arrow.weight > 0);
-    const answer = supported.length === 1 ? supported[0].km : "both";
-    card.innerHTML = `${words("fork-evidence", { seed, k })}
-      <div class="fork-options">${candidates.map(({ km }) => `<div><code>${seed} → ${km}</code></div>`).join("")}</div>
-      <p>${reads.map(read => `<code>${read}</code>`).join(" · ")}</p>
-      <div class="buttons">${candidates.map(({ km }) => `<button class="btn" data-answer="${km}">${km}</button>`).join("")}
-        ${text_button("fork-evidence-both", "", 'data-answer="both"')}
-        ${text_button("fork-evidence-neither", "", 'data-answer="neither"')}</div>
-      <p class="fork-feedback" aria-live="polite"></p>
-      ${text_button("fork-evidence-next", "next-evidence", "hidden")}`;
-    const feedback = card.querySelector(".fork-feedback");
-    const next = card.querySelector(".next-evidence");
-    next.addEventListener("click", () => {
-      draw(index + 1);
-      card.querySelector("[data-answer]").focus();
-    });
-    card.querySelectorAll("[data-answer]").forEach(button => button.addEventListener("click", () => {
-      const correct = button.dataset.answer === answer;
-      const counts = candidates.map(({ km, weight }) => words("fork-evidence-count", { from:seed, to:km, n:weight }));
-      const explanation = !correct ? words("fork-evidence-try") : index ? words("fork-evidence-stop")
-        : words("fork-evidence-right", { seed, next:answer });
-      feedback.innerHTML = counts.join(" ") + " " + explanation;
-      if (correct && index + 1 < cases.length) next.hidden = false;
-    }));
-  }
-  draw(0);
-}
-
 //build a graph: sequence copies of a line, chop every read, then grow the graph one k-mer at a time
 function show_build(area) {
   const sentence = build_line;
@@ -5282,10 +5238,6 @@ function show_build(area) {
     } }
   ], [[seq_button, 0, 0], [chop_button, 1, 1], [grow_button, 2, 2]], []);
   //finished: all three steps
-  const evidence = document.createElement("div");
-  evidence.className = "tint-card step-card";
-  area.prepend(evidence);
-  show_fork_evidence(evidence);
   return () => steps.run(0, 2);
 }
 
