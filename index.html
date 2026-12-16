@@ -723,6 +723,9 @@ footer li { margin-bottom: 4px; }
 .fg.chain .overlay { align-items: flex-end; padding: 0 0 12px; }
 /*stage 8's graph is a ring, so its cards go in the empty middle*/
 .fg.ring .overlay { align-items: center; padding: 0; }
+/*a note about the contigs goes to their right, over the top of their box*/
+.contigs-beside { position: relative; height: 0; }
+.contigs-beside .overlay { inset: 0 0 auto 0; justify-content: flex-end; padding: 8px 10px 0 0; overflow: visible; }
 .arrow-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: var(--small); color: var(--muted); margin-top: 8px; }
 .arrow-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .choice .chop { margin-left: 14px; }
@@ -1977,7 +1980,8 @@ const galaxy_dbg_url = "https://training.galaxyproject.org/training-material/top
 //   line      - the sequence to chop
 //   ks        - the k buttons (default 4 and 6)
 //   keys      - what its texts' keys start with instead of "repeats" (e.g. "dna-kmers-chop")
-//   strands   - true adds the strand step below (reads from both strands, then with their reverse complements)
+//   strands   - true puts the graph in a numbered card, ready for the strand step below it
+//   strand_step - true adds the strand step (reads from both strands, then with their reverse complements)
 //   own_line  - true adds, after the first walk, a box to write your own line that the graph can't rebuild
 // the names, headings and texts can use {placeholders}, e.g. {genome_name}
 // an "olc" stage has a list of puzzles, each with:
@@ -2057,7 +2061,6 @@ const stages = [
     activity: "olc",
     after: "coverage-pause",
     checks: ["warm-olc-1"],
-    checks_after_activity: true,
     puzzles: [
       {
         content: "gap",
@@ -2129,6 +2132,8 @@ const stages = [
     header: "dna-kmers-header",
     ks: dna_ks,
     strands: true,
+    //the strand step is off for now
+    strand_step: false,
     own_line: true
   },
   {
@@ -5380,6 +5385,8 @@ function show_strands(part) {
 //repeats: chop a sentence into k-mers, build the graph from them (identical k-mers glued into one box), then walk it
 function show_repeats(area, stage) {
   const key = name => stage.keys + "-" + name;
+  //this stage's chopping, growing and walking run at half the speed of the other k-mer stages
+  const slow = 2;
   const ks = stage.ks;
   const steps_html = `
     <div class="more" hidden>${words(key("more"))}</div>
@@ -5414,7 +5421,7 @@ function show_repeats(area, stage) {
   async function chop_step() {
     //a sentence shorter than k has no k-mers at all
     if (sentence.length < k) return false;
-    await chop(letters, sentence, k, km => add_to_pile(pile, km, true), at => faster(300, at));
+    await chop(letters, sentence, k, km => add_to_pile(pile, km, true), at => slow * faster(300, at));
   }
 
   //2. build: one box per different k-mer, in reading order, each in its own spot (same jiggly physics as "build a
@@ -5478,10 +5485,10 @@ function show_repeats(area, stage) {
       }
       fg.update();
       prev = n;
-      await sleep(faster(250, i));
+      await sleep(slow * faster(250, i));
       if (gone()) return;
     }
-    await sleep(500);
+    await sleep(slow * 500);
     if (gone()) return;
     fg.finish(false);
     //the first time: why an arrow is thicker than the rest
@@ -5512,7 +5519,7 @@ function show_repeats(area, stage) {
       mark(cur, "here", true);
       draw_spelled(spelled_box, spelled, sure || spelled.length);
       if (used.length === 1) await contig_note(graph, spelled_box);
-      await sleep(faster(350, n_steps++));
+      await sleep(slow * faster(350, n_steps++));
       if (gone()) return;
       mark(cur, "here", false);
       const ways = pairs_from(pairs, cur);
@@ -5547,7 +5554,15 @@ function show_repeats(area, stage) {
       await show_contigs(pairs, mark, gone);
       if (gone()) return;
       if (first) {
-        await explain(graph, words(key("contigs-note")), [...spelled_box.parentElement.children].map(row => () => row.lastElementChild));
+        //the note sits to the right of the contigs, under the graph, with an arrow to the end of each one
+        const contig_box = spelled_box.parentElement;
+        let beside = contig_box.previousElementSibling;
+        if (!beside.classList.contains("contigs-beside")) {
+          beside = document.createElement("div");
+          beside.className = "contigs-beside";
+          contig_box.before(beside);
+        }
+        await explain(beside, words(key("contigs-note")), [...contig_box.children].map(row => () => row.lastElementChild));
         if (gone()) return;
         await explain(graph, words(key("k-note")));
         if (gone()) return;
@@ -5583,7 +5598,7 @@ function show_repeats(area, stage) {
         if (j) fg.walk_link(links.get(path[j - 1] + km.slice(-1)));
         const text = spell(path.slice(0, j + 1));
         draw_spelled(row, text, text.length);
-        await sleep(faster(200, n_steps++));
+        await sleep(slow * faster(200, n_steps++));
         if (gone()) return;
       }
       //stopped by a fork
@@ -5609,7 +5624,7 @@ function show_repeats(area, stage) {
   const header = area.querySelector(".fasta-line");
   //the strand step, below the graph
   let finish_strands;
-  if (stage.strands) {
+  if (stage.strands && stage.strand_step) {
     const strand_part = document.createElement("div");
     strand_part.className = "tint-card step-card strand-step";
     area.appendChild(strand_part);
