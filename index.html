@@ -546,17 +546,12 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .contig-row { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 100%; margin: 4px 0; padding: 4px 6px;
   border: 1px solid transparent; }
 .contig-row small { font-size: 13px; color: var(--muted); }
-/* the N50 animation: contigs as bars that slide into order, then fill a track of the total length */
+/* the N50 animation: contigs as bars that slide into order, then the halfway contig lights up */
 .n50-bars { position: relative; margin: 8px 0; }
 .n50-bar { position: absolute; left: 0; height: 22px; display: flex; align-items: center; transition: top .8s ease; }
 .n50-bar span { height: 100%; background: var(--c0); border: 1px solid var(--blank-edge); border-radius: 3px; }
 .n50-bar small { margin-left: 6px; font-size: var(--small); color: var(--muted); white-space: nowrap; }
-.n50-bar.counted span { background: var(--match-bg); }
 .n50-bar.is-n50 span { background: var(--look-bg); border-color: var(--look-line); }
-.n50-track { position: relative; height: 22px; border: 1px solid var(--blank-edge); border-radius: 3px; background: var(--blank); margin: 18px 0 6px; }
-.n50-track .fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: var(--match-bg); transition: width .5s linear; }
-.n50-track .half { position: absolute; top: -16px; bottom: -4px; border-left: 2px dashed var(--ink); }
-.n50-track .half small { position: absolute; top: -2px; left: 4px; font-size: var(--small); white-space: nowrap; }
 .contig-row .letters { flex-wrap: wrap; }
 .contig-row .letters span { width: 13px; font-size: 13px; }
 .contig-row.not-found small { color: var(--error-line); }
@@ -1625,7 +1620,6 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="n50-fasta">Show assembly FASTA</div>
   <div data-key="n50-row-metric">Statistic</div>
   <div data-key="n50-col">k = {k}</div>
-  <div data-key="n50-col-joined">k = {k}, with the forced join</div>
   <div data-key="n50-row-contigs">Contigs</div>
   <div data-key="n50-row-largest">Largest contig (bp)</div>
   <div data-key="n50-row-total">Total length (bp)</div>
@@ -1640,30 +1634,15 @@ body:not(.editing) .edit-only { display: none !important; }
     shortest and add up their lengths: the N50 is the length of the contig that takes the running total to half the
     total length or more. At least half the assembly is in contigs this long or longer.</div>
   <div data-key="n50-overlap-note">The contigs add up to {total} bp, more than the {line_length}-base stretch, because neighbouring contigs share {k_minus_1} bases where they meet.</div>
-  <div data-key="n50-bar">Contig {id} · {length} bp {found}</div>
+  <div data-key="n50-bar">Contig {id} · {length} bp</div>
   <div data-key="n50-find-title"><h3>Read the report</h3></div>
-  <div data-key="n50-join-title"><h3>Force a join</h3></div>
   <div data-key="n50-sort-title"><h3>How N50 is worked out</h3></div>
-  <div data-key="n50-sort"><p>Here are the {n} contigs of a made-up assembly, {total} bp in all. Watch the assembler sort them from longest to shortest, then add up their lengths one at a time.</p></div>
-  <div data-key="n50-sort-play">Sort and add up ▶</div>
+  <div data-key="n50-sort"><p>Here are the {n} contigs from a made-up assembly, {total} bp in total. To work out the N50, we first sort the contigs from longest to shortest. Then, starting with the longest, we add up their lengths until we get past half of the total ({half} bp). The contig that takes us past halfway gives us the N50.</p></div>
+  <div data-key="n50-sort-play">Sort by length ▶</div>
   <div data-key="n50-sort-again">Again ↻</div>
-  <div data-key="n50-sort-half">half: {half} bp</div>
-  <div data-key="n50-sort-running">running total {sum} bp</div>
-  <div data-key="n50-sort-done">✔ Contig {id} takes the running total past half ({half} bp), so the <b>N50 is {n50} bp</b>. Half the assembly sits in contigs of {n50} bp or longer.</div>
+  <div data-key="n50-sort-done">✔ Adding up from the longest, {sums} = {sum} bp, which takes us past halfway ({half} bp). The last one we added is contig {id}, at {n50} bp, so the <b>N50 is {n50} bp</b>. In other words, at least half of the assembly is in contigs {n50} bp long or longer.</div>
   <div data-key="n50-panels">The graph of the stretch at each k. Click one to see its assembly report.</div>
   <div data-key="n50-panel">k = {k} · contigs: {n}</div>
-  <div data-key="n50-join">Force a join across the repeat</div>
-  <div data-key="n50-join-unavailable">Choose the graph with a repeat to try a forced join.</div>
-  <div data-key="n50-joined">We picked one way across the repeat. Look at how N50 changed.</div>
-  <div data-key="n50-evidence"><p>N50 went up. What new evidence did we gain for the join?</p></div>
-  <div data-key="n50-ev-none">None: no read links the pieces that way</div>
-  <div data-key="n50-ev-reads">More reads now support it</div>
-  <div data-key="n50-ev-longer">Longer contigs are more accurate</div>
-  <div data-key="n50-ev-right">✔ Right. We only changed the join. The reads are the same as before, so there’s no new evidence for it.</div>
-  <div data-key="n50-ev-wrong">The reads haven’t changed. What did we change to raise N50?</div>
-  <div data-key="n50-check">Check against the known stretch</div>
-  <div data-key="n50-in-line">✔ in the known stretch</div>
-  <div data-key="n50-not-in-line">✘ not in the known stretch</div>
   <div data-key="n50-compare-title">Two reports from the same reads</div>
   <div data-key="n50-compare"><p>These two assemblies of the whole {expected}-base phiX stretch were made from the same reads, at k = {k}. Contigs next to each other share {k_minus_1} bases, so both totals come out over {expected}. What would you check before using assembly B?</p>
     <table class="phred-table report"><thead><tr><th scope="col">Statistic</th><th scope="col">A</th><th scope="col">B</th></tr></thead>
@@ -1674,7 +1653,6 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>Nothing, use B because its N50 is higher <i>No, joining the wrong contigs together pushes N50 up too.</i></li>
     <li>Nothing, use A because it has more contigs <i>No, more contigs doesn’t make an assembly right either. Check the joins.</i></li>
     </ul></div>
-  <div data-key="n50-check-done">The {joined_length}-bp contig puts together two stretches that aren’t neighbours in the known sequence. The join was wrong, and it still raised N50.</div>
   <div data-key="recall-practice-1"><p>Why does a paired-end run give you two FASTQ files, R1 and R2?</p>
     <ul><li>✔ Each fragment gives two reads, one from each end <i>Yes. All the Read 1s go in one file and the Read 2s in the other, in the same order, so the pairs can be matched up.</i></li>
     <li>One file is a backup of the other <i>No, the files hold different reads, one from each end of every fragment.</i></li></ul></div>
@@ -9101,13 +9079,13 @@ function show_trim(area) {
   return () => { cut_adapter(); cut_tail(); trim_all(); };
 }
 
-//the assembly report: the dna k-mer line assembled at a chosen k, as a quast-style table and the contigs as bars;
-//the learner finds the N50, then can force a join across the repeat and check it against the known stretch
+//the assembly report: the dna k-mer line assembled at a chosen k, as a quast-style table and the contigs as bars,
+//then how N50 is worked out
 //the contigs a line gives at k
 const contigs_of = (line, k) => find_contigs([...new Set(kmers_of(line, k))], count_kmers([line], k + 1)).map(spell);
 
-//the forced join: from the contig before the repeat's first copy, across the repeat, into the contig after its last
-//copy (as an assembler that guessed would); null when nothing repeats
+//the forced join (for the stage check): from the contig before the repeat's first copy, across the repeat, into the
+//contig after its last copy (as an assembler that guessed would); null when nothing repeats
 function force_join(line, contigs, k) {
   const repeat = contigs.find(c => find_all(line, c).length > 1);
   if (!repeat) return null;
@@ -9140,61 +9118,34 @@ function show_n50(area) {
       <table class="phred-table report"></table></div>
     <p class="small-note overlap-note"></p>
     <details><summary>${words("n50-fasta")}</summary><pre></pre></details></div>
-    <div class="tint-card step-card sort-part"></div>
-    <div class="tint-card step-card join-part">${words("n50-join-title")}
-      <div class="buttons">${text_button("n50-join", "fill join")}</div>
-      <p class="msg joined-msg" aria-live="polite"></p>
-      <div class="evidence" hidden>${words("n50-evidence")}
-        <div class="buttons">${["n50-ev-none", "n50-ev-reads", "n50-ev-longer"].map(key => text_button(key, "ev", `data-key="${key}"`)).join("")}</div>
-        <p class="msg evidence-msg" aria-live="polite"></p></div>
-      <div class="buttons check-row" hidden>${text_button("n50-check", "fill check")}</div>
-      <p class="msg check-msg" aria-live="polite"></p></div>`;
+    <div class="tint-card step-card sort-part"></div>`;
   const table = area.querySelector(".report");
   const bars = area.querySelector(".bars");
-  const join_part = area.querySelector(".join-part");
-  const join = area.querySelector(".join");
-  const evidence = area.querySelector(".evidence");
-  const check_row = area.querySelector(".check-row");
   let k = dna_ks[0];
-  let joined = false;    //the forced join is on
-  let checked = false;   //the contigs have been checked against the known stretch
-  let before_n50 = 0;    //the N50 before the join
 
   function draw() {
-    const plain = contigs_at(k);
-    const contigs = joined ? force_join(line, plain, k) : plain;
-    const r = report(contigs);
-    const values = { k, total: r.total, line_length: line.length, k_minus_1: k - 1, before: before_n50, after: r.n50 };
+    const r = report(contigs_at(k));
+    const values = { k, total: r.total, line_length: line.length, k_minus_1: k - 1 };
     const row = (key, value) => `<tr><td>${words(key)}<button type="button" class="term-help"
       data-help="${key.replace("-row-", "-help-")}" aria-label="${words("n50-help-label", { term: words(key) })}">?</button></td>
       <td>${value}</td></tr>`;
-    table.innerHTML = `<tr><th>${words("n50-row-metric")}</th><th>${words(joined ? "n50-col-joined" : "n50-col", values)}</th></tr>`
+    table.innerHTML = `<tr><th>${words("n50-row-metric")}</th><th>${words("n50-col", values)}</th></tr>`
       + row("n50-row-contigs", r.sorted.length) + row("n50-row-largest", r.largest) + row("n50-row-total", r.total)
       + row("n50-row-n50", r.n50);
     area.querySelector(".overlap-note").innerHTML = r.total > line.length ? words("n50-overlap-note", values) : "";
     area.querySelector("pre").textContent = r.sorted.map((c, i) => `>${i + 1} length=${c.length} depth=1.00x\n${c}`).join("\n");
-    //the contigs as letter rows (as in the k-mer stages), marked once checked against the known stretch
+    //the contigs as letter rows (as in the k-mer stages)
     bars.innerHTML = "";
     r.sorted.forEach((c, i) => {
-      const in_line = line.includes(c);
-      bars.insertAdjacentHTML("beforeend", `<div class="contig-row${checked && !in_line ? " not-found" : ""}"><small>${words("n50-bar",
-        { id: i + 1, length: c.length, found: checked ? words(in_line ? "n50-in-line" : "n50-not-in-line") : "" })}</small>
+      bars.insertAdjacentHTML("beforeend", `<div class="contig-row"><small>${words("n50-bar", { id: i + 1, length: c.length })}</small>
         <span class="letters"></span></div>`);
       draw_spelled(bars.lastElementChild.querySelector(".letters"), c, c.length);
     });
-    return values;
   }
   //a new k starts the report afresh
   function pick_k(new_k) {
     k = new_k;
-    joined = checked = false;
     area.querySelectorAll(".k-panel").forEach(p => p.setAttribute("aria-pressed", String(+p.dataset.k === k)));
-    join.disabled = !force_join(line, contigs_at(k), k);
-    evidence.hidden = true;
-    check_row.hidden = true;
-    area.querySelectorAll(".join-part .msg").forEach(m => { m.innerHTML = ""; });
-    if (join.disabled) join_part.querySelector(".joined-msg").innerHTML = words("n50-join-unavailable");
-    area.querySelectorAll(".ev").forEach(b => { b.disabled = false; });
     draw();
   }
   //each k's graph in its panel, standing still. A k that gives one contig is laid out in reading order, snaking in
@@ -9230,32 +9181,6 @@ function show_n50(area) {
     panels.querySelectorAll(".overlay").forEach(o => o.remove());
     explain(panels, words(help.dataset.help), () => help);
   });
-  join.addEventListener("click", () => {
-    before_n50 = report(contigs_at(k)).n50;
-    joined = true;
-    join.disabled = true;
-    area.querySelector(".joined-msg").innerHTML = words("n50-joined");
-    evidence.hidden = false;
-    draw();
-  });
-  area.querySelectorAll(".ev").forEach(b => b.addEventListener("click", () => {
-    const right = b.dataset.key === "n50-ev-none";
-    const msg = area.querySelector(".evidence-msg");
-    msg.className = "msg evidence-msg " + (right ? "good" : "bad");
-    msg.innerHTML = words(right ? "n50-ev-right" : "n50-ev-wrong");
-    if (right) {
-      area.querySelectorAll(".ev").forEach(other => { other.disabled = true; });
-      check_row.hidden = false;
-    }
-  }));
-  area.querySelector(".check").addEventListener("click", () => {
-    checked = true;
-    const values = draw();
-    const wrong = report(force_join(line, contigs_at(k), k)).sorted.find(c => !line.includes(c));
-    area.querySelector(".check-msg").className = "msg check-msg bad";
-    area.querySelector(".check-msg").innerHTML = words("n50-check-done", { ...values, joined_length: wrong.length });
-    check_row.hidden = true;
-  });
   pick_k(dna_ks[0]);
   show_n50_sort(area.querySelector(".sort-part"));
 }
@@ -9263,22 +9188,17 @@ function show_n50(area) {
 //the N50 animation: made-up contig lengths (bp), in the order an assembler might write them out
 const n50_example = [18, 52, 10, 31, 64, 12, 25, 40];
 
-//contigs slide into order, longest first, then fill a track of the total length one by one until it passes half
+//contigs slide into order, longest first, then the one that takes the total past halfway lights up
 function show_n50_sort(card) {
   const total = n50_example.reduce((a, b) => a + b, 0);
   const half = total / 2;
   const longest = Math.max(...n50_example);
   const row_px = 28;
-  card.innerHTML = `${words("n50-sort-title")}${words("n50-sort", { n: n50_example.length, total })}
+  card.innerHTML = `${words("n50-sort-title")}${words("n50-sort", { n: n50_example.length, total, half })}
     <div class="n50-bars" style="height:${n50_example.length * row_px}px"></div>
-    <div class="n50-track"><div class="fill"></div>
-      <div class="half" style="left:50%"><small>${words("n50-sort-half", { half })}</small></div></div>
-    <p class="small-note running"></p>
     <div class="buttons">${text_button("n50-sort-play", "fill play")}</div>
     <p class="msg" aria-live="polite"></p>`;
   const bars_box = card.querySelector(".n50-bars");
-  const fill = card.querySelector(".fill");
-  const running = card.querySelector(".running");
   const msg = card.querySelector(".msg");
   const play = card.querySelector(".play");
   //one bar per contig, its width in proportion to its length
@@ -9291,9 +9211,7 @@ function show_n50_sort(card) {
     return bar;
   });
   function reset() {
-    bars.forEach((bar, i) => { bar.style.top = i * row_px + "px"; bar.classList.remove("counted", "is-n50"); });
-    fill.style.width = "0";
-    running.textContent = "";
+    bars.forEach((bar, i) => { bar.style.top = i * row_px + "px"; bar.classList.remove("is-n50"); });
     msg.innerHTML = "";
   }
   reset();
@@ -9304,19 +9222,17 @@ function show_n50_sort(card) {
     //sort: each bar slides to its place in the longest-first order
     const order = n50_example.map((len, i) => i).sort((a, b) => n50_example[b] - n50_example[a]);
     order.forEach((i, place) => { bars[i].style.top = place * row_px + "px"; });
-    await sleep(should_animate() ? 1100 : 0);
-    //add up: each contig fills its share of the track, until the total reaches half
+    await sleep(should_animate() ? 1400 : 0);
+    //add up from the longest until past half; only that contig lights up
     let sum = 0;
+    const added = [];
     for (const i of order) {
       sum += n50_example[i];
-      bars[i].classList.add("counted");
-      fill.style.width = (100 * sum / total) + "%";
-      running.textContent = words("n50-sort-running", { sum });
-      await sleep(should_animate() ? 700 : 0);
+      added.push(n50_example[i]);
       if (sum >= half) {
         bars[i].classList.add("is-n50");
         msg.className = "msg good";
-        msg.innerHTML = words("n50-sort-done", { id: i + 1, half, n50: n50_example[i] });
+        msg.innerHTML = words("n50-sort-done", { sums: added.join(" + "), sum, id: i + 1, half, n50: n50_example[i] });
         break;
       }
     }
