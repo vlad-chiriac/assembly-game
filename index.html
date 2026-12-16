@@ -546,6 +546,17 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .contig-row { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 100%; margin: 4px 0; padding: 4px 6px;
   border: 1px solid transparent; }
 .contig-row small { font-size: 13px; color: var(--muted); }
+/* the N50 animation: contigs as bars that slide into order, then fill a track of the total length */
+.n50-bars { position: relative; margin: 8px 0; }
+.n50-bar { position: absolute; left: 0; height: 22px; display: flex; align-items: center; transition: top .8s ease; }
+.n50-bar span { height: 100%; background: var(--c0); border: 1px solid var(--blank-edge); border-radius: 3px; }
+.n50-bar small { margin-left: 6px; font-size: var(--small); color: var(--muted); white-space: nowrap; }
+.n50-bar.counted span { background: var(--match-bg); }
+.n50-bar.is-n50 span { background: var(--look-bg); border-color: var(--look-line); }
+.n50-track { position: relative; height: 22px; border: 1px solid var(--blank-edge); border-radius: 3px; background: var(--blank); margin: 18px 0 6px; }
+.n50-track .fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: var(--match-bg); transition: width .5s linear; }
+.n50-track .half { position: absolute; top: -16px; bottom: -4px; border-left: 2px dashed var(--ink); }
+.n50-track .half small { position: absolute; top: -2px; left: 4px; font-size: var(--small); white-space: nowrap; }
 .contig-row .letters { flex-wrap: wrap; }
 .contig-row .letters span { width: 13px; font-size: 13px; }
 .contig-row.not-found small { color: var(--error-line); }
@@ -892,8 +903,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="stage-back">‹ Previous stage</div>
   <div data-key="stage-next">Next stage ›</div>
   <div data-key="block-intro">Introduction</div>
-  <div data-key="block-olc">OLC</div>
-  <div data-key="block-dbg">De Bruijn graphs</div>
+  <div data-key="block-olc">Greedy assembly</div>
+  <div data-key="block-dbg">Kmer graph assembly</div>
   <div data-key="block-reads">Reads and quality</div>
   <div data-key="block-report">Assembly report</div>
   <div data-key="fastforward">Fastforward</div>
@@ -918,7 +929,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="cover-2">Library preparation breaks a copy at random points, and the sequencer reads each piece. These pieces are the <b>reads</b>. Every base is in exactly one read, which is <b>1× coverage</b>. But the reads come out in any order, and no two of them share any bases, so nothing says which read comes after which. Without a reference genome to compare against (this is called <b>de novo assembly</b>), the reads are all we have. (Real reads are all the same length, often 150 bases. Here they vary so the pieces fit the copy.)</div>
   <div data-key="cover-3">So we sequence lots of copies. Each one breaks at its own random points, so its reads start and end somewhere new. With {copies} copies, every base is in {copies} reads, which is <b>{copies}× coverage</b>. (Here every base gets exactly {copies} to keep things simple. In a real run the reads land at random, so some bases get more and some fewer.)</div>
   <div data-key="cover-4">Zoom in on one cut in copy 1 (the box). The two reads either side of it share no bases, but a read from another copy crosses the cut (in green). Its first bases match the end of one read and its last bases match the start of the next, so those two reads must sit side by side. These shared bases are the <b data-say="seq-overlap">overlaps</b>, and they’re how an assembler puts reads back in order.</div>
-  <div data-key="cover-5">Do that at every cut and every read finds its place. Then read down each column to get the sequence back: the <b>consensus</b>. Here every base is in {copies} reads, so if one read had a wrong base, the others would outvote it (more on that in stage 8). That’s why real runs aim for 30× or more. Overlap, layout, consensus: that’s <b>OLC assembly</b>. Next you’ll do it yourself on a short stretch, and in stage 9 you’ll try the whole thing, with these {n_reads} reads.</div>
+  <div data-key="cover-5">Do that at every cut and every read finds its place. Then read down each column to get the sequence back: the <b>consensus</b>. Here every base is in {copies} reads, so if one read had a wrong base, the others would outvote it (more on that in stage 8). That’s why real runs aim for 30× or more. Next you’ll try joining reads on a short stretch. In stage 9 you’ll get all {n_reads} reads.</div>
   <div data-key="depth-after"><p>Want to see this done for real? Jim Kent explains how he put together the pieces of the Human Genome Project: <a href="{kent_video_url}" target="_blank" rel="noopener"><i>Compiling the data from the Human Genome Project</i></a> (DNA Learning Center video).</p></div>
   <div data-key="cover-slides-title">From one copy to many</div>
   <div data-key="explore-title">Try it: how much coverage?</div>
@@ -947,8 +958,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="slide-replay">Replay animation ↺</div>
 
   <!-- stage: olc -->
-  <div data-key="olc-short">OLC</div>
-  <div data-key="olc-title">Overlap, layout, consensus</div>
+  <div data-key="olc-short">Greedy joins</div>
+  <div data-key="olc-title">Greedy assembly</div>
   <div data-key="olc-shakespeare"><h3>One overlap in English</h3><p>Shakespeare wrote “The time is out of joint.” Suppose all we had were two pieces of the line. Move the second tile until <code>TIME IS</code> lines up in both rows.</p></div>
   <div data-key="olc-shakespeare-start">Put the matching letters in the same columns.</div>
   <div data-key="olc-shakespeare-done">✔ <code>TIME IS</code> now lines up in both rows. Letters that two reads share like this are called an <b>overlap</b>.</div>
@@ -959,28 +970,28 @@ body:not(.editing) .edit-only { display: none !important; }
   </div>
   <div data-key="olc-dna-board"><h3>Assemble the DNA reads</h3>
 <p>These are {n_cover} reads from two copies of a {cover_length}-base stretch near the start of our phiX, shuffled. Move them so matching bases share a column.</p>
-<p><b>Overlap</b>: find reads that share matching sequence.<br><b>Layout</b>: arrange overlapping reads into their correct positions.<br><b>Consensus</b>: read down each column to reconstruct the original sequence.</p>
+<p>A <b>greedy assembler</b> looks for the best overlap it can use right now. Start with the read on the board and find the read that matches its end best. Join it, then look for the next one.</p>
 <p>DNA has only four letters, so one or two matching bases turn up by chance all the time. Look for a run of five or more matching bases.</p>
   </div>
   <ul data-key="olc-hints">
     <li>Find a read whose start matches the end of the last one you placed.</li>
     <li>Each read overlaps the next one by at least five bases.</li>
   </ul>
-  <div data-key="olc-success">✔ Well done, you’ve just done what an OLC assembler does: found the overlaps, laid the reads out and read off the consensus. Read down a column to see where each consensus base came from.</div>
+  <div data-key="olc-success">✔ You’ve put the reads together one join at a time. Look down any column to see which reads support the base in the consensus.</div>
   <!-- the olc join checks: reads from the phix stretch, drawn base by base; {first}, {right}, {decoy}... are filled in -->
   <div data-key="olc-defend-title">Which read comes next?</div>
   <div data-key="olc-defend"><p>Which read comes after the one at the top? Pick one and it’ll slide to where it overlaps the most.</p></div>
   <div data-key="join-read">Read</div>
   <div data-key="join-next">Next?</div>
   <div data-key="join-longer">Longer read</div>
-  <div data-key="olc-defend-right">✔ Yes. The last {n} bases of the top read, <code>{shared}</code>, are the first {n} of this one. A match that long hardly ever happens by chance, so this join is safe.</div>
+  <div data-key="olc-defend-right">✔ Yes. The last {n} bases of the top read, <code>{shared}</code>, are the first {n} of this one. That’s the longer of the two overlaps, so it’s the join we’d try first.</div>
   <div data-key="olc-defend-decoy">Only {n} bases match (<code>{shared}</code>). DNA only has four letters, so a short match like that turns up by chance all the time. Look for {need} or more in a row.</div>
   <div data-key="olc-defend-both">Only one of them shares {need} or more bases with the end of the top read. Compare the green bases under each one.</div>
   <div data-key="olc-defend-both-button">Both fit equally well</div>
   <div data-key="olc-tie-title">Two reads fit</div>
   <div data-key="olc-tie"><p>This read ends halfway through the repeat in the phiX stretch. Two reads start with its last {n} bases. Which one comes next?</p></div>
   <div data-key="olc-tie-pick">Both reads share <code>{shared}</code> with the end of the top read, so there’s nothing to say this one is better than the other. These reads alone can’t tell you.</div>
-  <div data-key="olc-tie-right">✔ Yes. Both reads share <code>{shared}</code> with the end of the top read, so neither has more going for it. An assembler stops here rather than guess.</div>
+  <div data-key="olc-tie-right">✔ Yes. Both reads share <code>{shared}</code> with the end of the top read, so neither has more going for it. We’ll leave this join open until another read settles it.</div>
   <div data-key="olc-tie-neither-button">Neither, there isn’t enough to go on</div>
   <div data-key="olc-tie-longer-button">Show a longer read ▶</div>
   <div data-key="olc-tie-longer-done">This longer read starts where our read starts and runs right through the {repeat_length}-base repeat. It agrees with the first read all the way, but clashes with the second one just after the repeat ends, so the first read is the right one. A {read_length}-base read can’t settle this, because it is barely longer than the repeat.</div>
@@ -1031,19 +1042,19 @@ body:not(.editing) .edit-only { display: none !important; }
 <li>Sequencers give us short, overlapping reads, and assembly puts them back together.</li>
 <li>Overlaps let us reconstruct the original sequence, and coverage lets the majority outvote sequencing errors.</li>
 <li>Low coverage leaves gaps and lets errors through.</li>
-<li>OLC compares reads in pairs, which works but scales poorly.</li>
+<li>Looking for overlaps by checking every pair of reads quickly becomes too slow.</li>
 </ul>
   </div>
   <div data-key="whole-next">
-<p>Next: De Bruijn graphs, which avoid comparing every read against every other read.</p>
+<p>Next up is kmer graph assembly. You’ll chop reads into k-mers and join the pieces that overlap.</p>
   </div>
 
   <!-- stage: k-mers -->
   <div data-key="kmers-short">K-mers</div>
   <div data-key="kmers-title">K-mers</div>
-  <div data-key="kmers"><p>A <b>k-mer</b> is a piece of sequence <b>k</b> bases long. The <b>k</b> gives the length, and <b>mer</b> just means “part”. Start with a window four bases wide. Chop the bases under the window, move it one place, and chop again. How many bases do the two pieces share?</p> <p>Comparing every read with every other read gets slow. De Bruijn assemblers cut the reads into k-mers instead, and look for overlaps between those. In 11.1 you’ll chop one read into k-mers, then join those same k-mers back up into a graph, before we use k-mers from many reads.</p></div>
+  <div data-key="kmers"><p>A <b>k-mer</b> is a piece of sequence <b>k</b> bases long. The <b>k</b> gives the length, and <b>mer</b> just means “part”. Start with a window four bases wide. Chop the bases under the window, move it one place, and chop again. How many bases do the two pieces share?</p> <p>Comparing every read with every other read gets slow. In kmer graph assembly, we cut the reads into k-mers and look for overlaps between those. In 11.1 you’ll chop one read into k-mers, then join those same k-mers back up into a graph, before we use k-mers from many reads.</p></div>
   <div data-key="kmer-overlap-kmers"><h3>K-mers: one place to look</h3><p>Slide the window one base along a read and you get the next k-mer. It loses a base at the start and gains one at the end, but the k − 1 bases in between stay the same. So neighbouring k-mers always overlap by exactly k − 1 bases: the end of one is the start of the next.</p><p>That makes the next k-mer easy to find. To see what comes after <code>{first}</code>, an assembler only has to look for a k-mer that starts with <code>{key}</code>, and here that’s <code>{next}</code>. Nothing needs sliding or comparing.</p></div>
-  <div data-key="kmer-overlap-reads"><h3>Reads: the overlap could be anywhere</h3><p>Reads are different. Two reads can overlap by any number of bases, so OLC has to slide one read along the other and check every position until the bases line up. Then it has to do the same for every other pair of reads, which quickly adds up to an enormous number of checks.</p></div>
+  <div data-key="kmer-overlap-reads"><h3>Read overlaps can vary in length</h3><p>Slide one read past another and you can try several overlap lengths. If you do that for every pair of reads, the number of checks soon adds up.</p></div>
   <div data-key="kmer-overlap-shared">shared: k − 1 = {n}</div>
   <div data-key="kmer-overlap-found">{n} bases shared</div>
   <div data-key="kmer-overlap-read">read</div>
@@ -1079,8 +1090,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="graphs-chain"><h4 class="part-head">From k-mers to a graph</h4><p>Now let’s join the k-mers you just chopped back together. We’re still joining by overlaps, only now between k-mers rather than whole reads. Pick the k-mer whose first <code>k − 1</code> bases match the end of the last one placed. Its final base extends the sequence.</p></div>
 
   <!-- stage: build a graph -->
-  <div data-key="build-short">Build a graph</div>
-  <div data-key="build-title">Build a graph</div>
+  <div data-key="build-short">Forks in the graph</div>
+  <div data-key="build-title">Build a graph and choose at the forks</div>
   <div data-key="build">
     <p>{build_copies} copies of a stretch of phiX are cut into reads at random spots, and {build_errors} reads get a sequencing error. Chop the
        reads with k = {build_k}. Watch the graph grow from a k-mer in the middle. At a fork, check which reads support each arrow.</p>
@@ -1157,17 +1168,9 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="fork-evidence-right">Only the arrow from <code>{seed}</code> to <code>{next}</code> has a read spanning the join.</div>
   <div data-key="fork-evidence-next">Try another set of reads</div>
   <div data-key="fork-evidence-try">Look for both k-mers side by side in a single read. Overlapping bases on their own don’t prove the join.</div>
-  <div data-key="k-experiment"><h3>Same reads, different k</h3><p>These reads come from the sequence with a repeat. Pick k, predict whether the walk will give one contig, then check.</p></div>
-  <div data-key="k-experiment-one">One contig</div>
-  <div data-key="k-experiment-many">Several contigs</div>
-  <div data-key="k-experiment-summary">k = {k} · {n} contigs · {links} observed joins</div>
-  <div data-key="k-experiment-small">The repeat <code>{repeat}</code> occurs twice, so both copies share a box. The walk stops where the graph branches.</div>
-  <div data-key="k-experiment-middle">This window extends past the repeat, so the two copies give different k-mers. The reads still overlap enough to join.</div>
-  <div data-key="k-experiment-large">The first two reads share <code>{overlap}</code>. That stretch is shorter than k, so these reads share no k-mer there.</div>
-  <div data-key="dbg-short">De Bruijn graph</div>
-  <div data-key="dbg-title">De Bruijn graph</div>
-  <div data-key="dbg"><p>Keep the reads fixed and change k. Predict how many contigs the graph will give at each size.</p></div>
-  <div data-key="dbg-full">Run the full phiX assembly (optional)</div>
+  <div data-key="dbg-short">Assemble phiX</div>
+  <div data-key="dbg-title">Assemble the phiX stretch</div>
+  <div data-key="dbg"><p>Now the whole {genome_name}, done the way a real assembler does it: sequence it, count the k-mers, then build the graph and walk it. Press the numbered buttons in order.</p><p>Your goal is one contig that spells the whole stretch. Change k and the coverage and assemble again. Too small a k and repeats tangle the graph; too large a k, or too little coverage, and the reads stop joining up.</p></div>
   <div data-key="dbg-reads-label">The reads: the {genome_name} cut into {dbg_n_reads} pieces of about {dbg_read_min}–{dbg_read_max} bases
     ({dbg_copies} copies).</div>
   <div data-key="dbg-k-label">k-mer size (k):</div>
@@ -1203,7 +1206,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="dbg-contigs-label">Contigs, longest first (hover or click to find one in the {genome_name} and in the graph)</div>
   <div data-key="dbg-points">
     <ul>
-      <li>A De Bruijn graph uses k-mers in place of all-against-all read comparisons.</li>
+      <li>Matching the ends of k-mers lets us build the graph without checking every pair of reads.</li>
       <li>Small k: repeats merge into forks and loops. Large k: the reads can't link everything, and the graph breaks.</li>
       <li>A base-call error can create rare k-mers. Filtering them can remove errors, and it can also remove real sequence with little coverage.</li>
     </ul>
@@ -1288,7 +1291,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>A question mark <i>No, a ? is for a tie, and two against one isn’t a tie.</i></li>
     </ul></div>
   <div data-key="warm-olc-2-title">How many comparisons?</div>
-  <div data-key="warm-olc-2"><p>You double the number of reads. Roughly how many more pairs of reads does OLC have to compare?</p>
+  <div data-key="warm-olc-2"><p>You double the number of reads. If you check every pair for an overlap, roughly how many pairs do you have now?</p>
     <ul>
     <li>✔ About four times as many <i>Yes. Every read gets compared with every other read, so double the reads gives about four times the pairs.</i></li>
     <li>About twice as many <i>No, each new read also has to be compared with all the old ones, so it grows faster than that.</i></li>
@@ -1352,7 +1355,7 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>One sequence, with the missing bases guessed <i>No, the reads don’t say anything about those bases, so there’s nothing to guess from.</i></li>
     <li>Nothing, the assembly fails <i>No, the reads on each side still fit together.</i></li>
     </ul></div>
-  <div data-key="recall-olc-7"><p>Why does OLC get slow with lots of reads?</p>
+  <div data-key="recall-olc-7"><p>Why does looking for overlaps take so long when you have millions of reads?</p>
     <ul>
     <li>✔ It compares the reads in pairs <i>Yes, and the number of pairs grows much faster than the number of reads.</i></li>
     <li>More reads means more errors to fix <i>No, more reads actually make errors easier to outvote.</i></li>
@@ -1370,10 +1373,10 @@ body:not(.editing) .edit-only { display: none !important; }
     <li>When they share any base at all <i>No, they have to share k − 1 bases, at the end of one and the start of the other.</i></li>
     <li>Only when a read has them right next to each other <i>No, the graph can draw a “never seen” arrow too. The walk just skips it.</i></li>
     </ul></div>
-  <div data-key="recall-dbg-3"><p>True or false: a De Bruijn assembler doesn’t need to compare reads in pairs.</p>
+  <div data-key="recall-dbg-3"><p>True or false: we can build the k-mer graph without comparing every pair of reads.</p>
     <ul>
-    <li>✔ True <i>Yes. It chops the reads into k-mers and joins those up instead, which is why it copes with so many reads.</i></li>
-    <li>False <i>No, comparing reads in pairs is what OLC does. A De Bruijn assembler joins k-mers instead.</i></li>
+    <li>✔ True <i>Yes. We chop the reads into k-mers and join the ones with matching ends.</i></li>
+    <li>False <i>The graph uses overlaps between k-mers, so we can skip the read-by-read comparisons.</i></li>
     </ul></div>
   <div data-key="recall-dbg-4"><p>True or false: the first box drawn in the graph is the start of the genome.</p>
     <ul>
@@ -1640,6 +1643,13 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="n50-bar">Contig {id} · {length} bp {found}</div>
   <div data-key="n50-find-title"><h3>Read the report</h3></div>
   <div data-key="n50-join-title"><h3>Force a join</h3></div>
+  <div data-key="n50-sort-title"><h3>How N50 is worked out</h3></div>
+  <div data-key="n50-sort"><p>Here are the {n} contigs of a made-up assembly, {total} bp in all. Watch the assembler sort them from longest to shortest, then add up their lengths one at a time.</p></div>
+  <div data-key="n50-sort-play">Sort and add up ▶</div>
+  <div data-key="n50-sort-again">Again ↻</div>
+  <div data-key="n50-sort-half">half: {half} bp</div>
+  <div data-key="n50-sort-running">running total {sum} bp</div>
+  <div data-key="n50-sort-done">✔ Contig {id} takes the running total past half ({half} bp), so the <b>N50 is {n50} bp</b>. Half the assembly sits in contigs of {n50} bp or longer.</div>
   <div data-key="n50-panels">The graph of the stretch at each k. Click one to see its assembly report.</div>
   <div data-key="n50-panel">k = {k} · contigs: {n}</div>
   <div data-key="n50-join">Force a join across the repeat</div>
@@ -1709,8 +1719,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="button-give-up">Solve it for me</div>
   <div data-key="button-keep-going">Keep going</div>
   <div data-key="compare-answer">
-    <p>In a simple OLC approach, every read has to be compared with many other reads to find overlaps. For these {n} reads, that’s already <b>{pairs} possible pairs</b>.</p>
-    <p>A human genome sequenced to 30× coverage with 150-base reads produces roughly 600 million reads: about <b>180,000,000,000,000,000 possible pairs</b>. Even checking a billion pairs every second, that would still take around <b>6 years</b>. Real OLC assemblers use clever shortcuts, but the number of comparisons still grows rapidly as datasets get larger. OLC works, but doesn’t scale great, so most short-read assemblers use <b>k-mers</b> instead. That’s what’s coming up next.</p>
+    <p>If you checked every pair for an overlap, these {n} reads would give you <b>{pairs} possible pairs</b>.</p>
+    <p>A human genome sequenced to 30× coverage with 150-base reads produces roughly 600 million reads: about <b>180,000,000,000,000,000 possible pairs</b>. Even checking a billion pairs every second, that would still take around <b>6 years</b>. Real assemblers can skip many of those comparisons. Most short-read assemblers get around the problem by breaking reads into <b>k-mers</b>, which you’ll try next.</p>
   </div>
 
   <!-- board labels and messages (all puzzles) -->
@@ -4785,52 +4795,6 @@ function show_fork_evidence(card) {
   draw(0);
 }
 
-function show_k_experiment(card) {
-  // These reads share six bases with their neighbours. At the largest k they still have windows.
-  const read_length = 8;
-  const stride = 2;
-  const reads = [];
-  for (let start = 0; start + read_length <= repeats_line.length; start += stride) {
-    reads.push(repeats_line.slice(start, start + read_length));
-  }
-  const sizes = [4, 5, read_length - 1];
-  const overlap = reads[0].slice(stride);
-  const repeat = [...count_kmers([repeats_line], sizes[0])].find(([, count]) => count > 1)[0];
-  const results = new Map();
-  card.innerHTML = `${words("k-experiment")}
-    <p>${reads.map(read => `<code>${read}</code>`).join(" · ")}</p>
-    <div class="buttons experiment-sizes"></div>
-    <div class="buttons">
-      ${text_button("k-experiment-one", "predict", 'data-one="true"')}
-      ${text_button("k-experiment-many", "predict", 'data-one="false"')}
-    </div><p class="msg experiment-feedback" aria-live="polite"></p>
-    <p class="experiment-overlap" hidden><code>${reads[0].slice(0, stride)}<mark>${overlap}</mark></code> →
-      <code><mark>${overlap}</mark>${reads[1].slice(overlap.length)}</code></p>
-    <ul class="experiment-results"></ul>`;
-  let k = sizes[0];
-  const feedback = card.querySelector(".experiment-feedback");
-  const summary = card.querySelector(".experiment-results");
-  const highlighted = card.querySelector(".experiment-overlap");
-  k_buttons(card.querySelector(".experiment-sizes"), sizes, k, value => {
-    k = value;
-    feedback.innerHTML = "";
-    highlighted.hidden = true;
-  });
-  card.querySelectorAll(".predict").forEach(button => button.addEventListener("click", () => {
-    const kmers = [...count_kmers(reads, k).keys()];
-    const pairs = count_kmers(reads, k + 1);
-    const contigs = find_contigs(kmers, pairs).map(spell);
-    const correct = (button.dataset.one === "true") === (contigs.length === 1);
-    const outcome = words("k-experiment-summary", { k, n:contigs.length, links:pairs.size });
-    const explanation = ["small", "middle", "large"][sizes.indexOf(k)];
-    feedback.className = "msg experiment-feedback " + (correct ? "good" : "bad");
-    feedback.innerHTML = words("k-experiment-" + explanation, { repeat, overlap });
-    highlighted.hidden = k !== sizes.at(-1);
-    results.set(k, `<li><b>${outcome}</b><br>${contigs.map(seq => `<code>${seq}</code>`).join(" · ")}</li>`);
-    summary.innerHTML = sizes.map(size => results.get(size) || "").join("");
-  }));
-}
-
 //build a graph: sequence copies of a line, chop every read, then grow the graph one k-mer at a time
 function show_build(area) {
   const sentence = build_line;
@@ -6142,16 +6106,7 @@ function show_debruijn(area) {
     steps.run(0, 3);
   });
   clear_all();
-  const extension = document.createElement("details");
-  extension.className = "tint-card step-card dbg-extension";
-  extension.innerHTML = `<summary>${words("dbg-full")}</summary>`;
-  extension.append(...area.children);
-  area.appendChild(extension);
-  const experiment = document.createElement("div");
-  experiment.className = "tint-card step-card";
-  area.prepend(experiment);
-  show_k_experiment(experiment);
-  return () => { extension.open = true; return steps.run(0, 3); };
+  return () => steps.run(0, 3);
 }
 
 //the passage as plain text, with every place a piece of text occurs marked
@@ -9185,6 +9140,7 @@ function show_n50(area) {
       <table class="phred-table report"></table></div>
     <p class="small-note overlap-note"></p>
     <details><summary>${words("n50-fasta")}</summary><pre></pre></details></div>
+    <div class="tint-card step-card sort-part"></div>
     <div class="tint-card step-card join-part">${words("n50-join-title")}
       <div class="buttons">${text_button("n50-join", "fill join")}</div>
       <p class="msg joined-msg" aria-live="polite"></p>
@@ -9301,6 +9257,72 @@ function show_n50(area) {
     check_row.hidden = true;
   });
   pick_k(dna_ks[0]);
+  show_n50_sort(area.querySelector(".sort-part"));
+}
+
+//the N50 animation: made-up contig lengths (bp), in the order an assembler might write them out
+const n50_example = [18, 52, 10, 31, 64, 12, 25, 40];
+
+//contigs slide into order, longest first, then fill a track of the total length one by one until it passes half
+function show_n50_sort(card) {
+  const total = n50_example.reduce((a, b) => a + b, 0);
+  const half = total / 2;
+  const longest = Math.max(...n50_example);
+  const row_px = 28;
+  card.innerHTML = `${words("n50-sort-title")}${words("n50-sort", { n: n50_example.length, total })}
+    <div class="n50-bars" style="height:${n50_example.length * row_px}px"></div>
+    <div class="n50-track"><div class="fill"></div>
+      <div class="half" style="left:50%"><small>${words("n50-sort-half", { half })}</small></div></div>
+    <p class="small-note running"></p>
+    <div class="buttons">${text_button("n50-sort-play", "fill play")}</div>
+    <p class="msg" aria-live="polite"></p>`;
+  const bars_box = card.querySelector(".n50-bars");
+  const fill = card.querySelector(".fill");
+  const running = card.querySelector(".running");
+  const msg = card.querySelector(".msg");
+  const play = card.querySelector(".play");
+  //one bar per contig, its width in proportion to its length
+  const bars = n50_example.map((len, i) => {
+    const bar = document.createElement("div");
+    bar.className = "n50-bar";
+    bar.innerHTML = `<span style="width:${70 * len / longest}%"></span><small>${words("n50-bar", { id: i + 1, length: len, found: "" })}</small>`;
+    bar.style.width = "100%";
+    bars_box.appendChild(bar);
+    return bar;
+  });
+  function reset() {
+    bars.forEach((bar, i) => { bar.style.top = i * row_px + "px"; bar.classList.remove("counted", "is-n50"); });
+    fill.style.width = "0";
+    running.textContent = "";
+    msg.innerHTML = "";
+  }
+  reset();
+  play.addEventListener("click", async () => {
+    play.disabled = true;
+    reset();
+    await sleep(should_animate() ? 400 : 0);
+    //sort: each bar slides to its place in the longest-first order
+    const order = n50_example.map((len, i) => i).sort((a, b) => n50_example[b] - n50_example[a]);
+    order.forEach((i, place) => { bars[i].style.top = place * row_px + "px"; });
+    await sleep(should_animate() ? 1100 : 0);
+    //add up: each contig fills its share of the track, until the total reaches half
+    let sum = 0;
+    for (const i of order) {
+      sum += n50_example[i];
+      bars[i].classList.add("counted");
+      fill.style.width = (100 * sum / total) + "%";
+      running.textContent = words("n50-sort-running", { sum });
+      await sleep(should_animate() ? 700 : 0);
+      if (sum >= half) {
+        bars[i].classList.add("is-n50");
+        msg.className = "msg good";
+        msg.innerHTML = words("n50-sort-done", { id: i + 1, half, n50: n50_example[i] });
+        break;
+      }
+    }
+    play.innerHTML = words("n50-sort-again");
+    play.disabled = false;
+  });
 }
 
 //build (or rebuild) stage n: its text and its activity; returns a function that shows it finished, if it has one
