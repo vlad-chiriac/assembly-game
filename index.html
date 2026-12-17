@@ -111,7 +111,9 @@ h1 { font-size: 22px; margin: 0; }
   .palettes .palette > span { text-align: center; }
 }
 /* any screen bigger than a phone shows a narrow rail at the left of the stage instead of the Stages button: the menu
-   button, then one button per stage (its number in a box, its name in a hover note), a little gap between blocks.
+   button, then one button per stage (its number, its name in a hover note), a little gap between blocks. It stays
+   quiet beside the stage: plain grey numbers with no boxes, a light tint under the pointer, and only the current
+   stage filled.
    The menu button opens the rail itself, with every name showing (an expanded navigation rail, not a second list) */
 .stage-side { display: none; }
 @media (min-width: 721px) {
@@ -126,24 +128,38 @@ h1 { font-size: 22px; margin: 0; }
 .rail-stage { display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; font: inherit;
   color: var(--ink); text-align: left; cursor: pointer; }
 .rail-num { box-sizing: border-box; flex: none; display: grid; place-items: center; width: 2.4em; min-height: 2.1em;
-  font-variant-numeric: tabular-nums; }
+  border-radius: var(--btn-radius); color: var(--muted); font-variant-numeric: tabular-nums;
+  transition: background-color .15s, color .15s; }
+.rail-stage:hover .rail-num { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.rail-stage[aria-current="step"] .rail-num { background: var(--accent); color: #fff; font-weight: 600; }
+/* the menu button has no box either until the pointer is on it */
+.stage-side .rail-open { --b-bg: transparent; --b-edge: transparent; --b-lift: none; color: var(--muted); }
+.stage-side .rail-open:hover, .stage-side.open .rail-open { --b-bg: color-mix(in srgb, var(--ink) 8%, transparent);
+  --b-edge: transparent; color: var(--ink); }
 /* the block names and the current stage's name only show where the rail has room for them (beside the stage) */
 .rail-head, .rail-name, .rail-word { display: none; }
 @media (min-width: 1181px) {
   .stage-side { width: 8em; }
   .rail-word { display: inline; font-size: .85em; }
-  .rail-head { display: block; font-size: .8em; line-height: 1.2; color: var(--muted); margin: 2px 0 1px; }
+  .rail-head { display: block; font-size: .75em; line-height: 1.2; color: var(--muted); margin: 2px 0 1px; }
   .rail-stage[aria-current="step"] .rail-name { display: block; font-size: .8em; line-height: 1.2; }
 }
-/* the open rail: every block's and every stage's name, on a panel over the edge of the page (the page stays where it
-   is). The whole row is the button, tinted under the pointer */
-.stage-side.open { z-index: 20; width: max-content; max-width: 20em; margin: -8px; padding: 8px 14px 8px 8px;
-  background: var(--bg); border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.2); }
+/* the open rail: every block's and every stage's name, on a note card (the same card as the tutorial notes) over the
+   edge of the page, so the page stays where it is. Block names are bold, as in the phone's stage list; each stage is
+   one row, tinted under the pointer, and the current stage's whole row is filled */
+.stage-side.open { z-index: 20; width: max-content; max-width: 20em; margin: -12px; padding: 10px 14px 12px 10px;
+  background: var(--card); border: 2px solid var(--accent); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.15); }
 .stage-side.open .rail-word { display: inline; font-size: .85em; }
-.stage-side.open .rail-head { display: block; font-size: .8em; line-height: 1.2; color: var(--muted); margin: 2px 0 1px; }
-.stage-side.open .rail-name { display: block; font-size: .9em; line-height: 1.2; }
-.stage-side.open .rail-stage { width: 100%; padding-right: 8px; border-radius: var(--btn-radius); }
-.stage-side.open .rail-stage:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.stage-side.open .rail-block { gap: 1px; }
+.stage-side.open .rail-head { display: block; font-size: .85em; font-weight: bold; line-height: 1.2; color: var(--ink);
+  margin: 6px 0 3px 4px; }
+.stage-side.open .rail-name { display: block; font-size: .95em; line-height: 1.2; }
+.stage-side.open .rail-stage { width: 100%; padding-right: 12px; border-radius: var(--btn-radius);
+  transition: background-color .15s; }
+.stage-side.open .rail-num { color: var(--muted); background: none; font-weight: normal; }
+.stage-side.open .rail-stage:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.stage-side.open .rail-stage[aria-current="step"] { background: var(--accent); color: #fff; }
+.stage-side.open .rail-stage[aria-current="step"] .rail-num { color: #fff; font-weight: 600; }
 .palette { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--small); color: var(--muted); }
 .palette button { padding: 3px 10px; font-size: 13px; }
 /* the sequence box: the same in every puzzle (plain text in the OLC stages, one cell per letter in the k-mer stages) */
@@ -1000,19 +1016,16 @@ body:not(.editing) .edit-only { display: none !important; }
 .icon { width: 1.1em; height: 1.1em; vertical-align: -.18em; fill: none; stroke: currentColor; stroke-width: 2.25;
   stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .icon-play { width: .95em; height: .95em; vertical-align: -.12em; fill: currentColor; stroke-width: 1.5; }
-:where(.btn, .menu-open, .rail-open, .rail-num, .palette button, #progress button:not(.block-name)) {
+:where(.btn, .menu-open, .rail-open, .palette button, #progress button:not(.block-name)) {
   --b-bg: var(--btn-bg); --b-fg: var(--ink); --b-edge: var(--btn-edge); --b-lift: var(--btn-lift);
   background: var(--b-bg); color: var(--b-fg); border: 1px solid var(--b-edge); border-radius: var(--btn-radius);
   box-shadow: var(--b-lift); font-family: inherit; font-weight: 500; line-height: 1.4; cursor: pointer;
   transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s; }
 /* under the pointer */
-:where(.btn, .menu-open, .rail-open, .palette button, #progress button:not(.block-name)):hover:enabled,
-.rail-stage:hover .rail-num { --b-edge: var(--accent); --b-bg: color-mix(in srgb, var(--accent) 8%, var(--btn-bg)); }
+:where(.btn, .menu-open, .rail-open, .palette button, #progress button:not(.block-name)):hover:enabled { --b-edge: var(--accent); --b-bg: color-mix(in srgb, var(--accent) 8%, var(--btn-bg)); }
 /* chosen, current, or the next thing to do */
-:where(.btn.fill, .btn.on, .palette button[aria-pressed="true"], #progress button[aria-current="step"]),
-.rail-stage[aria-current="step"] .rail-num { --b-bg: var(--accent); --b-edge: var(--accent); --b-fg: #fff; }
-:where(.btn.fill, .btn.on, .palette button[aria-pressed="true"], #progress button[aria-current="step"]):hover:enabled,
-.rail-stage[aria-current="step"]:hover .rail-num { --b-bg: color-mix(in srgb, var(--accent) 85%, #fff); }
+:where(.btn.fill, .btn.on, .palette button[aria-pressed="true"], #progress button[aria-current="step"]) { --b-bg: var(--accent); --b-edge: var(--accent); --b-fg: #fff; }
+:where(.btn.fill, .btn.on, .palette button[aria-pressed="true"], #progress button[aria-current="step"]):hover:enabled { --b-bg: color-mix(in srgb, var(--accent) 85%, #fff); }
 /* pressed: pushed down onto the page */
 :where(.btn, .menu-open, .rail-open, .palette button, #progress button):active:enabled { transform: translateY(1px);
   --b-lift: none; }
