@@ -255,10 +255,6 @@ main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap, .wid
   .trim-whole > * { grid-column: 1; }
   .trim-whole > h3 { grid-column: 1 / -1; }
   .trim-whole > #trim-results { grid-column: 2; grid-row: 2 / span 4; }
-  /* 4.3 and the ascii table side by side: a base picked in the record lights up its character in the table */
-  .ascii-pair { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 16px; align-items: start;
-    margin-top: 18px; }
-  .ascii-pair > .tint-card { margin-top: 0; }
   /* room under the read rows for their labels (the adapter label goes below the row, clear of its bases) */
   .tint-card.strand-slides.side-by-side:not(.read-slides) .slide-below:not(:empty) { padding-bottom: 3.2em; }
 }
@@ -9177,11 +9173,11 @@ function show_phred(area) {
     <div class="tint-card step-card numbers-part">${words("phred-numbers")}
       ${fastq_record(fastq_header(1, 2), practice_r2, quality, { numbers: true, bases: { buttons: true } })}
       <p class="msg decide-msg" aria-live="polite"></p></div>
-    <div class="ascii-pair wide-card"><div class="tint-card step-card chars-part">${words("phred-chars")}
+    <div class="tint-card step-card chars-part">${words("phred-chars")}
       ${fastq_record(fastq_header(1, 2), practice_r2, quality, { swap: true, bases: { buttons: true } })}
       <p class="msg ask pick-msg" aria-live="polite"></p></div>
     <div class="tint-card step-card chars-part">${words("phred-ascii")}
-      <div class="ascii-table">${ascii_cells}</div></div></div>`;
+      <div class="ascii-table">${ascii_cells}</div></div>`;
   const lowest = Math.min(...[...quality].map(score_of));
   const values_of = i => ({ position: i + 1, base: practice_r2[i], quality: quality[i], score: score_of(quality[i]),
                             code: quality.charCodeAt(i), chance: chance_of(score_of(quality[i])) });
