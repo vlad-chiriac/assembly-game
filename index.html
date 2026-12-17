@@ -187,11 +187,11 @@ input { accent-color: var(--accent); }
    the window, so past about twice the height a wider stage only adds empty space round the picture. Other stages
    keep the narrower column (a pane still hidden counts, so the stage does not jump wider halfway through) */
 @media (min-width: 1000px) {
-  main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap)) .centre {
+  main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap, .wide-card)) .centre {
     max-width: max(920px, calc(100svh * 2)); }
 }
 @media (min-width: 1181px) {
-  main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap)) {
+  main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap, .wide-card)) {
     grid-template-columns: max-content minmax(0, 1fr) max-content; }
 }
 /* in a widened stage, only the cards that hold a pane or a board use the extra width; text-heavy cards (and the
@@ -200,13 +200,13 @@ input { accent-color: var(--accent); }
 .stage :is(.activity:not(.graph-split), .stage-checks) > :not(.graph-split, .side-by-side, .wide-card):not(:has(.graph-split, .side-by-side, .board-wrap)),
 .stage .narrow-card { box-sizing: border-box; max-width: 920px; margin-inline: auto; }
 /* and the stage's heading and text sit in the same centred column, their lines still under about 75 characters */
-main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap)) .stage > :is(h2, .intro, .after) {
+main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap, .wide-card)) .stage > :is(h2, .intro, .after) {
   box-sizing: border-box; max-width: 920px; margin-inline: auto; }
-main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap)) .stage > :is(.intro, .after) > * {
+main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap, .wide-card)) .stage > :is(.intro, .after) > * {
   max-width: 75ch; }
 /* two panes on a large screen: the text and controls on the left, and on the right the picture or graph with what
    it links to, as tall as the window, so the cause and the effect are in sight together (spatial contiguity) */
-.graph-split[hidden] { display: none; }
+.graph-split[hidden], .graph-pane[hidden] { display: none; }
 @media (min-width: 1000px) {
   .graph-split { display: grid; grid-template-columns: minmax(250px, 32%) minmax(0, 1fr); column-gap: 20px; align-items: start; }
   .graph-split > * { grid-column: 1; min-width: 0; }
@@ -222,6 +222,8 @@ main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap)) .st
   .tint-card.strand-slides.side-by-side:not(.read-slides) > .buttons { grid-column: 1; grid-row: 2; flex-wrap: wrap; align-self: start; }
   .tint-card.strand-slides.side-by-side:not(.read-slides) > .slide-figure { grid-column: 2; grid-row: 1 / 4; min-height: 0; }
   .tint-card.strand-slides.side-by-side:not(.read-slides) .slide-figure > .slide-panel { flex: 1 1 0; height: auto; }
+  /* room under the read rows for their labels (the adapter label goes below the row, clear of its bases) */
+  .tint-card.strand-slides.side-by-side:not(.read-slides) .slide-below:not(:empty) { padding-bottom: 3.2em; }
 }
 
 /* running text stays under about 75 characters a line, easier to read than the stage's full width (pictures, boards
@@ -4788,13 +4790,14 @@ function kmer_overlap_figure() {
 // Chop a read: the window sweeps along by itself, as in the later stages, then the cuts build the chain.
 function show_kmers(area, stage, set_checks_ready) {
   const reads = kmer_reads;
-  area.innerHTML = `<div class="tint-card step-card">${words("kmers-one")}
+  //the card is wide; once the read is chopped it splits in two, the graph beside the pool and the text
+  area.innerHTML = `<div class="tint-card step-card wide-card">${words("kmers-one")}
     ${seq_part()}
     <div class="buttons"><span class="k-pick"></span>
       ${text_button("kmer-window-cut", "fill chop")}${solve_button()}</div>
     ${pool_part("label-pool-plain")}<div class="msg chop-msg" aria-live="polite"></div>
-    <div class="chain-part graph-split" hidden>${words("graphs-chain")}
-      <div class="graph-pane"><p class="ov-legend">${words("ov-legend")}</p><div class="fg chain"></div></div>${spelled_part()}
+    <div class="graph-pane" hidden><p class="ov-legend">${words("ov-legend")}</p><div class="fg chain"></div></div>
+    <div class="chain-part" hidden>${words("graphs-chain")}${spelled_part()}
       <div class="kpile chain-picks"></div><div class="msg chain-msg" aria-live="polite"></div></div></div>`;
   //the k − 1 overlap cards go first
   area.insertAdjacentHTML("afterbegin", kmer_overlap_figure());
@@ -4804,6 +4807,8 @@ function show_kmers(area, stage, set_checks_ready) {
   const message = area.querySelector(".chop-msg");
   //the joining part of the card, shown once the read is chopped
   const chain_part = area.querySelector(".chain-part");
+  const chain_card = chain_part.closest(".tint-card");
+  const chain_pane = area.querySelector(".graph-pane");
   const chain_heading = chain_part.querySelector("h4");
   chain_heading.tabIndex = -1;
   const graph = area.querySelector(".chain");
@@ -4828,6 +4833,8 @@ function show_kmers(area, stage, set_checks_ready) {
     picks.replaceChildren();
     picks.hidden = true;
     chain_part.hidden = true;
+    chain_pane.hidden = true;
+    chain_card.classList.remove("graph-split");
     feedback.innerHTML = "";
     set_checks_ready(false);
     pile.innerHTML = "";
@@ -4873,6 +4880,8 @@ function show_kmers(area, stage, set_checks_ready) {
 
   function start_chain() {
     chain_part.hidden = false;
+    chain_pane.hidden = false;
+    chain_card.classList.add("graph-split");
     fg = make_force_graph(graph, graph_height);
     fg.hover_overlaps = true;
     fg.hover_unplaced = true;
@@ -8738,6 +8747,9 @@ function illumina_slides({ r1, r2, fragment, row_opts, through }) {
   //the start, while the bases above it only appear cycle by cycle
   const r1_through = first_of(".slide-below .through-part");
   const r2_through = first_of(".slide-below .strand-row:last-of-type .through-part");
+  //read 1's last base, the least sure (its cell is there from the start, so the label beside it never covers a base
+  //read after it was placed)
+  const r1_last = last_of(".slide-below .strand-row:first-of-type .strand-bases > *");
   //each slide's pointy boxes: [target, key of its words, side]
   const boxes = {
     focus: [[middle_of(".prep-piece:not(.prep-other)"), "label-insert"]],
@@ -8761,7 +8773,7 @@ function illumina_slides({ r1, r2, fragment, row_opts, through }) {
     copy: [{ look: [[either(first_of(".flow-enzymes ellipse"), first_of('[data-key="forward"]')), "box-copy-look"]],
              explain: [[middle_of('[data-key="forward"] text'), "box-copy"]] }],
     r1: [{ look: [], explain: [[first_of('.flow-light[data-lag="1"]'), "label-phasing"]] },
-         { look: [], explain: [[last_of(".slide-below .unsure"), "label-quality"], [r1_through, "label-through", "below"]] }],
+         { look: [], explain: [[r1_last, "label-quality", "right"], [r1_through, "label-through", "below"]] }],
     turn: [{ look: [], stop: .13, explain: [] },
            { look: [], explain: [] }]
   };
@@ -8821,7 +8833,7 @@ function illumina_slides({ r1, r2, fragment, row_opts, through }) {
     } : step === "cluster" ? { ...drawn.short_cluster, text_key: "pair-brief-cluster" }
       : step === "r1" ? { text_key: "pair-brief-r1", steps: null, boxes: [
         [first_of('.flow-light[data-lag="1"]'), "label-out-of-phase"],
-        [last_of(".slide-below .unsure"), "label-quality"],
+        [r1_last, "label-quality", "right"],
         [r1_through, "label-through", "below"]
       ] }
       : step === "r2" ? { text_key: "pair-brief-r2" }
