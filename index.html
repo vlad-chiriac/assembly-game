@@ -73,7 +73,8 @@ html[data-bg="cream"] { --card: #fbf3e0; --soft: #f2e6c9; }
 html[data-bg="peach"] { --card: #f9e3cf; --soft: #f0d2b6; }
 html[data-bg="yellow"] { --card: #fbf6c8; --soft: #f0e8a8; }
 html[data-bg="blue"] { --card: #e0ebf5; --soft: #cbdcec; }
-html[data-reading="easier"] :is(.stage p, .stage li, .answer, .card, .msg, .graph-msg, .tip) { letter-spacing: .12em; word-spacing: .16em; line-height: 1.8; }
+html[data-reading="easier"] :is(.stage p, .stage li, .answer, .card, .msg, .graph-msg, .tip, .slide-text, .slide-now,
+  .explore-zoom-label, .small-note) { letter-spacing: .12em; word-spacing: .16em; line-height: 1.8; }
 /* code: monospace on grey (plain text with easier reading) */
 code { font: inherit; white-space: nowrap; }
 html:not([data-reading="easier"]) code { font-family: Consolas, "Courier New", monospace; background: color-mix(in srgb, currentColor 13%, transparent); border-radius: 4px; padding: 1px 5px; }
