@@ -198,7 +198,12 @@ input { accent-color: var(--accent); }
    questions) keep the reading width, as long lines are harder to read. A card can say otherwise with wide-card or
    narrow-card */
 .stage :is(.activity:not(.graph-split), .stage-checks) > :not(.graph-split, .side-by-side, .wide-card):not(:has(.graph-split, .side-by-side, .board-wrap)),
-.stage .narrow-card { box-sizing: border-box; max-width: 920px; }
+.stage .narrow-card { box-sizing: border-box; max-width: 920px; margin-inline: auto; }
+/* and the stage's heading and text sit in the same centred column, their lines still under about 75 characters */
+main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap)) .stage > :is(h2, .intro, .after) {
+  box-sizing: border-box; max-width: 920px; margin-inline: auto; }
+main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap)) .stage > :is(.intro, .after) > * {
+  max-width: 75ch; }
 /* two panes on a large screen: the text and controls on the left, and on the right the picture or graph with what
    it links to, as tall as the window, so the cause and the effect are in sight together (spatial contiguity) */
 .graph-split[hidden] { display: none; }
