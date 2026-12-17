@@ -806,9 +806,9 @@ footer li { margin-bottom: 4px; }
 .card { background: var(--card); border: 2px solid var(--accent); border-radius: 10px; padding: 12px 16px; font-size: var(--text); box-shadow: 0 4px 14px rgba(0,0,0,.15); }
 /* (the page's own font, even over the monospace letters of a sequence box) */
 .overlay .card { position: relative; max-width: 480px; font: var(--text)/1.55 system-ui, sans-serif; }
-/* the grip a card is dragged by: six dots in its top-right corner */
-.overlay .card { padding-right: 38px; }
-.card-grip { position: absolute; top: 4px; right: 4px; width: 26px; height: 30px; padding: 0; border: 0; border-radius: 5px;
+/* the grip a card is dragged by: six dots in two rows at the top middle (24px tall, so it is easy to grab) */
+.overlay .card { padding-top: 24px; }
+.card-grip { position: absolute; top: 1px; left: calc(50% - 22px); width: 44px; height: 24px; padding: 0; border: 0; border-radius: 5px;
   background: transparent; color: var(--muted); cursor: grab; touch-action: none; display: grid; place-items: center; }
 .card-grip svg { fill: currentColor; }
 .card-grip:hover, .card-grip:focus-visible { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
@@ -4023,9 +4023,10 @@ function explain(box, html, target = [], dotted = [], near = null) {
   });
 }
 
-//the grip in a tutorial card's corner: six dots, the usual sign for "drag me"
+//the grip at the top middle of a tutorial card: six dots in two rows, the usual sign for "drag me" (a grip in a corner
+//reads as "resize")
 const card_grip = () => `<button class="card-grip" aria-label="${words("card-grip")}" data-tip="${words("card-grip")}">
-  <svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true">${[2, 8, 14].map(y => [2, 8].map(x =>
+  <svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true">${[2, 8].map(y => [2, 8, 14].map(x =>
     `<circle cx="${x}" cy="${y}" r="1.6"/>`).join("")).join("")}</svg></button>`;
 
 //a tutorial card moves by its grip (dragged, or with the arrow keys; shift moves further). It keeps that offset from
