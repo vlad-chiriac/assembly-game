@@ -100,7 +100,9 @@ main { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 
 }
 h1 { font-size: 22px; margin: 0; }
 /* the reading settings stay on show (hidden behind a button, few would find them) */
-.palettes { grid-area: settings; display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 14px; }
+/* (they sit over the tinted strip behind the stage, which reaches up into them when they are above the stage) */
+.palettes { grid-area: settings; display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 14px; position: relative;
+  z-index: 1; }
 /* beside the stage, the settings stay in view, one group under another, each name centred above its buttons, one
    button per line (all as wide as the widest), so the column is narrow */
 @media (min-width: 1181px) {
@@ -124,10 +126,7 @@ h1 { font-size: 22px; margin: 0; }
 .rail-stage { display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; font: inherit;
   color: var(--ink); text-align: left; cursor: pointer; }
 .rail-num { box-sizing: border-box; flex: none; display: grid; place-items: center; width: 2.4em; min-height: 2.1em;
-  border: 1px solid var(--btn-edge); background: var(--btn-light); border-radius: var(--btn-radius);
-  transition: background-color .15s, border-color .15s; }
-.rail-stage:hover .rail-num { border-color: var(--accent); }
-.rail-stage[aria-current="step"] .rail-num { background: var(--accent); border-color: var(--accent); color: #fff; }
+  font-variant-numeric: tabular-nums; }
 /* the block names and the current stage's name only show where the rail has room for them (beside the stage) */
 .rail-head, .rail-name, .rail-word { display: none; }
 @media (min-width: 1181px) {
@@ -145,14 +144,8 @@ h1 { font-size: 22px; margin: 0; }
 .stage-side.open .rail-name { display: block; font-size: .9em; line-height: 1.2; }
 .stage-side.open .rail-stage { width: 100%; padding-right: 8px; border-radius: var(--btn-radius); }
 .stage-side.open .rail-stage:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
-/* buttons not chosen: lighter than the page, with a darker edge, so they stand out from it (the page is the card colour) */
-:is(.palette, #progress) button:not([aria-pressed="true"], [aria-current="step"], .block-name) {
-  background: var(--btn-light); border-color: var(--btn-edge); }
-:is(.palette, #progress) button:not([aria-pressed="true"], [aria-current="step"], .block-name):hover {
-  border-color: var(--accent); }
 .palette { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--small); color: var(--muted); }
-.palette button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 6px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
-.palette button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+.palette button { padding: 3px 10px; font-size: 13px; }
 /* the sequence box: the same in every puzzle (plain text in the OLC stages, one cell per letter in the k-mer stages) */
 /* its box (soft background, 3px left edge, same padding) is reused for solved text, in the "correct" colour, without its font */
 .sentence, .solved { background: var(--box-bg, var(--soft)); border-left: 3px solid var(--box-edge, var(--accent)); padding: 6px 10px; margin: 0 0 10px; white-space: pre-wrap; }
@@ -185,9 +178,7 @@ a { color: var(--accent); }
 
 /* the stage list: a menu that opens from the left, from the Stages button (a11y-dialog keeps the keyboard in it and
    closes it with Esc). Its size follows the window's height, so all the stages fit without scrolling */
-.menu-open { grid-area: stages; position: sticky; top: 16px; justify-self: start; border: 1px solid var(--line);
-  background: var(--card); color: var(--ink); border-radius: 8px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
-.menu-open:hover { border-color: var(--accent); }
+.menu-open { grid-area: stages; position: sticky; top: 16px; justify-self: start; padding: 6px 12px; font-size: 14px; }
 /* under the button's name, which stage of how many is shown (the menu hides the list, so the button says where you are) */
 #menu-where { display: block; font-size: 12px; color: var(--muted); text-align: center; }
 #stage-menu { position: fixed; inset: 0; z-index: 70; }
@@ -201,13 +192,10 @@ a { color: var(--accent); }
 .menu-close { border: none; background: none; font-size: 1.6em; line-height: 1; padding: 0 .2em; cursor: pointer; color: var(--ink); }
 #progress { display: flex; flex-direction: column; gap: .6em; }
 #progress .block-stages { display: flex; flex-direction: column; gap: 2px; }
-#progress button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 6px;
-  padding: .15em .7em; font-size: 1em; line-height: 1.35; text-align: left; cursor: pointer; }
+#progress button { padding: .15em .7em; font-size: 1em; line-height: 1.35; text-align: left; }
 #progress .block-name { border: none; background: none; padding: .1em .3em; font-weight: bold; color: var(--ink); }
 #progress .block.current .block-name { color: var(--accent); }
 input { accent-color: var(--accent); }
-#progress button:disabled { opacity: .35; cursor: not-allowed; }
-#progress button[aria-current="step"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 /* a stage showing two panes (below) or a drag-and-drop board widens into the room the side columns leave (a wider
    reads box wraps its reads into fewer lines). How wide follows the window's height: the right pane is as tall as
@@ -696,12 +684,10 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
   .centre > :is(h1, .sub, .nav, footer) { box-sizing: border-box; max-width: var(--frame-w, none); margin-inline: auto; }
 }
 .nav-top { margin: 0 0 12px; }
-.btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); background: var(--card); font-size: 14px; cursor: pointer; }
-.btn.fill { background: var(--accent); color: #fff; }
+.btn { padding: 6px 14px; font-size: 14px; }
 /* repeats stage: the box for the student's own line */
 .own-line { max-width: 75ch; }
 .own-line input { font-family: "Courier New", monospace; font-weight: bold; font-size: 16px; width: 32ch; padding: 4px 6px; }
-.btn:disabled { opacity: .35; cursor: default; }
 /* active recall: one button per answer; once answered, the one picked and the right one say why */
 .answer { display: block; width: 100%; margin-top: 8px; padding: 8px 14px; font: var(--text)/1.5 system-ui, sans-serif; text-align: left; color: var(--ink); border-color: var(--edge); }
 .answer:hover:enabled { border-color: var(--accent); background: var(--soft); }
@@ -866,7 +852,6 @@ footer li { margin-bottom: 4px; }
 [hidden] { display: none !important; }
 .k-pick { display: contents; }
 .choice input { font: 14px "Courier New", monospace; padding: 3px 6px; }
-.btn.on { background: var(--accent); color: #fff; }
 .fg { resize: vertical; overflow: hidden; position: relative; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); margin-top: 8px; }
 .fg svg { display: block; }
 .fg .node rect { fill: var(--card); stroke: var(--edge); }
@@ -905,7 +890,7 @@ footer li { margin-bottom: 4px; }
 @keyframes flash-chip { 50% { background: var(--accent); color: #fff; } }
 .zoom-wrap { position: relative; }
 .zoom-ctl { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 4px; z-index: 5; }
-.zoom-ctl .btn { padding: 2px 9px; font-size: 12px; background: var(--card); }
+.zoom-ctl .btn { padding: 2px 9px; font-size: 12px; }
 .fg .wlabel { font: 11px system-ui, sans-serif; fill: var(--accent); }
 .fg .wlabel.big { font: bold 14px system-ui, sans-serif; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 4px; }
 .rcol { display: inline-block; vertical-align: top; margin: 4px 0; transition: margin .5s; }
@@ -985,7 +970,6 @@ body:not(.editing) .edit-only { display: none !important; }
 #te h4 { margin: 18px 0 4px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 #te .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 #te .btn { font-size: 12px; padding: 4px 9px; }
-#te .btn.on { background: var(--accent); color: #fff; }
 #te input[type=search] { width: 100%; box-sizing: border-box; padding: 5px 8px; margin-bottom: 6px; }
 /* each text's box shows it as on the page (or as html with the HTML button on) */
 .te-box { border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px; background: var(--card); font: 15px/1.55 system-ui, sans-serif; min-height: 1.5em; }
@@ -1005,24 +989,36 @@ body:not(.editing) .edit-only { display: none !important; }
 .te-hover { outline: 2px dashed var(--accent) !important; cursor: crosshair !important; }
 
 /* ---- one look for every button ----
-   three kinds: filled (the next thing to do), outlined on a light fill (everything else), and quiet icon buttons (read
-   aloud, close). All share one corner, one edge colour, one focus ring and the same Lucide icons. A button that can't
-   be used yet keeps its words readable but loses its fill and gets a dashed edge, so it reads as "later", not "broken" */
-:root { --btn-radius: 8px; --btn-light: color-mix(in srgb, var(--card) 35%, #fff);
-  --btn-edge: color-mix(in srgb, var(--card) 55%, #000); }
+   every button is drawn by one recipe that reads four values (--b-bg, --b-fg, --b-edge, --b-lift); each kind and
+   state only changes those. A plain button is a light fill with a soft edge and a faint shadow under it; the chosen
+   option, the current stage and the next thing to do are filled with the button colour; under the pointer the edge
+   takes the button colour. A button that can't be used yet keeps its words readable but loses its fill and gets a
+   dashed edge, so it reads as "later", not "broken". Quiet icon buttons (read aloud, close) have no box */
+:root { --btn-radius: 8px; --btn-bg: color-mix(in srgb, var(--card) 25%, #fff);
+  --btn-edge: color-mix(in srgb, var(--ink) 24%, transparent);
+  --btn-lift: 0 1px 2px color-mix(in srgb, var(--ink) 16%, transparent); }
 .icon { width: 1.1em; height: 1.1em; vertical-align: -.18em; fill: none; stroke: currentColor; stroke-width: 2.25;
   stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .icon-play { width: .95em; height: .95em; vertical-align: -.12em; fill: currentColor; stroke-width: 1.5; }
-:is(.btn, .menu-open, .rail-open, .palette button, #progress button:not(.block-name)) {
-  border-radius: var(--btn-radius); transition: background-color .15s, border-color .15s, color .15s; }
-.btn { border: 1px solid var(--btn-edge); background: var(--btn-light); color: var(--ink); line-height: 1.4; }
-.btn.fill, .btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-.btn:hover:enabled { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--btn-light)); }
-.btn:is(.fill, .on):hover:enabled { background: color-mix(in srgb, var(--accent) 82%, #fff); }
-.btn:active:enabled { transform: translateY(1px); }
-.btn:not(.answer):disabled { opacity: 1; background: transparent; border: 1px dashed var(--btn-edge); color: var(--muted); }
-.menu-open, .rail-open { background: var(--btn-light); border: 1px solid var(--btn-edge); color: var(--ink); }
-.menu-open:hover, .rail-open:hover { border-color: var(--accent); }
+:where(.btn, .menu-open, .rail-open, .rail-num, .palette button, #progress button:not(.block-name)) {
+  --b-bg: var(--btn-bg); --b-fg: var(--ink); --b-edge: var(--btn-edge); --b-lift: var(--btn-lift);
+  background: var(--b-bg); color: var(--b-fg); border: 1px solid var(--b-edge); border-radius: var(--btn-radius);
+  box-shadow: var(--b-lift); font-family: inherit; font-weight: 500; line-height: 1.4; cursor: pointer;
+  transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s; }
+/* under the pointer */
+:where(.btn, .menu-open, .rail-open, .palette button, #progress button:not(.block-name)):hover:enabled,
+.rail-stage:hover .rail-num { --b-edge: var(--accent); --b-bg: color-mix(in srgb, var(--accent) 8%, var(--btn-bg)); }
+/* chosen, current, or the next thing to do */
+:where(.btn.fill, .btn.on, .palette button[aria-pressed="true"], #progress button[aria-current="step"]),
+.rail-stage[aria-current="step"] .rail-num { --b-bg: var(--accent); --b-edge: var(--accent); --b-fg: #fff; }
+:where(.btn.fill, .btn.on, .palette button[aria-pressed="true"], #progress button[aria-current="step"]):hover:enabled,
+.rail-stage[aria-current="step"]:hover .rail-num { --b-bg: color-mix(in srgb, var(--accent) 85%, #fff); }
+/* pressed: pushed down onto the page */
+:where(.btn, .menu-open, .rail-open, .palette button, #progress button):active:enabled { transform: translateY(1px);
+  --b-lift: none; }
+/* not usable yet */
+:where(.btn:not(.answer), #progress button):disabled { --b-bg: transparent; --b-fg: var(--muted); --b-lift: none;
+  border-style: dashed; cursor: default; }
 /* the read aloud button: a speaker drawn in the text colour, not a coloured emoji */
 .listen { color: var(--muted); line-height: 1; vertical-align: middle; }
 .listen:hover, .listen.on { color: var(--ink); }
@@ -1031,15 +1027,18 @@ body:not(.editing) .edit-only { display: none !important; }
 /* one focus ring for everything that takes the keyboard (anything with its own ring keeps it) */
 :where(button, a, input, select, summary, [tabindex]:not([tabindex="-1"])):not(.tile):focus-visible {
   outline: 3px solid var(--accent); outline-offset: 2px; }
-/* the reading settings: each group is one block of joined buttons (pick one), the chosen one filled */
-.palette button { font-size: 13px; }
+/* the reading settings: each group is one segmented control (pick one). Its options sit in a shallow tray without
+   their own edges; the chosen one is filled and raised out of it */
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: calc(var(--btn-radius) + 3px);
+  background: color-mix(in srgb, var(--ink) 7%, var(--card));
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent); }
+.seg button { --b-bg: transparent; --b-edge: transparent; --b-lift: none; }
+.seg button:hover:not([aria-pressed="true"]) { --b-bg: color-mix(in srgb, var(--ink) 8%, transparent);
+  --b-edge: transparent; }
+.seg button[aria-pressed="true"] { --b-bg: var(--accent); --b-edge: var(--accent); --b-fg: #fff; --b-lift: var(--btn-lift); }
 @media (min-width: 1181px) {
-  .palettes .palette { gap: 0; }
-  .palettes .palette > span { margin-bottom: 4px; }
-  .palettes .palette button { position: relative; border-radius: 0; margin-top: -1px; }
-  .palettes .palette > span + button { border-radius: var(--btn-radius) var(--btn-radius) 0 0; margin-top: 0; }
-  .palettes .palette > button:last-child { border-radius: 0 0 var(--btn-radius) var(--btn-radius); }
-  .palettes .palette button[aria-pressed="true"], .palettes .palette button:hover { z-index: 1; }
+  .palettes .palette > span { margin-bottom: 2px; }
+  .palettes .seg { display: flex; flex-direction: column; }
 }
 </style>
 </head>
@@ -6781,6 +6780,11 @@ document.getElementById("page-sub").innerHTML = words("page-sub");
 function make_toggle(name) {
   const box = document.getElementById(name);
   const buttons = [...box.querySelectorAll("button")];
+  //the group's buttons sit together in one tray (the segmented control)
+  const seg = document.createElement("div");
+  seg.className = "seg";
+  seg.append(...buttons);
+  box.appendChild(seg);
   box.setAttribute("aria-label", words(name + "-label"));
   box.querySelector("span").innerHTML = words(name + "-label");
   function set(value) {
