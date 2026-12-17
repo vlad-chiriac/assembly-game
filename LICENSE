@@ -8,10 +8,12 @@ The full licence text is below.
 It is adapted from material by the Galaxy Training Network, also licensed
 CC BY 4.0 (https://training.galaxyproject.org).
 
-index.html also contains two libraries that keep their own licences:
+index.html also contains three libraries that keep their own licences:
   - D3 v4.8.0, (c) Mike Bostock, BSD 3-Clause licence (https://d3js.org)
   - a11y-dialog v8.1.5, (c) Kitty Giraudel, MIT licence
     (https://a11y-dialog.netlify.app)
+  - Floating UI v1.8.0, (c) Floating UI contributors, MIT licence
+    (https://floating-ui.com)
 
 -----------------------------------------------------------------------
 

@@ -8,4 +8,4 @@ The whole game is one file, `index.html`. It needs no installation or internet c
 
 ## Licence
 
-[CC BY 4.0](LICENSE). The game is adapted from material by the [Galaxy Training Network](https://training.galaxyproject.org). The D3 and a11y-dialog libraries inside `index.html` keep their own licences (see [LICENSE](LICENSE)).
+[CC BY 4.0](LICENSE). The game is adapted from material by the [Galaxy Training Network](https://training.galaxyproject.org). The D3, a11y-dialog and Floating UI libraries inside `index.html` keep their own licences (see [LICENSE](LICENSE)).
