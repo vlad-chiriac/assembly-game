@@ -627,6 +627,8 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 @keyframes replace-base { to { opacity: 0; } }
 @keyframes slide-base { from { transform: translateX(var(--shift)); } }
 .phred-table { border-collapse: collapse; margin: 8px 0; }
+/* 4.1's small table sits in the middle of its card */
+.phred-table:not(.report) { margin-inline: auto; }
 .phred-table th, .phred-table td { padding: 2px 12px; text-align: center; border-bottom: 1px solid var(--line); }
 /* the assembly report: a small graph for each k (click one to pick it), then the contigs beside the quast table, on
    the same two columns as the graphs, so the contigs sit under the first graph and the table under the second */
