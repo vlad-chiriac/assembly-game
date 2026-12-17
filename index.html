@@ -670,13 +670,13 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .keypoints h3 { font-size: var(--text); margin: 0 0 4px; color: var(--accent); }
 .keypoints ul { margin: 0; padding-left: 20px; }
 .nav { display: flex; justify-content: space-between; margin: 14px 0 24px; }
-/* the guide lines (a shade darker than the page, a little outside the widest card) and the page's title, buttons and
-   footer lined up with that card */
+/* the guide lines (a shade darker than the page, a little outside the widest card), the strip between them tinted
+   halfway between the page and the cards, and the page's title, buttons and footer lined up with that card */
 @media (min-width: 721px) {
-  .centre { position: relative; }
+  .centre { position: relative; z-index: 0; }
   .centre::before { content: ""; position: absolute; top: -24px; bottom: -60px; left: 50%; transform: translateX(-50%);
     width: calc(var(--frame-w, 100%) + 28px); border-inline: 1px solid color-mix(in srgb, var(--card) 90%, #000);
-    pointer-events: none; }
+    background: color-mix(in srgb, var(--card) 50%, var(--soft)); z-index: -1; pointer-events: none; }
   .centre > :is(h1, .sub, .nav, footer) { box-sizing: border-box; max-width: var(--frame-w, none); margin-inline: auto; }
 }
 .nav-top { margin: 0 0 12px; }
