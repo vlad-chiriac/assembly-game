@@ -181,6 +181,38 @@ input { accent-color: var(--accent); }
 #progress button:disabled { opacity: .35; cursor: not-allowed; }
 #progress button[aria-current="step"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 
+/* a stage showing two panes (below) widens into the room the side columns leave. How wide follows the window's
+   height: the right pane is as tall as the window, so past about twice the height a wider stage only adds empty
+   space round the picture. Stages without two panes keep the narrower column (a pane still hidden counts, so the
+   stage does not jump wider halfway through) */
+@media (min-width: 1000px) {
+  main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side)) .centre {
+    max-width: max(920px, calc(100svh * 2)); }
+}
+@media (min-width: 1181px) {
+  main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side)) {
+    grid-template-columns: max-content minmax(0, 1fr) max-content; }
+}
+/* two panes on a large screen: the text and controls on the left, and on the right the picture or graph with what
+   it links to, as tall as the window, so the cause and the effect are in sight together (spatial contiguity) */
+.graph-split[hidden] { display: none; }
+@media (min-width: 1000px) {
+  .graph-split { display: grid; grid-template-columns: minmax(250px, 32%) minmax(0, 1fr); column-gap: 20px; align-items: start; }
+  .graph-split > * { grid-column: 1; min-width: 0; }
+  .graph-split > .graph-pane { grid-column: 2; grid-row: 1 / span 40; position: sticky; top: 12px;
+    display: flex; flex-direction: column; height: calc(100svh - 24px); }
+  .graph-pane > * { flex: none; }
+  .graph-pane > .fg { flex: 1 1 0; height: auto !important; min-height: 0 !important; resize: none; }
+  .graph-split .sentence { word-break: break-all; }
+  /* the illumina slideshow: text and buttons on the left; the caption, picture and read rows on the right */
+  .tint-card.strand-slides.side-by-side:not(.read-slides) { display: grid; grid-template-columns: minmax(250px, 32%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, max-content) auto 1fr; column-gap: 20px; height: calc(100svh - 24px); max-height: none; }
+  .tint-card.strand-slides.side-by-side:not(.read-slides) > .slide-text { grid-column: 1; grid-row: 1; overflow-y: auto; }
+  .tint-card.strand-slides.side-by-side:not(.read-slides) > .buttons { grid-column: 1; grid-row: 2; flex-wrap: wrap; align-self: start; }
+  .tint-card.strand-slides.side-by-side:not(.read-slides) > .slide-figure { grid-column: 2; grid-row: 1 / 4; min-height: 0; }
+  .tint-card.strand-slides.side-by-side:not(.read-slides) .slide-figure > .slide-panel { flex: 1 1 0; height: auto; }
+}
+
 /* running text stays under about 75 characters a line, easier to read than the stage's full width (pictures, boards
    and tables keep the full width). A slideshow's text keeps the card's width: narrower, it would be taller and push
    the picture off a short screen */
@@ -4748,10 +4780,9 @@ function show_kmers(area, stage, set_checks_ready) {
     <div class="buttons"><span class="k-pick"></span>
       ${text_button("kmer-window-cut", "fill chop")}${solve_button()}</div>
     ${pool_part("label-pool-plain")}<div class="msg chop-msg" aria-live="polite"></div>
-    <div class="chain-part" hidden>${words("graphs-chain")}
-      <div class="fg chain"></div>${spelled_part()}
-      <div class="kpile chain-picks"></div><div class="msg chain-msg" aria-live="polite"></div>
-      <p class="ov-legend">${words("ov-legend")}</p></div></div>`;
+    <div class="chain-part graph-split" hidden>${words("graphs-chain")}
+      <div class="graph-pane"><p class="ov-legend">${words("ov-legend")}</p><div class="fg chain"></div></div>${spelled_part()}
+      <div class="kpile chain-picks"></div><div class="msg chain-msg" aria-live="polite"></div></div></div>`;
   //the k − 1 overlap cards go first
   area.insertAdjacentHTML("afterbegin", kmer_overlap_figure());
   let letters = area.querySelector(".letters");
@@ -4898,9 +4929,9 @@ function show_build(area) {
     <div class="buttons">${text_button("build-chop", "fill", "disabled")}</div>
     ${pool_part()}
     <div class="buttons">${text_button("build-grow", "fill", "disabled")}</div>
-    ${legend_part()}
-    <div class="fg"></div>
+    <div class="graph-pane">${legend_part()}<div class="fg"></div></div>
     <div class="msg ask"></div>${spelled_part()}${note_part("note-build-graph")}`;
+  area.classList.add("graph-split");
   const [seq_button, chop_button, grow_button] = area.querySelectorAll(".buttons button");
   const reads_box = area.querySelector(".reads-box");
   const pool = area.querySelector(".kpile");
@@ -5413,7 +5444,8 @@ function show_strands(part) {
     <div class="reads-box strand-read-box"></div>
     <div class="buttons">${text_button("dna-strands-as-read")}${text_button("dna-strands-add")}</div>
     ${pool_part()}
-    <div class="fg"></div>${spelled_part("label-contigs")}<p class="msg strands-msg" aria-live="polite"></p>`;
+    <div class="graph-pane"><div class="fg"></div></div>${spelled_part("label-contigs")}<p class="msg strands-msg" aria-live="polite"></p>`;
+  part.classList.add("graph-split");
   const [read_button, add_button] = part.querySelectorAll(".buttons button");
   const reads_box = part.querySelector(".strand-read-box");
   const pool = part.querySelector(".kpile");
@@ -5501,7 +5533,7 @@ function show_repeats(area, stage) {
     <div class="more choice" hidden><span class="k-pick"></span></div>
     <div class="buttons">${text_button("repeat-run", "fill repeat-run")}</div>
     ${pool_part()}
-    <p class="ov-legend">${words("ov-legend")}</p><div class="fg ring"></div>${spelled_part("label-contigs")}${note_part("note-" + key("graph"))}
+    <div class="graph-pane"><p class="ov-legend">${words("ov-legend")}</p><div class="fg ring"></div></div>${spelled_part("label-contigs")}${note_part("note-" + key("graph"))}
     ${stage.own_line ? `<details class="more own-line" hidden><summary>${words("repeat-own-toggle")}</summary>
       ${words("repeats-own", { min: own_line_min, max: own_line_max })}
       <div class="buttons"><label>${words("repeats-own-label")}
@@ -5509,7 +5541,8 @@ function show_repeats(area, stage) {
         ${text_button("repeats-own-button", "own-use")}${text_button("repeat-original", "own-reset")}</div>
       <p class="own-said" aria-live="polite"></p></details>` : ""}`;
   //with the strand step after it, the graph is the first of two activity cards
-  area.innerHTML = stage.strands ? `<div class="tint-card step-card">${words(key("graph-title"))}${steps_html}</div>` : steps_html;
+  area.innerHTML = stage.strands ? `<div class="tint-card step-card graph-split">${words(key("graph-title"))}${steps_html}</div>` : steps_html;
+  if (!stage.strands) area.classList.add("graph-split");
   const run_button = area.querySelector(".repeat-run");
   const letters = area.querySelector(".seq");
   const pile = area.querySelector(".kpile");
@@ -5787,10 +5820,11 @@ function show_debruijn(area) {
       ${text_button("dbg-step-build", "fill build-button", "hidden")}
       ${text_button("dbg-step-walk", "fill walk-button", "hidden")}
       ${text_button("dbg-again", "fill again-button", "hidden")}</div>
-    ${legend_part("hidden")}
-    <p class="ov-legend">${words("ov-legend")}</p><div class="fg"></div><div class="note-slot"></div>
+    <div class="graph-pane">${legend_part("hidden")}
+      <p class="ov-legend">${words("ov-legend")}</p><div class="fg"></div><div class="note-slot"></div></div>
     <div class="msg ask tint-card"></div>
     <div class="contigs-part" hidden><div class="label">${words("dbg-contigs-label")}</div><div class="dbg-contigs"></div></div>`;
+  area.classList.add("graph-split");
   const pile = area.querySelector(".kpile");
   const msg = area.querySelector(".msg");
   const graph = area.querySelector(".fg");
@@ -8886,7 +8920,7 @@ function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts
 
 //the illumina slideshow stage
 function show_illumina(area) {
-  const deck = make_slides(area, illumina_slides(illumina_pair()), { card_class: "strand-slides", scale_note: "*NOT TO SCALE",
+  const deck = make_slides(area, illumina_slides(illumina_pair()), { card_class: "strand-slides side-by-side", scale_note: "*NOT TO SCALE",
                                                                   detail_key: "slides-detail", detail_on: illumina_detail, fit_current_text: true });
   return () => deck.finish();
 }
