@@ -668,6 +668,15 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .keypoints h3 { font-size: var(--text); margin: 0 0 4px; color: var(--accent); }
 .keypoints ul { margin: 0; padding-left: 20px; }
 .nav { display: flex; justify-content: space-between; margin: 14px 0 24px; }
+/* the guide lines (a shade darker than the page, a little outside the widest card) and the page's title, buttons and
+   footer lined up with that card */
+@media (min-width: 721px) {
+  .centre { position: relative; }
+  .centre::before { content: ""; position: absolute; top: -24px; bottom: -60px; left: 50%; transform: translateX(-50%);
+    width: calc(var(--frame-w, 100%) + 28px); border-inline: 1px solid color-mix(in srgb, var(--card) 90%, #000);
+    pointer-events: none; }
+  .centre > :is(h1, .sub, .nav, footer) { box-sizing: border-box; max-width: var(--frame-w, none); margin-inline: auto; }
+}
 .nav-top { margin: 0 0 12px; }
 .btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); background: var(--card); font-size: 14px; cursor: pointer; }
 .btn.fill { background: var(--accent); color: #fff; }
@@ -9742,6 +9751,17 @@ function build_activity(s, area, set_checks_ready) {
 }
 const built = stages.map(() => false);
 
+//faint guide lines down the page at the edges of the shown stage's widest card (the page title and buttons line up
+//with them); measured again whenever the stage or one of its cards changes size
+const centre = document.querySelector(".centre");
+const stage_parts = sec => sec.querySelectorAll(":scope > .stage-head, :scope > .after, :scope > .activity.graph-split, " +
+  ":scope > .activity > *, :scope > .stage-checks > *");
+const frame_page = () => {
+  const widest = Math.max(0, ...[...stage_parts(sections[current])].map(el => el.offsetWidth));
+  centre.style.setProperty("--frame-w", widest ? widest + "px" : "100%");
+};
+const frame_watch = new ResizeObserver(frame_page);
+
 //show stage n and update the progress bar and buttons
 function go(n) {
   current = n;
@@ -9767,6 +9787,9 @@ function go(n) {
     sections[n].querySelectorAll("h2, h3").forEach(h => h.insertAdjacentHTML("beforeend", " " + listen_button()));
     if (fastforward && typeof finish === "function") finish();
   }
+  frame_watch.disconnect();
+  frame_watch.observe(sections[n]);
+  stage_parts(sections[n]).forEach(el => frame_watch.observe(el));
 }
 
 //show the tutorials of some stages again (by number): those stages start afresh, as the cards come up along the way
