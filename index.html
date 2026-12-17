@@ -3417,7 +3417,7 @@ function make_board(area, puzzle) {
     //a note card under the board (and the tie note, if it is showing), with an arrow to what it is about
     const wrap = area.querySelector(".board-wrap");
     const card = (key, target) => explain(wrap, words(key), target, [],
-      { at: () => tie_note.hidden ? wrap : [wrap, tie_note], side: "bottom-start" });
+      { at: () => tie_note.hidden ? wrap : [wrap, tie_note], side: "bottom-start", stay: true });
     //leaving the stage stops the demo
     const stop_if_gone = () => { if (area.offsetParent === null) throw new Error("demo left"); };
     //move the cursor (and the read it holds) to where(), easing in and out; where() is asked every frame, as the
@@ -4085,7 +4085,8 @@ function drag_card(card) {
 }
 
 //a card placed beside near.at() (an element, a rectangle or a list of them, taken together): on near.side if there
-//is room, or else on another side, slid along to stay on the screen and inside its stage. It follows them as they move every frame, until
+//is room (or always, if near.stay: the page scrolls to it instead), or else on another side, slid along to stay on the
+//screen and inside its stage. It follows them as they move every frame, until
 //the function it gives back is called. placed runs once it is first in place
 function place_card(card, near, placed) {
   const { computePosition, autoUpdate, offset, flip, shift } = FloatingUIDOM;
@@ -4098,8 +4099,8 @@ function place_card(card, near, placed) {
   const stage = card.closest("section") || "clippingAncestors";
   let first = true;
   return autoUpdate(around, card, () => computePosition(around, card, { strategy: "fixed", placement: near.side || "bottom",
-    middleware: [offset(card_gap), flip({ fallbackPlacements: ["top", "right", "left"], crossAxis: false, boundary: stage }),
-                 shift({ padding: 8, boundary: stage })] })
+    middleware: [offset(card_gap), ...(near.stay ? [] : [flip({ fallbackPlacements: ["top", "right", "left"], crossAxis: false,
+                 boundary: stage })]), shift({ padding: 8, boundary: stage })] })
     .then(({ x, y }) => {
       card.style.left = x + "px";
       card.style.top = y + "px";
