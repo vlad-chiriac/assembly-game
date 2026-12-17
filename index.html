@@ -194,6 +194,11 @@ input { accent-color: var(--accent); }
   main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap)) {
     grid-template-columns: max-content minmax(0, 1fr) max-content; }
 }
+/* in a widened stage, only the cards that hold a pane or a board use the extra width; text-heavy cards (and the
+   questions) keep the reading width, as long lines are harder to read. A card can say otherwise with wide-card or
+   narrow-card */
+.stage :is(.activity:not(.graph-split), .stage-checks) > :not(.graph-split, .side-by-side, .wide-card):not(:has(.graph-split, .side-by-side, .board-wrap)),
+.stage .narrow-card { box-sizing: border-box; max-width: 920px; }
 /* two panes on a large screen: the text and controls on the left, and on the right the picture or graph with what
    it links to, as tall as the window, so the cause and the effect are in sight together (spatial contiguity) */
 .graph-split[hidden] { display: none; }
