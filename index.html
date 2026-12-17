@@ -107,14 +107,21 @@ h1 { font-size: 22px; margin: 0; }
   .palettes .palette { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
   .palettes .palette > span { text-align: center; }
 }
-/* a wide screen shows the list of stages all the time, at the left of the stage, instead of the Stages button */
+/* a wide screen shows a narrow rail at the left of the stage instead of the Stages button: the menu button, then one
+   numbered button per stage (its name in a hover note), a little gap between blocks. The menu opens the full list */
 .stage-side { display: none; }
 @media (min-width: 1280px) {
   .menu-open { display: none; }
-  .stage-side { display: block; grid-area: stages; position: sticky; top: 16px; justify-self: start; width: 9.5em;
-    max-height: calc(100vh - 32px); overflow-y: auto; font-size: clamp(11px, 1.75svh, 14px); }
-  .stage-side h2 { font-size: 1.2em; margin: 0 0 .4em; }
+  .stage-side { display: flex; flex-direction: column; align-items: center; gap: 8px; grid-area: stages;
+    position: sticky; top: 16px; justify-self: start; max-height: calc(100vh - 32px); overflow-y: auto;
+    font-size: clamp(11px, 1.75svh, 14px); }
 }
+.stage-side button { width: 2.4em; min-height: 2.1em; border: 1px solid var(--line); background: var(--card);
+  color: var(--muted); border-radius: 6px; font-size: 1em; padding: 0; cursor: pointer; }
+.stage-side button:hover { border-color: var(--accent); }
+.stage-side .rail-open { color: var(--ink); font-size: 1.2em; }
+.stage-side .rail-block { display: flex; flex-direction: column; gap: 2px; }
+.stage-side button[aria-current="step"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .palette { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--small); color: var(--muted); }
 .palette button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 6px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
 .palette button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
@@ -818,7 +825,7 @@ footer li { margin-bottom: 4px; }
 .overlay .card { position: relative; max-width: 480px; font: var(--text)/1.55 system-ui, sans-serif; }
 /* on a touch screen (a tablet), buttons are big enough for a finger: 44 px for buttons with words, 36 px for icons */
 @media (pointer: coarse) {
-  .btn, .answer, .palette button, #progress button, .menu-open { min-height: 44px; }
+  .btn, .answer, .palette button, #progress button, .menu-open, .stage-side button { min-height: 44px; }
   .listen, .zoom-ctl .btn, .term-help { min-width: 36px; min-height: 36px; }
   #progress .block-stages { gap: 4px; }
 }
@@ -1810,7 +1817,7 @@ body:not(.editing) .edit-only { display: none !important; }
       <nav id="progress"></nav>
     </div>
   </div>
-  <nav class="stage-side" aria-labelledby="side-title"><h2 id="side-title"></h2></nav>
+  <nav class="stage-side" aria-labelledby="side-title"><button class="rail-open" id="side-title" data-a11y-dialog-show="stage-menu">☰</button></nav>
   <div class="palettes">
       <div class="palette" role="group" id="reading">
         <span id="reading-label"></span>
@@ -6595,16 +6602,11 @@ const stage_menu = new A11yDialog(document.getElementById("stage-menu"));
 progress.addEventListener("click", event => {
   if (event.target.closest(".block-stages button")) stage_menu.hide();
 });
-//on a wide screen the list of stages stays at the left, always in view; on a narrower one it opens from the button
-document.getElementById("side-title").innerHTML = words("menu-title");
+//on a wide screen a rail of stage numbers stays at the left; its menu button opens the full list
+const rail_open = document.getElementById("side-title");
+rail_open.setAttribute("aria-label", words("menu-open"));
+rail_open.dataset.tip = words("menu-open");
 const stage_side = document.querySelector(".stage-side");
-const wide_screen = matchMedia("(min-width: 1280px)");
-function place_stage_list() {
-  if (wide_screen.matches) stage_menu.hide();
-  (wide_screen.matches ? stage_side : document.querySelector(".menu-panel")).appendChild(progress);
-}
-wide_screen.addEventListener("change", place_stage_list);
-place_stage_list();
 const stage_box = document.getElementById("stages");
 
 //hover notes drawn by the page instead of the browser: anything with a title (or an svg <title> inside it) gets
@@ -6758,7 +6760,7 @@ let current = 0;
 //one section per stage: its heading, text and activity are filled in when it is built
 //the stage list on the left groups the stages into blocks (a stage with a `block` starts a new one), each block's
 //stages always listed under its name
-const stage_buttons = [];
+const stage_buttons = [], rail_buttons = [];
 const sections = stages.map((s, n) => {
   const sec = document.createElement("section");
   sec.className = "stage";
@@ -6776,11 +6778,18 @@ const sections = stages.map((s, n) => {
       const own = stage_buttons.map((b, i) => i).filter(i => block.contains(stage_buttons[i]));
       if (own.length) go(own[(own.indexOf(current) + 1) % own.length]);
     });
+    stage_side.insertAdjacentHTML("beforeend", `<div class="rail-block"></div>`);
   }
   const b = document.createElement("button");
   b.addEventListener("click", () => go(n));
   progress.lastElementChild.querySelector(".block-stages").appendChild(b);
   stage_buttons.push(b);
+  //the same stage on the rail: just its number
+  const r = document.createElement("button");
+  r.textContent = n + 1;
+  r.addEventListener("click", () => go(n));
+  stage_side.lastElementChild.appendChild(r);
+  rail_buttons.push(r);
   return sec;
 });
 
@@ -9629,8 +9638,8 @@ const built = stages.map(() => false);
 function go(n) {
   current = n;
   sections.forEach((sec, i) => { sec.hidden = i !== n; });
-  stage_buttons.forEach((b, i) => {
-    if (i === n) b.setAttribute("aria-current", "step");
+  stage_buttons.concat(rail_buttons).forEach(b => {
+    if (b === stage_buttons[n] || b === rail_buttons[n]) b.setAttribute("aria-current", "step");
     else b.removeAttribute("aria-current");
   });
   progress.querySelectorAll(".block").forEach(block => block.classList.toggle("current", block.contains(stage_buttons[n])));
@@ -9667,6 +9676,8 @@ function remake() {
   document.getElementById("footer").innerHTML = words("footer");
   stage_buttons.forEach((b, n) => {
     b.innerHTML = `${n + 1} ${words(stages[n].name + "-short")}`;
+    rail_buttons[n].dataset.tip = b.textContent;
+    rail_buttons[n].setAttribute("aria-label", b.textContent);
   });
   built.fill(false);
   go(current);
