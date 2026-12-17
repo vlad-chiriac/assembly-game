@@ -136,19 +136,21 @@ h1 { font-size: 22px; margin: 0; }
 .stage-side .rail-open { --b-bg: transparent; --b-edge: transparent; --b-lift: none; color: var(--muted); }
 .stage-side .rail-open:hover, .stage-side.open .rail-open { --b-bg: color-mix(in srgb, var(--ink) 8%, transparent);
   --b-edge: transparent; color: var(--ink); }
-/* the block names and the current stage's name only show where the rail has room for them (beside the stage) */
+/* the current stage's name only shows where the rail has room for it (beside the stage); the block names only show
+   while the rail is open */
 .rail-head, .rail-name, .rail-word { display: none; }
 @media (min-width: 1181px) {
   .stage-side { width: 8em; }
   .rail-word { display: inline; font-size: .85em; }
-  .rail-head { display: block; font-size: .75em; line-height: 1.2; color: var(--muted); margin: 2px 0 1px; }
   .rail-stage[aria-current="step"] .rail-name { display: block; font-size: .8em; line-height: 1.2; }
 }
-/* the open rail: every block's and every stage's name, on a note card (the same card as the tutorial notes) over the
-   edge of the page, so the page stays where it is. Block names are bold, as in the phone's stage list; each stage is
-   one row, tinted under the pointer, and the current stage's whole row is filled */
-.stage-side.open { z-index: 20; width: max-content; max-width: 20em; margin: -12px; padding: 10px 14px 12px 10px;
-  background: var(--card); border: 2px solid var(--accent); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+/* the open rail: every block's and every stage's name, over the edge of the page so the page stays where it is. It is
+   a menu, not a card: the page's own colour, a thin grey edge and a soft shadow, no coloured border. Block names are
+   bold, as in the phone's stage list; each stage is one row, tinted under the pointer, and the current stage's whole
+   row is filled */
+.stage-side.open { z-index: 20; width: max-content; max-width: 20em; margin: -9px; padding: 8px 12px 10px 8px;
+  background: var(--card); border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-radius: var(--btn-radius); box-shadow: 0 8px 28px rgba(0,0,0,.14); }
 .stage-side.open .rail-word { display: inline; font-size: .85em; }
 .stage-side.open .rail-block { gap: 1px; }
 .stage-side.open .rail-head { display: block; font-size: .85em; font-weight: bold; line-height: 1.2; color: var(--ink);
