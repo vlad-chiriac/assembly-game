@@ -123,6 +123,16 @@ h1 { font-size: 22px; margin: 0; }
 .stage-side .rail-open { color: var(--ink); font-size: 1.2em; }
 .stage-side .rail-block { display: flex; flex-direction: column; gap: 2px; }
 .stage-side button[aria-current="step"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* the block names and the current stage's name only show where the rail has room for them (beside the stage) */
+.rail-head, .rail-name, .rail-word { display: none; }
+.rail-row { display: flex; align-items: center; gap: 6px; }
+@media (min-width: 1181px) {
+  .stage-side { width: 8em; align-items: flex-start; }
+  .stage-side .rail-open { width: auto; padding: 0 .6em; display: flex; align-items: center; gap: .4em; }
+  .rail-word { display: inline; font-size: .85em; }
+  .rail-head { display: block; font-size: .8em; line-height: 1.2; color: var(--muted); margin: 2px 0 1px; }
+  .rail-block button[aria-current="step"] + .rail-name { display: block; font-size: .8em; line-height: 1.2; color: var(--ink); }
+}
 .palette { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--small); color: var(--muted); }
 .palette button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 6px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
 .palette button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
@@ -184,11 +194,12 @@ input { accent-color: var(--accent); }
 
 /* a stage showing two panes (below) or a drag-and-drop board widens into the room the side columns leave (a wider
    reads box wraps its reads into fewer lines). How wide follows the window's height: the right pane is as tall as
-   the window, so past about twice the height a wider stage only adds empty space round the picture. Other stages
+   the window, so past about twice the height a wider stage only adds empty space round the picture, and past about
+   1400px the text and the picture it describes end up too far apart to look between them easily. Other stages
    keep the narrower column (a pane still hidden counts, so the stage does not jump wider halfway through) */
 @media (min-width: 1000px) {
   main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap, .wide-card)) .centre {
-    max-width: max(920px, calc(100svh * 2)); }
+    max-width: min(1400px, max(920px, calc(100svh * 2))); }
 }
 @media (min-width: 1181px) {
   main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap, .wide-card)) {
@@ -214,14 +225,24 @@ main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap, .wid
     display: flex; flex-direction: column; height: calc(100svh - 24px); }
   .graph-pane > * { flex: none; }
   .graph-pane > .fg { flex: 1 1 0; height: auto !important; min-height: 0 !important; resize: none; }
-  .graph-split .sentence { word-break: break-all; }
-  /* the illumina slideshow: text and buttons on the left; the caption, picture and read rows on the right */
+  /* the narrow left column: a sequence breaks anywhere, but a fasta header still breaks between words */
+  .graph-split .sentence { overflow-wrap: anywhere; }
+  /* and a long read wraps onto more lines inside its own outline, so the reads box scrolls down, never sideways */
+  .graph-split .dbg-reads .rcol { display: block; margin-right: 0; }
+  .graph-split .dbg-reads .rcol .letters { flex-wrap: wrap; }
+  /* before anything is built, the empty graph box says what will appear in it */
+  .graph-pane > .fg { position: relative; }
+  .graph-pane > .fg:not(:has(svg > g > g > *))::before { content: var(--graph-empty); position: absolute; inset: 40% 10% auto;
+    text-align: center; color: var(--muted); font-size: var(--small); pointer-events: none; }
+  /* the illumina slideshow: text and buttons on the left; the caption, picture and read rows on the right. The
+     picture's box is as tall as the flow-cell drawing needs at the column's width (not the whole window), and starts
+     at the top under the caption, so a short drawing does not float in empty space far from its caption and legend */
   .tint-card.strand-slides.side-by-side:not(.read-slides) { display: grid; grid-template-columns: minmax(250px, 32%) minmax(0, 1fr);
-    grid-template-rows: minmax(0, max-content) auto 1fr; column-gap: 20px; height: calc(100svh - 24px); max-height: none; }
+    grid-template-rows: minmax(0, max-content) auto 1fr; column-gap: 20px; max-height: calc(100svh - 24px); }
   .tint-card.strand-slides.side-by-side:not(.read-slides) > .slide-text { grid-column: 1; grid-row: 1; overflow-y: auto; }
   .tint-card.strand-slides.side-by-side:not(.read-slides) > .buttons { grid-column: 1; grid-row: 2; flex-wrap: wrap; align-self: start; }
-  .tint-card.strand-slides.side-by-side:not(.read-slides) > .slide-figure { grid-column: 2; grid-row: 1 / 4; min-height: 0; }
-  .tint-card.strand-slides.side-by-side:not(.read-slides) .slide-figure > .slide-panel { flex: 1 1 0; height: auto; }
+  .tint-card.strand-slides.side-by-side:not(.read-slides) > .slide-figure { grid-column: 2; grid-row: 1 / 4; min-height: 0;
+    container-type: inline-size; }
   /* a slideshow with a title: the title across the top, then the text and buttons on the left, the picture on the right */
   .tint-card.side-by-side.step-card { display: grid; grid-template-columns: minmax(250px, 32%) minmax(0, 1fr);
     grid-template-rows: auto auto auto 1fr; column-gap: 20px; align-items: start; }
@@ -246,6 +267,8 @@ main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap, .wid
    and tables keep the full width). A slideshow's text keeps the card's width: narrower, it would be taller and push
    the picture off a short screen */
 .stage .intro, .stage .after, .puzzle > p { max-width: 75ch; }
+/* the same inside cards (pictures, tables and slideshow text keep the card's width) */
+.tint-card :is(p, li):not(.slide-text *, .slide-text) { max-width: 75ch; }
 /* stage card */
 .stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
 .stage p { margin: 0 0 10px; }
@@ -986,6 +1009,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="palette-rg">Red–green safe</div>
   <div data-key="palette-by">Blue–yellow safe</div>
   <div data-key="menu-open">Stages</div>
+  <div data-key="graph-empty">The graph will appear here once we build it, using the steps on the left.</div>
   <div data-key="menu-where">{n} of {total}</div>
   <div data-key="menu-title">Stages</div>
   <div data-key="menu-close">Close the list of stages</div>
@@ -1880,7 +1904,7 @@ body:not(.editing) .edit-only { display: none !important; }
       <nav id="progress"></nav>
     </div>
   </div>
-  <nav class="stage-side" aria-labelledby="side-title"><button class="rail-open" id="side-title" data-a11y-dialog-show="stage-menu">☰</button></nav>
+  <nav class="stage-side" aria-labelledby="side-title"><button class="rail-open" id="side-title" data-a11y-dialog-show="stage-menu">☰<span class="rail-word"></span></button></nav>
   <div class="palettes">
       <div class="palette" role="group" id="reading">
         <span id="reading-label"></span>
@@ -2911,7 +2935,7 @@ function show_sequencing(area) {
     { key: "cover-5", render: () => frame({ shown: copies, zoom: true, consensus: true }), now: "now-cover-consensus" }
   ];
   const deck = make_slides(area, slides.map(slide => ({ ...slide, id: slide.key, text_key: slide.key })),
-                           { title: words("cover-slides-title"), card_class: "side-by-side" });
+                           { title: words("cover-slides-title") });
   show_coverage_explorer(area);
   return () => deck.finish();
 }
@@ -6678,6 +6702,8 @@ progress.addEventListener("click", event => {
 const rail_open = document.getElementById("side-title");
 rail_open.setAttribute("aria-label", words("menu-open"));
 rail_open.dataset.tip = words("menu-open");
+rail_open.querySelector(".rail-word").textContent = words("menu-open");
+document.documentElement.style.setProperty("--graph-empty", JSON.stringify(words("graph-empty")));
 const stage_side = document.querySelector(".stage-side");
 const stage_box = document.getElementById("stages");
 
@@ -6850,17 +6876,17 @@ const sections = stages.map((s, n) => {
       const own = stage_buttons.map((b, i) => i).filter(i => block.contains(stage_buttons[i]));
       if (own.length) go(own[(own.indexOf(current) + 1) % own.length]);
     });
-    stage_side.insertAdjacentHTML("beforeend", `<div class="rail-block"></div>`);
+    stage_side.insertAdjacentHTML("beforeend", `<div class="rail-block"><span class="rail-head">${words(s.block)}</span></div>`);
   }
   const b = document.createElement("button");
   b.addEventListener("click", () => go(n));
   progress.lastElementChild.querySelector(".block-stages").appendChild(b);
   stage_buttons.push(b);
-  //the same stage on the rail: just its number
-  const r = document.createElement("button");
-  r.textContent = n + 1;
+  //the same stage on the rail: its number, and beside it its name (shown for the current stage only)
+  stage_side.lastElementChild.insertAdjacentHTML("beforeend",
+    `<div class="rail-row"><button>${n + 1}</button><span class="rail-name" aria-hidden="true"></span></div>`);
+  const r = stage_side.lastElementChild.lastElementChild.querySelector("button");
   r.addEventListener("click", () => go(n));
-  stage_side.lastElementChild.appendChild(r);
   rail_buttons.push(r);
   return sec;
 });
@@ -9753,6 +9779,7 @@ function remake() {
     b.innerHTML = `${n + 1} ${words(stages[n].name + "-short")}`;
     rail_buttons[n].dataset.tip = b.textContent;
     rail_buttons[n].setAttribute("aria-label", b.textContent);
+    rail_buttons[n].nextElementSibling.textContent = words(stages[n].name + "-short");
   });
   built.fill(false);
   go(current);
