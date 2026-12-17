@@ -222,6 +222,22 @@ main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap, .wid
   .tint-card.strand-slides.side-by-side:not(.read-slides) > .buttons { grid-column: 1; grid-row: 2; flex-wrap: wrap; align-self: start; }
   .tint-card.strand-slides.side-by-side:not(.read-slides) > .slide-figure { grid-column: 2; grid-row: 1 / 4; min-height: 0; }
   .tint-card.strand-slides.side-by-side:not(.read-slides) .slide-figure > .slide-panel { flex: 1 1 0; height: auto; }
+  /* a slideshow with a title: the title across the top, then the text and buttons on the left, the picture on the right */
+  .tint-card.side-by-side.step-card { display: grid; grid-template-columns: minmax(250px, 32%) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr; column-gap: 20px; align-items: start; }
+  .tint-card.side-by-side.step-card > * { grid-column: 1; }
+  .tint-card.side-by-side.step-card > h3 { grid-column: 1 / -1; }
+  .tint-card.side-by-side.step-card > .slide-figure { grid-column: 2; grid-row: 2 / 5; min-width: 0; }
+  .tint-card.side-by-side.step-card > .buttons { flex-wrap: wrap; }
+  /* 5.3: the chart after trimming appears beside the one before, so the two can be compared */
+  .trim-whole { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; align-items: start; }
+  .trim-whole > * { grid-column: 1; }
+  .trim-whole > h3 { grid-column: 1 / -1; }
+  .trim-whole > #trim-results { grid-column: 2; grid-row: 2 / span 4; }
+  /* 4.3 and the ascii table side by side: a base picked in the record lights up its character in the table */
+  .ascii-pair { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 16px; align-items: start;
+    margin-top: 18px; }
+  .ascii-pair > .tint-card { margin-top: 0; }
   /* room under the read rows for their labels (the adapter label goes below the row, clear of its bases) */
   .tint-card.strand-slides.side-by-side:not(.read-slides) .slide-below:not(:empty) { padding-bottom: 3.2em; }
 }
@@ -2895,7 +2911,7 @@ function show_sequencing(area) {
     { key: "cover-5", render: () => frame({ shown: copies, zoom: true, consensus: true }), now: "now-cover-consensus" }
   ];
   const deck = make_slides(area, slides.map(slide => ({ ...slide, id: slide.key, text_key: slide.key })),
-                           { title: words("cover-slides-title") });
+                           { title: words("cover-slides-title"), card_class: "side-by-side" });
   show_coverage_explorer(area);
   return () => deck.finish();
 }
@@ -9100,7 +9116,7 @@ function show_paired(area) {
   const solve = () => { turned = true; at = b_end; draw(); };
 
   const deck = make_slides(area, compare_slides(pair), {
-    card_class: "strand-slides read-slides",
+    card_class: "strand-slides read-slides side-by-side",
     title: words("pair-slides-title"),
     replay: true,
     animate_first: true,
@@ -9135,11 +9151,11 @@ function show_phred(area) {
     <div class="tint-card step-card numbers-part">${words("phred-numbers")}
       ${fastq_record(fastq_header(1, 2), practice_r2, quality, { numbers: true, bases: { buttons: true } })}
       <p class="msg decide-msg" aria-live="polite"></p></div>
-    <div class="tint-card step-card chars-part">${words("phred-chars")}
+    <div class="ascii-pair wide-card"><div class="tint-card step-card chars-part">${words("phred-chars")}
       ${fastq_record(fastq_header(1, 2), practice_r2, quality, { swap: true, bases: { buttons: true } })}
       <p class="msg ask pick-msg" aria-live="polite"></p></div>
     <div class="tint-card step-card chars-part">${words("phred-ascii")}
-      <div class="ascii-table">${ascii_cells}</div></div>`;
+      <div class="ascii-table">${ascii_cells}</div></div></div>`;
   const lowest = Math.min(...[...quality].map(score_of));
   const values_of = i => ({ position: i + 1, base: practice_r2[i], quality: quality[i], score: score_of(quality[i]),
                             code: quality.charCodeAt(i), chance: chance_of(score_of(quality[i])) });
@@ -9291,7 +9307,7 @@ function show_trim(area) {
       <div class="trim-quality">${fastq_record(fastq_header(1, 2), practice_r2, r2_quality, { numbers: true, swap: true })}</div>
       <div class="buttons">${text_button("trim-button", "fill trim-q")}</div>
       <p class="msg quality-msg" aria-live="polite"></p></div>
-    <div class="tint-card step-card"><h3>${words("trim-chart-title")}</h3>
+    <div class="tint-card step-card trim-whole wide-card"><h3>${words("trim-chart-title")}</h3>
       ${read_examples(false)}
       ${chart_part("trim-chart-before", sim)}
       <div data-read-text>${words("trim-chart", values)}</div>
