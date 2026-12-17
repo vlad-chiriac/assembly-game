@@ -210,11 +210,15 @@ input { accent-color: var(--accent); }
    narrow-card */
 .stage :is(.activity:not(.graph-split), .stage-checks) > :not(.graph-split, .side-by-side, .wide-card):not(:has(.graph-split, .side-by-side, .board-wrap)),
 .stage .narrow-card { box-sizing: border-box; max-width: 920px; margin-inline: auto; }
-/* and the stage's heading and text sit in the same centred column, their lines still under about 75 characters */
-main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap, .wide-card)) .stage > :is(h2, .intro, .after) {
-  box-sizing: border-box; max-width: 920px; margin-inline: auto; }
-main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap, .wide-card)) .stage > :is(.intro, .after) > * {
-  max-width: 75ch; }
+/* a card of text is only as wide as its widest part (its text, under about 75 characters a line, or a wider picture
+   or table, up to 920px), and sits in the middle, so there is no empty space at its right. The stage's heading and text
+   sit in a centred column of the same width; the lines stay left-aligned, easier to read than centred ones */
+.stage :is(.activity, .stage-checks) > .tint-card:not(.side-by-side, .wide-card, .graph-split, :has(.graph-split, .board-wrap)) {
+  box-sizing: border-box; width: fit-content; min-width: min(100%, calc(75ch + 36px)); }
+.stage > :is(h2, .intro, .after) { box-sizing: border-box; max-width: calc(75ch + 36px); margin-inline: auto; padding-inline: 18px; }
+/* (the heading's box is measured in the text's size, so it lines up with the text; its words are still heading size) */
+.stage > h2 { font-size: var(--text); font-weight: normal; }
+.stage > h2 .stage-title { font-size: 19px; font-weight: bold; }
 /* two panes on a large screen: the text and controls on the left, and on the right the picture or graph with what
    it links to, as tall as the window, so the cause and the effect are in sight together (spatial contiguity) */
 .graph-split[hidden], .graph-pane[hidden] { display: none; }
@@ -262,7 +266,7 @@ main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap, .wid
 /* running text stays under about 75 characters a line, easier to read than the stage's full width (pictures, boards
    and tables keep the full width). A slideshow's text keeps the card's width: narrower, it would be taller and push
    the picture off a short screen */
-.stage .intro, .stage .after, .puzzle > p { max-width: 75ch; }
+.puzzle > p { max-width: 75ch; }
 /* the same inside cards (pictures, tables and slideshow text keep the card's width) */
 .tint-card :is(p, li):not(.slide-text *, .slide-text) { max-width: 75ch; }
 /* stage card */
@@ -9685,7 +9689,7 @@ function build_stage(n) {
   });
   area.innerHTML = "";
   sec.cards = [];
-  sec.querySelector("h2").innerHTML = `${n + 1}. ${words(s.name + "-title")}`;
+  sec.querySelector("h2").innerHTML = `<span class="stage-title">${n + 1}. ${words(s.name + "-title")}</span>`;
   sec.querySelector(".intro").innerHTML = words(s.text);
   const checks = sec.querySelector(".stage-checks");
   checks.replaceChildren();
