@@ -109,35 +109,46 @@ h1 { font-size: 22px; margin: 0; }
   .palettes .palette > span { text-align: center; }
 }
 /* any screen bigger than a phone shows a narrow rail at the left of the stage instead of the Stages button: the menu
-   button, then one numbered button per stage (its name in a hover note), a little gap between blocks. The menu opens
-   the full list */
+   button, then one button per stage (its number in a box, its name in a hover note), a little gap between blocks.
+   The menu button opens the rail itself, with every name showing (an expanded navigation rail, not a second list) */
 .stage-side { display: none; }
 @media (min-width: 721px) {
   .menu-open { display: none; }
-  .stage-side { display: flex; flex-direction: column; align-items: center; gap: 8px; grid-area: stages;
+  .stage-side { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; grid-area: stages;
     position: sticky; top: 16px; justify-self: start; max-height: calc(100vh - 32px); overflow-y: auto;
     font-size: clamp(11px, 1.75svh, 14px); }
 }
-.stage-side button { width: 2.4em; min-height: 2.1em; border: 1px solid var(--line); background: var(--card);
-  color: var(--ink); border-radius: 6px; font-size: 1em; padding: 0; cursor: pointer; }
-.stage-side button:hover { border-color: var(--accent); }
-.stage-side .rail-open { color: var(--ink); font-size: 1.2em; }
+.rail-open { font-size: 1.2em; min-width: 2em; min-height: 1.75em; padding: 0 .5em; display: flex; align-items: center;
+  justify-content: center; gap: .4em; cursor: pointer; }
 .stage-side .rail-block { display: flex; flex-direction: column; gap: 2px; }
-.stage-side button[aria-current="step"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.rail-stage { display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; font: inherit;
+  color: var(--ink); text-align: left; cursor: pointer; }
+.rail-num { box-sizing: border-box; flex: none; display: grid; place-items: center; width: 2.4em; min-height: 2.1em;
+  border: 1px solid var(--btn-edge); background: var(--btn-light); border-radius: var(--btn-radius);
+  transition: background-color .15s, border-color .15s; }
+.rail-stage:hover .rail-num { border-color: var(--accent); }
+.rail-stage[aria-current="step"] .rail-num { background: var(--accent); border-color: var(--accent); color: #fff; }
 /* the block names and the current stage's name only show where the rail has room for them (beside the stage) */
 .rail-head, .rail-name, .rail-word { display: none; }
-.rail-row { display: flex; align-items: center; gap: 6px; }
 @media (min-width: 1181px) {
-  .stage-side { width: 8em; align-items: flex-start; }
-  .stage-side .rail-open { width: auto; padding: 0 .6em; display: flex; align-items: center; gap: .4em; }
+  .stage-side { width: 8em; }
   .rail-word { display: inline; font-size: .85em; }
   .rail-head { display: block; font-size: .8em; line-height: 1.2; color: var(--muted); margin: 2px 0 1px; }
-  .rail-block button[aria-current="step"] + .rail-name { display: block; font-size: .8em; line-height: 1.2; color: var(--ink); }
+  .rail-stage[aria-current="step"] .rail-name { display: block; font-size: .8em; line-height: 1.2; }
 }
+/* the open rail: every block's and every stage's name, on a panel over the edge of the page (the page stays where it
+   is). The whole row is the button, tinted under the pointer */
+.stage-side.open { z-index: 20; width: max-content; max-width: 20em; margin: -8px; padding: 8px 14px 8px 8px;
+  background: var(--bg); border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.2); }
+.stage-side.open .rail-word { display: inline; font-size: .85em; }
+.stage-side.open .rail-head { display: block; font-size: .8em; line-height: 1.2; color: var(--muted); margin: 2px 0 1px; }
+.stage-side.open .rail-name { display: block; font-size: .9em; line-height: 1.2; }
+.stage-side.open .rail-stage { width: 100%; padding-right: 8px; border-radius: var(--btn-radius); }
+.stage-side.open .rail-stage:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 /* buttons not chosen: lighter than the page, with a darker edge, so they stand out from it (the page is the card colour) */
-:is(.stage-side, .palette, #progress) button:not([aria-pressed="true"], [aria-current="step"], .block-name) {
-  background: color-mix(in srgb, var(--card) 35%, #fff); border-color: color-mix(in srgb, var(--card) 55%, #000); }
-:is(.stage-side, .palette, #progress) button:not([aria-pressed="true"], [aria-current="step"], .block-name):hover {
+:is(.palette, #progress) button:not([aria-pressed="true"], [aria-current="step"], .block-name) {
+  background: var(--btn-light); border-color: var(--btn-edge); }
+:is(.palette, #progress) button:not([aria-pressed="true"], [aria-current="step"], .block-name):hover {
   border-color: var(--accent); }
 .palette { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--small); color: var(--muted); }
 .palette button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 6px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
@@ -934,7 +945,7 @@ footer li { margin-bottom: 4px; }
 .overlay .card { position: relative; max-width: 480px; font: var(--text)/1.55 system-ui, sans-serif; }
 /* on a touch screen (a tablet), buttons are big enough for a finger: 44 px for buttons with words, 36 px for icons */
 @media (pointer: coarse) {
-  .btn, .answer, .palette button, #progress button, .menu-open, .stage-side button { min-height: 44px; }
+  .btn, .answer, .palette button, #progress button, .menu-open, .rail-open, .rail-num { min-height: 44px; }
   .listen, .zoom-ctl .btn, .term-help { min-width: 36px; min-height: 36px; }
   #progress .block-stages { gap: 4px; }
 }
@@ -1002,7 +1013,7 @@ body:not(.editing) .edit-only { display: none !important; }
 .icon { width: 1.1em; height: 1.1em; vertical-align: -.18em; fill: none; stroke: currentColor; stroke-width: 2.25;
   stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .icon-play { width: .95em; height: .95em; vertical-align: -.12em; fill: currentColor; stroke-width: 1.5; }
-:is(.btn, .menu-open, .rail-open, .stage-side button, .palette button, #progress button:not(.block-name)) {
+:is(.btn, .menu-open, .rail-open, .palette button, #progress button:not(.block-name)) {
   border-radius: var(--btn-radius); transition: background-color .15s, border-color .15s, color .15s; }
 .btn { border: 1px solid var(--btn-edge); background: var(--btn-light); color: var(--ink); line-height: 1.4; }
 .btn.fill, .btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -1221,6 +1232,8 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="whole-short">Whole stretch</div>
   <div data-key="whole-title">The whole stretch</div>
   <div data-key="whole"><p>Here’s the whole {genome_name} from stages 2 and 6, as the same {whole_n_reads} reads. The first one is on the board for you. Have a go at putting the rest together, the same way as in stages 7 and 8.</p></div>
+  <div data-key="whole-board"><h3>Assemble every read</h3>
+<p>Join each read onto the board where its letters match, one read per row, until the whole stretch is back together.</p></div>
   <ul data-key="whole-hints">
     <li>Find a read whose start matches the end of one you've placed.</li>
 <li>The finished assembly should have roughly {copies}× coverage throughout.</li>
@@ -1977,7 +1990,7 @@ body:not(.editing) .edit-only { display: none !important; }
       <nav id="progress"></nav>
     </div>
   </div>
-  <nav class="stage-side" aria-labelledby="side-title"><button class="rail-open" id="side-title" data-a11y-dialog-show="stage-menu">☰<span class="rail-word"></span></button></nav>
+  <nav class="stage-side" aria-labelledby="side-title"><button class="rail-open" id="side-title" aria-expanded="false">☰<span class="rail-word"></span></button></nav>
   <div class="palettes">
       <div class="palette" role="group" id="reading">
         <span id="reading-label"></span>
@@ -2315,6 +2328,7 @@ const stages = [
     activity: "olc",
     puzzles: [{
       content: "whole",
+      intro: "whole-board",
       place_first: true,
       timer: 20,
       assemble: "assemble-whole",
@@ -6798,13 +6812,26 @@ const stage_menu = new A11yDialog(document.getElementById("stage-menu"));
 progress.addEventListener("click", event => {
   if (event.target.closest(".block-stages button")) stage_menu.hide();
 });
-//on a wide screen a rail of stage numbers stays at the left; its menu button opens the full list
+//on a wider screen a rail of stage numbers stays at the left of the page
 const rail_open = document.getElementById("side-title");
 rail_open.setAttribute("aria-label", words("menu-open"));
 rail_open.dataset.tip = words("menu-open");
 rail_open.querySelector(".rail-word").textContent = words("menu-open");
 document.documentElement.style.setProperty("--graph-empty", JSON.stringify(words("graph-empty")));
 const stage_side = document.querySelector(".stage-side");
+//its menu button opens the rail in place (its icon turns into a cross); picking a stage, Esc or a click anywhere else
+//closes it again
+function rail_show(open) {
+  stage_side.classList.toggle("open", open);
+  rail_open.setAttribute("aria-expanded", open);
+  rail_open.querySelector("use").setAttribute("href", open ? "#i-x" : "#i-menu");
+}
+rail_open.addEventListener("click", () => rail_show(!stage_side.classList.contains("open")));
+stage_side.addEventListener("click", e => { if (e.target.closest(".rail-stage")) rail_show(false); });
+document.addEventListener("click", e => { if (!stage_side.contains(e.target)) rail_show(false); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && stage_side.classList.contains("open")) { rail_show(false); rail_open.focus(); }
+});
 const stage_box = document.getElementById("stages");
 
 //hover notes drawn by the page instead of the browser: anything with a title (or an svg <title> inside it) gets
@@ -6982,10 +7009,11 @@ const sections = stages.map((s, n) => {
   b.addEventListener("click", () => go(n));
   progress.lastElementChild.querySelector(".block-stages").appendChild(b);
   stage_buttons.push(b);
-  //the same stage on the rail: its number, and beside it its name (shown for the current stage only)
+  //the same stage on the rail: one button, its number in a box and its name beside it (shown for the current stage,
+  //or for all of them while the rail is open)
   stage_side.lastElementChild.insertAdjacentHTML("beforeend",
-    `<div class="rail-row"><button>${n + 1}</button><span class="rail-name" aria-hidden="true"></span></div>`);
-  const r = stage_side.lastElementChild.lastElementChild.querySelector("button");
+    `<button class="rail-stage"><span class="rail-num">${n + 1}</span><span class="rail-name"></span></button>`);
+  const r = stage_side.lastElementChild.lastElementChild;
   r.addEventListener("click", () => go(n));
   rail_buttons.push(r);
   return sec;
@@ -9820,7 +9848,7 @@ function build_activity(s, area, set_checks_ready) {
       //the puzzle's content (reads, target...) and how it is shown (intro, hints...)
       const puzzle = Object.assign({}, puzzles[layout.content], layout);
       const box = document.createElement("div");
-      box.className = s.puzzles.length > 1 ? "puzzle tint-card step-card" : "puzzle";
+      box.className = "puzzle tint-card step-card";
       const board_part = '<div class="board-area"></div>';
       box.innerHTML = `${puzzle.intro ? words(puzzle.intro, puzzle.values) : ""}${puzzle.optional
         ? `<details><summary>${words(puzzle.optional)}</summary>${board_part}</details>` : board_part}`;
@@ -9893,7 +9921,7 @@ function remake() {
     b.innerHTML = `${n + 1} ${words(stages[n].name + "-short")}`;
     rail_buttons[n].dataset.tip = b.textContent;
     rail_buttons[n].setAttribute("aria-label", b.textContent);
-    rail_buttons[n].nextElementSibling.innerHTML = words(stages[n].name + "-short");
+    rail_buttons[n].querySelector(".rail-name").innerHTML = words(stages[n].name + "-short");
   });
   built.fill(false);
   go(current);
