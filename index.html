@@ -806,6 +806,14 @@ footer li { margin-bottom: 4px; }
 .card { background: var(--card); border: 2px solid var(--accent); border-radius: 10px; padding: 12px 16px; font-size: var(--text); box-shadow: 0 4px 14px rgba(0,0,0,.15); }
 /* (the page's own font, even over the monospace letters of a sequence box) */
 .overlay .card { position: relative; max-width: 480px; font: var(--text)/1.55 system-ui, sans-serif; }
+/* the grip a card is dragged by: six dots in its top-right corner */
+.overlay .card { padding-right: 38px; }
+.card-grip { position: absolute; top: 4px; right: 4px; width: 26px; height: 30px; padding: 0; border: 0; border-radius: 5px;
+  background: transparent; color: var(--muted); cursor: grab; touch-action: none; display: grid; place-items: center; }
+.card-grip svg { fill: currentColor; }
+.card-grip:hover, .card-grip:focus-visible { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
+.card.dragging, .card.dragging .card-grip { cursor: grabbing; }
+.card.dragging { box-shadow: 0 8px 22px rgba(0,0,0,.25); }
 /* a card placed beside what it is about (place_card) floats over the page */
 .overlay .card.placed { position: fixed; top: 0; left: 0; z-index: 8; max-width: min(480px, calc(100vw - 16px)); }
 /* the OLC demo's pretend cursor */
@@ -1139,6 +1147,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="error-title">Sequencing error: should be "{fix}"</div>
   <div data-key="button-continue">Continue ▶</div>
   <div data-key="button-card-back">◀ Back</div>
+  <div data-key="card-grip">Drag to move this note (or use the arrow keys)</div>
   <div data-key="restart-tutorial">↺ Restart this stage's tutorial</div>
   <div data-key="restart-all">↺ Restart all tutorials</div>
   <div data-key="zoom-manual">Zoom controls</div>
@@ -3991,7 +4000,7 @@ function explain(box, html, target = [], dotted = [], near = null) {
       });
       const o = document.createElement("div");
       o.className = "overlay";
-      o.innerHTML = `<div class="card"><div>${c.html}</div>
+      o.innerHTML = `<div class="card">${card_grip()}<div>${c.html}</div>
         <div class="buttons">${text_button("button-card-back", "card-back", at ? "" : "hidden")}
           ${text_button("button-continue")}</div></div>`;
       const card = o.querySelector(".card");
@@ -3999,6 +4008,7 @@ function explain(box, html, target = [], dotted = [], near = null) {
       const shown_by = c.near || c.targets.length ? place_card(card, c.near || { at: () => c.targets.map(t => t()) },
         () => show_on_screen(card, c.targets.map(t => t()))) : null;
       if (!shown_by) show_on_screen(card, c.targets.map(t => t()));
+      drag_card(card);
       const close = () => { if (shown_by) shown_by(); o.remove(); };
       o.querySelector(".card-back").addEventListener("click", () => { close(); show_card(at - 1); });
       c.targets.forEach(t => point_arrow(card, t));
@@ -4010,6 +4020,66 @@ function explain(box, html, target = [], dotted = [], near = null) {
       });
     }
     show_card(last);
+  });
+}
+
+//the grip in a tutorial card's corner: six dots, the usual sign for "drag me"
+const card_grip = () => `<button class="card-grip" aria-label="${words("card-grip")}" data-tip="${words("card-grip")}">
+  <svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true">${[2, 8, 14].map(y => [2, 8].map(x =>
+    `<circle cx="${x}" cy="${y}" r="1.6"/>`).join("")).join("")}</svg></button>`;
+
+//a tutorial card moves by its grip (dragged, or with the arrow keys; shift moves further). It keeps that offset from
+//where it was placed, so it still follows its targets. A card at the top of its box is first lifted out of the box
+//(fixed where it is on the screen, moving with the page as it scrolls), so dragging it never cuts it off
+function drag_card(card) {
+  const grip = card.querySelector(".card-grip");
+  let dx = 0, dy = 0;
+  const lift = () => {
+    if (card.classList.contains("placed")) return;
+    const r = card.getBoundingClientRect();
+    let page_y = r.top + scrollY;
+    card.classList.add("placed");
+    card.style.left = r.left + "px";
+    const follow = () => {
+      if (!card.isConnected) { removeEventListener("scroll", follow); return; }
+      card.style.top = page_y - scrollY + "px";
+    };
+    follow();
+    addEventListener("scroll", follow, { passive: true });
+  };
+  const move_by = (x, y) => {
+    lift();
+    dx += x;
+    dy += y;
+    card.style.translate = `${dx}px ${dy}px`;
+  };
+  grip.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    grip.setPointerCapture(e.pointerId);
+    card.classList.add("dragging");
+    let last = { x: e.clientX, y: e.clientY };
+    //(the pointer is kept on the screen, so the card can't be lost off its edge)
+    const move = m => {
+      const x = Math.max(0, Math.min(innerWidth, m.clientX)), y = Math.max(0, Math.min(innerHeight, m.clientY));
+      move_by(x - last.x, y - last.y);
+      last = { x, y };
+    };
+    const stop = () => {
+      card.classList.remove("dragging");
+      grip.removeEventListener("pointermove", move);
+      grip.removeEventListener("pointerup", stop);
+      grip.removeEventListener("pointercancel", stop);
+    };
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("pointerup", stop);
+    grip.addEventListener("pointercancel", stop);
+  });
+  grip.addEventListener("keydown", e => {
+    const step = e.shiftKey ? 40 : 10;
+    const by = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (!by) return;
+    e.preventDefault();
+    move_by(...by);
   });
 }
 
