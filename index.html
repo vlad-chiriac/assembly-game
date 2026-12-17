@@ -83,7 +83,7 @@ html:not([data-reading="easier"]) code { font-family: Consolas, "Courier New", m
 .listen:hover, .listen.on { background: var(--line); }
 /* in the colour-blind palettes, disagreeing letters are also underlined */
 html[data-palette="rg"] .tile span.clash, html[data-palette="by"] .tile span.clash { text-decoration: underline wavy; }
-body { background: var(--bg); color: var(--ink); font: var(--text)/1.55 system-ui, sans-serif; margin: 0; padding: 24px 16px 60px; }
+body { background: var(--card); color: var(--ink); font: var(--text)/1.55 system-ui, sans-serif; margin: 0; padding: 24px 16px 60px; }
 /* the page: the list of stages (or, on a narrower screen, the Stages button) at the left edge, the stage in the middle,
    the reading settings at the right edge (on a narrower screen they go above the stage, and on a phone everything
    stacks). The two side columns share the room the stage
@@ -196,11 +196,11 @@ input { accent-color: var(--accent); }
 /* a stage showing two panes (below) or a drag-and-drop board widens into the room the side columns leave (a wider
    reads box wraps its reads into fewer lines). How wide follows the window's height: the right pane is as tall as
    the window, so past about twice the height a wider stage only adds empty space round the picture, and past about
-   1400px the text and the picture it describes end up too far apart to look between them easily. Other stages
+   1100px the text and the picture it describes end up too far apart to look between them easily. Other stages
    keep the narrower column (a pane still hidden counts, so the stage does not jump wider halfway through) */
 @media (min-width: 1000px) {
   main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap, .wide-card)) .centre {
-    max-width: min(1400px, max(920px, calc(100svh * 2))); }
+    max-width: min(1100px, max(920px, calc(100svh * 2))); }
 }
 @media (min-width: 1181px) {
   main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap, .wide-card)) {
@@ -211,15 +211,15 @@ input { accent-color: var(--accent); }
    narrow-card */
 .stage :is(.activity:not(.graph-split), .stage-checks) > :not(.graph-split, .side-by-side, .wide-card):not(:has(.graph-split, .side-by-side, .board-wrap)),
 .stage .narrow-card { box-sizing: border-box; max-width: 920px; margin-inline: auto; }
-/* a card of text is only as wide as its widest part (its text, under about 75 characters a line, or a wider picture
-   or table, up to 920px), and sits in the middle, so there is no empty space at its right. The stage's heading and text
-   sit in a centred column of the same width; the lines stay left-aligned, easier to read than centred ones */
-.stage :is(.activity, .stage-checks) > .tint-card:not(.side-by-side, .wide-card, .graph-split, :has(.graph-split, .board-wrap)) {
-  box-sizing: border-box; width: fit-content; min-width: min(100%, calc(75ch + 36px)); }
-.stage > :is(h2, .intro, .after) { box-sizing: border-box; max-width: calc(75ch + 36px); margin-inline: auto; padding-inline: 18px; }
-/* (the heading's box is measured in the text's size, so it lines up with the text; its words are still heading size) */
-.stage > h2 { font-size: var(--text); font-weight: normal; }
-.stage > h2 .stage-title { font-size: 19px; font-weight: bold; }
+/* a card of text (and the stage's heading and text, and its closing text) is only as wide as its widest part (its
+   text, under about 75 characters a line, or a wider picture or table, up to 920px), and sits in the middle, so there
+   is no empty space at its right. The lines stay left-aligned, easier to read than centred ones */
+.stage :is(.activity, .stage-checks) > .tint-card:not(.side-by-side, .wide-card, .graph-split, :has(.graph-split, .board-wrap)),
+.stage > :is(.stage-head, .after) {
+  box-sizing: border-box; width: fit-content; min-width: min(100%, calc(75ch + 36px)); max-width: 920px; margin-inline: auto; }
+/* a card whose pictures would make it a little wider than its text keeps the text's width instead (stage 6's bars),
+   so it lines up with the other cards */
+.stage :is(.activity, .stage-checks) > .tint-card.text-width { width: calc(75ch + 36px); max-width: 100%; min-width: 0; }
 /* two panes on a large screen: the text and controls on the left, and on the right the picture or graph with what
    it links to, as tall as the window, so the cause and the effect are in sight together (spatial contiguity) */
 .graph-split[hidden], .graph-pane[hidden] { display: none; }
@@ -270,8 +270,14 @@ input { accent-color: var(--accent); }
 .puzzle > p { max-width: 75ch; }
 /* the same inside cards (pictures, tables and slideshow text keep the card's width) */
 .tint-card :is(p, li):not(.slide-text *, .slide-text) { max-width: 75ch; }
-/* stage card */
-.stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+/* no card round the whole stage: its cards sit straight on the page, and its heading and text, and its closing text,
+   are cards of their own, styled like the rest */
+.stage { padding: 0; }
+.stage > :is(.stage-head, .after:not(:empty)) { background: var(--soft); border: 2px solid var(--accent); border-radius: 10px;
+  padding: 14px 16px 4px; }
+.stage > .after:not(:empty) { margin-top: 18px; }
+.stage-head h2 { margin: 0 0 8px; }
+.stage :is(.intro, .after) p { max-width: 75ch; }
 .stage p { margin: 0 0 10px; }
 /* sub-sections: stage 4's puzzles, stage 8's second part, stage 10's step */
 .puzzle + .puzzle { margin-top: 26px; padding-top: 4px; border-top: 1px solid var(--line); }
@@ -2936,7 +2942,7 @@ function show_sequencing(area) {
     { key: "cover-5", render: () => frame({ shown: copies, zoom: true, consensus: true }), now: "now-cover-consensus" }
   ];
   const deck = make_slides(area, slides.map(slide => ({ ...slide, id: slide.key, text_key: slide.key })),
-                           { title: words("cover-slides-title") });
+                           { title: words("cover-slides-title"), card_class: "text-width" });
   show_coverage_explorer(area);
   return () => deck.finish();
 }
@@ -2958,7 +2964,7 @@ function show_coverage_explorer(area) {
   let on = new Set([0]);
   let at = Math.round((n - width) / 2);
 
-  area.insertAdjacentHTML("beforeend", `<div class="tint-card step-card explore-card"><h3>${words("explore-title")}</h3>
+  area.insertAdjacentHTML("beforeend", `<div class="tint-card step-card explore-card text-width"><h3>${words("explore-title")}</h3>
     ${words("explore-intro")}
     <div class="buttons">${text_button("explore-fewer", "explore-fewer")}<b class="explore-count"></b>${text_button("explore-more", "explore-more")}</div>
     <div class="read-bars explore-bars" tabindex="0" role="slider" style="--span:${n}"></div>
@@ -6864,7 +6870,7 @@ const sections = stages.map((s, n) => {
   const sec = document.createElement("section");
   sec.className = "stage";
   sec.hidden = true;
-  sec.innerHTML = `<h2></h2><div class="intro"></div><div class="activity"></div><div class="stage-checks"></div><div class="after"></div>
+  sec.innerHTML = `<div class="stage-head"><h2></h2><div class="intro"></div></div><div class="activity"></div><div class="stage-checks"></div><div class="after"></div>
     ${s.tutorial ? text_button("restart-tutorial", "restart") : ""}`;
   if (s.tutorial) sec.querySelector(".restart").addEventListener("click", () => restart_tutorials([n]));
   stage_box.appendChild(sec);
