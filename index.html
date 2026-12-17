@@ -182,16 +182,16 @@ input { accent-color: var(--accent); }
 #progress button:disabled { opacity: .35; cursor: not-allowed; }
 #progress button[aria-current="step"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 
-/* a stage showing two panes (below) widens into the room the side columns leave. How wide follows the window's
-   height: the right pane is as tall as the window, so past about twice the height a wider stage only adds empty
-   space round the picture. Stages without two panes keep the narrower column (a pane still hidden counts, so the
-   stage does not jump wider halfway through) */
+/* a stage showing two panes (below) or a drag-and-drop board widens into the room the side columns leave (a wider
+   reads box wraps its reads into fewer lines). How wide follows the window's height: the right pane is as tall as
+   the window, so past about twice the height a wider stage only adds empty space round the picture. Other stages
+   keep the narrower column (a pane still hidden counts, so the stage does not jump wider halfway through) */
 @media (min-width: 1000px) {
-  main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side)) .centre {
+  main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap)) .centre {
     max-width: max(920px, calc(100svh * 2)); }
 }
 @media (min-width: 1181px) {
-  main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side)) {
+  main:has(.stage:not([hidden]) :is(.graph-split, .side-by-side, .board-wrap)) {
     grid-template-columns: max-content minmax(0, 1fr) max-content; }
 }
 /* two panes on a large screen: the text and controls on the left, and on the right the picture or graph with what
@@ -674,6 +674,8 @@ footer li { margin-bottom: 4px; }
   background: color-mix(in srgb, var(--card) 90%, var(--ink)); box-shadow: inset 0 2px 5px rgba(0,0,0,.12);
   display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; }
 .tray, .kpile, .dbg-reads { max-height: 200px; overflow-y: auto; }
+.puzzle .tray { max-height: 170px; }
+.puzzle .label { margin-top: 10px; }
 /* a k-mer pool shows 4.5 rows of chips (border, padding, then rows of a 26px chip and a 6px gap), so the half row */
 /* says there is more below; its scroll bar in the accent colour on a grey track, so it is easy to see */
 .kpile { box-sizing: border-box; max-height: calc(1px + 6px + 4 * 32px + 13px);
@@ -683,7 +685,7 @@ footer li { margin-bottom: 4px; }
 .board { position: relative; border: 2px solid var(--edge); border-radius: 6px; background-color: var(--card);
   background-image: linear-gradient(to bottom, var(--edge) 1px, transparent 1px),
     linear-gradient(to bottom, transparent 50%, color-mix(in srgb, var(--card) 94%, var(--ink)) 50%);
-  background-size: 100% 36px, 100% 72px; }
+  background-size: 100% 32px, 100% 64px; }
 .sticky { position: sticky; left: 0; }
 .tile { display: inline-flex; font-family: "Courier New", monospace; font-size: 15px; font-weight: bold; border-radius: 5px;
   outline: 1px solid var(--tint-edge, var(--edge)); cursor: grab; user-select: none; touch-action: none; background: var(--card); }
@@ -3040,7 +3042,7 @@ function make_board(area, puzzle) {
   const cell = 17;
   let student_moved = false; //set once the student drops a read on the board (starts the timer)
   const tie_note_point = 24; //how far along the tie note its point sits (px)
-  const rowh = 36;
+  const rowh = 32;
   //the sentence students are told to build (the true one, without the puzzle's errors or gaps)
   const sentence = puzzle.sentence || puzzle.target.join(" ");
 
@@ -3186,7 +3188,7 @@ function make_board(area, puzzle) {
     if (e.type === "pointercancel") {
       placed[i] = drag.prev;
     } else if (inside) {
-      const row = Math.min(nrow - 1, Math.max(0, Math.round((e.clientY - drag.dy - b.top - 5) / rowh)));
+      const row = Math.min(nrow - 1, Math.max(0, Math.round((e.clientY - drag.dy - b.top - 3) / rowh)));
       const col = Math.min(ncol - reads[i].length, Math.max(0, Math.round((e.clientX - drag.dx - b.left) / cell)));
       //a drop onto another read snaps back to where it came from
       placed[i] = collides(i, row, col) ? drag.prev : { row: row, col: col };
@@ -3251,7 +3253,7 @@ function make_board(area, puzzle) {
       if (t.parentNode !== home) home.appendChild(t);
       t.style.position = p ? "absolute" : "";
       t.style.left = p ? p.col * cell + "px" : "";
-      t.style.top = p ? p.row * rowh + 5 + "px" : "";
+      t.style.top = p ? p.row * rowh + 3 + "px" : "";
       t.classList.toggle("lifted", lifted !== null && lifted.i === i);
       //each letter in a column with 2 or more reads: match if every letter in the column matches it, repeat if some
       //match it and some don't, error if none match it
@@ -3513,7 +3515,7 @@ function make_board(area, puzzle) {
       await sleep(250);
       await glide(() => {
         const b = board.getBoundingClientRect();
-        return [b.left + col * cell + dx, b.top + row * rowh + 5 + dy];
+        return [b.left + col * cell + dx, b.top + row * rowh + 3 + dy];
       }, 1000);
       await sleep(250);
       document.dispatchEvent(new PointerEvent("pointerup", { clientX: pos.x, clientY: pos.y }));
