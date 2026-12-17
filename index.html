@@ -993,9 +993,59 @@ body:not(.editing) .edit-only { display: none !important; }
 .te-legend a { cursor: pointer; text-decoration: underline; }
 .te-hover { outline: 2px dashed var(--accent) !important; cursor: crosshair !important; }
 
+/* ---- one look for every button ----
+   three kinds: filled (the next thing to do), outlined on a light fill (everything else), and quiet icon buttons (read
+   aloud, close). All share one corner, one edge colour, one focus ring and the same Lucide icons. A button that can't
+   be used yet keeps its words readable but loses its fill and gets a dashed edge, so it reads as "later", not "broken" */
+:root { --btn-radius: 8px; --btn-light: color-mix(in srgb, var(--card) 35%, #fff);
+  --btn-edge: color-mix(in srgb, var(--card) 55%, #000); }
+.icon { width: 1.1em; height: 1.1em; vertical-align: -.18em; fill: none; stroke: currentColor; stroke-width: 2.25;
+  stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.icon-play { width: .95em; height: .95em; vertical-align: -.12em; fill: currentColor; stroke-width: 1.5; }
+:is(.btn, .menu-open, .rail-open, .stage-side button, .palette button, #progress button:not(.block-name)) {
+  border-radius: var(--btn-radius); transition: background-color .15s, border-color .15s, color .15s; }
+.btn { border: 1px solid var(--btn-edge); background: var(--btn-light); color: var(--ink); line-height: 1.4; }
+.btn.fill, .btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn:hover:enabled { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--btn-light)); }
+.btn:is(.fill, .on):hover:enabled { background: color-mix(in srgb, var(--accent) 82%, #fff); }
+.btn:active:enabled { transform: translateY(1px); }
+.btn:not(.answer):disabled { opacity: 1; background: transparent; border: 1px dashed var(--btn-edge); color: var(--muted); }
+.menu-open, .rail-open { background: var(--btn-light); border: 1px solid var(--btn-edge); color: var(--ink); }
+.menu-open:hover, .rail-open:hover { border-color: var(--accent); }
+/* the read aloud button: a speaker drawn in the text colour, not a coloured emoji */
+.listen { color: var(--muted); line-height: 1; vertical-align: middle; }
+.listen:hover, .listen.on { color: var(--ink); }
+.menu-close { color: var(--ink); border-radius: var(--btn-radius); }
+.menu-close:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+/* one focus ring for everything that takes the keyboard (anything with its own ring keeps it) */
+:where(button, a, input, select, summary, [tabindex]:not([tabindex="-1"])):not(.tile):focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px; }
+/* the reading settings: each group is one block of joined buttons (pick one), the chosen one filled */
+.palette button { font-size: 13px; }
+@media (min-width: 1181px) {
+  .palettes .palette { gap: 0; }
+  .palettes .palette > span { margin-bottom: 4px; }
+  .palettes .palette button { position: relative; border-radius: 0; margin-top: -1px; }
+  .palettes .palette > span + button { border-radius: var(--btn-radius) var(--btn-radius) 0 0; margin-top: 0; }
+  .palettes .palette > button:last-child { border-radius: 0 0 var(--btn-radius) var(--btn-radius); }
+  .palettes .palette button[aria-pressed="true"], .palettes .palette button:hover { z-index: 1; }
+}
 </style>
 </head>
 <body>
+<!-- icons: Lucide v1.94.0 (https://lucide.dev), ISC licence, © Lucide Icons and Contributors (parts from Feather, MIT
+     licence, © Cole Bemis). Each button shows one with <svg class="icon"><use href="#i-name"></use></svg> -->
+<svg hidden>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol>
+  <symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></symbol>
+  <symbol id="i-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /><path d="M16 9a5 5 0 0 1 0 6" /><path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol>
+  <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3" /><path d="M8.12 8.12 12 12" /><path d="M20 4 8.12 15.88" /><circle cx="6" cy="18" r="3" /><path d="M14.8 14.8 20 20" /></symbol>
+  <symbol id="i-arrow-left-right" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" /></symbol>
+</svg>
 
 <!-- ===================================================================
   TEXT: everything students read is here, in plain HTML.
@@ -1910,7 +1960,7 @@ body:not(.editing) .edit-only { display: none !important; }
       <li>Batut et al. (2018) Community-driven data analysis training for biology. <i>Cell Systems</i>.
           <a href="https://doi.org/10.1016/j.cels.2018.05.012" target="_blank" rel="noopener">doi:10.1016/j.cels.2018.05.012</a></li>
     </ul>
-    <p>{dna_credit} Graph drawn with <a href="https://d3js.org" target="_blank" rel="noopener">D3</a> v4.8.0 (© Mike Bostock, BSD licence). Stages menu run by <a href="https://a11y-dialog.netlify.app" target="_blank" rel="noopener">a11y-dialog</a> v8.1.5 (© Kitty Giraudel, MIT licence). Tutorial cards placed by <a href="https://floating-ui.com" target="_blank" rel="noopener">Floating UI</a> v1.8.0 (© Floating UI contributors, MIT licence).</p>
+    <p>{dna_credit} Graph drawn with <a href="https://d3js.org" target="_blank" rel="noopener">D3</a> v4.8.0 (© Mike Bostock, BSD licence). Stages menu run by <a href="https://a11y-dialog.netlify.app" target="_blank" rel="noopener">a11y-dialog</a> v8.1.5 (© Kitty Giraudel, MIT licence). Tutorial cards placed by <a href="https://floating-ui.com" target="_blank" rel="noopener">Floating UI</a> v1.8.0 (© Floating UI contributors, MIT licence). Icons from <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> v1.94.0 (© Lucide Icons and Contributors, ISC licence).</p>
   </div>
   <div data-key="dna-credit">DNA: the genome of <i>Escherichia</i> phage phiX174, NCBI RefSeq
        <a href="https://www.ncbi.nlm.nih.gov/nuccore/{phix_accession}" target="_blank" rel="noopener">{phix_accession}</a>.</div>
@@ -2374,6 +2424,33 @@ function words(key, values) {
   //solved text (starting with a tick) sits on a green card, everywhere it is shown
   return out.startsWith("✔") ? `<span class="solved">${out}</span>` : out;
 }
+
+//buttons show Lucide icons (the sprite at the top of <body>) in place of the signs in their text, whenever their text
+//is set or changed. A sign in a Continue or Next button is an arrow on, any other play sign means "watch it happen"
+const glyph_icons = { "▶": "play", "↺": "rotate-ccw", "‹": "chevron-left", "›": "chevron-right", "☰": "menu",
+  "🔊": "volume-2", "✂": "scissors", "⇄": "arrow-left-right" };
+const icon_svg = name => `<svg class="icon icon-${name}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+function add_icons(root) {
+  if (!root) return;
+  const found = [];
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = root.nodeType === 3 ? root : walk.nextNode(); n; n = walk.nextNode()) {
+    const button = n.parentElement?.closest("button");
+    if (button && (/[▶↺‹›☰🔊✂⇄]/u.test(n.data) || (n.data.trim() === "×" && button.textContent.trim() === "×"))) found.push([n, button]);
+  }
+  for (const [node, button] of found) {
+    const onward = /^(Continue|Next)/.test(button.textContent.trim());
+    const t = document.createElement("template");
+    t.innerHTML = node.data.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])
+      .replace(/^\s*×\s*$/, icon_svg("x"))
+      .replace(/[▶↺‹›☰🔊✂⇄]/gu, g => icon_svg(g === "▶" && onward ? "chevron-right" : glyph_icons[g]));
+    node.replaceWith(t.content);
+  }
+}
+add_icons(document.body);
+new MutationObserver(changes => changes.forEach(c => c.type === "characterData" ? add_icons(c.target)
+  : c.addedNodes.forEach(n => n.isConnected && add_icons(n))))
+  .observe(document.body, { childList: true, subtree: true, characterData: true });
 
 //a list of texts (e.g. hints) from a <ul> in the TEXT section
 function word_list(key, values) {
@@ -9816,7 +9893,7 @@ function remake() {
     b.innerHTML = `${n + 1} ${words(stages[n].name + "-short")}`;
     rail_buttons[n].dataset.tip = b.textContent;
     rail_buttons[n].setAttribute("aria-label", b.textContent);
-    rail_buttons[n].nextElementSibling.textContent = words(stages[n].name + "-short");
+    rail_buttons[n].nextElementSibling.innerHTML = words(stages[n].name + "-short");
   });
   built.fill(false);
   go(current);
