@@ -8807,9 +8807,9 @@ function illumina_slides({ r1, r2, fragment, row_opts, through }) {
   //the start, while the bases above it only appear cycle by cycle
   const r1_through = first_of(".slide-below .through-part");
   const r2_through = first_of(".slide-below .strand-row:last-of-type .through-part");
-  //read 1's last base, the least sure (its cell is there from the start, so the label beside it never covers a base
-  //read after it was placed)
-  const r1_last = last_of(".slide-below .strand-row:first-of-type .strand-bases > *");
+  //the quality score of read 1's last base, the least sure (its cell is there from the start, so the label beside it
+  //never covers a base read after it was placed)
+  const r1_last = first_of(".slide-below .strand-row:first-of-type .strand-bases > b:last-of-type small");
   //each slide's pointy boxes: [target, key of its words, side]
   const boxes = {
     focus: [[middle_of(".prep-piece:not(.prep-other)"), "label-insert"]],
