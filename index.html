@@ -107,10 +107,11 @@ h1 { font-size: 22px; margin: 0; }
   .palettes .palette { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
   .palettes .palette > span { text-align: center; }
 }
-/* a wide screen shows a narrow rail at the left of the stage instead of the Stages button: the menu button, then one
-   numbered button per stage (its name in a hover note), a little gap between blocks. The menu opens the full list */
+/* any screen bigger than a phone shows a narrow rail at the left of the stage instead of the Stages button: the menu
+   button, then one numbered button per stage (its name in a hover note), a little gap between blocks. The menu opens
+   the full list */
 .stage-side { display: none; }
-@media (min-width: 1280px) {
+@media (min-width: 721px) {
   .menu-open { display: none; }
   .stage-side { display: flex; flex-direction: column; align-items: center; gap: 8px; grid-area: stages;
     position: sticky; top: 16px; justify-self: start; max-height: calc(100vh - 32px); overflow-y: auto;
