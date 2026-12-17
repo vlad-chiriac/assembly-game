@@ -84,34 +84,34 @@ html:not([data-reading="easier"]) code { font-family: Consolas, "Courier New", m
 html[data-palette="rg"] .tile span.clash, html[data-palette="by"] .tile span.clash { text-decoration: underline wavy; }
 body { background: var(--bg); color: var(--ink); font: var(--text)/1.55 system-ui, sans-serif; margin: 0; padding: 24px 16px 60px; }
 /* the page: the list of stages (or, on a narrower screen, the Stages button) at the left edge, the stage in the middle,
-   the Display button at the right edge (on a phone everything stacks). The two side columns share the room the stage
+   the reading settings at the right edge (on a narrower screen they go above the stage, and on a phone everything
+   stacks). The two side columns share the room the stage
    leaves equally (each at least as wide as what it holds), so the stage sits in the middle */
 main { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 920px) minmax(max-content, 1fr);
   grid-template-areas: "stages centre settings";
   align-items: start; column-gap: 28px; }
 .centre { grid-area: centre; min-width: 0; width: 100%; max-width: 920px; justify-self: center; }
+@media (max-width: 1180px) {
+  main { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "stages settings" "stages centre"; }
+}
 @media (max-width: 720px) {
   main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "settings" "stages" "centre"; }
-  .display-box { position: static; margin-bottom: 8px; }
 }
 h1 { font-size: 22px; margin: 0; }
-/* the reading settings: changed once, if ever, so they wait behind one Display button at the top right, and open as a
-   panel under it (a popover: a click outside or Esc closes it), one group per line */
-.display-box { grid-area: settings; position: sticky; top: 16px; justify-self: end; }
-.display-open { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px;
-  padding: 6px 12px; font-size: 14px; cursor: pointer; }
-.display-open:hover { border-color: var(--accent); }
-.display-open b { font-family: Georgia, serif; }
-#display-panel { position: fixed; inset: auto; margin: 0; width: min(26em, calc(100vw - 16px)); box-sizing: border-box;
-  background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px;
-  box-shadow: 0 6px 20px rgba(0,0,0,.2); }
-#display-panel:popover-open { display: flex; flex-direction: column; gap: 10px; }
-#display-panel .palette > span { min-width: 6.5em; }
+/* the reading settings stay on show (hidden behind a button, few would find them) */
+.palettes { grid-area: settings; display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 14px; }
+/* beside the stage, the settings stay in view, one group under another, each name centred above its buttons, one
+   button per line (all as wide as the widest), so the column is narrow */
+@media (min-width: 1181px) {
+  .palettes { position: sticky; top: 16px; justify-self: end; flex-direction: column; gap: 14px; margin: 0; }
+  .palettes .palette { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .palettes .palette > span { text-align: center; }
+}
 /* a wide screen shows the list of stages all the time, at the left of the stage, instead of the Stages button */
 .stage-side { display: none; }
 @media (min-width: 1280px) {
   .menu-open { display: none; }
-  .stage-side { display: block; grid-area: stages; position: sticky; top: 16px; justify-self: start; width: 12em;
+  .stage-side { display: block; grid-area: stages; position: sticky; top: 16px; justify-self: start; width: 9.5em;
     max-height: calc(100vh - 32px); overflow-y: auto; font-size: clamp(11px, 1.75svh, 14px); }
   .stage-side h2 { font-size: 1.2em; margin: 0 0 .4em; }
 }
@@ -818,7 +818,7 @@ footer li { margin-bottom: 4px; }
 .overlay .card { position: relative; max-width: 480px; font: var(--text)/1.55 system-ui, sans-serif; }
 /* on a touch screen (a tablet), buttons are big enough for a finger: 44 px for buttons with words, 36 px for icons */
 @media (pointer: coarse) {
-  .btn, .answer, .palette button, #progress button, .menu-open, .display-open { min-height: 44px; }
+  .btn, .answer, .palette button, #progress button, .menu-open { min-height: 44px; }
   .listen, .zoom-ctl .btn, .term-help { min-width: 36px; min-height: 36px; }
   #progress .block-stages { gap: 4px; }
 }
@@ -919,7 +919,6 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="menu-where">{n} of {total}</div>
   <div data-key="menu-title">Stages</div>
   <div data-key="menu-close">Close the list of stages</div>
-  <div data-key="display-open">Display</div>
   <div data-key="nav-back">‹ Back</div>
   <div data-key="nav-next">Next ›</div>
   <div data-key="stage-back">‹ Previous stage</div>
@@ -1812,9 +1811,7 @@ body:not(.editing) .edit-only { display: none !important; }
     </div>
   </div>
   <nav class="stage-side" aria-labelledby="side-title"><h2 id="side-title"></h2></nav>
-  <div class="display-box">
-    <button class="display-open" popovertarget="display-panel"><b aria-hidden="true">Aa</b> <span id="display-open"></span></button>
-  <div id="display-panel" class="palettes" popover>
+  <div class="palettes">
       <div class="palette" role="group" id="reading">
         <span id="reading-label"></span>
         <button data-reading="standard"></button>
@@ -1839,7 +1836,6 @@ body:not(.editing) .edit-only { display: none !important; }
         <button data-palette="rg"></button>
         <button data-palette="by"></button>
       </div>
-  </div>
   </div>
   <div class="centre">
   <h1 id="page-title"></h1>
@@ -6609,17 +6605,6 @@ function place_stage_list() {
 }
 wide_screen.addEventListener("change", place_stage_list);
 place_stage_list();
-//the Display button opens the reading settings just under it, kept on the screen
-document.getElementById("display-open").innerHTML = words("display-open");
-const display_open = document.querySelector(".display-open");
-const display_panel = document.getElementById("display-panel");
-display_panel.addEventListener("toggle", event => {
-  if (event.newState !== "open") return;
-  const { computePosition, offset, shift } = FloatingUIDOM;
-  computePosition(display_open, display_panel, { strategy: "fixed", placement: "bottom-end",
-    middleware: [offset(6), shift({ padding: 8 })] })
-    .then(({ x, y }) => { display_panel.style.left = x + "px"; display_panel.style.top = y + "px"; });
-});
 const stage_box = document.getElementById("stages");
 
 //hover notes drawn by the page instead of the browser: anything with a title (or an svg <title> inside it) gets
