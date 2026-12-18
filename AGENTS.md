@@ -359,12 +359,17 @@ fade the worked example on the same board; `own_line` adds the Create task to Re
 
 1. Add the block's name to the TEXT section as `block-<name>`, and set `block` on its first stage.
 2. Build its stages with the recipes above, following the Pedagogy arc.
-3. Close it with an Active Recall stage: `name` and `text` `recall`, `activity` `recall`, `questions`
-   `recall-<name>`, `points` `<name>-points` and `after` `<name>-next`. `show_recall` asks, in the order of the TEXT
-   section, every question whose key starts with `recall-<name>-`, shows the explanation after each answer, asks
-   each missed question once more, then shows the key points.
-4. Write its questions `recall-<name>-1`, `recall-<name>-2` and so on in the question format. Follow the Pedagogy
-   rules on recall: at least one item uses a rule on fresh evidence, and no wrong answer gives the right one away.
+3. Close it with an Active Recall stage: `name` and `text` `recall`, `activity` `recall`, and `questions`,
+   `points` and `after`. These are free names, not built from the block's name: `points` and `after` (optional) are
+   TEXT keys that must exist, and `questions` is the start of the question keys. Copy the pattern of the real ones:
+   Greedy assembly uses `recall-olc`, `whole-points` and `whole-next`; Kmer graph assembly uses `recall-dbg`,
+   `dbg-points` and `dbg-next`; the last Active Recall uses `recall-practice` and `practice-points`, with no `after`.
+   `show_recall` asks, in the order of the TEXT section, every question whose key starts with the `questions` value
+   and a hyphen (`recall-olc-`), shows the explanation after each answer, asks each missed question once more, then
+   shows the key points.
+4. Write its questions as the `questions` value plus `-1`, `-2` and so on (`recall-olc-1`, `recall-olc-2`), in the
+   question format. Follow the Pedagogy rules on recall: at least one item uses a rule on fresh evidence, and no
+   wrong answer gives the right one away.
 5. Add questions on the new block to the last Active Recall (`recall-practice`), which goes over every block in
    order.
 6. Update the block table under "The default arc".
