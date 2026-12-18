@@ -122,8 +122,8 @@ Each rule has its reason. Research behind a rule is cited and listed under Sourc
 - **Use consistent visual cues for what changes.** A colour or mark means the same thing everywhere: green where
   bases agree, red where they clash, a term and its label in the picture sharing one highlighter tint. If a familiar
   cue (an arrow, say) takes on a new meaning, say so where it changes. Because cues that show what matters help
-  learners organise what they see (Mayer), and linking text to picture with a matching colour raised recall (Zhi et
-  al. 2019).
+  learners organise what they see (Mayer), and linking text to picture raised engagement, and recall too when
+  combined with a slideshow layout (Zhi et al. 2019).
 - **Worked example first, then fade, and say so.** Show one worked case, then let the learner do more with less help
   (boards that start with most reads placed, `preplace`, then Greedy on phiX with only the first read placed), and
   tell them when less is done for them. Because novices learn more from studied examples, and the benefit reverses
