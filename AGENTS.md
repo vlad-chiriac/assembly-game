@@ -197,8 +197,8 @@ The pasted libraries sit on lines thousands of characters long. Never print them
 
 ### Stages and blocks
 
-`const stages` lists the stages in the order they are played. The comment above it explains each field; when you
-add or change a field, update that comment and this list. The fields:
+`const stages` lists the stages in the order they are played. The comment above it describes only some of the fields and still lists a `"none"` activity that has no builder, so this list
+is the full one; when you add or change a field, update this list, and the comment if you can. The fields:
 
 - `block`: the TEXT key of a block's name (`block-olc`). A stage with a `block` starts a new block; the stages after
   it belong to that block until the next `block`.
@@ -226,7 +226,7 @@ The stage list, its blocks and the rail are made once from `const stages` (`sect
 list, and `build_stage` numbers every step card in the activity and the checks after the stage, "n.i" (5.1, 5.2...),
 in the order they appear. So never type a stage or step number into a heading, a text or a comment, and give every
 step its own `tint-card step-card` with an `h3` so it is numbered. Because the numbers change whenever a stage or a
-step moves, and only numbers made from the list stay right. Some older comments in SETTINGS still name stages by
+step moves, and only numbers made from the list stay right. Some older CSS comments still name stages by
 number; change them to names when you touch them.
 
 A stage is built the first time it is shown (`go` keeps `built`), so a graph knows the size of its box.
@@ -334,7 +334,7 @@ own puzzles.
 1. Write its text in the TEXT section, next to the text of the stages around it: `<name>-short` (the rail name, a
    word or two), `<name>-title` (the heading) and the opening text.
 2. Add an entry to `const stages` where it belongs in the order: `name`, `text`, `activity`, and the fields that
-   activity reads (see the comment above `const stages`). Add `block` only if the stage starts a new block.
+   activity reads (the field list under "Stages and blocks"; the comment above `const stages` is partial). Add `block` only if the stage starts a new block.
 3. Add its checks: for each, a question and its `<key>-title` in the TEXT section, and the key in `checks`. If the
    checks should wait until the activity is done, set `checks_after_activity` and make sure the activity calls
    `set_checks_ready`. A check that needs fresh evidence on screen (reads lined up, say) goes in `check_builders`.
@@ -625,12 +625,15 @@ the stage still teaches its idea, which no check can see.
 ### `?check`
 
 Open the page with `?check` after its address (`index.html?check`). The tab's title starts "[check] ". From the very
-start of the game's script, check mode collects every page error and every `console.warn` (the data checks in
-SETTINGS and `make_game`, and "missing text" from `words`) into `check_log`, and still prints the warnings. On any
+start of the game's script, check mode collects into `check_log` every page error (the `error` event), every unhandled
+promise rejection (also a "page error", with the reason's message), every `console.error` ("console error") and every
+`console.warn` ("console warning": the data checks in SETTINGS and `make_game`, and "missing text" from `words`), and
+still prints them to the console. On any
 stage, type `check_page()` in the console. It gives back a list of problems, one line each, starting with the stage's
 `name`:
 
-- every page error and console warning since the page loaded (all of them, at every call);
+- every page error, rejected promise, console error and console warning since the page loaded (all of them, at every
+  call of `check_page` by hand; the walk reports each log line once, see "The walk");
 - `[stand-in]` text in the shown stage;
 - a stage heading wider than its box;
 - the left and right edges of the page title, the top Back and Next row and the stage heading, where they differ
@@ -658,9 +661,12 @@ It needs Node 22 or later (for its built-in `fetch` and `WebSocket`) and Edge or
 places; if the browser is elsewhere, set `BROWSER` to the path of `msedge.exe` or `chrome.exe`. Each run takes about
 25 seconds. It copies `index.html`, with `tests/walk_page.js` added before `</body>`, into a temporary folder (it
 writes nothing into the repo), opens the copy with `?check` in a headless browser at that size, and turns on
-fast-forward. Then for each stage it calls `go`, presses every enabled button in tutorial cards and messages and
+fast-forward by clicking the Fastforward tick, as the editor does (the game's own handler then starts every stage afresh).
+Then for each stage it calls `go`, presses every enabled button in tutorial cards and messages and
 each `fill` button in the stage (at most twice), skips buttons whose words start with reset, back, hint, previous,
-next stage, give up or assemble again, reports if it has left the stage, and adds `check_page()`'s findings. A stage
+next stage, give up or assemble again, reports if it has left the stage, and adds `check_page()`'s findings; a log line (page error, console error or console warning) is reported once for the
+whole walk, under the first stage that shows it, because the walk compares the text after the stage name; if the
+start of a log line is changed to something other than those three, the walk reports it at every stage again. A stage
 that throws is reported and the walk goes on. It prints its size, the number of stages and clicks and the time, each
 new finding, the temporary folder with screenshots of the stages that had findings, and last "N findings"; the exit
 code is not zero when there are findings.
@@ -690,7 +696,8 @@ while the real buttons fail.
 
 ## Sources
 
-Every source cited above, with a link. Add a source here before citing it.
+Every source cited above, with a link, in the groups below; "Further reading" at the end lists sources no rule rests on. Add a
+source here before citing it.
 
 ### Multimedia learning and animation
 
@@ -710,12 +717,10 @@ Every source cited above, with a link. Add a source here before citing it.
 - Anderson & Krathwohl 2001, the revised Bloom's taxonomy (book); overview by Krathwohl 2002, Theory Into Practice:
   https://doi.org/10.1207/s15430421tip4104_2
 - Brame & Biel 2015, test-enhanced learning in undergraduate science: https://pmc.ncbi.nlm.nih.gov/articles/PMC4477741
-- Vanderbilt Center for Teaching, retrieval practice: https://cft.vanderbilt.edu/?p=22452
 - Pashler et al. 2007, IES practice guide, organizing instruction and study to improve student learning:
   https://www.govinfo.gov/app/details/GOVPUB-ED1_600-PURL-LPS117059
 - Tetzlaff et al., expertise reversal meta-analysis:
   https://link.springer.com/content/pdf/10.1007/s10648-023-09745-1.pdf
-- Worked-example effect: https://en.wikipedia.org/wiki/Worked-example_effect
 - Fyfe et al. 2014, concreteness fading review: https://www.doi.org/10.1007/S10648-014-9249-3
 - Concreteness fading critique 2020: https://link.springer.com/article/10.1007/s10648-020-09581-7
 - Hajian et al. 2021, predict-observe-explain with just-in-time prompts: https://www.doi.org/10.12973/EU-JER.10.2.989
@@ -725,13 +730,9 @@ Every source cited above, with a link. Add a source here before citing it.
 ### Interactive explanations, simulations and games
 
 - Podolefsky, Moore & Perkins 2013, implicit scaffolding in PhET simulations: https://arxiv.org/pdf/1306.6544
-- PhET simulations in chemistry classes: https://pubs.rsc.org/en/content/articlehtml/2013/rp/c3rp20157k
 - PhET Build an Atom, paired representations: https://phet.colorado.edu/en/simulations/build-an-atom
 - Sailer & Homner 2020, gamification meta-analysis: https://link.springer.com/article/10.1007/s10648-019-09498-w
-- Hohman et al. 2020, communicating with interactive articles (Distill):
-  https://distill.pub/2020/communicating-with-interactive-articles/
 - arXiv 2507.21090, 2025, explorable explanations against static material: https://arxiv.org/html/2507.21090v1
-- Bret Victor, Explorable Explanations: https://worrydream.com/ExplorableExplanations/
 
 ### Learners new to bioinformatics
 
@@ -743,12 +744,9 @@ Every source cited above, with a link. Add a source here before citing it.
 
 - Medvedev & Pop 2021, what Eulerian and Hamiltonian cycles have to do with genome assembly:
   https://pmc.ncbi.nlm.nih.gov/articles/PMC8136698/
-- Langmead, De Bruijn graph assembly notes: https://www.cs.jhu.edu/~langmea/resources/lecture_notes/17_assembly_dbg_v2.pdf
 - Langmead lab teaching materials: https://www.langmead-lab.org/teaching.html
 - Galaxy assembly slides (node conventions):
   https://training.galaxyproject.org/training-material/topics/assembly/tutorials/algorithms-introduction/slides-plain.html
-- Galaxy De Bruijn graph assembly tutorial:
-  https://training.galaxyproject.org/training-material/topics/assembly/tutorials/debruijn-graph-assembly/tutorial.html
 - Xavier et al. 2014, whole genome mapping and misassembly at the N50 optimum:
   https://pmc.ncbi.nlm.nih.gov/articles/PMC4118782/
 
@@ -761,3 +759,17 @@ Every source cited above, with a link. Add a source here before citing it.
 - a11y-dialog: https://a11y-dialog.netlify.app
 - WCAG 2.2 (1.4.1 use of colour, 2.1.1 keyboard, 2.5.7 dragging movements, 2.5.8 target size):
   https://www.w3.org/TR/WCAG22/
+
+### Further reading
+
+Background the rules above do not cite. If a rule starts to rest on one, cite it there and move it to its group.
+
+- Vanderbilt Center for Teaching, retrieval practice: https://cft.vanderbilt.edu/?p=22452
+- Worked-example effect: https://en.wikipedia.org/wiki/Worked-example_effect
+- PhET simulations in chemistry classes: https://pubs.rsc.org/en/content/articlehtml/2013/rp/c3rp20157k
+- Hohman et al. 2020, communicating with interactive articles (Distill):
+  https://distill.pub/2020/communicating-with-interactive-articles/
+- Bret Victor, Explorable Explanations: https://worrydream.com/ExplorableExplanations/
+- Galaxy De Bruijn graph assembly tutorial:
+  https://training.galaxyproject.org/training-material/topics/assembly/tutorials/debruijn-graph-assembly/tutorial.html
+- Langmead, De Bruijn graph assembly notes: https://www.cs.jhu.edu/~langmea/resources/lecture_notes/17_assembly_dbg_v2.pdf
