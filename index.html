@@ -9995,6 +9995,47 @@ restart_all.addEventListener("click", () => restart_tutorials([...stages.keys()]
 //back and next
 back_buttons.forEach(b => b.addEventListener("click", () => go(current - 1)));
 next_buttons.forEach(b => b.addEventListener("click", () => go(current + 1)));
+//check mode (open the page with ?check): reports problems in the shown stage, changes nothing else
+const check_mode = new URLSearchParams(location.search).has("check");
+if (check_mode) {
+  document.title = "[check] " + document.title;
+  //page errors and console warnings since load
+  const check_log = [];
+  window.addEventListener("error", e => check_log.push("page error: " + e.message));
+  const warn_old = console.warn;
+  console.warn = (...a) => { check_log.push("console warning: " + a.join(" ")); warn_old.apply(console, a); };
+  //left and right edges of the h1, nav and stage head on the first stage measured
+  const check_edges = {};
+  const check_visible = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
+  const check_box = el => { const r = el.getBoundingClientRect(); return Math.round(r.left) + "-" + Math.round(r.right); };
+  //one line per problem, each starting with the stage name
+  window.check_page = () => {
+    const name = stages[current].name;
+    const sec = sections[current];
+    const found = check_log.map(t => name + ": " + t);
+    if (sec.textContent.includes("[stand-in]")) found.push(name + ": [stand-in] text on the page");
+    const head = sec.querySelector(".stage-head");
+    if (head.scrollWidth > head.clientWidth + 1) found.push(name + ": stage head is wider than its box");
+    const parts = { h1: document.querySelector("h1"), nav: document.querySelector(".nav-top"), head: head };
+    Object.keys(parts).forEach(p => {
+      const here = check_box(parts[p]);
+      if (!check_edges[p]) check_edges[p] = here;
+      if (here !== check_edges[p]) found.push(name + ": " + p + " edges " + here + " differ from " + check_edges[p] + " on the first stage");
+    });
+    document.querySelectorAll(".overlay .card").forEach(c => {
+      if (!check_visible(c)) return;
+      const r = c.getBoundingClientRect();
+      if (r.bottom > innerHeight || r.top < 0) found.push(name + ": tutorial card off screen (top " + Math.round(r.top) + ", bottom " + Math.round(r.bottom) + ")");
+    });
+    const steps = [...sec.querySelectorAll(".step-card")].filter(check_visible);
+    for (let i = 0; i < steps.length; i++) for (let j = i + 1; j < steps.length; j++) {
+      const a = steps[i].getBoundingClientRect(), b = steps[j].getBoundingClientRect();
+      if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) found.push(name + ": step cards " + (i + 1) + " and " + (j + 1) + " overlap");
+    }
+    return found;
+  };
+}
+
 remake();
 </script>
 
