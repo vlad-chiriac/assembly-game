@@ -440,6 +440,255 @@ printed straight after the step, as in the teacher's R.
   console.log("genome length:", genome.length, "reads:", reads.length, "errors:", error_cols.length);
 ```
 
+## Writing the words
+
+Text you write goes to students as it is, so write it final, in the voice of the rest of the TEXT section. Where it
+lives and how numbers get into it is under "The text"; this section is how it should read.
+
+- **Write as "we", and talk to the learner.** "We" for what we work out together ("we can't say what lies between
+  them"), and "you" or a plain instruction for what the learner does on the board ("Drag the reads onto the board").
+  Friendly, not chatty. Because that is the teacher's voice, and a stage in another voice reads as if someone else
+  wrote it.
+- **Full sentences in plain words.** "Seen", not "witnessed"; "shares a box", not "glued"; "unique", not
+  "different". Because these learners meet genomics, bioinformatics and coding at once, and every unfamiliar word adds
+  to what they carry (Pennell et al. 2019).
+- **Explain a term where it is first used**: bold it, say what it is in one plain sentence, and label it in the
+  picture (the Pedagogy rule "Name the parts before the process that uses them"). After that, use the same word every
+  time: a contig is always a contig, and a k-mer is always a box. Because a second name for the same thing reads as a
+  second thing.
+- **Spend words on why; cut words where the picture already shows what.** The caption says what is happening during
+  the motion, and the text says why it matters. Because printing what the picture or the caption already shows is the
+  redundancy the Pedagogy rules warn against (Mayer).
+- **Keep it short.** A stage's opening text is two to four short sentences; a tutorial card one or two; a button a
+  few words; a slide a sentence or two per step, with the rest behind "More detail". Text is set at about 75
+  characters a line (see "Look and interaction"), so a long paragraph becomes a tall block. Because learners do best
+  with short pieces they pace themselves (Mayer, segmenting), and a playtest showed that text-heavy cards were not
+  read.
+- **Ask a question only where the learner is about to decide** ("This is a fork. Which one is right?"); otherwise
+  state it plainly. Because a question with nothing to decide only makes the learner wait for the next sentence.
+- **No labels in capitals.** Headings, buttons and labels are in sentence case, and no CSS turns student-facing text
+  into capitals. Capitals are kept for names written that way (FASTQ, QUAST) and for the bases A, C, G and T. Because
+  the game is set for easier reading (see "Accessibility"), and a word in capitals then always means a name or a base.
+- **Feedback explains, kindly, right or wrong.** A wrong answer's explanation says why it is wrong ("No, more reads
+  actually make errors easier to outvote."), and a right answer's says why it is right; neither scolds. Because the
+  explanation after an answer is where a wrong idea gets corrected (see "Always explain after an answer" in the
+  Pedagogy rules).
+- **Names**: "the Illumina slideshow", never "film", and stages by name, never by number (see "Non-negotiables").
+- **No stand-ins.** If a text must wait for the teacher, mark it `[stand-in]`, so `?check` reports it on its stage;
+  never leave placeholder text unmarked.
+
+Five of the teacher's own rewrites show the voice. Each pair is the earlier text, then the teacher's.
+
+- Plain words that keep the picture's convention (a k-mer is a box):
+  - Before: "{kmer}" appears again: glued (×{n}).
+  - After: "{kmer}" appears again, so it shares a box (×{n}).
+- "We", and the idea named (overlap) instead of a roundabout description:
+  - Before: No two reads share any letters, so nothing tells us which comes next.
+  - After: With no overlapping sequence between reads, we can't work out how they fit together.
+- The term named where it is first used, and the why spelled out:
+  - Before: That's as far as these reads go. No read covers the gap, so we're left with two separate pieces
+    (contigs), and we can't even tell how far apart they are or which comes first. More coverage would fill the gap.
+  - After: That's as far as these reads go. No reads span the gap, so we're left with two separate pieces called
+    contigs. Without overlapping reads to connect them, we can't tell what sequence lies between them. More
+    coverage would help bridge the gap.
+- Instructions the buttons already give, cut; the text says what to look for:
+  - Before: A line with a repeat in it: "to be" appears twice. Press the three buttons in turn to chop it into
+    k-mers, build the graph and walk it.
+  - After: "To be" appears twice in this line. Let's see what that does to the graph.
+- What the arrows and lines show, cut; the decision left in:
+  - Before: A fork: {n} k-mers start with "{suffix}". The number on each arrow is how many reads hold the two k-mers
+    side by side. "{pair}" is witnessed in {best} reads. In the reads, "{a}" is highlighted, and the k-mers that can
+    follow it are marked with lines, as in the line above. A lower number usually means a sequencing error; "never
+    witnessed" means no read has them side by side at all.
+  - After: More than one k-mer could come after "{a}": {options}. Each one starts with "{suffix}", so each one fits.
+    This is a fork. Which one is right?
+
+The text in the game has moved on since some of these rewrites, often shorter still; when a pair and the TEXT section
+differ, follow the TEXT section around the stage you are writing.
+
+## Look and interaction
+
+The CSS comments in `index.html` say what each rule is for; keep them true when you change a rule.
+
+- **Large screens first.** Build for desktop, laptop and tablet, and look at every change at 1024×768 and 1920×1080
+  as well as the walk's sizes. Phones only need to show the content (below 721 px wide the page stacks). Tablets mean
+  touch: no feature may work by hover alone (the graphs' hover zoom has the "Zoom controls" button; the notes on
+  jargon also show on keyboard focus), and on a touch screen buttons with words are at least 44 px tall and icon
+  buttons 36 px (the `pointer: coarse` rule). Because the workshop runs on lab PCs, laptops and tablets, and a
+  hover-only feature does not exist on a touch screen.
+- **Reading width.** Running text stays under about 75 characters a line (`max-width: 75ch`), in a stage column of at
+  most 920 px. A stage with two panes or a board (`graph-split`, `side-by-side`, `board-wrap`, `wide-card`) widens to
+  at most 1100 px, and only its cards with a pane or a board use the extra width; text cards and questions keep the
+  reading width. Because lines of 50 to 75 characters read best and lines over 100 tire readers (Baymard; Dyslexia
+  Scotland), and on a wider stage the text and the picture it describes end up too far apart to look between.
+- **The same frame on every stage.** The page title, the Back and Next buttons above and below the stage, and the
+  stage's heading box (`calc(75ch + 36px)` wide) sit in the same place on every stage, widened or not; beside the
+  stage the rail and the settings share one width (`--side-w`), so the stage stays in the middle. `?check` reports
+  any of these that moves. Because a frame that moves makes the learner hunt for it again on every stage.
+- **Cards.** Each step is a `tint-card step-card` (soft fill, accent edge); key points are a quieter `keypoints`
+  card; the stage's heading and its closing text are cards of the same style, and there is no card round the whole
+  stage. The stage sits on a tinted strip between two guide lines (`.centre::before`). Pools of reads or k-mers are
+  sunk a shade darker, so they do not look like somewhere to build. Because the same kind of thing looks the same on
+  every stage (see "Use consistent visual cues" in the Pedagogy rules).
+- **Lay out by the shape of the content.** On a large screen, a picture that answers the controls goes in the right
+  pane of a `graph-split` (the text and controls on the left, the picture as tall as the window and kept in view), so
+  cause and effect are in sight together. A wide picture goes under its text instead; measured on the game's
+  flow-cell pictures, stacking drew them 1.3 to 1.5 times wider. Measure the drawn size of the shapes, not the size
+  of the svg box. Because words next to the picture they describe help (Mayer, spatial contiguity), and a wide
+  picture squeezed into a side pane is too small to read.
+- **One button recipe.** Every button (`.btn`, the menu and rail buttons, the settings) is drawn by one CSS recipe
+  from four values: `--b-bg`, `--b-fg`, `--b-edge` and `--b-lift`. A new kind or state of button changes only those.
+  A plain button is a light fill with a soft edge; the chosen option, the current stage and the next thing to do
+  are filled (`fill`, `on`, `aria-pressed`, `aria-current`); a button not usable yet keeps its words but gets a
+  dashed edge, so it reads as "later", not "broken"; quiet icon buttons (read aloud, close) have no box. Icons come
+  from the Lucide sprite (`icon_svg`). The reading settings are segmented controls (`.seg`, one pick per group).
+  Make the next thing to do a `fill` button, as the walk in `tests/` presses those. Because one look on every stage
+  tells the learner what can be pressed and what to press next.
+- **The stage rail.** On any screen wider than a phone, a narrow rail of stage numbers sits at the left (names in
+  hover notes, block gaps between, the current stage filled and marked `aria-current="step"`). Its menu button opens
+  it as a sidebar over the page with every block and stage name; the rail keeps its width, so nothing on the page
+  moves. On a phone the "Stages" button opens the same list in an a11y-dialog menu and says which stage of how many
+  is shown. Keep the navigation in view: never hide it behind an icon-only menu on a large screen. Because hiding
+  the navigation on desktop nearly halved how often people found it (NN/g), and content that jumps when a menu opens
+  loses the learner's place.
+- **Tutorial cards on screen.** A card sits beside what it is about (`place_card`), never below the screen; its arrow
+  (`point_arrow`) has a rim of the panel colour so it still shows where it crosses text; a card can be dragged by its
+  grip; and a card over a short graph scrolls, so its Continue button can always be reached. Because a card off the
+  screen is not read, and `?check` reports one.
+- **A stage opens at its top.** `go` scrolls to the top and sets `stage_opening`, so cards that come up as a stage
+  opens do not scroll the page until the learner clicks, presses a key or scrolls. Because the learner should start
+  at the heading, not halfway down a stage.
+- **Animations play even when the device asks for reduced motion** (`reduced_motion` is false). Every animation goes
+  through `should_animate` and `sleep`, so this stays one switch. Because lab PCs often have reduced motion turned on,
+  and an animated process is part of what a stage teaches (see "Animate processes, show structures still").
+- **Colours from the variables only.** Colours that mean something are CSS variables (`--match-*`, `--look-*`,
+  `--error-*`, `--repeat-*`, the copy colours `--c0` to `--c3`, the dyes `--dye-*`, the highlighter tints
+  `--link-*`, and `--accent`). Use them, never a typed colour, and look at any new picture in each palette: the
+  colour-blind palettes (`data-palette` `rg` and `by`), the purple buttons (`data-accent`), the background tints
+  (`data-bg`) and easier reading (`data-reading`). Colour is never the only cue: errors have a wavy underline,
+  clashing letters are also underlined in the colour-blind palettes, and strands carry F and R tags. Because the
+  settings only work if every picture draws from the same variables, and a cue carried by colour alone is lost to a
+  colour-blind learner (WCAG 2.2, 1.4.1).
+- **Libraries before hand-made widgets, each tried first.** The game uses Floating UI to place cards, a11y-dialog for
+  the menu, D3 for the graph and Lucide for icons, pasted in as "How the game is built" describes. Prefer an
+  established library to a widget written from scratch, but try it on a copy of the page first and look at every
+  stage, and drop any library that styles the page globally: Open Props was not used because its global button
+  styles leaked into the game's own buttons. Because a library already handles the edge cases (focus, screen edges)
+  that a hand-made widget gets wrong, and one that restyles the whole page undoes the button recipe.
+
+## Accessibility
+
+What is in place, and must stay when you change or add a stage:
+
+- **Keyboard.** Every control is a native `<button>`, so Tab, Space and Enter work. On a board each read is a tile
+  with `tabindex="0"`, `role="button"` and a label ("read: ..."): Enter or Space lifts and drops it, and the arrow
+  keys move it (`key_move`). A card's Continue button takes the focus, so Enter closes it; a card's grip moves with
+  the keyboard too. Any new drag needs a keyboard way to do the same.
+- **One focus ring** for everything that takes the keyboard (`:focus-visible`, 3 px in the accent colour).
+- **Menus.** The Stages menu runs on a11y-dialog, which keeps the focus inside while it is open, closes with Esc and
+  gives the focus back. The open rail closes with Esc and gives the focus back to its button. Both mark the current
+  stage with `aria-current="step"`, and the rail button carries `aria-expanded`.
+- **Read aloud.** `listen_button` puts a speaker beside every heading and on cards; it reads with an English voice on
+  the computer, so it works offline, and pressing any button stops it. Give new headings and cards the same.
+- **Messages that answer a move** (`.msg` and the like) are `aria-live="polite"`, one live region per change.
+- **Pictures.** Decorative SVGs (icons, grips) are `aria-hidden="true"`; a picture that carries meaning gets
+  `role="img"` and an `aria-label` from the TEXT section, or the same facts in the text beside it.
+- **Reading settings**: 16 px main text; easier reading (18 px, wider letter and word spacing, line height 1.8);
+  background tints (cream, peach, yellow, blue); the colour-blind palettes; purple buttons; touch sizes. They stay on
+  show beside the stage, not behind a button.
+
+Because PhET makes its simulations work with the keyboard and screen readers in the same way, with native buttons,
+headings and a tab order set by teaching importance (PhET accessibility research); a11y-dialog does the menu's focus
+handling, which is easy to get wrong (a11y-dialog); and 1.5 times line spacing, tinted backgrounds and short lines
+help dyslexic readers (Dyslexia Scotland).
+
+Known gaps. New code must not add to them, and fixing one when you work on that code is welcome:
+
+- Read aloud throws when a button finds no text (`last` stays unset before `last.onend`), and it speaks each element
+  as one utterance, which Chrome can cut short; it should speak one sentence at a time.
+- No teardown per stage: restarting the tutorials or `remake` rebuilds stages without stopping their timers and
+  ResizeObservers (the slideshow's text observer is never disconnected).
+- Changing stage does not move the focus to the stage's heading or update `document.title`.
+- The k-mer pool chips are spans that only a mouse can use (WCAG 2.2, 2.1.1), and the graphs have no short text
+  description.
+- In the slideshows the slide text and the caption are both `aria-live`, so each step is announced twice; only the
+  caption should be.
+- A board has no way to place a read with two clicks instead of a drag (WCAG 2.2, 2.5.7), and small controls have
+  not been checked against the 24×24 px minimum (2.5.8).
+- On tablets the graphs' "Zoom controls" button is the only way round the hover zoom, and it is small and easy to
+  miss.
+
+## Checking and committing
+
+Check every change twice before you commit: the walk in `tests/` for errors and layout, and your own eyes for whether
+the stage still teaches its idea, which no check can see.
+
+### `?check`
+
+Open the page with `?check` after its address (`index.html?check`). The tab's title starts "[check] ". From the very
+start of the game's script, check mode collects every page error and every `console.warn` (the data checks in
+SETTINGS and `make_game`, and "missing text" from `words`) into `check_log`, and still prints the warnings. On any
+stage, type `check_page()` in the console. It gives back a list of problems, one line each, starting with the stage's
+`name`:
+
+- every page error and console warning since the page loaded (all of them, at every call);
+- `[stand-in]` text in the shown stage;
+- a stage heading wider than its box;
+- the left and right edges of the page title, the top Back and Next row and the stage heading, where they differ
+  from the first stage `check_page()` was called on;
+- a tutorial card that reaches above or below the window;
+- step cards that overlap.
+
+Check mode only reports. Apart from the title, it changes nothing on the page. Without `?check`, `check_mode` is
+false, none of it runs, and the page behaves exactly as it does for students; that must stay true. Any new check goes
+inside `if (check_mode)` in `check_page`, only reads the page and adds lines to the list, and is never a button, never
+visible to students, never a way to export data and never a special way through a stage. Because students must never
+meet debug code, and a check that changes the page is testing a different page. Put a new kind of check in
+`check_page`, not in the walk, so the console and the walk always agree.
+
+### The walk
+
+Before every commit that touches `index.html`, run both:
+
+```sh
+node tests/walk.mjs            # 1280 x 720
+node tests/walk.mjs 1024 768
+```
+
+It needs Node 22 or later (for its built-in `fetch` and `WebSocket`) and Edge or Chrome in their usual Windows
+places; if the browser is elsewhere, set `BROWSER` to the path of `msedge.exe` or `chrome.exe`. Each run takes about
+25 seconds. It copies `index.html`, with `tests/walk_page.js` added before `</body>`, into a temporary folder (it
+writes nothing into the repo), opens the copy with `?check` in a headless browser at that size, and turns on
+fast-forward. Then for each stage it calls `go`, presses every enabled button in tutorial cards and messages and
+each `fill` button in the stage (at most twice), skips buttons whose words start with reset, back, hint, previous,
+next stage, give up or assemble again, reports if it has left the stage, and adds `check_page()`'s findings. A stage
+that throws is reported and the walk goes on. It prints its size, the number of stages and clicks and the time, each
+new finding, the temporary folder with screenshots of the stages that had findings, and last "N findings"; the exit
+code is not zero when there are findings.
+
+Passing means "0 findings" at both sizes. Fix a finding; never hide one by adding to the skip list or loosening a
+check. If a finding is intended, tell the teacher. The walk uses the students' own path, the real buttons with
+fast-forward (see "Fast-forward"); never add a test-only call that solves a stage, because then the walk passes
+while the real buttons fail.
+
+### Committing
+
+- **Commit each checked change without asking**: one change per commit, after the walk passes at both sizes and you
+  have looked at the stage. Never push or merge unless the teacher asks.
+- **Commit only** `index.html`, `AGENTS.md`, `tests/` and `CLAUDE.md` if there is one, adding each file by name.
+  Never `git add` `HANDOFF.md`, `TODO.md`, `docs/`, `mockups/`, `spikes/`, screenshots, `.claude/` or
+  `.superpowers/`. Because those are working notes the teacher keeps out of the public repo.
+- **LF line endings.** For each file you changed, `grep -c $'\r' <file>` must print 0. The repo stores files exactly
+  as they are (`* -text` in `.gitattributes`), so a file saved with Windows line endings shows as changed on every
+  line. On Windows, write files with LF (in Python, `open(..., newline="")`).
+- **The message** is one short, plain line that names stages by name ("Greedy joins: ..."), followed where needed by
+  what time the change adds to the session and, for a new activity, why an existing one would not do (see "Adding
+  to the game"). End it with the co-author line your harness asks for. A rule change updates this file in the same
+  commit.
+- **Pushing.** When the teacher asks you to push, push the working branch's commits to `main`
+  (`git push origin <branch>:main`), because the public page is built from `main`. Push nowhere else unless asked.
+- **The repo is public.** No emails, personal names or student details in any committed file or commit message.
+
 ## Sources
 
 Every source cited above, with a link. Add a source here before citing it.
@@ -511,3 +760,5 @@ Every source cited above, with a link. Add a source here before citing it.
 - Dyslexia Scotland, dyslexia-friendly formats: https://dyslexiascotland.org.uk/dyslexia-friendly-typed-formats
 - PhET accessibility research: https://phet.colorado.edu/id/accessibility/research
 - a11y-dialog: https://a11y-dialog.netlify.app
+- WCAG 2.2 (1.4.1 use of colour, 2.1.1 keyboard, 2.5.7 dragging movements, 2.5.8 target size):
+  https://www.w3.org/TR/WCAG22/
