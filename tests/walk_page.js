@@ -20,40 +20,47 @@ window.addEventListener("load", async () => {
   await pause(1000);
   fastforward = true;
   for (let n = 0; n < stages.length; n++) {
-    go(n);
-    await pause(500);
-    //solid buttons are pressed at most twice each, cards and messages every time they show
-    const pressed = new Map();
-    for (let round = 0; round < 30; round++) {
-      let pressed_now = 0;
-      for (const b of buttons_now(n)) {
-        const in_card = b.closest(".overlay .card, .msg");
-        const key = n + "|" + b.textContent.trim() + "|" + [...b.parentNode.children].indexOf(b);
-        if (!in_card && (pressed.get(key) || 0) >= 2) continue;
-        pressed.set(key, (pressed.get(key) || 0) + 1);
-        b.click();
-        pressed_now++;
-        clicks++;
-      }
-      await pause(400);
-      if (pressed_now === 0) break;
-    }
-    //the walk must still be on this stage
-    const found = [];
-    if (current !== n) {
-      found.push(stages[n].name + ": walk left the stage");
+    //a stage that throws is reported and the walk goes on to the next one
+    try {
       go(n);
       await pause(500);
-    }
-    found.push(...check_page());
-    const fresh = found.filter(f => !findings.includes(f));
-    findings.push(...fresh);
-    //a screenshot of the stage when it has something new
-    if (fresh.length) {
-      window.__shot = { name: "stage_" + n + "_" + stages[n].name, x: 0, y: 0, w: innerWidth, h: innerHeight };
-      while (window.__shot) await pause(100);
+      //presses every enabled button in a card or message (not only Continue) unless on the skip list, and each .fill button at most twice
+      const pressed = new Map();
+      for (let round = 0; round < 30; round++) {
+        let pressed_now = 0;
+        for (const b of buttons_now(n)) {
+          const in_card = b.closest(".overlay .card, .msg");
+          const key = n + "|" + b.textContent.trim() + "|" + [...b.parentNode.children].indexOf(b);
+          if (!in_card && (pressed.get(key) || 0) >= 2) continue;
+          pressed.set(key, (pressed.get(key) || 0) + 1);
+          b.click();
+          pressed_now++;
+          clicks++;
+        }
+        await pause(400);
+        if (pressed_now === 0) break;
+      }
+      //the walk must still be on this stage
+      const found = [];
+      if (current !== n) {
+        found.push(stages[n].name + ": walk left the stage");
+        go(n);
+        await pause(500);
+      }
+      found.push(...check_page());
+      const fresh = found.filter(f => !findings.includes(f));
+      findings.push(...fresh);
+      //a screenshot of the stage when it has something new
+      if (fresh.length) {
+        window.__shot = { name: "stage_" + n + "_" + stages[n].name, x: 0, y: 0, w: innerWidth, h: innerHeight };
+        while (window.__shot) await pause(100);
+      }
+    } catch (e) {
+      const text = stages[n].name + ": walk threw " + e.message;
+      if (!findings.includes(text)) findings.push(text);
     }
   }
+  //__done is always set, so the run never waits for the full timeout
   window.__result = { findings: findings, stages: stages.length, clicks: clicks };
   window.__done = true;
 });
