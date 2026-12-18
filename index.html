@@ -563,10 +563,12 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 @keyframes snip { 0% { opacity: 0; top: -1.6em; } 20% { opacity: 1; top: -1.3em; } 80% { opacity: 1; top: 1.5em; } 100% { opacity: 0; top: 1.8em; } }
 @keyframes agree-in { from { background: var(--soft); color: inherit; } }
 .join-check .answer code { font: bold 18px "Courier New", monospace; letter-spacing: .55em; margin-right: -.55em; }
-/* stage 3.1: the records are laid out as on the next slides; each line has a tinted label just past the read's end
-   (--record-end: where the read ends, as a share of the row) pointing back at it. The label and its word in the slide
-   text share a highlighter tint, in the order the lines are revealed */
-.record-annotated, .slide-text { --fq-bases: var(--link-0); --fq-name: var(--link-1); --fq-quality: var(--link-2); --fq-plus: var(--link-3); }
+/* the first Paired reads slide: the records are laid out as on the next slides; each line has a tinted label just past
+   the read's end (--record-end: where the read ends, as a share of the row) pointing back at it. The name line can run
+   past the read's end, so its label goes past whichever is longer, the read or the name (--name-at: where the name
+   starts; --name-chars: its length, at up to .6em a letter in a monospace font), and never covers the name. The label
+   and its word in the text share a highlighter tint; the genome's FASTA record uses the same labels and tints */
+.record-annotated, .slide-text, .passage, .intro { --fq-bases: var(--link-0); --fq-name: var(--link-1); --fq-quality: var(--link-2); --fq-plus: var(--link-3); }
 .record-annotated .labelled { position: relative; }
 .record-label { position: absolute; left: calc(var(--record-end) * 100% + 14px); top: 50%; transform: translateY(-50%);
   --tint: var(--fq-bases); background: var(--tint); padding: 1px 8px; border-radius: 4px; white-space: nowrap;
@@ -574,12 +576,13 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .record-label::before { content: ""; position: absolute; right: 100%; top: 50%; transform: translateY(-50%);
   border: 6px solid transparent; border-right-color: var(--tint); }
 .record-label[data-fastq-line="name"] { --tint: var(--fq-name); }
+.record-annotated .record-label[data-fastq-line="name"] {
+  left: max(calc(var(--record-end) * 100% + 14px), calc(var(--name-at) + var(--name-chars) * .6 * var(--fastq-text) + 14px)); }
 .record-label[data-fastq-line="quality"] { --tint: var(--fq-quality); }
 .record-label[data-fastq-line="plus"] { --tint: var(--fq-plus); }
 [data-fq="bases"] { background: var(--fq-bases); } [data-fq="name"] { background: var(--fq-name); }
 [data-fq="quality"] { background: var(--fq-quality); } [data-fq="plus"] { background: var(--fq-plus); }
 [data-fq] { padding: 0 3px; border-radius: 3px; }
-.fastq-hidden { visibility: hidden; }
 @media (max-width: 420px) {
   .tint-card.read-slides { padding-inline: 8px; }
   .read-slides .slide-panel { padding-inline: 4px; }
@@ -732,8 +735,18 @@ footer li { margin-bottom: 4px; }
 .restart { margin-top: 18px; font-size: 12px; padding: 4px 10px; }
 .options .restart { margin-top: 0; }
 
-/* the passage */
-.passage { white-space: pre-line; overflow-wrap: anywhere; font: 16px/1.7 "Courier New", monospace; letter-spacing: 1px; background: var(--soft); border-left: 3px solid var(--accent); padding: 12px 16px; }
+/* the genome's FASTA record, on a panel like the slides': the header line, then the bases in one block in the reads'
+   letter style, 30 to a line (15 on a phone), each with a tinted label beside it pointing back at it. The bases are one
+   block, not strips, so the lines do not read as separate reads */
+.passage { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: 16px 22px;
+  background: var(--card); border-radius: 6px; padding: 16px; }
+.passage .fasta-line { margin: 0; }
+.passage .bases { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); padding: 4px 0;
+  font: bold clamp(12px, 1.5vw, 16px)/1.3 monospace; background: var(--soft); border-block: 1px solid var(--edge); }
+.passage .bases b { text-align: center; padding: 3px 0; }
+.passage .small-note { grid-column: 1 / -1; margin: 0; }
+.passage .record-label { position: relative; left: auto; top: auto; transform: none; }
+@media (max-width: 720px) { .passage .bases { grid-template-columns: repeat(15, minmax(0, 1fr)); } }
 
 /* sequencing */
 .copy { display: flex; flex-wrap: wrap; row-gap: 3px; margin-bottom: 10px; }
@@ -1138,9 +1151,11 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="genome-title">One genome, start to finish</div>
   <div data-key="genome">
     <p>The genome we’ll be working with is <b>phiX174</b>, a virus that infects <i>E. coli</i>. It’s tiny for a genome, only 5,386 bases long and joined up in a loop. Labs actually add phiX into their Illumina runs on purpose, since its sequence is already known and so it can be used to check the run worked properly.</p>
-    <p>Below is the short stretch of phiX we’ll be rebuilding in the assembly stages. It’s written as a <b>FASTA</b> record, which is just a header line starting with <code>&gt;</code> and then the bases underneath.</p>
+    <p>Below is the short stretch of phiX we’ll be rebuilding in the assembly stages. It’s written as a <b>FASTA</b> record, which is just a <b data-fq="name">header line</b> starting with <code>&gt;</code> and then the <b data-fq="bases">bases</b> underneath.</p>
   </div>
   <div data-key="genome-header">&gt;{phix_accession}:{genome_from}-{genome_to} Escherichia phage phiX174</div>
+  <div data-key="genome-line-name">Header line</div>
+  <div data-key="genome-line-bases">Bases</div>
   <div data-key="genome-length">{genome_length} bases, out of the 5,386 in the whole genome.</div>
 
   <!-- stage: depth (coverage: the end of the reads block, a short slideshow of copies of the first olc board's
@@ -1739,7 +1754,7 @@ body:not(.editing) .edit-only { display: none !important; }
   <div data-key="pair-slides-title">From two reads to one insert</div>
   <div data-key="pair-board-title">Place the last read</div>
   <div data-key="pair-board-open">Assemble the reads ▶</div>
-  <div data-key="pair-files">Read 1 and Read 2 are each saved as a <b>FASTQ</b> record of four lines. Press Play to have the FASTQ format explained line by line: the <b data-fq="bases">DNA bases</b>, the read’s <b data-fq="name">header or name</b>, the <b data-fq="quality">quality score</b> for each base (shown here as numbers), and the <b data-fq="plus">+</b> line that just separates the bases from the scores. The header acts as a unique name for that particular sequence, and contains some extra information that might be useful: the sequencer used, the run, the flowcell, lane and tile, then the read’s coordinates on the flowcell. After the space comes the mate number (1 or 2, meaning forward or reverse).</div>
+  <div data-key="pair-files">Read 1 and Read 2 are each saved as a <b>FASTQ</b> record of four lines: the <b data-fq="bases">DNA bases</b>, the read’s <b data-fq="name">header or name</b>, the <b data-fq="quality">quality score</b> for each base (shown here as numbers), and the <b data-fq="plus">+</b> line that just separates the bases from the scores. The header acts as a unique name for that particular sequence, and contains some extra information that might be useful: the sequencer used, the run, the flowcell, lane and tile, then the read’s coordinates on the flowcell. After the space comes the mate number (1 or 2, meaning forward or reverse).</div>
   <div data-key="pair-line-name">Sequence name</div>
   <div data-key="pair-line-bases">Bases</div>
   <div data-key="pair-line-plus">Separator</div>
@@ -2925,11 +2940,15 @@ function first_time(name) {
 //a pause (none while fastforwarding)
 const sleep = ms => new Promise(r => setTimeout(r, fastforward ? 0 : ms));
 
-//passage: the genome as a fasta record (its header line in the same block as the bases), plus its length
+//passage: the genome as a fasta record, its header line and its bases each labelled as on the first paired reads
+//slide, plus its length
 function show_passage(area) {
-  area.innerHTML = `<div class="passage"><div class="fasta-line">${words("genome-header")}</div><div class="bases"></div></div>
-    <p class="small-note" style="margin:8px 0 0">${words("genome-length")}</p>`;
-  area.querySelector(".passage .bases").textContent = genome;
+  const label = line => `<span class="record-label" data-fastq-line="${line}">${words("genome-line-" + line)}</span>`;
+  area.innerHTML = `<div class="tint-card"><div class="passage">
+      <div class="fasta-line">${words("genome-header")}</div>${label("name")}
+      <div class="bases">${[...genome].map(b => `<b>${b}</b>`).join("")}</div>${label("bases")}
+      <p class="small-note">${words("genome-length")}</p>
+    </div></div>`;
 }
 
 //The short stage checks and Active Recall use the same answers and feedback.
@@ -8866,7 +8885,7 @@ function fastq_record(header, seq, quality, options = {}) {
   const start = options.start || 0;
   //the name and + lines start over the record's first column (the read rows have fragment_length columns)
   const at = 100 * start / fragment_length;
-  //4.1's labels: each line in a box with its label after it, so the two can be shown together
+  //the first paired reads slide's labels: each line in a box with its label after it
   const labelled = (html, line) => options.annotated
     ? `<div class="labelled">${html}<span class="record-label" data-fastq-line="${line}">${words("pair-line-" + line)}</span></div>`
     : html;
@@ -8879,7 +8898,7 @@ function fastq_record(header, seq, quality, options = {}) {
     style="grid-row:${options.label ? 5 : 4};--swap-at:${(start + seq.length) / fragment_length}">
     ${words(numbers ? "quality-to-chars" : "quality-to-numbers")}</button>`;
   const classes = [options.motion || "", numbers ? "as-numbers" : "", options.swap ? "has-swap" : "", options.annotated ? "record-annotated" : ""].join(" ");
-  return `<div class="fastq-record ${classes}" data-quality="${esc(quality)}"${options.annotated ? ` style="--record-end:${(start + seq.length) / fragment_length}"` : ""}>
+  return `<div class="fastq-record ${classes}" data-quality="${esc(quality)}"${options.annotated ? ` style="--record-end:${(start + seq.length) / fragment_length};--name-at:${at}%;--name-chars:${header.length}"` : ""}>
     ${options.label ? `<div class="label">${words(options.label)}</div>` : ""}
     ${labelled(shown(2, text_line(header)), "name")}
     ${labelled(strand_row(null, seq, start, { ...options.bases, kind: "fastq-bases" }), "bases")}
@@ -9103,30 +9122,6 @@ function pair_gap_picture(insert, first, second) {
   });
 }
 
-//reveal the fastq lines one at a time, the same line in both records together: bases first, then the name, the
-//scores and the + line. The bases show from the start; one Play shows the other lines one after another
-function fastq_walkthrough() {
-  const lines = ["bases", "name", "quality", "plus"];
-  const n_steps = lines.length - 1;
-  const on_mount = (panel, motion) => {
-    if (!motion) return;
-    //each line with its label beside it
-    const parts = lines.map(line => [...panel.querySelectorAll(`[data-fastq-line="${line}"]`)].flatMap(el => [el, el.previousElementSibling]));
-    parts.flat().forEach(el => el.classList.add("fastq-hidden"));
-    parts[0].forEach(el => el.classList.remove("fastq-hidden"));
-    let shown = 0;
-    //a line every second, the first straight away
-    return animate_progress(n_steps * 1000, t => {
-      const next = Math.min(Math.floor(t * n_steps) + 1, n_steps);
-      while (shown < next) {
-        shown++;
-        parts[shown].forEach(el => el.classList.remove("fastq-hidden"));
-      }
-    }, t => t);
-  };
-  return { on_mount };
-}
-
 //read 2 is turned round to match read 1, and the two overlap into the fragment
 function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts }) {
   //the reads' qualities, shown as Q scores until the phred stage shows the characters; read 2's reversed with its bases
@@ -9136,7 +9131,6 @@ function compare_slides({ r1, r2, oriented, fragment, reversed, offset, row_opts
     {
       id: "pair-files",
       text_key: "pair-files",
-      ...fastq_walkthrough(),
       render: () => fastq_record(header_1, r1, r1_quality, { numbers: true, annotated: true, label: "pair-file-r1" })
         + fastq_record(header_2, r2, r2_quality, { numbers: true, annotated: true, label: "pair-file-r2" })
     },
@@ -9335,7 +9329,6 @@ function show_paired(area) {
     card_class: "strand-slides read-slides side-by-side",
     title: words("pair-slides-title"),
     replay: true,
-    animate_first: true,
     scale_note: "*NOT TO SCALE",
     on_finish: () => {
       exercise.scrollIntoView({ block: "start" });
