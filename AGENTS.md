@@ -174,6 +174,267 @@ Each rule has its reason. Research behind a rule is cited and listed under Sourc
   and after a session and watching a few students think aloud. Because time on page and clicks do not show learning
   (arXiv 2507.21090, 2025).
 
+## How the game is built
+
+The game is one file, `index.html`, that opens offline in any browser. There is no build step, server or package
+manager. The libraries are pasted into the file, each under a comment that names its version and licence, and are
+never edited. Because a teacher must be able to copy one file to a lab PC and open it, with nothing to install.
+
+From top to bottom the file holds:
+
+- the CSS, in one `<style>`;
+- the Lucide icon sprite, then the TEXT section (`<div id="words" hidden>`), which holds every word students read;
+- the page's frame: the Stages menu, the stage rail, the reading and colour settings, the `#stages` box the stages
+  go in, and the options at the bottom;
+- Floating UI and a11y-dialog, pasted in;
+- the game's own `<script>`, in parts under `// ====` banners: SETTINGS, STAGES, text helpers, random numbers and
+  reads, the olc puzzles, the game (`make_game`), activities, the text editor, and building the page (`go`,
+  `build_stage`, `build_activity`); it ends by calling `remake`;
+- D3 v4, pasted in, last.
+
+The pasted libraries sit on lines thousands of characters long. Never print them whole: cut each line to its first
+200 characters, or search with line numbers and a little context.
+
+### Stages and blocks
+
+`const stages` lists the stages in the order they are played. The comment above it explains each field; when you
+add or change a field, update that comment and this list. The fields:
+
+- `block`: the TEXT key of a block's name (`block-olc`). A stage with a `block` starts a new block; the stages after
+  it belong to that block until the next `block`.
+- `name`: picks the stage's rail name and heading, the TEXT keys `<name>-short` and `<name>-title`. Stages may share
+  a name: every Active Recall stage is `recall`.
+- `text`: the TEXT key of the stage's opening text.
+- `activity`: what fills the stage. `olc` (drag-and-drop boards) and `sequencing` (the Coverage slides) are built in
+  `build_activity`; every other activity is a function listed in `builders` (`illumina`, `passage`, `paired`,
+  `phred`, `trim`, `kmers`, `repeats`, `build_graph`, `debruijn`, `n50`, `recall`).
+- `checks`: question keys, each shown as its own numbered card below the activity. `checks_after_activity`: true
+  hides the checks and the text below the activity until the activity calls `set_checks_ready` with true.
+- `points`: the TEXT key of the key points list in a box below the activity. `after`: the TEXT key of the text below
+  it, often the bridge to the next stage.
+- `tutorial`: true for a stage with tutorial cards; it adds a button that starts them again.
+- `questions`: for an Active Recall stage, the start of its question keys (`recall-olc`).
+- `puzzles`: for an `olc` stage, its boards in order. Each names its `content` (a key of `puzzles` made in
+  `make_game`: `shakespeare`, `olc`, `gap`, `single`, `errors`, `whole`) and its options: the texts `intro`,
+  `assemble`, `hints`, `success` and `wrong`, and `demo` (a pretend cursor places two reads), `place_first` (the
+  first read starts placed), `preplace` and `leave_reads` (the board starts mostly placed), `show_depth`,
+  `hide_sentence` and `timer`.
+- for a `repeats` stage (Repeats and k): `line`, `ks`, `keys`, `header`, `strands`, `strand_step` and `own_line`.
+
+The stage list, its blocks and the rail are made once from `const stages` (`sections`, `stage_buttons`,
+`rail_buttons`). A block's name in the list steps through its stages. Each stage's heading shows its place in the
+list, and `build_stage` numbers every step card in the activity and the checks after the stage, "n.i" (5.1, 5.2...),
+in the order they appear. So never type a stage or step number into a heading, a text or a comment, and give every
+step its own `tint-card step-card` with an `h3` so it is numbered. Because the numbers change whenever a stage or a
+step moves, and only numbers made from the list stay right. Some older comments in SETTINGS still name stages by
+number; change them to names when you touch them.
+
+A stage is built the first time it is shown (`go` keeps `built`), so a graph knows the size of its box.
+`build_stage` fills in the heading, the opening text, the activity, the checks and the text below; `build_activity`
+gives back a function that shows the activity finished. `remake` makes the reads again from the genome and the seed
+and starts every stage afresh.
+
+### The text
+
+Every word students read is a piece of HTML in the TEXT section, `<div data-key="...">`. Code holds no sentences: it
+calls `words(key, values)`, which finds the piece by its `data-key`, fills in its `{placeholders}` and gives back the
+HTML. A missing key shows nothing and warns "missing text" in the console. Placeholders are filled from `values` and
+from `fill_values`, which holds the settings and the numbers `make_game` works out (`{copies}`, `{genome_length}`,
+`{n_reads}`). Any number that comes from the data goes in as a placeholder, never typed into the text. Because a
+change to a setting must change every sentence that quotes it.
+
+- A button's label is a text too: `text_button(key, cls)`.
+- Text that starts with ✔ is shown on a green card, wherever it is shown.
+- A question (a stage check or an Active Recall item) is one piece: a `<p>` with the question and a `<ul>` of
+  answers, the right one starting with ✔, each answer followed by its explanation in `<i>`. `show_question` shows
+  the answers as buttons (shuffled when there are more than two); after any answer, the picked and the right answer
+  show their explanations. A check's card heading is the text `<key>-title`.
+- The text editor (Ctrl+Shift and the key left of 1, then the pencil) edits the text live and saves a table of
+  edits, `text-edits.tsv`; its rows go back into the TEXT section.
+
+How to write the words is under "Writing the words".
+
+### Shared data, and pictures made from it
+
+SETTINGS, at the top of the script, holds the data every stage uses, each value with a short comment:
+
+- the genome: `phix_genome`, a 150-base stretch of phiX174 starting at `genome_from`, and the short lines cut from
+  it or made up (`puzzle_lines`, `phix_kmer_line`, `repeats_line`, `default_build_line`);
+- one `seed` for everything random, and an offset for each stream of random numbers (`dbg_seed_offset`,
+  `puzzle_seed_offset` and the rest), so every student gets the same reads;
+- coverage (`copies`, `dbg_copies`, `build_copies`, `cover_copies`), read lengths (`read_min` and `read_max`,
+  `dbg_read_min` and `dbg_read_max`, `read_length`), errors (`n_errors`, `dbg_errors`) and k (`dbg_k`, `kmer_k`,
+  `build_k`, `dna_ks`, `compare_k`).
+
+`make_game` turns these into the reads and boards (`passage_reads`, `dbg_reads`, `puzzles`), each stream from
+`make_random` with the seed plus its offset. Every board, graph, slide, check and number in the text is worked out
+from this data, never typed in by hand. The checks in Greedy joins find their reads in the genome (`join_reads`); the
+Assembly report's check builds its contigs at `compare_k` (`contigs_of`, `report`); the Illumina slideshow follows
+the same short insert that Trimming cuts (`illumina_pair`).
+
+Draw with the shared renderers (`letter_grid` for reads lined up under each other, `zoom_tiles`, `strand_row`,
+`make_force_graph`) and time with the shared helpers (`sleep`, `animate_progress`, `should_animate`). Keep sizes and
+positions that are a design choice in one settings object (the slideshow's `PREP_CONFIG`), apart from the values
+worked out from the sequence (`flow_geometry`). When data breaks an assumption a stage teaches with (a cut no read
+crosses, no room for the errors, a strand that does not spell its read), the code warns in the console with
+`console.warn`. Give any new data the same check. Because a new seed or setting can quietly make a stage that no
+longer shows its idea, and these warnings are what `?check` and the walk report (see "Checking and committing").
+
+### Shared building blocks
+
+- `make_slides(area, slides, options)`: a slideshow card with Back, Play and Continue, one slide at a time. A slide
+  has its text key, a `render` function, a caption (`now`) that changes with the picture, label `boxes` on the
+  picture, `steps` for a slide played in pieces, and a short version (`brief`) shown while "More detail" is off.
+  Options: `title`, `card_class`, `detail_key` (adds the "More detail" switch), `replay`, `animate_first`,
+  `on_finish`. It gives back `draw` and `finish`. The Illumina slideshow, Paired reads and Coverage use it.
+- `make_steps(area, msg, steps, buttons, controls)`: buttons that run a stage's steps in order (chop, grow, walk).
+  Each step is `{ run, clear }`; `run(gone)` does the step, stops when `gone()` turns true, and gives back false if
+  the step cannot be done. Pressing a button again clears its steps and the later ones; the `controls` (k buttons,
+  say) are locked while a step runs. Forks in the graph, Repeats and k and K-mer graph on phiX use it.
+- Tutorial cards: `explain(box, html, target, dotted, near)` shows a card with Continue (and Back to the stage's
+  earlier cards), with an arrow to each target, and gives back a promise that settles when it is closed.
+  `first_time(name)` makes a card come up once; the stage remembers its cards so its restart button can show them
+  again. `place_card(card, near, placed)` sets the card beside what it is about with Floating UI, and never below the
+  screen; `point_arrow(card, target, cls)` draws the arrow, with a rim, again every frame as things move. Keep each
+  card to a sentence or two (see the Pedagogy rules).
+- Questions: `show_question` serves both stage checks and Active Recall; `show_recall` runs an Active Recall stage.
+  A check that shows reads lined up is a function in `check_builders`, built on `join_check` (as `defend_check` and
+  `tie_check` are).
+- Boards: `make_board(area, puzzle)` draws one drag-and-drop board of an `olc` stage.
+- `make_force_graph(el, height, still)`: the k-mer graph, boxes and arrows moved by D3's physics. `still` true keeps
+  boxes where they are put, so overlapping letters line up. It gives back the graph `g`: add boxes and arrows with
+  `add_node`, `add_link` and `join`, then `update`. Options on `g`: `frame` (the boxes the camera frames; null for the
+  whole graph), `hover_zoom` (the camera zooms in around the cursor), `zoom_in`, `hover_overlaps`, `on_click`,
+  `colours`. `finish(fold)` gives the finished look: arrowheads on, hover zoom and overlaps on, the whole graph
+  framed, and with `fold` the boxes drift together. `walk_link` and `clear_walk` mark and clear a walk.
+
+### Fast-forward
+
+The "Fastforward" tick at the bottom of the page shows only while the text editor is open, like the Solve buttons
+(`solve_button`). Ticking it sets `fastforward` and starts every stage afresh, and each stage calls its finish
+function as it is built, so it opens finished: `sleep` waits no time, `should_animate` is false, `explain` shows no
+card, and `first_time` does not use a card up. So every activity gives back a finish function that shows it finished
+by the same path the learner takes, and routes its waits through `sleep` or `should_animate` and its cards through
+`explain` and `first_time`. Because the teacher and the walk in `tests/` use fast-forward to see every stage
+finished, and a stage that bypasses it either hangs the walk or shows a finished state the learner never sees.
+
+## Adding to the game
+
+Before you build, decide what the stage teaches: its one idea, where it sits in the Pedagogy arc, and the decision it
+asks the learner to make. Then use the first of these that works, in this order: a stage from an existing activity, a
+puzzle or activity option, a block, and only last a new activity function. Because an existing activity already works
+with the stage frame, the checks, fast-forward, read aloud, `?check` and the walk, and already uses the game's cues;
+a new one has to earn all of that again. Say in the commit message what time the change adds to the session.
+
+### A stage from an existing activity
+
+Gaps & errors (`coverage`) and Greedy on phiX (`whole`) are this kind: both reuse the Greedy joins board with their
+own puzzles.
+
+1. Write its text in the TEXT section, next to the text of the stages around it: `<name>-short` (the rail name, a
+   word or two), `<name>-title` (the heading) and the opening text.
+2. Add an entry to `const stages` where it belongs in the order: `name`, `text`, `activity`, and the fields that
+   activity reads (see the comment above `const stages`). Add `block` only if the stage starts a new block.
+3. Add its checks: for each, a question and its `<key>-title` in the TEXT section, and the key in `checks`. If the
+   checks should wait until the activity is done, set `checks_after_activity` and make sure the activity calls
+   `set_checks_ready`. A check that needs fresh evidence on screen (reads lined up, say) goes in `check_builders`.
+4. Add `points`, `after` and `tutorial` if the stage needs them.
+5. Put any new sequence or number in SETTINGS with a short comment, and use it in the text as a placeholder.
+6. Update the block table under "The default arc".
+
+### A puzzle or an activity option
+
+Use an option when a stage needs an existing activity to behave a little differently. `preplace` and `leave_reads`
+fade the worked example on the same board; `own_line` adds the Create task to Repeats and k.
+
+- For an `olc` stage, add a board to its `puzzles` with a `content` and options. New content is a new entry in
+  `puzzles` in `make_game` (`target`, `reads`, `rows`, `solution`), cut from SETTINGS with its own seed offset, with
+  a `console.warn` if the seed gives a board that cannot teach.
+- For any other activity, add a field that the activity reads from its stage entry (as `show_repeats` reads
+  `own_line`), off unless the stage sets it, and explain it in the comment above `const stages`.
+- One behaviour per option, named in plain snake_case words. Try every stage that uses the activity, with and
+  without the option. Because an option that changes the stages that do not set it undoes decisions already made.
+
+### A block
+
+1. Add the block's name to the TEXT section as `block-<name>`, and set `block` on its first stage.
+2. Build its stages with the recipes above, following the Pedagogy arc.
+3. Close it with an Active Recall stage: `name` and `text` `recall`, `activity` `recall`, `questions`
+   `recall-<name>`, `points` `<name>-points` and `after` `<name>-next`. `show_recall` asks, in the order of the TEXT
+   section, every question whose key starts with `recall-<name>-`, shows the explanation after each answer, asks
+   each missed question once more, then shows the key points.
+4. Write its questions `recall-<name>-1`, `recall-<name>-2` and so on in the question format. Follow the Pedagogy
+   rules on recall: at least one item uses a rule on fresh evidence, and no wrong answer gives the right one away.
+5. Add questions on the new block to the last Active Recall (`recall-practice`), which goes over every block in
+   order.
+6. Update the block table under "The default arc".
+
+### A new activity function (last resort)
+
+Write a new activity only when bending an existing one would hurt how the stage teaches, for example when the options
+would make a first-meeting stage busier than its idea needs. Say why in the commit message. Then:
+
+- Write one function, `show_<name>(area, stage, set_checks_ready)`, in the activities part next to the activities it
+  is like, with a short comment above that says what the learner does. Add it to `builders` and to the `activity`
+  list in the comment above `const stages`.
+- Build it from the shared pieces: `make_slides`, `make_steps`, `explain`, `make_force_graph`, `letter_grid`,
+  `show_question`, `text_button`. Take sequences from SETTINGS and `make_game`, and every word from `words`.
+- Put each step in a `tint-card step-card` with an `h3`, so it is numbered.
+- Give back a finish function, and route waits and cards through `sleep`, `should_animate`, `explain` and
+  `first_time`, so fast-forward and the walk work.
+- If two activities need the same behaviour, it lives in one function that both call, never in two copies. Because
+  two copies drift apart, and then the same cue behaves differently in two stages.
+
+## Code style
+
+Code reads like the teacher's own R code, translated to JavaScript and CSS. A biology teacher must be able to read
+it top to bottom and change a setting or a text without help, so readability comes before cleverness.
+
+- **Names** are snake_case and say what the thing holds: `passage_reads`, `dbg_read_min`, `stage_buttons`,
+  `error_cols`. A few older upper-case names (the slideshow's `PREP_CONFIG`) are not a pattern to copy.
+- **Layout** is linear, top to bottom, in the file's parts: settings, data, activities, building the page. Settings
+  that a teacher may change are plain `const` lines near the top, each with a short comment.
+- **Few named functions.** Write one for a task repeated several times, or for a stage's activity; keep it short,
+  define it just before the code that uses it where you can, and put a short comment above it. Small arrow
+  functions inside `map`, `filter` and `forEach` are fine, and so are plain `for` loops.
+- **Comments** are short, lowercase, start `//` with no space, and sit on the line directly above the step they
+  explain, saying what it does or why in a few words. No comment on every line, no paragraphs in code, no doc
+  blocks. A few capitalised `// ` comments in the slideshow code are older and are not the pattern.
+- **Long calls** are broken over several lines, with the arguments aligned under each other.
+- **Quick checks** are the game's version of printing `table(x)` after a step: a `console.log` of a few counts, and
+  a `console.warn` when the data breaks an assumption.
+- **Random data** (reads, cuts, errors) comes from the seeded streams (`make_random` with the seed and an offset),
+  so every student gets the same; `Math.random` is only for what does not change the data, such as the tumble of
+  reads or the order of answer buttons.
+- **Keep it plain**: no classes, no layers of helper functions, no wrappers with many options, no meta-programming,
+  no eval and no new Function.
+- **CSS comments** are prose sentences that say what a rule is for and why.
+
+Two short examples from `index.html`. First, settings: each value is a plain `const` with its unit, and the comment
+above the group says why the values were picked.
+
+```js
+//reads for the de bruijn graph stage: the same genome, cut up again. Its longest repeat is 11 bases, so k of 12 or
+//more gets past it; at k = 25 the stage opens with a few contigs, and more coverage (about 15) joins them into one
+const dbg_copies = 6;      //coverage: how many copies of the genome are cut up
+const dbg_max_copies = 15; //highest coverage on the slider
+const dbg_read_min = 40;   //shortest read, in bases (the last read of a copy can be longer)
+const dbg_read_max = 60;   //longest read, in bases
+```
+
+Second, the end of `make_passage_reads`: one step per line, a warning when the data cannot teach, and quick checks
+printed straight after the step, as in the teacher's R.
+
+```js
+  if (!bridged) console.warn("not every cut is bridged by another read: try another seed");
+  const reads = pieces.map(p => ({ copy: p.copy, start: p.start, text: genome.slice(p.start, p.end) }));
+  const error_cols = add_errors(reads, n_errors, rand_int, 2);
+  shuffle(reads, rand_int);
+
+  //quick checks, shown in the browser console
+  console.log("genome length:", genome.length, "reads:", reads.length, "errors:", error_cols.length);
+```
+
 ## Sources
 
 Every source cited above, with a link. Add a source here before citing it.
