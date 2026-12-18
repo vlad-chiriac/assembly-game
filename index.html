@@ -106,7 +106,8 @@ h1 { font-size: 22px; margin: 0; }
 /* beside the stage, the settings stay in view, one group under another, each name centred above its buttons, one
    button per line (all as wide as the widest), so the column is narrow */
 @media (min-width: 1181px) {
-  .palettes { position: sticky; top: 16px; justify-self: end; flex-direction: column; gap: 14px; margin: 0; }
+  .palettes { position: sticky; top: 16px; justify-self: end; flex-direction: column; gap: 14px; margin: 0;
+    box-sizing: border-box; width: var(--side-w); }
   .palettes .palette { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
   .palettes .palette > span { text-align: center; }
 }
@@ -118,9 +119,9 @@ h1 { font-size: 22px; margin: 0; }
 .stage-side { display: none; }
 @media (min-width: 721px) {
   .menu-open { display: none; }
-  .stage-side { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; grid-area: stages;
+  .stage-side { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; grid-area: stages;
     position: sticky; top: 16px; justify-self: start; max-height: calc(100vh - 32px); overflow-y: auto;
-    font-size: clamp(11px, 1.75svh, 14px); }
+    font-size: clamp(11px, 1.75svh, 14px); box-sizing: border-box; width: 2.4em; }
 }
 .rail-open { font-size: 1.2em; min-width: 2em; min-height: 1.75em; padding: 0 .5em; display: flex; align-items: center;
   justify-content: center; gap: .4em; cursor: pointer; }
@@ -136,27 +137,33 @@ h1 { font-size: 22px; margin: 0; }
 .stage-side .rail-open { --b-bg: transparent; --b-edge: transparent; --b-lift: none; color: var(--muted); }
 .stage-side .rail-open:hover, .stage-side.open .rail-open { --b-bg: color-mix(in srgb, var(--ink) 8%, transparent);
   --b-edge: transparent; color: var(--ink); }
-/* the current stage's name only shows where the rail has room for it (beside the stage); the block names only show
-   while the rail is open */
-.rail-head, .rail-name, .rail-word { display: none; }
+/* the current stage's name only shows where the rail has room for it (beside the stage). The block names only show
+   while the rail is open, but always keep their room, so the blocks stay a little apart and every number sits in the
+   same place open or closed (no width while hidden, so the closed rail stays narrow) */
+.rail-name, .rail-word { display: none; }
+.rail-head { display: block; visibility: hidden; width: 0; white-space: nowrap; margin-left: 4px; font-size: .75em;
+  font-weight: bold; line-height: 1.4; color: var(--ink); }
+/* beside the stage, the rail and the settings are the same width, so the stage (and the page's title and buttons above
+   it) sits in the same place on every stage, widened or not */
 @media (min-width: 1181px) {
-  .stage-side { width: 8em; }
+  :root { --side-w: 136px; }
+  .stage-side { box-sizing: border-box; width: var(--side-w); }
   .rail-word { display: inline; font-size: .85em; }
   .rail-stage[aria-current="step"] .rail-name { display: block; font-size: .8em; line-height: 1.2; }
 }
-/* the open rail: every block's and every stage's name, over the edge of the page so the page stays where it is. It is
-   a menu, not a card: the page's own colour, a thin grey edge and a soft shadow, no coloured border. Block names are
-   bold, as in the phone's stage list; each stage is one row, tinted under the pointer, and the current stage's whole
-   row is filled */
-.stage-side.open { z-index: 20; width: max-content; max-width: 20em; margin: -9px; padding: 8px 12px 10px 8px;
-  background: var(--card); border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
-  border-radius: var(--btn-radius); box-shadow: 0 8px 28px rgba(0,0,0,.14); }
+/* the open rail: every block's and every stage's name, in a sidebar down the whole left of the window (the page's own
+   colour, a thin grey edge and a soft shadow), over the page so the page stays where it is. The sidebar is drawn
+   behind the rail (fixed to the window), so every number stays where it was. Block names are bold, as in the phone's
+   stage list; each stage is one row, tinted under the pointer, and the current stage's whole row is filled */
+/* (the rail keeps its closed width while open, its rows reaching out over the page, so nothing on the page moves) */
+.stage-side.open { z-index: 20; overflow: visible; }
+.stage-side.open::before { content: ""; position: fixed; top: 0; bottom: 0; left: 0; width: calc(15em + 28px); z-index: -1;
+  background: var(--card); border-right: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  box-shadow: 4px 0 24px rgba(0,0,0,.12); }
 .stage-side.open .rail-word { display: inline; font-size: .85em; }
-.stage-side.open .rail-block { gap: 1px; }
-.stage-side.open .rail-head { display: block; font-size: .85em; font-weight: bold; line-height: 1.2; color: var(--ink);
-  margin: 6px 0 3px 4px; }
+.stage-side.open .rail-head { visibility: visible; width: auto; }
 .stage-side.open .rail-name { display: block; font-size: .95em; line-height: 1.2; }
-.stage-side.open .rail-stage { width: 100%; padding-right: 12px; border-radius: var(--btn-radius);
+.stage-side.open .rail-stage { width: 15em; padding-right: 12px; border-radius: var(--btn-radius);
   transition: background-color .15s; }
 .stage-side.open .rail-num { color: var(--muted); background: none; font-weight: normal; }
 .stage-side.open .rail-stage:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
@@ -239,6 +246,8 @@ input { accent-color: var(--accent); }
 .stage :is(.activity, .stage-checks) > .tint-card:not(.side-by-side, .wide-card, .graph-split, :has(.graph-split, .board-wrap)),
 .stage > :is(.stage-head, .after) {
   box-sizing: border-box; width: fit-content; min-width: min(100%, calc(75ch + 36px)); max-width: 920px; margin-inline: auto; }
+/* each stage's heading box is the same width on every stage (the reading width), whatever the stage holds */
+.stage > .stage-head { width: calc(75ch + 36px); max-width: 100%; min-width: 0; }
 /* a card whose pictures would make it a little wider than its text keeps the text's width instead (stage 6's bars),
    so it lines up with the other cards */
 .stage :is(.activity, .stage-checks) > .tint-card.text-width { width: calc(75ch + 36px); max-width: 100%; min-width: 0; }
@@ -301,8 +310,6 @@ input { accent-color: var(--accent); }
 .stage-head h2 { margin: 0 0 8px; }
 .stage :is(.intro, .after) p { max-width: 75ch; }
 .stage p { margin: 0 0 10px; }
-/* sub-sections: stage 4's puzzles, stage 8's second part, stage 10's step */
-.puzzle + .puzzle { margin-top: 26px; padding-top: 4px; border-top: 1px solid var(--line); }
 /* a card that stands apart from the rest of the stage: the slideshow, stage 10's steps, and (with a quieter outline) key points */
 .tint-card { background: var(--soft); border: 2px solid var(--accent); border-radius: 10px; padding: 12px 16px; margin-top: 18px; }
 .tint-card.keypoints { border: 1px solid var(--line); }
@@ -692,14 +699,15 @@ html[data-palette="by"] .strand-slides { --prep-adapter:#008778; --prep-adapter-
 .keypoints h3 { font-size: var(--text); margin: 0 0 4px; color: var(--accent); }
 .keypoints ul { margin: 0; padding-left: 20px; }
 .nav { display: flex; justify-content: space-between; margin: 14px 0 24px; }
-/* the guide lines (a shade darker than the page, a little outside the widest card), the strip between them tinted
-   halfway between the page and the cards, and the page's title, buttons and footer lined up with that card */
+/* the guide lines (a shade darker than the page, a little outside the widest card, and never narrower than the page's
+   title and buttons), the strip between them tinted halfway between the page and the cards. The page's title, the
+   stage buttons and the footer keep one width on every stage (920px, in the middle), so they never move */
 @media (min-width: 721px) {
   .centre { position: relative; z-index: 0; }
   .centre::before { content: ""; position: absolute; top: -24px; bottom: -60px; left: 50%; transform: translateX(-50%);
-    width: calc(var(--frame-w, 100%) + 28px); border-inline: 1px solid color-mix(in srgb, var(--card) 90%, #000);
+    width: calc(max(var(--frame-w, 100%), min(100%, 920px)) + 28px); border-inline: 1px solid color-mix(in srgb, var(--card) 90%, #000);
     background: color-mix(in srgb, var(--card) 50%, var(--soft)); z-index: -1; pointer-events: none; }
-  .centre > :is(h1, .sub, .nav, footer) { box-sizing: border-box; max-width: var(--frame-w, none); margin-inline: auto; }
+  .centre > :is(h1, .sub, .nav, footer) { box-sizing: border-box; max-width: 920px; margin-inline: auto; }
 }
 .nav-top { margin: 0 0 12px; }
 .btn { padding: 6px 14px; font-size: 14px; }
@@ -967,8 +975,10 @@ footer li { margin-bottom: 4px; }
 .fake-cursor.down { transform: scale(.8); }
 .pointer { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 40; }
 .pointer line { stroke: var(--accent); stroke-width: 3; }
-.pointer path { fill: var(--accent); }
+.pointer path { fill: var(--accent); stroke: var(--card); stroke-width: 1.5; stroke-linejoin: round; paint-order: stroke; }
 .pointer.dotted line { stroke-dasharray: 1 7; stroke-linecap: round; }
+/* A rim of the panel colour under each arrow, so it still stands out where it crosses text. */
+.pointer line.rim { stroke: var(--card); stroke-width: 7; stroke-linecap: round; }
 .km.pick { outline: 3px solid var(--accent); }
 /* sequencing errors: a wavy underline, with a tooltip saying what it should be */
 .km.err, .letters span.err, .tile span.err, u.err { text-decoration: underline wavy var(--error-line); text-decoration-skip-ink: none; cursor: help; }
@@ -3541,7 +3551,8 @@ function make_board(area, puzzle) {
     while (row < nrow - 1 && collides(start, row, offset)) row++;
     placed[start] = { row: row, col: offset };
     render();
-    tiles[start].scrollIntoView({ block: "nearest", inline: "nearest" });
+    //(not while the stage is opening: the page stays at its top)
+    if (!stage_opening) tiles[start].scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
   //text editor open: solve the board at once
@@ -4325,7 +4336,7 @@ function drag_card(card) {
 
 //a card placed beside near.at() (an element, a rectangle or a list of them, taken together): on near.side if there
 //is room (or always, if near.stay: the page scrolls to it instead), or else on another side, slid along to stay on the
-//screen and inside its stage. It follows them as they move every frame, until
+//screen and inside its stage, and lifted over the stage rather than left below the screen. It follows them as they move every frame, until
 //the function it gives back is called. placed runs once it is first in place
 function place_card(card, near, placed) {
   const { computePosition, autoUpdate, offset, flip, shift } = FloatingUIDOM;
@@ -4342,7 +4353,8 @@ function place_card(card, near, placed) {
                  boundary: stage })]), shift({ padding: 8, boundary: stage })] })
     .then(({ x, y }) => {
       card.style.left = x + "px";
-      card.style.top = y + "px";
+      //never below the bottom of the screen: it may sit over the stage instead
+      card.style.top = Math.max(8, Math.min(y, window.innerHeight - card.offsetHeight - 8)) + "px";
       if (first) { first = false; placed(); }
     }), { animationFrame: true });
 }
@@ -4350,6 +4362,7 @@ function place_card(card, near, placed) {
 //a tutorial card scrolls the page only when what it is about (or the card itself, if there is one) is off the screen,
 //and then only as far as needed to bring it into the middle 80% of the screen
 function show_on_screen(card, targets) {
+  if (stage_opening) return;
   const h = window.innerHeight;
   let by = 0;
   const fit = (els, lo, hi) => {
@@ -4366,11 +4379,18 @@ function show_on_screen(card, targets) {
   if (by) window.scrollBy({ top: by, behavior: "smooth" });
 }
 
+//cards that come up as a stage opens leave the page at its top, until the learner does something
+let stage_opening = false;
+["pointerdown", "keydown", "wheel"].forEach(type => window.addEventListener(type, () => { stage_opening = false; }, true));
+
 //an arrow from a note's card to the element it is about, redrawn every frame (things move) until the card closes;
 //hidden while the card is (e.g. on another stage)
 function point_arrow(card, target, cls = "") {
   const svg = d3.select("body").append("svg").attr("class", "pointer " + cls);
-  const line = svg.append("line").attr("marker-end", add_arrowhead(svg, 5, 8));
+  //a wider line of the panel colour under the arrow, as a rim
+  svg.append("line").attr("class", "rim");
+  svg.append("line").attr("marker-end", add_arrowhead(svg, 5, 8));
+  const line = svg.selectAll("line");
   const timer = d3.timer(() => {
     if (!card.isConnected) { timer.stop(); svg.remove(); return; }
     const el = target();
@@ -9906,6 +9926,7 @@ function go(n) {
   back_buttons.forEach(b => { b.disabled = n === 0; });
   next_buttons.forEach(b => { b.disabled = n === stages.length - 1; });
   window.scrollTo(0, 0);
+  stage_opening = true;
   //graphs on hidden stages stop moving; the shown stage's graphs start again
   sections.forEach((sec, i) => sec.querySelectorAll(".fg").forEach(el => {
     if (!el.sim) return;
