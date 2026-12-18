@@ -6171,8 +6171,7 @@ function show_debruijn(area) {
   //3. build: the graph grows from a random seed with stage 9's physics, each k-mer added only when it joins: a few
   //joins zoomed in, then zoomed out with every open end growing at once
   async function build_step(gone) {
-    //still: the boxes stay in their rows (the usual pushing apart would scatter boxes this wide)
-    fg = make_force_graph(graph, graph_height, true);
+    fg = make_force_graph(graph, graph_height);
     fg.heads = false;
     fg.error_of = km => fix_of(km, genome);
     fg.hover_overlaps = true;
@@ -6193,10 +6192,9 @@ function show_debruijn(area) {
     //add a k-mer's box at (x, y), sized by how often it was seen, with its arrows to k-mers already on the graph,
     //and dim its chip; hidden = drawn hidden (shown once its copy has flown in)
     const chips = new Map([...pile.children].map(t => [t.km, t]));
-    const size_of = km => Math.min(24, 10 + 2.5 * Math.sqrt(counts.get(km)));
     const place = (km, x, y, hidden) => {
       const n = fg.add_node(km, x, y, (is_fork(km) ? "fork" : "") + (hidden ? " unseen" : ""));
-      n.size = size_of(km);
+      n.size = Math.min(24, 10 + 2.5 * Math.sqrt(counts.get(km)));
       n.w = km.length * n.size * 0.62 + 10;
       n.h = n.size + 10;
       nodes.set(km, n);
@@ -6217,46 +6215,7 @@ function show_debruijn(area) {
     const joined = kms.filter(km => outs.get(km).length || ins.get(km).length);
     const pick_from = joined.length ? joined : kms;
     seed_km = pick_from[rand_int(0, pick_from.length - 1)];
-
-    //the boxes go in snaking rows, like lines of text, so the whole graph fits the box: each k-mer's step from the
-    //seed (one on for each arrow out, one back for each arrow in), from the arrows alone; a piece not joined to the
-    //seed carries on a few steps after the last one
-    const steps = new Map();
-    let last_step = -3;
-    const walk_from = km0 => {
-      const piece = new Map([[km0, 0]]);
-      const queue = [km0];
-      while (queue.length) {
-        const km = queue.shift();
-        for (const [list, by] of [[outs, 1], [ins, -1]]) list.get(km).forEach(o => {
-          if (!piece.has(o.km) && !steps.has(o.km)) { piece.set(o.km, piece.get(km) + by); queue.push(o.km); }
-        });
-      }
-      const low = Math.min(...piece.values());
-      piece.forEach((step, km) => steps.set(km, step - low + last_step + 3));
-      last_step = Math.max(...steps.values());
-    };
-    walk_from(seed_km);
-    kms.forEach(km => { if (!steps.has(km)) walk_from(km); });
-    //k-mers on the same step (an error's branch) sit under the one seen most, half a row down each
-    const under = new Map();
-    [...kms].sort((a, b) => counts.get(b) - counts.get(a)).forEach(km => {
-      const st = steps.get(km);
-      under.set(km, under.get("#" + st) || 0);
-      under.set("#" + st, under.get(km) + 1);
-    });
-    //as many to a row as makes the rows about the shape of the box
-    const cell_w = Math.max(...kms.map(km => km.length * size_of(km) * 0.62 + 10)) + 30;
-    const row_h = 90;
-    const per_row = Math.max(1, Math.round(Math.sqrt((last_step + 1) * row_h / cell_w * graph.clientWidth / graph.clientHeight)));
-    const spot = km => {
-      const st = steps.get(km);
-      const row = Math.floor(st / per_row);
-      const col = row % 2 ? per_row - 1 - st % per_row : st % per_row;
-      return { x: col * cell_w, y: row * row_h + under.get(km) * row_h / 2 };
-    };
-
-    const first = place(seed_km, spot(seed_km).x, spot(seed_km).y, true);
+    const first = place(seed_km, 0, 0, true);
     fg.frame = [first];
     fg.update();
     //how much slower than the rest the seed and the first joins go
@@ -6270,7 +6229,7 @@ function show_debruijn(area) {
 
     //the first joins, at a followable pace: forwards from the seed twice, then backwards once, then forwards again (the
     //other way when one way has nothing). A k-mer that does not overlap is tried first, then the one joined by the most
-    //reads; each goes in its spot in the rows
+    //reads; a k-mer joining after another sits one step down and right of it, one joining before one step up and left
     let fwd_end = first, back_end = first;
     for (const plan of [false, false, true, false]) {
       //the k-mer not yet on the graph after the front end (or before the back end), seen next to it in the most reads
@@ -6281,7 +6240,8 @@ function show_debruijn(area) {
       if (!o) { back = !back; o = next_of(back); }
       if (!o) break;
       const end = back ? back_end : fwd_end;
-      const { x, y } = spot(o.km);
+      const dir = back ? -1 : 1;
+      const { x, y } = next_spot(end, dir);
       const misfits = kms.filter(km => !nodes.has(km) &&
         !(back ? follows(km, end.km) : follows(end.km, km)));
       if (misfits.length) {
@@ -6346,11 +6306,21 @@ function show_debruijn(area) {
         pile.querySelectorAll(".flash").forEach(t => t.classList.remove("flash"));
         //a new seed goes beside the graph; it flashes in the pool
         if (round.new_seed) {
-          place(round[0], spot(round[0]).x, spot(round[0]).y, false);
+          const b = fg.bounds();
+          place(round[0], b.x1 + 60, (b.y0 + b.y1) / 2, false);
           chips.get(round[0]).classList.add("flash");
         }
-        //each k-mer in its spot in the rows
-        for (const km of round.filter((km, j) => !round.new_seed && j % slices === i)) place(km, spot(km).x, spot(km).y, false);
+        //each k-mer one step on from one it overlaps (after it if it can), several on one k-mer side by side
+        const taken = new Map();
+        for (const km of round.filter((km, j) => !round.new_seed && j % slices === i)) {
+          const before = ins.get(km).find(o => nodes.has(o.km));
+          const anchor = nodes.get(before ? before.km : outs.get(km).find(o => nodes.has(o.km)).km);
+          const dir = before ? 1 : -1;
+          const side = taken.get(anchor.km + dir) || 0;
+          taken.set(anchor.km + dir, side + 1);
+          const at = next_spot(anchor, dir, km, side);
+          place(km, at.x, at.y, false);
+        }
         fg.update(true);
         //time spent reading doesn't count
         if (round.new_seed) {
@@ -6361,7 +6331,7 @@ function show_debruijn(area) {
       }
     }
 
-    fg.finish(false);
+    fg.finish(true);
     area.querySelector(".arrow-legend").hidden = false;
     await say_and_wait("dbg-build-done", { kmers: fg.nodes.length, pieces: pieces, forks: fg.nodes.filter(n => is_fork(n.km)).length });
   }
