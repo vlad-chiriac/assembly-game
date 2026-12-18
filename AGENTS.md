@@ -197,8 +197,9 @@ The pasted libraries sit on lines thousands of characters long. Never print them
 
 ### Stages and blocks
 
-`const stages` lists the stages in the order they are played. The comment above it describes only some of the fields and still lists a `"none"` activity that has no builder, so this list
-is the full one; when you add or change a field, update this list, and the comment if you can. The fields:
+`const stages` lists the stages in the order they are played. The comment above it describes only some of the fields and
+still lists a `"none"` activity that has no builder, so this list is the full one; when you add or change a field,
+update this list, and the comment if you can. The fields:
 
 - `block`: the TEXT key of a block's name (`block-olc`). A stage with a `block` starts a new block; the stages after
   it belong to that block until the next `block`.
@@ -334,7 +335,8 @@ own puzzles.
 1. Write its text in the TEXT section, next to the text of the stages around it: `<name>-short` (the rail name, a
    word or two), `<name>-title` (the heading) and the opening text.
 2. Add an entry to `const stages` where it belongs in the order: `name`, `text`, `activity`, and the fields that
-   activity reads (the field list under "Stages and blocks"; the comment above `const stages` is partial). Add `block` only if the stage starts a new block.
+   activity reads (the field list under "Stages and blocks"; the comment above `const stages` is partial). Add
+   `block` only if the stage starts a new block.
 3. Add its checks: for each, a question and its `<key>-title` in the TEXT section, and the key in `checks`. If the
    checks should wait until the activity is done, set `checks_after_activity` and make sure the activity calls
    `set_checks_ready`. A check that needs fresh evidence on screen (reads lined up, say) goes in `check_builders`.
@@ -661,12 +663,13 @@ It needs Node 22 or later (for its built-in `fetch` and `WebSocket`) and Edge or
 places; if the browser is elsewhere, set `BROWSER` to the path of `msedge.exe` or `chrome.exe`. Each run takes about
 25 seconds. It copies `index.html`, with `tests/walk_page.js` added before `</body>`, into a temporary folder (it
 writes nothing into the repo), opens the copy with `?check` in a headless browser at that size, and turns on
-fast-forward by clicking the Fastforward tick, as the editor does (the game's own handler then starts every stage afresh).
-Then for each stage it calls `go`, presses every enabled button in tutorial cards and messages and
-each `fill` button in the stage (at most twice), skips buttons whose words start with reset, back, hint, previous,
-next stage, give up or assemble again, reports if it has left the stage, and adds `check_page()`'s findings; a log line (page error, console error or console warning) is reported once for the
-whole walk, under the first stage that shows it, because the walk compares the text after the stage name; if the
-start of a log line is changed to something other than those three, the walk reports it at every stage again. A stage
+fast-forward by clicking the Fastforward tick, as the editor does (the game's own handler then starts every stage
+afresh). Then for each stage it calls `go`, presses every enabled button in tutorial cards and messages and each
+`fill` button in the stage (at most twice), skips buttons whose words start with reset, back, hint, previous, next
+stage, give up or assemble again, reports if it has left the stage, and adds `check_page()`'s findings. A log line
+(page error, console error or console warning) is reported once for the whole walk, under the first stage that shows
+it, because the walk compares the text after the stage name; if the start of a log line is changed to something
+other than those three, the walk reports it at every stage again. A stage
 that throws is reported and the walk goes on. It prints its size, the number of stages and clicks and the time, each
 new finding, the temporary folder with screenshots of the stages that had findings, and last "N findings"; the exit
 code is not zero when there are findings.
@@ -696,8 +699,8 @@ while the real buttons fail.
 
 ## Sources
 
-Every source cited above, with a link, in the groups below; "Further reading" at the end lists sources no rule rests on. Add a
-source here before citing it.
+Every source cited above, with a link, in the groups below; "Further reading" at the end lists sources no rule rests
+on. Add a source here before citing it.
 
 ### Multimedia learning and animation
 
