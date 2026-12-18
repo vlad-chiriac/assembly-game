@@ -6289,6 +6289,14 @@ function show_debruijn(area) {
       round.forEach(km => will_place.add(km));
       rounds.push(round);
     }
+    //where a k-mer joining box n goes in the rounds: a box-width on from it, heading a little off the way n heads, and
+    //always turning the same way (back the other way if it comes before n; turned further for each already there), so
+    //the graph coils up as it grows instead of running off in one straight line
+    const wander = (n, dir, side) => {
+      const heading = (n.heading ?? 0.6) + dir * 0.3 + rand_int(-40, 40) / 100 + side * 0.8;
+      const d = dir * (n.w + 22);
+      return { x: n.x + d * Math.cos(heading), y: n.y + d * Math.sin(heading), heading: heading };
+    };
     //zoom out to the whole graph and grow it, the rounds spread over about 12 s; a long round adds its k-mers a few
     //at a time (one redraw every 150 ms or so), so the graph keeps growing smoothly. Each wait runs to a time set
     //from the start, so slow drawing does not add up
@@ -6318,8 +6326,8 @@ function show_debruijn(area) {
           const dir = before ? 1 : -1;
           const side = taken.get(anchor.km + dir) || 0;
           taken.set(anchor.km + dir, side + 1);
-          const at = next_spot(anchor, dir, km, side);
-          place(km, at.x, at.y, false);
+          const at = wander(anchor, dir, side);
+          place(km, at.x, at.y, false).heading = at.heading;
         }
         fg.update(true);
         //time spent reading doesn't count
