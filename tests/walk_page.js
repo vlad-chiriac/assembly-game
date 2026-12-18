@@ -6,6 +6,8 @@ window.addEventListener("load", async () => {
   const pause = ms => new Promise(r => setTimeout(r, ms));
   const findings = [];
   let clicks = 0;
+  //log lines already reported
+  const logged = [];
   //buttons that start with these words are never pressed
   const skip = /^\s*(reset|back|hint|previous|next stage|give up|assemble again)/i;
   const visible = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
@@ -18,7 +20,8 @@ window.addEventListener("load", async () => {
   };
 
   await pause(1000);
-  fastforward = true;
+  //fast-forward through the game's own tick, as the editor does (it starts every stage afresh)
+  document.querySelector("#fastforward input").click();
   for (let n = 0; n < stages.length; n++) {
     //a stage that throws is reported and the walk goes on to the next one
     try {
@@ -47,7 +50,14 @@ window.addEventListener("load", async () => {
         go(n);
         await pause(500);
       }
-      found.push(...check_page());
+      //the log lines come back at every call: keep each one once
+      found.push(...check_page().filter(f => {
+        const text = f.slice(f.indexOf(": ") + 2);
+        if (!/^(page error|console error|console warning): /.test(text)) return true;
+        if (logged.includes(text)) return false;
+        logged.push(text);
+        return true;
+      }));
       const fresh = found.filter(f => !findings.includes(f));
       findings.push(...fresh);
       //a screenshot of the stage when it has something new

@@ -2082,8 +2082,11 @@ const check_mode = new URLSearchParams(location.search).has("check");
 const check_log = [];
 if (check_mode) {
   document.title = "[check] " + document.title;
-  //page errors and console warnings since load
+  //page errors, rejected promises, console errors and console warnings since load
   window.addEventListener("error", e => check_log.push("page error: " + e.message));
+  window.addEventListener("unhandledrejection", e => check_log.push("page error: " + ((e.reason && e.reason.message) || e.reason)));
+  const error_old = console.error;
+  console.error = (...a) => { check_log.push("console error: " + a.join(" ")); error_old.apply(console, a); };
   const warn_old = console.warn;
   console.warn = (...a) => { check_log.push("console warning: " + a.join(" ")); warn_old.apply(console, a); };
 }
