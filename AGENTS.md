@@ -477,7 +477,7 @@ lives and how numbers get into it is under "The text"; this section is how it sh
 - **No stand-ins.** If a text must wait for the teacher, mark it `[stand-in]`, so `?check` reports it on its stage;
   never leave placeholder text unmarked.
 
-Five of the teacher's own rewrites show the voice. Each pair is the earlier text, then the teacher's.
+Five before/after pairs show the voice.
 
 - Plain words that keep the picture's convention (a k-mer is a box):
   - Before: "{kmer}" appears again: glued (×{n}).
@@ -503,8 +503,7 @@ Five of the teacher's own rewrites show the voice. Each pair is the earlier text
   - After: More than one k-mer could come after "{a}": {options}. Each one starts with "{suffix}", so each one fits.
     This is a fork. Which one is right?
 
-The text in the game has moved on since some of these rewrites, often shorter still; when a pair and the TEXT section
-differ, follow the TEXT section around the stage you are writing.
+Where a pair and the TEXT section differ, the TEXT section wins: follow the text around the stage you are writing.
 
 ## Look and interaction
 
@@ -572,9 +571,9 @@ The CSS comments in `index.html` say what each rule is for; keep them true when 
 - **Libraries before hand-made widgets, each tried first.** The game uses Floating UI to place cards, a11y-dialog for
   the menu, D3 for the graph and Lucide for icons, pasted in as "How the game is built" describes. Prefer an
   established library to a widget written from scratch, but try it on a copy of the page first and look at every
-  stage, and drop any library that styles the page globally: Open Props was not used because its global button
-  styles leaked into the game's own buttons. Because a library already handles the edge cases (focus, screen edges)
-  that a hand-made widget gets wrong, and one that restyles the whole page undoes the button recipe.
+  stage, and drop any library whose global styles reach the game's own buttons, cards or text. Because a library
+  already handles the edge cases (focus, screen edges) that a hand-made widget gets wrong, and one that restyles the
+  whole page undoes the button recipe and the cues every stage shares.
 
 ## Accessibility
 
